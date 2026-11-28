@@ -12,7 +12,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import * as c from '../../packages/contracts/dist/index.js';
+import * as c from '@languon/contracts';
 import { parseOptions } from '../ai-smoke.mjs';
 import { withJournal, privateRead } from './journal.mjs';
 import { assertSnapshot, EMAIL, ROUTE, micros } from './policy.mjs';

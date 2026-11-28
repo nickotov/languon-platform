@@ -1,3 +1,4 @@
+import { dictionaryWorkerAccountingCondition } from './generation-accounting';
 import { withActionBilling } from '../../../../ai-credits/infrastructure/persistence/drizzle/action-billing';
 import { modelPricingTransaction } from '../../../../ai-credits/infrastructure/price-aware-transaction';
 import { and, desc, eq, gt } from 'drizzle-orm';
@@ -85,6 +86,7 @@ export function workerCas(input: {
 }) {
     return and(
         eq(dictionaryGenerationJobsTable.id, input.jobId),
+        dictionaryWorkerAccountingCondition(true),
         eq(dictionaryGenerationJobsTable.executionState, 'running'),
         eq(dictionaryGenerationJobsTable.workerId, input.workerId),
         eq(dictionaryGenerationJobsTable.fencingToken, input.fencingToken),

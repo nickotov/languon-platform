@@ -3,9 +3,8 @@ import {
     KnowledgeMediaParamsSchema,
     type KnowledgeMediaAccess,
 } from '@languon/contracts';
-import type { RateLimiter } from '../../authentication/application/ports/rate-limiter';
 import { KnowledgeDomainError } from '../domain/knowledge';
-import type { KnowledgeRequestContext } from './knowledge-service';
+import type { KnowledgeActorContext } from './actor-context';
 import type {
     KnowledgeMediaStore,
     VerifiedKnowledgeAudio,
@@ -15,8 +14,6 @@ export class KnowledgeMediaService {
     constructor(
         private readonly dependencies: {
             store: KnowledgeMediaStore;
-            authenticate(token: string): Promise<{ userId: string }>;
-            rateLimiter: RateLimiter;
             verify(bytes: Uint8Array, mime: string): VerifiedKnowledgeAudio;
             readSpeech?: (
                 actorId: string,
@@ -34,13 +31,10 @@ export class KnowledgeMediaService {
     ) {}
 
     async importSpeech(
-        token: string,
-        context: KnowledgeRequestContext,
+        context: KnowledgeActorContext,
         noteId: string,
         playbackId: string,
     ) {
-        await this.rate(context, context.clientAddress, 30);
-        const principal = await this.dependencies.authenticate(token);
         const validatedNoteId =
             KnowledgeMediaParamsSchema.shape.noteId.parse(noteId);
         const validatedPlaybackId =
@@ -54,12 +48,12 @@ export class KnowledgeMediaService {
         }
 
         const { audio, text, language } = await this.dependencies.readSpeech(
-            principal.userId,
+            context.actorId,
             validatedPlaybackId,
             context.signal,
         );
         const asset = await this.dependencies.store.upload(
-            principal.userId,
+            context.actorId,
             validatedNoteId,
             this.dependencies.verify(audio.bytes, audio.mimeType),
         );
@@ -67,60 +61,29 @@ export class KnowledgeMediaService {
         return { asset, sourceText: text, language };
     }
 
-    private async rate(
-        context: KnowledgeRequestContext,
-        subject: string,
-        limit: number,
-    ) {
-        context.signal.throwIfAborted();
-        const result = await this.dependencies.rateLimiter.consume({
-            scope: 'knowledge-media',
-            subject,
-            limit,
-            windowMs: 60_000,
-            signal: context.signal,
-        });
-
-        if (!result.allowed) {
-            throw new KnowledgeDomainError(
-                'rate_limited',
-                'Too many audio requests.',
-            );
-        }
-    }
-
     async upload(
-        token: string,
-        context: KnowledgeRequestContext,
+        context: KnowledgeActorContext,
         noteId: string,
         bytes: Uint8Array,
         mime: string,
     ) {
-        await this.rate(context, context.clientAddress, 30);
-        const principal = await this.dependencies.authenticate(token);
-        await this.rate(context, principal.userId, 15);
         const ids = KnowledgeMediaParamsSchema.shape.noteId.parse(noteId);
         const audio = this.dependencies.verify(bytes, mime);
         context.signal.throwIfAborted();
 
-        return this.dependencies.store.upload(principal.userId, ids, audio);
+        return this.dependencies.store.upload(context.actorId, ids, audio);
     }
 
     async read(
-        context: KnowledgeRequestContext,
         noteId: string,
         assetId: string,
-        token?: string,
+        ownerId?: string,
         access?: KnowledgeMediaAccess,
     ) {
-        await this.rate(context, context.clientAddress, 180);
         const ids = KnowledgeMediaParamsSchema.parse({ noteId, assetId });
-        const principal = token
-            ? await this.dependencies.authenticate(token)
-            : undefined;
 
         return this.dependencies.store.read(ids.noteId, ids.assetId, {
-            ...(principal ? { ownerId: principal.userId } : {}),
+            ...(ownerId ? { ownerId } : {}),
             ...(access
                 ? { access: KnowledgeMediaAccessSchema.parse(access) }
                 : {}),

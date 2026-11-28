@@ -1,3 +1,4 @@
+import { dictionaryKeys } from '@/fsd/entities/dictionary';
 import { dictionaryApi } from '@/fsd/entities/dictionary';
 import { documentGenerationJobForDictionary } from '@/fsd/features/dictionary-document-generation';
 import { useQuery } from '@tanstack/react-query';
@@ -20,10 +21,7 @@ export function useDocumentJob({
     | 'requestWithSession'
 >) {
     const documentGenerationJob = useQuery({
-        queryKey: [
-            'dictionary-document-generation-job',
-            documentGenerationJobId,
-        ],
+        queryKey: dictionaryKeys.documentJob(documentGenerationJobId),
         queryFn: async ({ signal }) => {
             const response = await requestWithSession((token) =>
                 dictionaryApi.readGenerationJob(
@@ -65,6 +63,7 @@ export function useDocumentJob({
         documentGenerationJob.data?.job,
         documentGenerationJob.isSuccess,
         documentGenerationJobId,
+        setDocumentGenerationJobId,
     ]);
 
     return { documentGenerationJob };

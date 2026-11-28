@@ -79,21 +79,11 @@ flowchart TD
 
 | Flow        | Typical outcome                                                                           | Durable record                                   | Default Git behavior                                                    |
 | ----------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------ | ----------------------------------------------------------------------- |
-| Correction  | Fix established validation, correct copy, adjust one bounded screen detail                | One `.agent/corrections/<slug>.md`               | Current branch; no automatic commit or merge                            |
+| Correction  | Fix established validation, correct copy, adjust one bounded screen detail                | Small-fix handoff or one correction record       | Current branch; no automatic commit or merge                            |
 | Improvement | Cohesive tooling enhancement, bounded internal refactor, existing-contract UX enhancement | One `.agent/improvements/<slug>.md`              | Current branch; no automatic commit or merge                            |
 | Feature     | Explicitly requested new capability, journey, integration, or full lifecycle              | Four files under `.agent/features/<NNN>-<slug>/` | `feature/<slug>` from `main`; verified local squash merge on completion |
 
-The table is a guide, not a replacement for root classification. File count is
-not the deciding factor: a one-line authorization-policy change can cross a
-feature boundary, while a tooling improvement can touch many files. Changes to
-public contracts, persisted schema, production dependencies, deployment, or
-material architecture also require checking feature authorization.
-
-An improvement may introduce a necessary development dependency; it does not
-authorize a production dependency. An ordinary established-behavior bug is not
-automatically a feature just because it needs debugging. A correction that grows
-into a qualifying improvement can escalate with a linked successor record;
-crossing a feature boundary requires explicit authorization first.
+Check the [root classification and Git rules](../AGENTS.md) for scope and approvals. Use the [small-fix criteria](../.agent/DELIVERY.md#small-fix-fast-path) to decide whether to keep evidence in a handoff.
 
 ## 3. What the agents actually do
 
@@ -162,7 +152,7 @@ build, a screenshot, or reaching a review-count limit.
 
 ### Correction and improvement in practice
 
-For a correction, keep scope, plan, decisions, tests, review decisions, and
+For a recorded correction, keep scope, plan, decisions, tests, review decisions, and
 remaining risks in one record. A known validation bug may need a focused
 regression test and affected checks; a visible copy fix also needs a small real
 browser/device observation. Neither automatically needs a full repository run.
@@ -570,7 +560,7 @@ Keep model, environment, task scope, and starting state comparable when evaluati
 workflow changes; small samples do not establish causal savings.
 
 Use the [evaluation protocol](./agentic-workflow-evaluation.md) and optional
-[metrics template](../.agent/templates/WORKFLOW_METRICS.md) for a pilot. Protect
+[metrics template](../.agent/evals/workflow/WORKFLOW_METRICS.md) for a pilot. Protect
 quality gates first, then compare cost. Decision probes test whether an agent
 selects the right flow; they do not by themselves prove actual implementation
 quality or token savings. No automatic paid evaluation or session-log collection

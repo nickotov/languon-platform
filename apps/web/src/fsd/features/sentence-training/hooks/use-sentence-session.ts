@@ -12,28 +12,31 @@ export function useSentenceSession({
     identity: string;
 }): SentenceSessionController {
     const actionConsent = useActionConsent();
+    const { run: runWithConsent } = actionConsent;
     const accountedApi = useMemo<SentenceApi>(
         () => ({
             ...api,
             next: (input) =>
-                actionConsent.run((confirmedQuoteId) =>
+                runWithConsent((confirmedQuoteId) =>
                     api.next({
                         ...input,
                         ...(confirmedQuoteId ? { confirmedQuoteId } : {}),
                     }),
                 ),
             check: (id, input) =>
-                actionConsent.run((confirmedQuoteId) =>
+                runWithConsent((confirmedQuoteId) =>
                     api.check(id, {
                         ...input,
                         ...(confirmedQuoteId ? { confirmedQuoteId } : {}),
                     }),
                 ),
         }),
-        [api, actionConsent.run],
+        [api, runWithConsent],
     );
     const store = useMemo(
         () => new SentenceSession(accountedApi),
+        // A different session identity must never reuse the previous account's store.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
         [accountedApi, identity],
     );
 

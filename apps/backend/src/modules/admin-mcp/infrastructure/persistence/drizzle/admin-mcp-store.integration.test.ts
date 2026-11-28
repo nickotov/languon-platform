@@ -1,3 +1,5 @@
+import { createAdminBrowserSession } from '../../../../../../tests/integration/support/admin-browser-session';
+import { authorizeAdminHttpMutation } from '../../../../administration/composition';
 import { randomUUID } from 'node:crypto';
 import { createDrizzleDatabase, type PostgresClient } from '@languon/database';
 import { eq } from 'drizzle-orm';
@@ -92,14 +94,15 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                 updatedAt: initial,
             });
 
+            const principal = await createAdminBrowserSession(db, owner);
             let time = initial;
             const now = () => time;
             const service = new AdminMcpCredentialService(
-                new DrizzleAdminMcpStore(db),
+                new DrizzleAdminMcpStore(db, authorizeAdminHttpMutation),
                 now,
             );
             const issued = await service.issue(
-                owner,
+                principal,
                 adminMcpIssueTokenSchema.parse({
                     name: 'Synthetic client',
                     reason: 'Test boundaries',
@@ -121,6 +124,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
 
             return {
                 owner,
+                principal,
                 service,
                 issued,
                 actor,
@@ -136,7 +140,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                 const f = await fixture();
                 if (kind === 'revoked') {
                     await f.service.revoke(
-                        f.owner,
+                        f.principal,
                         f.actor.tokenId,
                         'Contain leaked credential',
                     );

@@ -5,7 +5,7 @@ import { and, count, eq, isNull, lte, sql } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import type { databaseSchema } from '../../../../../infrastructure/database/schema';
-import { EmailAddress } from '../../../../users/domain/email-address';
+import { EmailAddress } from '../../../../users';
 import {
     userEmailsTable,
     usersTable,

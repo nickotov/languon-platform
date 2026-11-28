@@ -5,15 +5,21 @@ import type { ReactNode } from 'react';
 import { useSessionStore } from '@/fsd/entities/session';
 import { textsApi } from '@/fsd/entities/texts';
 import { useSharedTextCopy } from '@/fsd/pages/texts/hooks/use-shared-text-copy';
-vi.mock('@/fsd/entities/texts', () => ({
-    textsApi: {
-        listFolders: vi.fn(),
-        copySharedText: vi.fn(),
-        getText: vi.fn(),
-        copySharedFolder: vi.fn(),
-        copySharedFolderText: vi.fn(),
-    },
-}));
+vi.mock(import('@/fsd/entities/texts'), async (importOriginal) => {
+    const actual = await importOriginal();
+
+    return {
+        ...actual,
+        textsApi: {
+            ...actual.textsApi,
+            listFolders: vi.fn(),
+            copySharedText: vi.fn(),
+            getText: vi.fn(),
+            copySharedFolder: vi.fn(),
+            copySharedFolderText: vi.fn(),
+        },
+    };
+});
 
 const requestWithSession = <T,>(request: (token: string) => Promise<T>) =>
     request('session');

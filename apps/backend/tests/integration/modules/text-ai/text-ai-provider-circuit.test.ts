@@ -1,3 +1,4 @@
+import { fixtureTextAiAvailabilityPolicy } from '../../../support/text-ai-availability';
 import { randomUUID } from 'node:crypto';
 import {
     createDrizzleDatabase,
@@ -177,9 +178,13 @@ run('model-scoped text AI outage circuits', () => {
                 },
             },
         });
-        const store = new DrizzleDictionaryGenerationStore(database, {
-            generate: () => jobId,
-        });
+        const store = new DrizzleDictionaryGenerationStore(
+            database,
+            {
+                generate: () => jobId,
+            },
+            fixtureTextAiAvailabilityPolicy(process.env),
+        );
         const enqueueInput = {
             cardId: created.card.id,
             context,
@@ -229,9 +234,13 @@ run('model-scoped text AI outage circuits', () => {
         });
 
         await expect(
-            new DrizzleDictionaryGenerationStore(database, {
-                generate: randomUUID,
-            }).enqueue({ ...enqueueInput, idempotencyKey: 'kie-outage-new' }),
+            new DrizzleDictionaryGenerationStore(
+                database,
+                {
+                    generate: randomUUID,
+                },
+                fixtureTextAiAvailabilityPolicy(process.env),
+            ).enqueue({ ...enqueueInput, idempotencyKey: 'kie-outage-new' }),
         ).rejects.toBeInstanceOf(DictionaryGenerationNotAvailableError);
 
         await database
@@ -248,9 +257,13 @@ run('model-scoped text AI outage circuits', () => {
         });
 
         const deepseekId = randomUUID();
-        const deepseekStore = new DrizzleDictionaryGenerationStore(database, {
-            generate: () => deepseekId,
-        });
+        const deepseekStore = new DrizzleDictionaryGenerationStore(
+            database,
+            {
+                generate: () => deepseekId,
+            },
+            fixtureTextAiAvailabilityPolicy(process.env),
+        );
 
         await deepseekStore.enqueue({
             ...enqueueInput,
@@ -346,9 +359,13 @@ run('model-scoped text AI outage circuits', () => {
         });
 
         await expect(
-            new DrizzleDictionaryGenerationStore(database, {
-                generate: randomUUID,
-            }).enqueue({
+            new DrizzleDictionaryGenerationStore(
+                database,
+                {
+                    generate: randomUUID,
+                },
+                fixtureTextAiAvailabilityPolicy(process.env),
+            ).enqueue({
                 ...enqueueInput,
                 idempotencyKey: 'deepseek-explicit-same-circuit',
             }),
@@ -359,9 +376,13 @@ run('model-scoped text AI outage circuits', () => {
             .where(eq(textAiPreferencesTable.userId, ownerId));
 
         await expect(
-            new DrizzleDictionaryGenerationStore(database, {
-                generate: randomUUID,
-            }).enqueue({
+            new DrizzleDictionaryGenerationStore(
+                database,
+                {
+                    generate: randomUUID,
+                },
+                fixtureTextAiAvailabilityPolicy(process.env),
+            ).enqueue({
                 ...enqueueInput,
                 idempotencyKey: 'deepseek-auto-same-circuit',
             }),

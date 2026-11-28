@@ -49,7 +49,7 @@
     color: var(--text-tertiary);
     font-size: var(--size-12);
     font-style: italic;
-    margin-top: var(--space-6) !important;
+    margin-top: var(--space-6);
     padding-top: var(--space-6);
 }
 
@@ -68,7 +68,7 @@
 }
 
 .errorIcon {
-    color: var(--danger-default) !important;
+    color: var(--danger-default);
 }
 
 .retry {

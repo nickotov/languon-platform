@@ -3,10 +3,11 @@ import {
     test,
     type CDPSession,
     type Page,
+    type Request,
     type TestInfo,
 } from '@playwright/test';
 
-// @user-flow-revision user-authentication sha256:d04bf8a336fce66c
+// @user-flow-revision user-authentication sha256:16bc7693512f8768
 
 const initialPassword = 'E2e!Initial-password-2026';
 const replacementPassword = 'E2e!Replacement-password-2026';
@@ -86,6 +87,87 @@ async function passwordLogin(
     const signIn = page.getByRole('button', { name: 'Sign in', exact: true });
     await expect(signIn).toBeEnabled();
     await signIn.click();
+}
+
+async function verifyQueuedLogout(
+    page: Page,
+    peer: Page,
+    nextEmail: string,
+    command: 'Sign out here' | 'Sign out everywhere',
+) {
+    await Promise.all([
+        peer.waitForResponse(
+            (response) =>
+                new URL(response.url()).pathname.endsWith('/auth/refresh') &&
+                response.status() === 200,
+        ),
+        peer.goto('/login?returnTo=%2Fprofile%3Ftab%3Dsecurity'),
+    ]);
+
+    await peer.getByLabel('Email').fill(nextEmail);
+    await peer.getByLabel('Password', { exact: true }).fill(initialPassword);
+
+    // Delay dispatch only. The server issues a real session under the real browser lock.
+    const started = Promise.withResolvers<void>();
+    const resume = Promise.withResolvers<void>();
+    await peer.route(
+        '**/auth/login/password',
+        async (route) => {
+            started.resolve();
+            await resume.promise;
+            await route.continue();
+        },
+        { times: 1 },
+    );
+
+    const revocations: string[] = [];
+    const onRequest = (request: Request) => {
+        const path = new URL(request.url()).pathname;
+        if (/\/auth\/logout(?:-all)?$/.test(path)) {
+            revocations.push(path);
+        }
+    };
+
+    page.on('request', onRequest);
+    const login = peer
+        .getByRole('button', { name: 'Sign in', exact: true })
+        .click();
+
+    await started.promise;
+    try {
+        await page.getByRole('button', { name: command, exact: true }).click();
+        await expect
+            .poll(() =>
+                page.evaluate(async () => {
+                    const locks = await navigator.locks.query();
+
+                    return locks.pending?.some(
+                        (lock) => lock.name === 'languon-auth-refresh-v1',
+                    );
+                }),
+            )
+            .toBe(true);
+    } finally {
+        resume.resolve();
+    }
+
+    await login;
+    await expect(peer).toHaveURL(/\/profile\?tab=security$/);
+    await expect(page.getByLabel('Email', { exact: true })).toHaveValue(
+        nextEmail,
+    );
+
+    await expect(peer.getByLabel('Email', { exact: true })).toHaveValue(
+        nextEmail,
+    );
+
+    await page.reload();
+    await expect(page.getByLabel('Email', { exact: true })).toHaveValue(
+        nextEmail,
+    );
+
+    expect(revocations).toEqual([]);
+    page.off('request', onRequest);
 }
 
 async function addVirtualAuthenticator(page: Page): Promise<{
@@ -194,6 +276,38 @@ test.describe('authentication journeys', () => {
         assertNoBrowserErrors();
     });
 
+    // @user-flow user-authentication/queued-logout-after-account-switch
+    test('a learner logout queued during a peer account switch preserves the new session', async ({
+        page,
+        context,
+        browser,
+    }, testInfo) => {
+        test.setTimeout(90_000);
+        const first = syntheticEmail(testInfo, 'first-owner');
+        const second = syntheticEmail(testInfo, 'second-owner');
+        const clean = captureBrowserErrors(page);
+        const provision = await browser.newContext({
+            baseURL: testInfo.project.use.baseURL as string,
+        });
+
+        try {
+            const secondPage = await provision.newPage();
+            const cleanProvision = captureBrowserErrors(secondPage);
+            await signUpAndVerify(secondPage, second, initialPassword);
+            cleanProvision();
+        } finally {
+            await provision.close();
+        }
+
+        await signUpAndVerify(page, first, initialPassword);
+        const peer = await context.newPage();
+        const cleanPeer = captureBrowserErrors(peer);
+        await verifyQueuedLogout(page, peer, second, 'Sign out here');
+        await verifyQueuedLogout(page, peer, first, 'Sign out everywhere');
+        clean();
+        cleanPeer();
+    });
+
     // @user-flow user-authentication/password-reset-session-revocation
     test('password reset revokes old credentials and sessions', async ({
         browser,
@@ -257,7 +371,12 @@ test.describe('authentication journeys', () => {
                 .getByRole('button', { name: 'Sign in', exact: true })
                 .click();
 
-            await expect(secondPage.getByRole('alert')).toBeVisible();
+            await expect(
+                secondPage
+                    .getByRole('alert')
+                    .filter({ hasText: 'The email or password is incorrect.' }),
+            ).toBeVisible();
+
             await expect(secondPage).toHaveURL(/\/login/);
 
             await secondPage

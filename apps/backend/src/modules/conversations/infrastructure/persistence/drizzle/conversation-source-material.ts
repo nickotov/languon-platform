@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { KnowledgeBody, TextAlignment } from '@languon/contracts';
 import type { SourceMaterial } from '../../../domain/conversation';
-import { learningBlockPlainText } from '../../../../knowledge/domain/learning-block-text';
+import { learningBlockPlainText } from '../../../../knowledge';
 
 /** Budget JSON-escaped UTF-8 rather than UTF-16 units; never split a code point. */
 function textChunks(text: string, maxEncodedBytes: number) {

@@ -60,16 +60,25 @@ test('Mastra orchestration provisions first, injects its gate, propagates failur
     const binaries = join(directory, 'bin');
     const logFile = join(directory, 'commands.jsonl');
     const executable = `#!/usr/bin/env node
-const { appendFileSync } = require('node:fs');
+const { appendFileSync, existsSync, writeFileSync } = require('node:fs');
 const { basename } = require('node:path');
 const executable = basename(process.argv[1]);
 const args = process.argv.slice(2);
 const record = (event) => appendFileSync(process.env.MASTRA_TEST_LOG, JSON.stringify({ agentSignals: process.env.MASTRA_AGENT_SIGNALS, args, autoDetectUrl: process.env.MASTRA_AUTO_DETECT_URL, event, executable, gate: process.env.MASTRA_DEV_HARNESS, sentinel: process.env.MASTRA_TEST_SENTINEL, telemetryDisabled: process.env.MASTRA_TELEMETRY_DISABLED }) + '\\n');
 record('start');
 if (executable === 'docker' || args.includes('mastra:playground:provision')) process.exit(0);
-if (args.includes('@languon/prompts')) process.exit(17);
-process.on('SIGTERM', () => { record('SIGTERM'); process.exit(0); });
-setInterval(() => {}, 1_000);
+if (args.includes('@languon/prompts')) {
+    // Trigger the scenario only after its sibling can observe the signal.
+    const deadline = Date.now() + 10_000;
+    setInterval(() => {
+        if (existsSync(process.env.MASTRA_TEST_STUDIO_READY)) process.exit(17);
+        if (Date.now() > deadline) process.exit(18);
+    }, 10);
+} else {
+    process.on('SIGTERM', () => { record('SIGTERM'); process.exit(0); });
+    writeFileSync(process.env.MASTRA_TEST_STUDIO_READY, 'ready');
+    setInterval(() => {}, 1_000);
+}
 `;
 
     try {
@@ -88,6 +97,7 @@ setInterval(() => {}, 1_000);
                     ...process.env,
                     MASTRA_DEV_HARNESS: 'false',
                     MASTRA_TEST_LOG: logFile,
+                    MASTRA_TEST_STUDIO_READY: join(directory, 'studio-ready'),
                     MASTRA_TEST_SENTINEL: 'from-test',
                     PATH: `${binaries}:${process.env.PATH}`,
                 },

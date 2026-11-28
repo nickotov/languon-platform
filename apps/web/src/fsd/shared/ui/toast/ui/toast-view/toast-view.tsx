@@ -153,14 +153,17 @@ export function Toast({
 
     function renderAction() {
         if (actionConfig) {
+            const { onClick } = actionConfig;
+            function runToastAction() {
+                onClick();
+
+                close();
+            }
+
             return (
                 <button
                     className={styles.actionButton}
-                    onClick={() => {
-                        actionConfig.onClick();
-
-                        close();
-                    }}
+                    onClick={runToastAction}
                     type='button'
                 >
                     {actionConfig.label}
@@ -185,6 +188,20 @@ export function Toast({
 
     const resolvedAction = renderAction();
 
+    function resumeAfterFocus(event: React.FocusEvent<HTMLDivElement>) {
+        if (!event.currentTarget.contains(event.relatedTarget)) {
+            setPaused(false);
+        }
+    }
+
+    function pauseToast() {
+        setPaused(true);
+    }
+
+    function resumeToast() {
+        setPaused(false);
+    }
+
     return (
         <div
             aria-live={resolvedAriaLive}
@@ -198,20 +215,10 @@ export function Toast({
                 .filter(Boolean)
                 .join(' ')}
             data-tone={visualTone}
-            onBlurCapture={(event) => {
-                if (!event.currentTarget.contains(event.relatedTarget)) {
-                    setPaused(false);
-                }
-            }}
-            onFocusCapture={() => {
-                setPaused(true);
-            }}
-            onMouseEnter={() => {
-                setPaused(true);
-            }}
-            onMouseLeave={() => {
-                setPaused(false);
-            }}
+            onBlurCapture={resumeAfterFocus}
+            onFocusCapture={pauseToast}
+            onMouseEnter={pauseToast}
+            onMouseLeave={resumeToast}
             role={resolvedRole}
         >
             <span aria-hidden='true' className={styles.icon}>

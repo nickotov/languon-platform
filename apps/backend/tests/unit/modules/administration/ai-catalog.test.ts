@@ -219,7 +219,15 @@ describe('read-only AI catalog composition', () => {
                 entry.name.startsWith('generate_exercise_'),
         );
 
-        expect(entries).toHaveLength(19);
+        const expectedIds = exerciseActivityCatalog.map(
+            ({ id }) =>
+                'playground.' + playgroundNamedExerciseToolDefinition(id).id,
+        );
+
+        expect(entries.map((entry) => entry.id).sort()).toEqual(
+            expectedIds.sort(),
+        );
+
         const actor = getAiCatalogEntry('agent', 'contextual-language-tutor');
         expect(
             actor?.references.filter(

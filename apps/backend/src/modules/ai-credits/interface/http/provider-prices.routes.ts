@@ -1,5 +1,10 @@
+import {
+    createModuleApp,
+    bearerToken,
+    assertRequestOrigin,
+} from '../../../../interface/http/module-app';
 import { randomUUID } from 'node:crypto';
-import { createRoute, OpenAPIHono } from '@hono/zod-openapi';
+import { createRoute } from '@hono/zod-openapi';
 import { bodyLimit } from 'hono/body-limit';
 import {
     ProviderPricePublishRequestSchema,
@@ -9,33 +14,16 @@ import {
 } from '@languon/contracts';
 import type { ProviderPriceStore } from '../../application/provider-price-store';
 import { AccountingConflictError } from '../../domain/accounting';
-import type { AdministrationService } from '../../../administration/application/administration-service';
+import type { AdministrationHttpOperations } from '../../../administration';
 import { mapAdministrationHttpError } from '../../../administration/interface/http/administration-http-error-mapping';
-import {
-    InvalidRequestOriginError,
-    type AuthHttpPolicy,
-} from '../../../authentication/interface/http/auth-http-policy';
+import { type AuthHttpPolicy } from '../../../../interface/http/auth-http-policy';
 
 export function createProviderPriceRoutes(options: {
     store: ProviderPriceStore;
-    administration: AdministrationService;
+    administration: AdministrationHttpOperations;
     policy: AuthHttpPolicy;
 }) {
-    const app = new OpenAPIHono({
-        defaultHook: (result, c) =>
-            result.success
-                ? undefined
-                : c.json(
-                      {
-                          error: {
-                              code: 'invalid_request',
-                              message: 'Provider rates are invalid.',
-                              correlationId: randomUUID(),
-                          },
-                      },
-                      400,
-                  ),
-    });
+    const app = createModuleApp('Provider rates are invalid.');
 
     app.use(
         '/admin/ai/accounting/provider-prices',
@@ -136,9 +124,7 @@ export function createProviderPriceRoutes(options: {
         }),
         async (c) => {
             await options.administration.authorizeOperation(
-                options.policy.parseBearerAuthorization(
-                    c.req.header('Authorization') ?? null,
-                ),
+                bearerToken(c, options.policy),
                 randomUUID(),
             );
 
@@ -180,26 +166,15 @@ export function createProviderPriceRoutes(options: {
             },
         }),
         async (c) => {
-            const origin = c.req.header('Origin');
-            if (!origin) {
-                throw new InvalidRequestOriginError();
-            }
-
-            options.policy.assertCookieRequestOrigin(origin);
+            assertRequestOrigin(c, options.policy);
             const principal =
                 await options.administration.authorizeSensitiveOperation(
-                    options.policy.parseBearerAuthorization(
-                        c.req.header('Authorization') ?? null,
-                    ),
+                    bearerToken(c, options.policy),
                     randomUUID(),
                 );
 
             return c.json(
-                await options.store.publish(
-                    c.req.valid('json'),
-                    principal.actor.id,
-                    new Date(),
-                ),
+                await options.store.publish(c.req.valid('json'), principal),
                 200,
             );
         },

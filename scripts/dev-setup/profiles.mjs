@@ -39,7 +39,7 @@ export const setupProfiles = {
 
 export async function loadContracts() {
     try {
-        return await import('../../packages/contracts/dist/index.js');
+        return await import('@languon/contracts');
     } catch {
         throw new Error(
             'Build contracts first: pnpm --filter @languon/contracts build',

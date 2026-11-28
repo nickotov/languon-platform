@@ -206,6 +206,41 @@ export function DictionaryDocumentGenerationPanel({
         setSelectedRows((current) => toggledSet(current, rowIndex, selected));
     }
 
+    function reloadConflict() {
+        void run(onReloadConflict);
+    }
+
+    function chooseDocument(event: React.ChangeEvent<HTMLInputElement>) {
+        setFile(event.currentTarget.files?.[0] ?? null);
+    }
+
+    function changeInstruction(event: React.ChangeEvent<HTMLTextAreaElement>) {
+        setInstruction(event.currentTarget.value);
+    }
+
+    function cancelGeneration() {
+        void run(onCancel);
+    }
+
+    function retryFailedRows() {
+        void run(() => onRetryFailures(selectedRetryFailures));
+    }
+
+    function discardDrafts() {
+        void run(onDiscard);
+    }
+
+    function acceptDrafts() {
+        void run(() =>
+            onAccept(
+                selectedDrafts.map((draft) => ({
+                    candidate: candidateForCommit(dictionary, draft.candidate),
+                    rowIndex: draft.rowIndex,
+                })),
+            ),
+        );
+    }
+
     return (
         <section className={styles.section}>
             {error ? <InlineAlert tone='danger'>{error}</InlineAlert> : null}
@@ -220,7 +255,7 @@ export function DictionaryDocumentGenerationPanel({
                     <p>{t('dictionary.document.conflictHelp')}</p>
                     <Button
                         disabled={pendingAction}
-                        onClick={() => void run(onReloadConflict)}
+                        onClick={reloadConflict}
                         size='small'
                         type='button'
                         variant='secondary'
@@ -256,9 +291,7 @@ export function DictionaryDocumentGenerationPanel({
                         <Input
                             accept={ACCEPTED_DOCUMENT_TYPES}
                             disabled={pendingAction || !available}
-                            onChange={(event) =>
-                                setFile(event.currentTarget.files?.[0] ?? null)
-                            }
+                            onChange={chooseDocument}
                             type='file'
                         />
                     </Field>
@@ -275,9 +308,7 @@ export function DictionaryDocumentGenerationPanel({
                             disabled={pendingAction || !available}
                             lang={dictionary.sourceLanguage}
                             maxLength={1_000}
-                            onChange={(event) =>
-                                setInstruction(event.currentTarget.value)
-                            }
+                            onChange={changeInstruction}
                             rows={3}
                             value={instruction}
                         />
@@ -319,7 +350,7 @@ export function DictionaryDocumentGenerationPanel({
                     <Button
                         disabled={job.cancellationRequested || pendingAction}
                         loading={pendingAction}
-                        onClick={() => void run(onCancel)}
+                        onClick={cancelGeneration}
                         type='button'
                         variant='secondary'
                     >
@@ -364,36 +395,56 @@ export function DictionaryDocumentGenerationPanel({
                     {job.proposal.failures.length ? (
                         <section className={styles.failures}>
                             <h3>{t('dictionary.document.failuresTitle')}</h3>
-                            {job.proposal.failures.map((failure) => (
-                                <InlineAlert
-                                    key={failure.rowIndex}
-                                    tone='warning'
-                                >
-                                    {failure.retryable ? (
-                                        <Checkbox
-                                            aria-label={t(
-                                                'dictionary.document.retryRow',
-                                                {
-                                                    position:
-                                                        failure.rowIndex + 1,
-                                                },
-                                            )}
-                                            checked={selectedFailures.has(
-                                                failure.rowIndex,
-                                            )}
-                                            disabled={pendingAction}
-                                            onChange={(event) =>
-                                                setSelectedFailures((current) =>
-                                                    toggledSet(
-                                                        current,
-                                                        failure.rowIndex,
-                                                        event.currentTarget
-                                                            .checked,
-                                                    ),
-                                                )
-                                            }
-                                        >
-                                            <span
+                            {job.proposal.failures.map((failure) => {
+                                function selectFailedRow(
+                                    event: React.ChangeEvent<HTMLInputElement>,
+                                ) {
+                                    const checked = event.currentTarget.checked;
+
+                                    setSelectedFailures((current) =>
+                                        toggledSet(
+                                            current,
+                                            failure.rowIndex,
+                                            checked,
+                                        ),
+                                    );
+                                }
+
+                                return (
+                                    <InlineAlert
+                                        key={failure.rowIndex}
+                                        tone='warning'
+                                    >
+                                        {failure.retryable ? (
+                                            <Checkbox
+                                                aria-label={t(
+                                                    'dictionary.document.retryRow',
+                                                    {
+                                                        position:
+                                                            failure.rowIndex +
+                                                            1,
+                                                    },
+                                                )}
+                                                checked={selectedFailures.has(
+                                                    failure.rowIndex,
+                                                )}
+                                                disabled={pendingAction}
+                                                onChange={selectFailedRow}
+                                            >
+                                                <span
+                                                    dir={languageDirection(
+                                                        languages,
+                                                        dictionary.sourceLanguage,
+                                                    )}
+                                                    lang={
+                                                        dictionary.sourceLanguage
+                                                    }
+                                                >
+                                                    {failure.input}
+                                                </span>
+                                            </Checkbox>
+                                        ) : (
+                                            <strong
                                                 dir={languageDirection(
                                                     languages,
                                                     dictionary.sourceLanguage,
@@ -401,22 +452,12 @@ export function DictionaryDocumentGenerationPanel({
                                                 lang={dictionary.sourceLanguage}
                                             >
                                                 {failure.input}
-                                            </span>
-                                        </Checkbox>
-                                    ) : (
-                                        <strong
-                                            dir={languageDirection(
-                                                languages,
-                                                dictionary.sourceLanguage,
-                                            )}
-                                            lang={dictionary.sourceLanguage}
-                                        >
-                                            {failure.input}
-                                        </strong>
-                                    )}{' '}
-                                    {failure.message}
-                                </InlineAlert>
-                            ))}
+                                            </strong>
+                                        )}{' '}
+                                        {failure.message}
+                                    </InlineAlert>
+                                );
+                            })}
                             {retryableFailures.length ? (
                                 <Button
                                     disabled={
@@ -424,13 +465,7 @@ export function DictionaryDocumentGenerationPanel({
                                         !selectedRetryFailures.length
                                     }
                                     loading={pendingAction}
-                                    onClick={() =>
-                                        void run(() =>
-                                            onRetryFailures(
-                                                selectedRetryFailures,
-                                            ),
-                                        )
-                                    }
+                                    onClick={retryFailedRows}
                                     type='button'
                                     variant='secondary'
                                 >
@@ -446,7 +481,7 @@ export function DictionaryDocumentGenerationPanel({
                         <Button
                             className={styles.reviewButton}
                             disabled={pendingAction}
-                            onClick={() => void run(onDiscard)}
+                            onClick={discardDrafts}
                             type='button'
                             variant='secondary'
                         >
@@ -464,19 +499,7 @@ export function DictionaryDocumentGenerationPanel({
                                 )
                             }
                             loading={pendingAction}
-                            onClick={() =>
-                                void run(() =>
-                                    onAccept(
-                                        selectedDrafts.map((draft) => ({
-                                            candidate: candidateForCommit(
-                                                dictionary,
-                                                draft.candidate,
-                                            ),
-                                            rowIndex: draft.rowIndex,
-                                        })),
-                                    ),
-                                )
-                            }
+                            onClick={acceptDrafts}
                             type='button'
                         >
                             {t('dictionary.document.commit', {

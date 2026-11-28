@@ -4,7 +4,7 @@ import { SentencePracticeService } from '../../../../../src/modules/learning/app
 import type { SentencePracticeStore } from '../../../../../src/modules/learning/application/ports/sentence-practice-store';
 import type { SentenceLibraryStore } from '../../../../../src/modules/learning/application/ports/sentence-library-store';
 import { createSentenceRoutes } from '../../../../../src/modules/learning/interface/http/sentence.routes';
-import { AuthHttpPolicy } from '../../../../../src/modules/authentication/interface/http/auth-http-policy';
+import { AuthHttpPolicy } from '../../../../../src/interface/http/auth-http-policy';
 import {
     SentenceConflictError,
     SentenceUnavailableError,
@@ -42,6 +42,7 @@ function setup() {
         library,
     });
     const app = createSentenceRoutes({
+        authenticate: base.authenticate,
         service,
         policy: new AuthHttpPolicy({
             allowedOrigins: [],

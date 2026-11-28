@@ -1,18 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createModelPriceRoutes } from '../../../../../src/modules/ai-credits/interface/http/model-prices.routes';
-import { AuthHttpPolicy } from '../../../../../src/modules/authentication/interface/http/auth-http-policy';
+import { AuthHttpPolicy } from '../../../../../src/interface/http/auth-http-policy';
 
 describe('model tariff publication rollout gate', () => {
     it('rejects publication before any database mutation when the deployment gate is disabled', async () => {
-        const transaction = vi.fn();
+        const publishPrice = vi.fn();
         const authorizeSensitiveOperation = vi.fn().mockResolvedValue({
             actor: { id: '11111111-1111-4111-8111-111111111111' },
             sessionId: '22222222-2222-4222-8222-222222222222',
         });
         const app = createModelPriceRoutes({
-            database: { transaction } as unknown as Parameters<
-                typeof createModelPriceRoutes
-            >[0]['database'],
+            store: { publishPrice, listPrices: vi.fn() },
             administration: {
                 authorizeSensitiveOperation,
             } as unknown as Parameters<
@@ -52,6 +50,6 @@ describe('model tariff publication rollout gate', () => {
         });
 
         expect(authorizeSensitiveOperation).toHaveBeenCalledOnce();
-        expect(transaction).not.toHaveBeenCalled();
+        expect(publishPrice).not.toHaveBeenCalled();
     });
 });

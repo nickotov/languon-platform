@@ -7,21 +7,17 @@ import {
 } from '../../../../../infrastructure/text-ai/text-ai-capacity';
 import { isTextAiCircuitOpen } from '../../../../../infrastructure/text-ai/text-ai-circuit';
 import {
-    admitLegacyAttempt,
-    admittedLegacyExecution,
-    usesLegacyAction,
-} from '../../../../ai-credits/infrastructure/persistence/drizzle/legacy-action-accounting';
-import { TextsCreditsExhaustedError } from '../../../application/ports/texts-ai-provider';
+    admitJobAttempt,
+    admittedJobExecution,
+    jobActionCondition,
+    requireJobActionSnapshot,
+} from '../../../../ai-credits/transactions';
 import type {
     ClaimedTextsJob,
     TextJobContext,
     TextsWorkerStore,
 } from '../../../application/ports/texts-job-store';
-import {
-    reserveTextsAttempt,
-    settleTextsAttempt,
-    textsBudget,
-} from './texts-job-accounting';
+import { settleTextsAttempt, textsBudget } from './texts-job-accounting';
 import { terminal, transaction, valid } from './texts-job-admission';
 import {
     clearLease,
@@ -86,6 +82,7 @@ export async function claimNext(
             .from(jobs)
             .where(
                 and(
+                    jobActionCondition(jobs),
                     eq(jobs.executionState, 'running'),
                     inArray(jobs.format, [...input.supportedFormats]),
                     lte(jobs.leaseDeadline, context.now),
@@ -99,8 +96,7 @@ export async function claimNext(
             if (
                 invalid ||
                 job.attemptCount >= job.maxAttempts ||
-                (usesLegacyAction(job.selectedExecutionSnapshot) &&
-                    job.aiCreditProviderDispatchedAt)
+                job.aiCreditProviderDispatchedAt
             ) {
                 await terminal(
                     persistence,
@@ -129,7 +125,6 @@ export async function claimNext(
                     executionState: 'queued',
                     nextAttemptAt: context.now,
                     updatedAt: context.now,
-                    aiCreditReservationId: null,
                     aiCreditProviderDispatchedAt: null,
                 })
                 .where(eq(jobs.id, job.id));
@@ -140,6 +135,7 @@ export async function claimNext(
             .from(jobs)
             .where(
                 and(
+                    jobActionCondition(jobs),
                     eq(jobs.executionState, 'queued'),
                     inArray(jobs.format, [...input.supportedFormats]),
                     lte(jobs.nextAttemptAt, context.now),
@@ -199,31 +195,6 @@ export async function claimNext(
                 continue;
             }
 
-            if (job.attemptCount > 0) {
-                try {
-                    await reserveTextsAttempt(
-                        tx,
-                        job,
-                        job.attemptCount + 1,
-                        context.now,
-                    );
-                } catch (error) {
-                    if (error instanceof TextsCreditsExhaustedError) {
-                        await terminal(
-                            persistence,
-                            tx,
-                            job,
-                            context.now,
-                            'ai_credits_exhausted',
-                        );
-
-                        continue;
-                    }
-
-                    throw error;
-                }
-            }
-
             const attempt = job.attemptCount + 1,
                 fence = job.fencingToken + 1n;
 
@@ -251,26 +222,25 @@ export async function claimNext(
                 .where(eq(jobs.id, job.id));
 
             let routeUnavailable = false;
-            const actionBudget = usesLegacyAction(job.selectedExecutionSnapshot)
-                ? await admitLegacyAttempt(tx, {
-                      id: job.id,
-                      ownerId: job.ownerId,
-                      workerId: input.workerId,
-                      fencingToken: String(fence),
-                      attempt: job.attemptCount + 1,
-                      budget,
-                      inputPayload: job.inputPayload,
-                      at: context.now,
-                  }).catch((error: unknown) => {
-                      if (error instanceof TextAiSelectionUnavailableError) {
-                          routeUnavailable = true;
+            const snapshot = requireJobActionSnapshot(job);
+            const actionBudget = await admitJobAttempt(tx, {
+                id: job.id,
+                ownerId: job.ownerId,
+                workerId: input.workerId,
+                fencingToken: String(fence),
+                attempt: job.attemptCount + 1,
+                budget,
+                inputPayload: job.inputPayload,
+                at: context.now,
+            }).catch((error: unknown) => {
+                if (error instanceof TextAiSelectionUnavailableError) {
+                    routeUnavailable = true;
 
-                          return null;
-                      }
+                    return null;
+                }
 
-                      throw error;
-                  })
-                : budget;
+                throw error;
+            });
 
             if (!actionBudget) {
                 await terminal(
@@ -305,17 +275,15 @@ export async function claimNext(
                         : {}),
                 },
                 input: job.inputPayload!,
-                execution: usesLegacyAction(job.selectedExecutionSnapshot)
-                    ? {
-                          ...(await admittedLegacyExecution(
-                              tx,
-                              job.selectedExecutionSnapshot,
-                              job.id,
-                              job.attemptCount + 1,
-                          )),
-                          aggregateBudget: actionBudget,
-                      }
-                    : job.selectedExecutionSnapshot,
+                execution: {
+                    ...(await admittedJobExecution(
+                        tx,
+                        snapshot,
+                        job.id,
+                        job.attemptCount + 1,
+                    )),
+                    aggregateBudget: actionBudget,
+                },
                 budget: actionBudget,
                 providerIdempotencyKey: `texts:${job.id}:${attempt}`,
             };

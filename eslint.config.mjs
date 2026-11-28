@@ -1,6 +1,8 @@
+import { applicationActorConfig } from './scripts/eslint-application-actors.mjs';
 import js from '@eslint/js';
 import eslintConfigPrettier from 'eslint-config-prettier';
 import boundaries from 'eslint-plugin-boundaries';
+import query from '@tanstack/eslint-plugin-query';
 import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
@@ -9,6 +11,7 @@ import {
     persistenceReadabilityConfig,
     speechStoreReadabilityConfig,
 } from './scripts/eslint-persistence-readability.mjs';
+import { workspacePackageImports } from './scripts/eslint-workspace-packages.mjs';
 import { readabilityConfig } from './scripts/eslint-readability.mjs';
 
 export default tseslint.config(
@@ -30,14 +33,39 @@ export default tseslint.config(
         ],
     },
     js.configs.recommended,
+    workspacePackageImports,
     ...tseslint.configs.recommended,
     {
         files: ['apps/web/{src,tests}/**/*.{ts,tsx}'],
         plugins: { 'react-hooks': reactHooks },
         rules: {
             'react-hooks/rules-of-hooks': 'error',
-            // Surface existing closure risks for review before changing effect lifecycles.
             'react-hooks/exhaustive-deps': 'warn',
+        },
+    },
+    {
+        files: ['apps/web/src/**/*.{ts,tsx}'],
+        plugins: { '@tanstack/query': query },
+        rules: {
+            'react-hooks/exhaustive-deps': 'error',
+            '@tanstack/query/stable-query-client': 'error',
+            '@tanstack/query/no-void-query-fn': 'error',
+            '@tanstack/query/no-unstable-deps': 'error',
+            'no-restricted-syntax': [
+                'error',
+                {
+                    selector:
+                        "JSXOpeningElement[name.name='img']:not(:has(> JSXAttribute[name.name='alt'])):not(:has(> JSXSpreadAttribute))",
+                    message:
+                        'Provide localized alternative text or an empty alt for a decorative image.',
+                },
+                {
+                    selector:
+                        "JSXOpeningElement[name.name='html']:not(:has(> JSXAttribute[name.name='lang'])):not(:has(> JSXSpreadAttribute))",
+                    message:
+                        'Set the document language, including in root error recovery.',
+                },
+            ],
         },
     },
     {
@@ -339,6 +367,23 @@ export default tseslint.config(
     },
     eslintConfigPrettier,
     backendBoundariesConfig,
+    applicationActorConfig,
+    {
+        files: ['apps/backend/src/**/*.{ts,tsx}'],
+        ignores: [
+            'apps/backend/src/infrastructure/ai/standalone-agent-logger.ts',
+        ],
+        rules: {
+            'no-restricted-properties': [
+                'error',
+                {
+                    property: '__registerPrimitives',
+                    message:
+                        'Use silenceStandaloneAgent so SDK registration stays in one adapter.',
+                },
+            ],
+        },
+    },
     persistenceReadabilityConfig,
     speechStoreReadabilityConfig,
     readabilityConfig,

@@ -7,7 +7,7 @@ import {
     type RequestKnowledgeBlockFieldAction,
 } from '@languon/contracts';
 import type { ConversationSessionRequest } from '@/fsd/entities/conversation';
-import { resolveApiUrl } from '@/fsd/shared/api/api-url';
+import { requestApiResponse, apiDeadline } from '@/fsd/shared/api/transport';
 
 export type KnowledgeBlockFieldAiContext = {
     requestWithSession: ConversationSessionRequest;
@@ -28,15 +28,11 @@ async function request(
     const noteId = z.uuid().parse(context.noteId);
 
     return context.requestWithSession(async (token) => {
-        const response = await fetch(
-            `${resolveApiUrl(process.env.NODE_ENV, process.env.NEXT_PUBLIC_API_URL)}/knowledge/${encodeURIComponent(noteId)}/block-field-actions${suffix}`,
+        const response = await requestApiResponse(
+            `/knowledge/${encodeURIComponent(noteId)}/block-field-actions${suffix}`,
             {
                 method: body === undefined ? 'GET' : 'POST',
-                credentials: 'include',
-                cache: 'no-store',
-                signal: signal
-                    ? AbortSignal.any([signal, AbortSignal.timeout(30_000)])
-                    : AbortSignal.timeout(30_000),
+                signal: apiDeadline(signal),
                 headers: {
                     Authorization: `Bearer ${token}`,
                     Accept: 'application/json',

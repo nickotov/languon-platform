@@ -1,6 +1,7 @@
+import { fixtureTextAiAvailabilityPolicy } from '../../../../support/text-ai-availability';
 import { describe, expect, it, vi } from 'vitest';
 
-import { createDictionaryWorkerComposition } from '../../../../../src/modules/dictionaries/infrastructure/dictionary-worker-composition';
+import { createDictionaryWorkerComposition } from '../../../../../src/modules/dictionaries/composition/dictionary-worker';
 import {
     dictionaryCardAuthoringGenerationFormat,
     dictionaryCardAuthoringGenerationFormatV1,
@@ -24,6 +25,7 @@ describe('dictionary worker composition', () => {
         (format) => {
             expect(() =>
                 createDictionaryWorkerComposition({
+                    textAiPolicy: fixtureTextAiAvailabilityPolicy(),
                     ...base,
                     supportedFormats: [format],
                 }),
@@ -34,6 +36,7 @@ describe('dictionary worker composition', () => {
     it('composes the card-authoring worker when its dedicated provider is available', () => {
         expect(
             createDictionaryWorkerComposition({
+                textAiPolicy: fixtureTextAiAvailabilityPolicy(),
                 ...base,
                 cardAuthoringProvider: {
                     generate: vi.fn(),

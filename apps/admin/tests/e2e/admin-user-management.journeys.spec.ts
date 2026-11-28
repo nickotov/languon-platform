@@ -22,7 +22,7 @@ import {
 } from '@languon/contracts';
 import { calibrateAccounting, configureModel } from './support/setup-admin';
 
-// @user-flow-revision admin-user-management sha256:9dafd7d45d4d16b1
+// @user-flow-revision admin-user-management sha256:eaaa8f27c22bcc55
 // @user-flow-revision ai-provider-management sha256:c753dbe67597ad6d
 // @user-flow-revision ai-credit-wallet sha256:99b7d70e3e3a8ddb
 
@@ -1460,6 +1460,87 @@ test.describe.serial('admin user management journeys', () => {
         assertNoBrowserErrors();
     });
 
+    // @user-flow admin-user-management/admin-peer-owner-switch-and-sign-out
+    test('switching owners in a peer tab retires protected page state and signs both tabs out', async ({
+        page,
+        context,
+        request,
+    }) => {
+        const clean = captureBrowserErrors(page, {
+            '/api/admin/auth/refresh': 401,
+        });
+        const peerEmail = `admin-peer-${runId}@example.test`;
+        await provisionVerifiedUser(request, peerEmail, ownerPassword);
+        await runMembershipGrant(peerEmail, ownerEmail);
+        await passwordLogin(page);
+        await page.getByRole('menuitem', { name: 'Users' }).click();
+        const search = page.getByPlaceholder('Email or exact user ID');
+        await search.fill(targetEmail);
+
+        const peer = await context.newPage();
+        const cleanPeer = captureBrowserErrors(peer, {
+            '/api/admin/auth/refresh': 401,
+        });
+
+        await peer.setViewportSize({ width: 375, height: 780 });
+        // Hold B's real login before dispatch, while B owns the cross-tab lock.
+        // Enter A's sign-out intent and release the request only once A is queued.
+        let markStarted!: () => void;
+        const started = new Promise<void>((resolve) => {
+            markStarted = resolve;
+        });
+        let resume!: () => void;
+        const proceed = new Promise<void>((resolve) => {
+            resume = resolve;
+        });
+
+        await peer.route(
+            '**/admin/auth/login/password',
+            async (route) => {
+                markStarted();
+                await proceed;
+                await route.continue();
+            },
+            { times: 1 },
+        );
+
+        const login = passwordLogin(peer, peerEmail);
+        await started;
+        try {
+            await page
+                .getByRole('button', { name: /sign out|log\s?out/i })
+                .click();
+
+            await expect
+                .poll(() =>
+                    page.evaluate(async () => {
+                        const locks = await navigator.locks.query();
+
+                        return locks.pending?.some(
+                            (lock) =>
+                                lock.name === 'languon-admin-auth-refresh-v1',
+                        );
+                    }),
+                )
+                .toBe(true);
+        } finally {
+            resume();
+        }
+
+        await login;
+        await expect(
+            page.getByText(peerEmail, { exact: true }).first(),
+        ).toBeVisible();
+
+        await expect(search).toHaveValue('');
+        await peer.getByRole('button', { name: /sign out|log\s?out/i }).click();
+        await expect(page).toHaveURL(/\/login$/);
+        await expect(peer).toHaveURL(/\/login$/);
+        await expect(search).toHaveCount(0);
+        clean();
+        cleanPeer();
+    });
+
     test('refreshes expired admin access before a single speech tariff write', async ({
         page,
     }) => {
@@ -2326,7 +2407,7 @@ test.describe.serial('admin user management journeys', () => {
         page,
     }) => {
         const assertNoBrowserErrors = captureBrowserErrors(page, {
-            '/auth/refresh': 401,
+            '/api/auth/refresh': 401,
             '/api/admin/auth/refresh': 401,
         });
         const client = await addVirtualAuthenticator(page);

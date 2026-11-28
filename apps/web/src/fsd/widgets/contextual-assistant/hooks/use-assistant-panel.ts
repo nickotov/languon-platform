@@ -6,17 +6,15 @@ import {
     type SetStateAction,
 } from 'react';
 import type {
-    ChatPreferences,
     ConversationEditorTarget,
     ConversationTurn,
     CopiedAttachment,
 } from '@languon/contracts';
 import {
-    conversationApi,
     conversationCopy,
     type ConversationUIMessage,
 } from '@/fsd/entities/conversation';
-import { mergeDisplayedPreferences } from '@/fsd/features/conversation-preferences';
+import { useAssistantPreferences } from './use-assistant-preferences';
 import { useAuth } from '@/fsd/features/auth';
 import { useI18n } from '@/fsd/shared/i18n';
 import { showToast } from '@/fsd/shared/ui';
@@ -33,7 +31,7 @@ import {
 import type { PromptValue } from '../lib/prompt-document';
 import { useExerciseComposer } from './use-exercise-composer';
 import { workspaceCopy } from '../lib/workspace-copy';
-import { hashEditorContent } from '../lib/hash-editor-content';
+import { useAssistantSubmission } from './use-assistant-submission';
 import type { ContextualAssistantProps } from '../types';
 import {
     appendAssistantAttachment,
@@ -56,6 +54,19 @@ export function useAssistantPanel(
         requestWithSession,
         props.shareKey,
     );
+    const detail = chat.detail.data;
+    const {
+        preferences,
+        manualPreferences,
+        defaultsSaved,
+        defaultsPending,
+        defaultsFailure,
+        defaults,
+        retryDefaults,
+        updatePreferences,
+    } = useAssistantPreferences(chat, requestWithSession);
+    const { setAttachments, replaceQuestion } = chat;
+    const createConversation = chat.create.mutate;
     const { navigation, draftDirty, discardRevision } =
         useAssistantNavigation();
     const workspaceSelection = useWorkspacePassage(
@@ -83,22 +94,8 @@ export function useAssistantPanel(
         setEditingDraft(null);
     }
 
-    const [defaultsSaved, setDefaultsSaved] = useState(false);
-    const [defaultsFailure, setDefaultsFailure] = useState<{
-        error: unknown;
-        preferences: ChatPreferences;
-    } | null>(null);
-    const [defaultsPending, setDefaultsPending] = useState(false);
-    const defaultsLock = useRef(false);
-    const defaultsRevision = useRef(0);
     const [attachmentError, setAttachmentError] = useState<string | null>(null);
-    const [preparing, setPreparing] = useState(false);
-    const preparationLock = useRef(false);
-    const preparationFailed = useRef(false);
     const attachmentSnapshot = useRef(chat.attachments);
-    const [proposalTargets, setProposalTargets] = useState(
-        () => new Map<string, string>(),
-    );
 
     attachmentSnapshot.current = chat.attachments;
     const attach = useCallback(
@@ -111,7 +108,7 @@ export function useAssistantPanel(
             );
 
             attachmentSnapshot.current = result.attachments;
-            chat.setAttachments(result.attachments);
+            setAttachments(result.attachments);
             setAttachmentError(result.error);
             if (result.error && props.workspace) {
                 showToast({
@@ -123,7 +120,7 @@ export function useAssistantPanel(
 
             return !result.error;
         },
-        [chat.setAttachments, locale, props.workspace],
+        [setAttachments, locale, props.workspace],
     );
     const initialized = useRef(false);
     const lastPassage = useRef<string | null>(null);
@@ -169,7 +166,7 @@ export function useAssistantPanel(
 
         lastRequest.current = composerRequest.id;
         if (composerRequest.prompt !== undefined) {
-            chat.replaceQuestion(composerRequest.prompt);
+            replaceQuestion(composerRequest.prompt);
         }
 
         setAttachmentError((current) =>
@@ -179,7 +176,7 @@ export function useAssistantPanel(
         setHistory(false);
         setEditingDraft(null);
         setPicker(false);
-    }, [composerRequest, chat.setQuestion, locale]);
+    }, [composerRequest, replaceQuestion, locale]);
 
     const lastGenericPassage = useRef<string | null>(null);
     useEffect(() => {
@@ -198,6 +195,21 @@ export function useAssistantPanel(
         }
     }, [props.request, copy.selection, attach]);
 
+    const {
+        send,
+        preparing,
+        preparationFailed,
+        proposalTargets,
+        missingBlockReference,
+    } = useAssistantSubmission({
+        props,
+        chat,
+        workspaceSelection,
+        blockReferences,
+        exercises,
+        setAttachmentError,
+        setLocalError,
+    });
     const [unread, setUnread] = useState(false);
     const active = Boolean(chat.active);
     const wasActive = useRef(active);
@@ -214,17 +226,6 @@ export function useAssistantPanel(
         return () => onBusyChange?.(false);
     }, [busy, active, onBusyChange]);
 
-    const detail = chat.detail.data;
-    const manualPreferences = detail?.conversation.preferences;
-    const preferences =
-        detail?.conversation.effectivePreferences ?? manualPreferences;
-    const preferencesIdentity = JSON.stringify(preferences);
-    useEffect(() => {
-        defaultsRevision.current += 1;
-        setDefaultsFailure(null);
-        setDefaultsSaved(false);
-    }, [chat.id, preferencesIdentity]);
-
     const unavailable =
         chat.stream.unavailable || chat.detail.isError || chat.list.isError;
 
@@ -236,9 +237,9 @@ export function useAssistantPanel(
             !initialized.current
         ) {
             initialized.current = true;
-            chat.create.mutate(undefined);
+            createConversation(undefined);
         }
-    }, [props.folded, chat.id, chat.list.isSuccess, chat.create.mutate]);
+    }, [props.folded, chat.id, chat.list.isSuccess, createConversation]);
 
     useEffect(() => {
         if (!props.folded) {
@@ -284,7 +285,7 @@ export function useAssistantPanel(
 
     function create() {
         navigation.request(() => {
-            chat.create.mutate(undefined);
+            createConversation(undefined);
             workspaceSelection.remove();
             setHistory(false);
             setEditingDraft(null);
@@ -361,178 +362,6 @@ export function useAssistantPanel(
                 ),
             ),
         ]);
-    }
-
-    const missingPromptSource = (chat.promptMentions ?? []).some(
-        (mention) =>
-            mention.kind === 'block' &&
-            !props.blocks?.some((block) => block.id === mention.blockId),
-    );
-    const missingBlockReference =
-        blockReferences.missing || missingPromptSource;
-
-    function send(readingChoice?: string) {
-        if (!readingChoice && missingBlockReference) {
-            return;
-        }
-
-        if (props.workspace) {
-            if (preparationLock.current) {
-                return;
-            }
-
-            const selectedPassage = readingChoice
-                ? null
-                : workspaceSelection.passage;
-            let snapshot;
-            try {
-                snapshot = props.workspace.getSnapshot(
-                    selectedPassage?.targetId ?? null,
-                );
-
-                if (!snapshot.editorTarget) {
-                    throw new Error('The document editor is still loading.');
-                }
-            } catch (error) {
-                preparationFailed.current = true;
-                if (selectedPassage) {
-                    setAttachmentError(workspaceCopy(locale).selectionChanged);
-                } else {
-                    setLocalError(error);
-                }
-
-                return;
-            }
-
-            const editorLimit = props.workspace.editorLimit ?? 40_000;
-            if (
-                selectedPassage &&
-                selectedPassage.content !== snapshot.editorTarget.originalText
-            ) {
-                setAttachmentError(workspaceCopy(locale).selectionChanged);
-
-                return;
-            }
-
-            if (Array.from(snapshot.content).length > editorLimit) {
-                setAttachmentError(
-                    `Editor text exceeds the ${editorLimit.toLocaleString('en-US')}-character tutor limit. Shorten the document before sending.`,
-                );
-
-                return;
-            }
-
-            const targetId = snapshot.targetId;
-            const question = readingChoice ?? chat.question;
-            const exerciseRequest = readingChoice
-                ? undefined
-                : exercises.request;
-            const copiedAttachments = readingChoice
-                ? []
-                : [...chat.attachments];
-            const referencedIds = readingChoice
-                ? []
-                : blockReferences.selected.map((item) => item.id);
-
-            if (!readingChoice && blockReferences.missing) {
-                return;
-            }
-
-            setAttachmentError(null);
-            preparationLock.current = true;
-            setPreparing(true);
-            void (async () => {
-                let editorTarget;
-                let workingBranch;
-                try {
-                    workingBranch = await props.workspace?.beforeSend?.();
-                    if (
-                        workingBranch &&
-                        props.workspace?.getSnapshot(targetId ?? null)
-                            .content !== snapshot.content
-                    ) {
-                        throw new Error(
-                            'The document changed while preparing this request. Send it again using the current document.',
-                        );
-                    }
-
-                    const documentHash = await hashEditorContent(
-                        snapshot.content,
-                    );
-
-                    editorTarget = {
-                        ...snapshot.editorTarget,
-                        documentHash,
-                    };
-                } catch (error) {
-                    preparationFailed.current = true;
-                    setLocalError(error);
-                    preparationLock.current = false;
-                    setPreparing(false);
-
-                    return;
-                }
-
-                preparationFailed.current = false;
-                setLocalError(null);
-                const firstMessage = !chat.detail.data?.conversation.title;
-
-                try {
-                    await chat.submit.mutateAsync({
-                        content: question,
-                        promptMentions: readingChoice
-                            ? []
-                            : chat.promptMentions,
-                        copiedAttachments,
-                        blockReferences: referencedIds,
-                        exerciseRequest,
-                        editorContext: {
-                            ...(workingBranch ? { workingBranch } : {}),
-                            content: snapshot.content,
-                            selectedText: selectedPassage?.content,
-                            editorTarget,
-                        },
-                        onAccepted(turn) {
-                            if (targetId) {
-                                setProposalTargets((previous) =>
-                                    new Map(previous).set(turn.id, targetId),
-                                );
-                            }
-
-                            props.workspace?.onSent?.(firstMessage);
-                            if (readingChoice) {
-                                return;
-                            }
-
-                            workspaceSelection.sent(selectedPassage?.id);
-                            blockReferences.sent(referencedIds);
-                            exercises.accepted(exerciseRequest);
-                        },
-                    });
-                } catch {
-                    // The mutation retains the composer and displays its error.
-                } finally {
-                    preparationLock.current = false;
-                    setPreparing(false);
-                }
-            })();
-
-            return;
-        }
-
-        chat.submit.mutate({
-            content: chat.question,
-            promptMentions: chat.promptMentions,
-            exerciseRequest: exercises.request,
-            blockReferences: blockReferences.selected.map((item) => item.id),
-            onAccepted() {
-                exercises.accepted(exercises.request);
-                blockReferences.sent(
-                    blockReferences.selected.map((item) => item.id),
-                );
-            },
-            draftContext: chat.useDraft ? props.currentDraft : undefined,
-        });
     }
 
     useWorkspaceAutoSend({
@@ -655,61 +484,6 @@ export function useAssistantPanel(
         setAttachmentError((current) =>
             current === workspaceCopy(locale).selectionChanged ? null : current,
         );
-    }
-
-    function updatePreferences(value: NonNullable<typeof preferences>) {
-        defaultsRevision.current += 1;
-        setDefaultsFailure(null);
-        setDefaultsSaved(false);
-        if (manualPreferences && preferences) {
-            chat.updatePreferences(
-                mergeDisplayedPreferences(
-                    manualPreferences,
-                    preferences,
-                    value,
-                ),
-            );
-        }
-    }
-
-    async function saveDefaults(value: NonNullable<typeof preferences>) {
-        if (defaultsLock.current) {
-            return;
-        }
-
-        defaultsLock.current = true;
-        const revision = ++defaultsRevision.current;
-        setDefaultsPending(true);
-        setDefaultsSaved(false);
-        setDefaultsFailure(null);
-        try {
-            await requestWithSession((token) =>
-                conversationApi.saveDefaults(token, value),
-            );
-
-            if (defaultsRevision.current === revision) {
-                setDefaultsSaved(true);
-            }
-        } catch (error) {
-            if (defaultsRevision.current === revision) {
-                setDefaultsFailure({ error, preferences: value });
-            }
-        } finally {
-            defaultsLock.current = false;
-            setDefaultsPending(false);
-        }
-    }
-
-    async function defaults() {
-        if (manualPreferences) {
-            await saveDefaults(manualPreferences);
-        }
-    }
-
-    function retryDefaults() {
-        if (defaultsFailure) {
-            void saveDefaults(defaultsFailure.preferences);
-        }
     }
 
     function reload() {

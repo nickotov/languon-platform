@@ -9,9 +9,9 @@ import type {
     StoredVerificationChallenge,
 } from '../../../application/ports/auth-store';
 import type { SessionRevocationReason } from '../../../domain/refresh-session';
-import {
-    type Argon2Parameters,
-    type AuthenticationTransaction,
+import type {
+    Argon2Parameters,
+    AuthenticationTransaction,
 } from './auth-persistence-support';
 import type {
     authPasskeysTable,

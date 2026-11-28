@@ -17,14 +17,6 @@
     width: var(--size-16);
 }
 
-.compactDialog {
-    margin-bottom: 0px !important;
-    width: 100% !important;
-    max-width: none !important;
-    border-bottom-right-radius: 0px !important;
-    border-bottom-left-radius: 0px !important;
-}
-
 /* Keep stack spacing after local child margins without increasing specificity. */
 .footer > :where(:not([hidden]) ~ :not([hidden])) {
     margin-top: var(--space-8);

@@ -3,11 +3,7 @@ import { and, asc, count, eq, gt, gte, or, sql } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type { databaseSchema } from '../../../../../infrastructure/database/schema';
 import type { AiCreditTransaction } from '../../../../ai-credits/infrastructure/persistence/drizzle/drizzle-ai-credit-participant';
-import {
-    adminAuditEventsTable,
-    adminMembershipsTable,
-} from '../../../../administration/infrastructure/persistence/drizzle/schema';
-import { usersTable } from '../../../../users/infrastructure/persistence/drizzle/schema';
+import { adminAuditEventsTable } from '../../../../administration/infrastructure/persistence/drizzle/schema';
 import type {
     AudioObjectReference,
     SpeechStore,
@@ -22,25 +18,8 @@ import { lockSpeechOperation } from './speech-operation-lock';
 export async function markRecordingsDeleting(
     tx: AiCreditTransaction,
     input: Parameters<SpeechStore['markDeleting']>[0],
+    occurredAt: Date,
 ) {
-    const [administrator] = await tx
-        .select({ id: adminMembershipsTable.id })
-        .from(adminMembershipsTable)
-        .innerJoin(usersTable, eq(usersTable.id, adminMembershipsTable.userId))
-        .where(
-            and(
-                eq(adminMembershipsTable.userId, input.audit.actorId),
-                eq(adminMembershipsTable.role, 'owner'),
-                sql`${adminMembershipsTable.revokedAt} is null`,
-                eq(usersTable.status, 'active'),
-            ),
-        )
-        .for('share');
-
-    if (!administrator) {
-        throw new SpeechError('admin_access_denied');
-    }
-
     const selected: { id: string; storage: AudioObjectReference }[] = [];
 
     for (const target of [...input.recordings].sort((a, b) =>
@@ -94,13 +73,11 @@ export async function markRecordingsDeleting(
     await tx.insert(adminAuditEventsTable).values({
         id: randomUUID(),
         action: 'speech_recordings_deleted',
-        actorUserId: input.audit.actorId,
+        actorUserId: input.principal.actor.id,
         correlationId: input.audit.correlationId,
         reason: input.audit.reason,
-        occurredAt: input.audit.occurredAt,
-        expiresAt: new Date(
-            input.audit.occurredAt.getTime() + 365 * 86_400_000,
-        ),
+        occurredAt: occurredAt,
+        expiresAt: new Date(occurredAt.getTime() + 365 * 86_400_000),
         outcome: 'success',
         metadata: { recordingIds: selected.map((item) => item.id) },
     });

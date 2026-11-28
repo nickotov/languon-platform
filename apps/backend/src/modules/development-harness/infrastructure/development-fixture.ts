@@ -1,8 +1,8 @@
 import type { PostgresJsDatabase } from '@languon/database';
 
 import type { databaseSchema } from '../../../infrastructure/database/schema';
-import { EmailAddress } from '../../users/domain/email-address';
-import { User } from '../../users/domain/user';
+import { EmailAddress } from '../../users';
+import { User } from '../../users';
 import { DrizzleUsersUnitOfWork } from '../../users/infrastructure/persistence/drizzle/drizzle-users-unit-of-work';
 
 export const developmentHarnessFixture = {

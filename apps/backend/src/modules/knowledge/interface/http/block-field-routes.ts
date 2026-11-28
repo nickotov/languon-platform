@@ -1,6 +1,12 @@
-import { randomUUID } from 'node:crypto';
-import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
-import type { Context } from 'hono';
+import {
+    knowledgeActorGuard,
+    type KnowledgeHttpAuthority,
+} from './knowledge-actor';
+import {
+    httpError,
+    createModuleApp,
+} from '../../../../interface/http/module-app';
+import { createRoute, z } from '@hono/zod-openapi';
 import { bodyLimit } from 'hono/body-limit';
 import {
     KnowledgeBlockFieldActionResponseSchema,
@@ -10,14 +16,13 @@ import {
 import {
     actionAllowanceErrorResponse,
     actionAllowanceRequestMiddleware,
-} from '../../../ai-credits/infrastructure/action-allowance-consent';
+} from '../../../ai-credits/interface/http/action-allowance';
 import { TextsAiError } from '../../../texts/application/ports/texts-ai-provider';
 import {
     InvalidBearerAuthorizationError,
     InvalidRequestOriginError,
     type AuthHttpPolicy,
-} from '../../../authentication/interface/http/auth-http-policy';
-import { authenticationRequestMetadata } from '../../../authentication/interface/http/auth-http-request';
+} from '../../../../interface/http/auth-http-policy';
 import { mapDictionaryHttpError } from '../../../dictionaries/interface/http/dictionary-http-error-mapping';
 import { KnowledgeDomainError } from '../../domain/knowledge';
 import type { KnowledgeBlockFieldService } from '../../application/block-field-service';
@@ -26,9 +31,7 @@ const json = (schema: z.ZodType, description = 'Success') => ({
     description,
     content: { 'application/json': { schema } },
 });
-const error = (code: string, message: string) => ({
-    error: { code, message, correlationId: randomUUID() },
-});
+const error = httpError;
 const failure = json(KnowledgeBlockFieldActionErrorSchema, 'Request rejected');
 const errors = {
     400: failure,
@@ -49,20 +52,13 @@ const security = [{ bearerAuth: [] as string[] }];
 export function createKnowledgeBlockFieldRoutes({
     service,
     policy,
+    authority,
 }: {
     service: KnowledgeBlockFieldService;
     policy: AuthHttpPolicy;
+    authority: KnowledgeHttpAuthority;
 }) {
-    const app = new OpenAPIHono({
-        defaultHook: (result, context) => {
-            if (!result.success) {
-                return context.json(
-                    error('invalid_request', 'The request is invalid.'),
-                    400,
-                );
-            }
-        },
-    });
+    const app = createModuleApp();
 
     app.openAPIRegistry.registerComponent('securitySchemes', 'bearerAuth', {
         type: 'http',
@@ -214,16 +210,11 @@ export function createKnowledgeBlockFieldRoutes({
         );
     });
 
-    const auth = (context: Context) => {
-        const metadata = authenticationRequestMetadata(context, policy);
-
-        return [
-            policy.parseBearerAuthorization(
-                context.req.header('Authorization') ?? null,
-            ),
-            { signal: metadata.signal, clientAddress: metadata.clientAddress },
-        ] as const;
-    };
+    const auth = knowledgeActorGuard(policy, authority, {
+        address: { scope: 'knowledge-block-field-http', limit: 180 },
+        actor: { scope: 'knowledge-block-field-actor', limit: 120 },
+        message: 'Too many requests. Try again shortly.',
+    });
     const path = '/knowledge/{noteId}/block-field-actions';
     app.openapi(
         createRoute({
@@ -249,7 +240,7 @@ export function createKnowledgeBlockFieldRoutes({
         async (context) =>
             context.json(
                 await service.request(
-                    ...auth(context),
+                    await auth(context),
                     context.req.valid('param').noteId,
                     context.req.valid('json'),
                 ),
@@ -272,7 +263,11 @@ export function createKnowledgeBlockFieldRoutes({
             const input = context.req.valid('param');
 
             return context.json(
-                await service.get(...auth(context), input.noteId, input.jobId),
+                await service.get(
+                    await auth(context),
+                    input.noteId,
+                    input.jobId,
+                ),
                 200,
             );
         },
@@ -294,7 +289,7 @@ export function createKnowledgeBlockFieldRoutes({
 
             return context.json(
                 await service.cancel(
-                    ...auth(context),
+                    await auth(context),
                     input.noteId,
                     input.jobId,
                 ),

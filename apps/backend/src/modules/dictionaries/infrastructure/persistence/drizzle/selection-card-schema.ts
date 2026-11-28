@@ -16,7 +16,7 @@ import {
 import { usersTable } from '../../../../users/infrastructure/persistence/drizzle/schema';
 import type { TextSelectionRequest } from '@languon/contracts';
 import type { DictionaryCardAuthoringProviderInput } from '../../../domain/card-authoring';
-import type { TextAiExecutionSnapshot } from '../../../../text-ai/application/text-ai-provider-catalog';
+import type { TextAiExecutionSnapshot } from '../../../../text-ai';
 import type { SelectionSourceAuthority } from '../../../application/ports/text-selection-store';
 const date = (name: string) =>
     timestamp(name, { mode: 'date', withTimezone: true });
@@ -131,6 +131,10 @@ export const dictionaryTextSelectionJobsTable = pgTable(
         expiresAt: date('expires_at').notNull(),
     },
     (t) => [
+        check(
+            'dictionary_text_selection_jobs_active_accounting',
+            sql`${t.executionState} not in ('queued','running') or public.languon_job_accounting_supported(${t.selectedExecutionSnapshot}, ${t.aiCreditAccounted}, ${t.aiCreditReservationId}, ${t.aiCreditPricingRevision}, false)`,
+        ),
         index('dictionary_text_selection_source_owner_idx').on(t.sourceOwnerId),
         uniqueIndex('dictionary_text_selection_operation_unique').on(
             t.ownerId,

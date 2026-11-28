@@ -66,6 +66,10 @@ export function useExerciseEvaluation({
     useEffect(() => {
         mounted.current = true;
         const operations = active.current;
+        const owner =
+            accessKind && accessLocator && accessKey
+                ? { kind: accessKind, locator: accessLocator, key: accessKey }
+                : undefined;
 
         return () => {
             mounted.current = false;
@@ -77,7 +81,7 @@ export function useExerciseEvaluation({
                             token,
                             noteId,
                             operation.jobId!,
-                            access,
+                            owner,
                         ),
                     ).catch(() => undefined);
                 }

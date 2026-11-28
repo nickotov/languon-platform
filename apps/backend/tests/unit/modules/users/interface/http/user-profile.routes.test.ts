@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { AuthenticationService } from '../../../../../../src/modules/authentication/application/authentication-service';
 import type { AccessTokenSigner } from '../../../../../../src/modules/authentication/application/ports/access-token';
-import { AuthHttpPolicy } from '../../../../../../src/modules/authentication/interface/http/auth-http-policy';
+import { AuthHttpPolicy } from '../../../../../../src/interface/http/auth-http-policy';
 import {
     UserProfileConflictError,
     type UserProfileService,

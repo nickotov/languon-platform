@@ -2,14 +2,16 @@ import { TextAiSelectionUnavailableError } from '../../../../text-ai/application
 import { parseCreditMilli } from '../../../domain/exact-credit-amount';
 import {
     DrizzleOperatorBudgetParticipant,
-    OperatorBudgetUnavailableError,
-    ProviderCapacityUnavailableError,
     type OperatorBudgetSettings,
 } from './drizzle-operator-budget-participant';
+import {
+    OperatorBudgetUnavailableError,
+    ProviderCapacityUnavailableError,
+} from '../../../domain/operator-budget-errors';
 import { DrizzleCapabilityPolicyParticipant } from './drizzle-capability-policy-participant';
-import type { TextAiProviderBudgetPolicy } from '../../../../text-ai/application/text-ai-provider-catalog';
+import type { TextAiProviderBudgetPolicy } from '../../../../text-ai';
 import { randomUUID } from 'node:crypto';
-import type { TextAiProviderUsage } from '../../../../text-ai/application/ports/text-ai-provider-usage';
+import type { TextAiProviderUsage } from '../../../../text-ai';
 import { and, asc, eq, gt, isNull, or, sql } from 'drizzle-orm';
 import type { AiCreditTransaction } from './drizzle-ai-credit-participant';
 import { AiCreditInsufficientBalanceError } from '../../../domain/ai-credit';

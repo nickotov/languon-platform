@@ -144,26 +144,42 @@ export function Combobox({
             );
         }
 
-        return matches.map((option, index) => (
-            <div
-                aria-selected={index === activeIndex}
-                className={styles.option}
-                id={`${listId}-option-${index}`}
-                key={option.value}
-                onMouseDown={(event) => {
-                    event.preventDefault();
+        return matches.map((option, index) => {
+            function chooseOption(event: React.MouseEvent<HTMLDivElement>) {
+                event.preventDefault();
 
-                    select(option);
-                }}
-                onMouseEnter={() => setActiveIndex(index)}
-                role='option'
-            >
-                {option.label}
-            </div>
-        ));
+                select(option);
+            }
+
+            function highlightOption() {
+                setActiveIndex(index);
+            }
+
+            return (
+                <div
+                    aria-selected={index === activeIndex}
+                    className={styles.option}
+                    id={`${listId}-option-${index}`}
+                    key={option.value}
+                    onMouseDown={chooseOption}
+                    onMouseEnter={highlightOption}
+                    role='option'
+                >
+                    {option.label}
+                </div>
+            );
+        });
     }
 
     const resolvedComboboxContent = resolveComboboxContent();
+
+    function closeOptions() {
+        setOpen(false);
+    }
+
+    function openOptions() {
+        setOpen(true);
+    }
 
     return (
         <Popover open={open} onOpenChange={setOpen}>
@@ -181,9 +197,9 @@ export function Combobox({
                         aria-controls={listId}
                         aria-expanded={open}
                         className={styles.input}
-                        onBlur={() => setOpen(false)}
+                        onBlur={closeOptions}
                         onChange={change}
-                        onFocus={() => setOpen(true)}
+                        onFocus={openOptions}
                         onKeyDown={keyDown}
                         role='combobox'
                         value={query}

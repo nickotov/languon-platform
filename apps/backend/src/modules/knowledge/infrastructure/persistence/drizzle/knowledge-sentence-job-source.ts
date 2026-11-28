@@ -3,8 +3,8 @@ import type { KnowledgeLearningSourceBinding } from '../../../application/learni
 import type {
     SentenceGenerationInput,
     SentenceCheckInput,
-} from '../../../../learning/domain/sentence-types';
-import { SentenceUnavailableError } from '../../../../learning/domain/sentence-errors';
+} from '../../../../learning';
+import { SentenceUnavailableError } from '../../../../learning';
 import type { KnowledgeTransaction } from './knowledge-transaction';
 import { readPinnedKnowledgeLearningSource } from './learning-source-binding';
 import { knowledgeSentenceJobSourcesTable as sources } from './knowledge-sentence-job-source-schema';

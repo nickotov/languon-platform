@@ -1,3 +1,4 @@
+import { knowledgeKeys } from '@/fsd/entities/knowledge';
 import { KnowledgeDocumentView } from '@/fsd/features/knowledge-notes';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -24,7 +25,7 @@ export function DraftComparison({
     const copy = conversationCopy(locale);
     const [open, setOpen] = useState(false);
     const latest = useQuery({
-        queryKey: ['tutor-note-comparison', noteId],
+        queryKey: knowledgeKeys.comparison(noteId),
         queryFn: ({ signal }) =>
             request((token) => knowledgeApi.read(token, noteId, signal)),
         enabled: open,

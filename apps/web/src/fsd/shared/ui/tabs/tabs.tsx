@@ -147,6 +147,10 @@ export function Tabs({
                 {normalized.map((item) => {
                     const active = item.value === activeValue;
 
+                    function selectTab() {
+                        select(item.value);
+                    }
+
                     return (
                         <button
                             aria-controls={`${rootId}-panel-${item.value}`}
@@ -161,7 +165,7 @@ export function Tabs({
                             disabled={item.disabled}
                             id={`${rootId}-tab-${item.value}`}
                             key={item.value}
-                            onClick={() => select(item.value)}
+                            onClick={selectTab}
                             ref={(node) => {
                                 refs.current[item.value] = node;
                             }}

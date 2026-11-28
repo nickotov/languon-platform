@@ -1,0 +1,13 @@
+{
+    "$schema": "./node_modules/knip/schema.json",
+    "workspaces": {
+        "packages/*": {
+            "entry": ["src/index.ts!", "tests/**/*.test.ts"],
+            "project": ["src/**/*.ts!", "tests/**/*.ts"]
+        },
+        "apps/mobile": {
+            "entry": ["App.tsx!"],
+            "project": ["src/**/*.{ts,tsx}!"]
+        }
+    }
+}

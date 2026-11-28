@@ -1,3 +1,5 @@
+import { textsKeys } from '@/fsd/entities/texts';
+import { knowledgeKeys } from '@/fsd/entities/knowledge';
 import { useI18n } from '@/fsd/shared/i18n';
 import { showToast } from '@/fsd/shared/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -35,16 +37,16 @@ export function useTextLibrary(requestWithSession: RequestWithTextSession) {
     const client = useQueryClient();
     const { t } = useI18n();
     const query = useQuery({
-        queryKey: ['texts', userId, 'folders'],
+        queryKey: textsKeys.list(userId, 'folders'),
         queryFn: ({ signal }) => loadLibraryFolders(requestWithSession, signal),
         enabled: status === 'authenticated',
     });
 
     async function refresh() {
         await Promise.all([
-            client.invalidateQueries({ queryKey: ['texts', userId] }),
+            client.invalidateQueries({ queryKey: textsKeys.list(userId) }),
             client.invalidateQueries({
-                queryKey: ['library-navigation', userId],
+                queryKey: knowledgeKeys.navigation(userId),
             }),
         ]);
     }

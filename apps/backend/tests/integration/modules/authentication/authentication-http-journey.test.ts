@@ -14,7 +14,7 @@ import { loadEnvironment } from '../../../../src/config/environment';
 import {
     createAuthenticationComposition,
     type AuthenticationComposition,
-} from '../../../../src/modules/authentication/infrastructure/authentication-composition';
+} from '../../../../src/modules/authentication/composition';
 import {
     createTestPostgresClient,
     getTestDatabaseUrl,

@@ -1,15 +1,12 @@
-import {
-    CopyWorkbookRequestSchema,
-    CreateWorkbookRequestSchema,
-    SetWorkbookNotesRequestSchema,
-    UpdateWorkbookRequestSchema,
-    WorkbookIdParamsSchema,
-    WorkbookShareKeySchema,
-    WorkbookShareLocatorSchema,
-    WorkbookVersionSchema,
-    WorkbookListQuerySchema,
+import type {
+    WorkbookListQuery,
+    CreateWorkbookRequest,
+    UpdateWorkbookRequest,
+    SetWorkbookNotesRequest,
+    CopyWorkbookRequest,
 } from '@languon/contracts';
-import type { RateLimiter } from '../../authentication/application/ports/rate-limiter';
+import type { KnowledgeActorContext } from './actor-context';
+import type { RateLimiter } from '../../authentication';
 import { KnowledgeDomainError } from '../domain/knowledge';
 import type { KnowledgeRequestContext } from './knowledge-service';
 import type { WorkbookStore } from './workbook-store';
@@ -18,7 +15,6 @@ export class WorkbookService {
     constructor(
         private readonly dependencies: {
             store: WorkbookStore;
-            authenticate(token: string): Promise<{ userId: string }>;
             rateLimiter: RateLimiter;
         },
     ) {}
@@ -46,109 +42,67 @@ export class WorkbookService {
         }
     }
 
-    private async owner(token: string, context: KnowledgeRequestContext) {
-        await this.rate(context, 'workbook-http', context.clientAddress, 180);
-        const principal = await this.dependencies.authenticate(token);
-        await this.rate(context, 'workbook-owner', principal.userId, 180);
-
-        return principal.userId;
+    async list(context: KnowledgeActorContext, query: WorkbookListQuery) {
+        return this.dependencies.store.list(context.actorId, query);
     }
 
-    private id(workbookId: string) {
-        return WorkbookIdParamsSchema.parse({ workbookId }).workbookId;
+    async create(context: KnowledgeActorContext, input: CreateWorkbookRequest) {
+        return this.dependencies.store.create(context.actorId, input);
     }
 
-    async list(
-        token: string,
-        context: KnowledgeRequestContext,
-        query: unknown,
-    ) {
-        return this.dependencies.store.list(
-            await this.owner(token, context),
-            WorkbookListQuerySchema.parse(query),
-        );
-    }
-
-    async create(
-        token: string,
-        context: KnowledgeRequestContext,
-        input: unknown,
-    ) {
-        return this.dependencies.store.create(
-            await this.owner(token, context),
-            CreateWorkbookRequestSchema.parse(input),
-        );
-    }
-
-    async get(token: string, context: KnowledgeRequestContext, id: string) {
-        return this.dependencies.store.get(
-            await this.owner(token, context),
-            this.id(id),
-        );
+    async get(context: KnowledgeActorContext, id: string) {
+        return this.dependencies.store.get(context.actorId, id);
     }
 
     async update(
-        token: string,
-        context: KnowledgeRequestContext,
+        context: KnowledgeActorContext,
         id: string,
-        input: unknown,
+        input: UpdateWorkbookRequest,
     ) {
-        return this.dependencies.store.update(
-            await this.owner(token, context),
-            this.id(id),
-            UpdateWorkbookRequestSchema.parse(input),
-        );
+        return this.dependencies.store.update(context.actorId, id, input);
     }
 
     async setNotes(
-        token: string,
-        context: KnowledgeRequestContext,
+        context: KnowledgeActorContext,
         id: string,
-        input: unknown,
+        input: SetWorkbookNotesRequest,
     ) {
-        return this.dependencies.store.setNotes(
-            await this.owner(token, context),
-            this.id(id),
-            SetWorkbookNotesRequestSchema.parse(input),
-        );
+        return this.dependencies.store.setNotes(context.actorId, id, input);
     }
 
     async delete(
-        token: string,
-        context: KnowledgeRequestContext,
+        context: KnowledgeActorContext,
         id: string,
-        input: unknown,
+        input: { expectedVersion: number },
     ) {
         return this.dependencies.store.delete(
-            await this.owner(token, context),
-            this.id(id),
-            WorkbookVersionSchema.parse(input).expectedVersion,
+            context.actorId,
+            id,
+            input.expectedVersion,
         );
     }
 
     async issueShare(
-        token: string,
-        context: KnowledgeRequestContext,
+        context: KnowledgeActorContext,
         id: string,
-        input: unknown,
+        input: { expectedVersion: number },
     ) {
         return this.dependencies.store.issueShare(
-            await this.owner(token, context),
-            this.id(id),
-            WorkbookVersionSchema.parse(input).expectedVersion,
+            context.actorId,
+            id,
+            input.expectedVersion,
         );
     }
 
     async revokeShare(
-        token: string,
-        context: KnowledgeRequestContext,
+        context: KnowledgeActorContext,
         id: string,
-        input: unknown,
+        input: { expectedVersion: number },
     ) {
         return this.dependencies.store.revokeShare(
-            await this.owner(token, context),
-            this.id(id),
-            WorkbookVersionSchema.parse(input).expectedVersion,
+            context.actorId,
+            id,
+            input.expectedVersion,
         );
     }
 
@@ -159,41 +113,28 @@ export class WorkbookService {
     ) {
         await this.rate(context, 'workbook-shared', context.clientAddress, 60);
 
-        return this.dependencies.store.readShared(
-            WorkbookShareLocatorSchema.parse(locator),
-            WorkbookShareKeySchema.parse(key),
-        );
+        return this.dependencies.store.readShared(locator, key);
     }
 
     async copyShared(
-        token: string,
-        context: KnowledgeRequestContext,
+        context: KnowledgeActorContext,
         locator: string,
         key: string,
-        input: unknown,
+        input: CopyWorkbookRequest,
     ) {
         return this.dependencies.store.copyShared(
-            await this.owner(token, context),
-            WorkbookShareLocatorSchema.parse(locator),
-            WorkbookShareKeySchema.parse(key),
-            CopyWorkbookRequestSchema.parse(input),
+            context.actorId,
+            locator,
+            key,
+            input,
         );
     }
 
     async copy(
-        token: string,
-        context: KnowledgeRequestContext,
+        context: KnowledgeActorContext,
         id: string,
-        input: unknown,
+        input: CopyWorkbookRequest & { expectedVersion: number },
     ) {
-        const candidate = CopyWorkbookRequestSchema.extend({
-            expectedVersion: WorkbookVersionSchema.shape.expectedVersion,
-        }).parse(input);
-
-        return this.dependencies.store.copy(
-            await this.owner(token, context),
-            this.id(id),
-            candidate,
-        );
+        return this.dependencies.store.copy(context.actorId, id, input);
     }
 }

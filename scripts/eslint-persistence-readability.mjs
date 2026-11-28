@@ -26,7 +26,7 @@ export const speechStoreReadabilityConfig = {
     rules: {
         'max-lines': [
             'error',
-            { max: 2012, skipBlankLines: true, skipComments: true },
+            { max: 1987, skipBlankLines: true, skipComments: true },
         ],
     },
 };

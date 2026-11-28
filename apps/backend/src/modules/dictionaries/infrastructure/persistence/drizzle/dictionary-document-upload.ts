@@ -3,8 +3,6 @@ import {
     readTextAiCapacity,
     textAiProviderBudgetAllows,
 } from '../../../../../infrastructure/text-ai/text-ai-capacity';
-import { DrizzleAiCreditTransactionParticipant } from '../../../../ai-credits/infrastructure/persistence/drizzle/drizzle-ai-credit-participant';
-import { usesLegacyAction } from '../../../../ai-credits/infrastructure/persistence/drizzle/legacy-action-accounting';
 import { usersTable } from '../../../../users/infrastructure/persistence/drizzle/schema';
 import {
     DictionaryDocumentUploadConflictError,
@@ -130,19 +128,7 @@ export async function completeUpload(
             current.contentType !== upload.expectedContentType ||
             input.detectedFormat !== upload.expectedFormat
         ) {
-            if (usesLegacyAction(job.selectedExecutionSnapshot)) {
-                await settleAiCreditAttempt(tx, job, input.context.now);
-            }
-
-            if (job.aiCreditReservationId) {
-                await new DrizzleAiCreditTransactionParticipant(
-                    tx,
-                ).releaseUndispatchedAttempt({
-                    ownerId: job.ownerId,
-                    releasedAt: input.context.now,
-                    reservationId: job.aiCreditReservationId,
-                });
-            }
+            await settleAiCreditAttempt(tx, job, input.context.now);
 
             await persistObservedVersions(
                 context,
@@ -171,9 +157,6 @@ export async function completeUpload(
             await tx
                 .update(dictionaryGenerationJobsTable)
                 .set({
-                    aiCreditReservationId: job.aiCreditAccounted
-                        ? null
-                        : job.aiCreditReservationId,
                     awaitingUploadAt: null,
                     completedAt: input.context.now,
                     executionState: 'failed',

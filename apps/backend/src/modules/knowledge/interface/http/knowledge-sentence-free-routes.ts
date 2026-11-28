@@ -1,21 +1,27 @@
-import { randomUUID } from 'node:crypto';
+import { practiceRoute, practiceBody } from './practice-route';
+import { knowledgeActorGuard } from './knowledge-actor';
+import { workbookShareAccess } from './workbook-share-access';
+import {
+    httpError,
+    createModuleApp,
+    bearerToken,
+} from '../../../../interface/http/module-app';
 import {
     actionAllowanceRequestMiddleware,
     actionAllowanceErrorResponse,
-} from '../../../ai-credits/infrastructure/action-allowance-consent';
+} from '../../../ai-credits/interface/http/action-allowance';
 import {
     SentenceConflictError,
     SentenceUnavailableError,
     SentenceModelUnavailableError,
     SentenceCreditsExhaustedError,
     SentenceCapacityUnavailableError,
-} from '../../../learning/domain/sentence-errors';
-import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi';
+} from '../../../learning';
+import { z } from '@hono/zod-openapi';
 import type { Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import {
     KnowledgeVocabularyPracticeParamsSchema,
-    WorkbookLearningShareAccessSchema,
     SentenceErrorResponseSchema as LearningErrorResponseSchema,
     SentenceErrorCodeSchema as LearningErrorCodeSchema,
     SentencePrepareRequestSchema,
@@ -35,16 +41,16 @@ import {
     SentenceProgressResponseSchema,
 } from '@languon/contracts';
 import type { KnowledgeSentenceService } from '../../application/knowledge-sentence-free-service';
-import type { VocabularyPracticeRequest } from '../../application/vocabulary-practice-service';
+import type { KnowledgeSentenceRequest } from '../../application/knowledge-sentence-free-service';
+import type { RateLimiter } from '../../../authentication';
 import { KnowledgeDomainError } from '../../domain/knowledge';
 import {
     LearningConflictError,
     LearningEntryUnavailableError,
     LearningInvalidRequestError,
     LearningUnavailableError,
-} from '../../../learning/domain/errors';
-import type { AuthHttpPolicy } from '../../../authentication/interface/http/auth-http-policy';
-import { authenticationRequestMetadata } from '../../../authentication/interface/http/auth-http-request';
+} from '../../../learning';
+import type { AuthHttpPolicy } from '../../../../interface/http/auth-http-policy';
 import { mapDictionaryHttpError } from '../../../dictionaries/interface/http/dictionary-http-error-mapping';
 const json = (schema: z.ZodType) => ({
     content: { 'application/json': { schema } },
@@ -74,27 +80,22 @@ const headers = z.object({
         .regex(/^[A-Za-z0-9_-]{43}$/u)
         .optional(),
 });
-const envelope = (code: string, message: string) => ({
-    error: { code, message, correlationId: randomUUID() },
-});
+const envelope = httpError;
 
 export function createKnowledgeSentenceRoutes({
     service,
     policy,
+    authenticate,
+    rateLimiter,
+    enabled,
 }: {
     service: KnowledgeSentenceService;
     policy: AuthHttpPolicy;
+    authenticate(token: string): Promise<{ userId: string }>;
+    rateLimiter: RateLimiter;
+    enabled: boolean;
 }) {
-    const app = new OpenAPIHono({
-        defaultHook: (result, c) => {
-            if (!result.success) {
-                return c.json(
-                    envelope('invalid_request', 'The request is invalid.'),
-                    400,
-                );
-            }
-        },
-    });
+    const app = createModuleApp();
 
     app.use('/knowledge/:noteId/vocabulary/:blockId/*', async (c, next) => {
         c.header('Cache-Control', 'private, no-store');
@@ -274,165 +275,228 @@ export function createKnowledgeSentenceRoutes({
         );
     });
 
-    const request = (c: Context): VocabularyPracticeRequest => {
-        const metadata = authenticationRequestMetadata(c, policy);
-        const kind = c.req.header('X-Languon-Share-Kind');
-        const locator = c.req.header('X-Languon-Share-Locator');
-        const key = c.req.header('X-Languon-Share-Key');
+    const auth = knowledgeActorGuard(
+        policy,
+        { authenticate, rateLimiter },
+        {
+            address: { scope: 'knowledge-sentence-http', limit: 180 },
+            actor: { scope: 'knowledge-sentence-actor', limit: 180 },
+            message: 'Too many requests.',
+        },
+    );
+    const request = async (
+        c: Context,
+        params: z.output<typeof KnowledgeVocabularyPracticeParamsSchema>,
+    ): Promise<KnowledgeSentenceRequest> => {
+        const token = bearerToken(c, policy);
+        const access = workbookShareAccess(c);
 
-        return {
-            token: policy.parseBearerAuthorization(
-                c.req.header('Authorization') ?? null,
-            ),
-            context: {
-                signal: metadata.signal,
-                clientAddress: metadata.clientAddress,
-            },
-            noteId: c.req.param('noteId') ?? '',
-            blockId: c.req.param('blockId') ?? '',
-            access:
-                kind || locator || key
-                    ? WorkbookLearningShareAccessSchema.parse({
-                          kind,
-                          locator,
-                          key,
-                      })
-                    : undefined,
-        };
+        c.req.raw.signal.throwIfAborted();
+        if (!enabled) {
+            throw new LearningUnavailableError();
+        }
+
+        const { actorId, signal } = await auth(c, token);
+
+        return { actor: { actorId, ...params, access }, signal };
     };
     const prefix = '/knowledge/{noteId}/vocabulary/{blockId}/sentences';
-    const register = (
-        method: 'get' | 'post' | 'put',
-        suffix: string,
-        response: z.ZodType,
-        handler: (c: Context) => Promise<unknown>,
-        input?: z.ZodType,
-    ) => {
-        app.openapi(
-            createRoute({
-                method,
-                path: prefix + suffix,
-                request: {
-                    params: suffix.includes('{exerciseId}')
-                        ? KnowledgeVocabularyPracticeParamsSchema.extend({
-                              exerciseId: z.uuid(),
-                          })
-                        : suffix.includes('{jobId}')
-                          ? KnowledgeVocabularyPracticeParamsSchema.extend({
-                                jobId: z.uuid(),
-                            })
-                          : KnowledgeVocabularyPracticeParamsSchema,
-                    headers,
-                    ...(input
-                        ? method === 'get'
-                            ? { query: input }
-                            : {
-                                  body: {
-                                      content: {
-                                          'application/json': { schema: input },
-                                      },
-                                      required: true,
-                                  },
-                              }
-                        : {}),
-                },
-                responses: {
-                    200: json(response),
-                    202: json(response),
-                    ...errors,
-                },
-            }),
-            async (c) => {
-                const result = response.parse(await handler(c));
-                const accepted =
-                    suffix.endsWith('/checks') ||
-                    (suffix === '/next' &&
-                        typeof result === 'object' &&
-                        result !== null &&
-                        'kind' in result &&
-                        result.kind === 'job');
-
-                return c.json(result, accepted ? 202 : 200);
-            },
-        );
+    const base = { params: KnowledgeVocabularyPracticeParamsSchema, headers };
+    const job = {
+        ...base,
+        params: KnowledgeVocabularyPracticeParamsSchema.extend({
+            jobId: z.uuid(),
+        }),
     };
+    const exercise = {
+        ...base,
+        params: KnowledgeVocabularyPracticeParamsSchema.extend({
+            exerciseId: z.uuid(),
+        }),
+    };
+    const route = practiceRoute(prefix, (schema) => ({
+        200: json(schema),
+        202: json(schema),
+        ...errors,
+    }));
 
-    register('get', '/capabilities', SentenceCapabilitiesResponseSchema, (c) =>
-        service.capabilities(request(c)),
+    app.openapi(
+        route('get', '/capabilities', base, SentenceCapabilitiesResponseSchema),
+        async (c) => {
+            const result = SentenceCapabilitiesResponseSchema.parse(
+                await service.capabilities(
+                    await request(c, c.req.valid('param')),
+                ),
+            );
+
+            return c.json(result, 200);
+        },
     );
 
-    register(
-        'post',
-        '/prepare',
-        SentencePrepareResponseSchema,
-        async (c) => service.prepare(request(c), await c.req.json()),
-        SentencePrepareRequestSchema,
+    app.openapi(
+        route(
+            'post',
+            '/prepare',
+            { ...base, body: practiceBody(SentencePrepareRequestSchema) },
+            SentencePrepareResponseSchema,
+        ),
+        async (c) => {
+            const result = SentencePrepareResponseSchema.parse(
+                await service.prepare(
+                    await request(c, c.req.valid('param')),
+                    c.req.valid('json'),
+                ),
+            );
+
+            return c.json(result, 200);
+        },
     );
 
-    register(
-        'post',
-        '/next',
-        SentenceNextResponseSchema,
-        async (c) => service.next(request(c), await c.req.json()),
-        SentenceNextRequestSchema,
+    app.openapi(
+        route(
+            'post',
+            '/next',
+            { ...base, body: practiceBody(SentenceNextRequestSchema) },
+            SentenceNextResponseSchema,
+        ),
+        async (c) => {
+            const result = SentenceNextResponseSchema.parse(
+                await service.next(
+                    await request(c, c.req.valid('param')),
+                    c.req.valid('json'),
+                ),
+            );
+
+            return c.json(result, result.kind === 'job' ? 202 : 200);
+        },
     );
 
-    register('get', '/jobs/{jobId}', SentenceJobSchema, (c) =>
-        service.getJob(request(c), c.req.param('jobId') ?? ''),
+    app.openapi(
+        route('get', '/jobs/{jobId}', job, SentenceJobSchema),
+        async (c) => {
+            const result = SentenceJobSchema.parse(
+                await service.getJob(
+                    await request(c, c.req.valid('param')),
+                    c.req.valid('param').jobId,
+                ),
+            );
+
+            return c.json(result, 200);
+        },
     );
 
-    register('post', '/jobs/{jobId}/cancel', SentenceJobSchema, (c) =>
-        service.cancelJob(request(c), c.req.param('jobId') ?? ''),
+    app.openapi(
+        route('post', '/jobs/{jobId}/cancel', job, SentenceJobSchema),
+        async (c) => {
+            const result = SentenceJobSchema.parse(
+                await service.cancelJob(
+                    await request(c, c.req.valid('param')),
+                    c.req.valid('param').jobId,
+                ),
+            );
+
+            return c.json(result, 200);
+        },
     );
 
-    register(
-        'post',
-        '/exercises/{exerciseId}/checks',
-        SentenceJobSchema,
-        async (c) =>
-            service.enqueueCheck(
-                request(c),
-                c.req.param('exerciseId') ?? '',
-                await c.req.json(),
-            ),
-        SentenceCheckRequestSchema,
+    app.openapi(
+        route(
+            'post',
+            '/exercises/{exerciseId}/checks',
+            { ...exercise, body: practiceBody(SentenceCheckRequestSchema) },
+            SentenceJobSchema,
+        ),
+        async (c) => {
+            const result = SentenceJobSchema.parse(
+                await service.enqueueCheck(
+                    await request(c, c.req.valid('param')),
+                    c.req.valid('param').exerciseId,
+                    c.req.valid('json'),
+                ),
+            );
+
+            return c.json(result, 202);
+        },
     );
 
-    register(
-        'post',
-        '/exercises/{exerciseId}/reference-answer',
-        SentenceReferenceRevealResponseSchema,
-        async (c) =>
-            service.revealReference(
-                request(c),
-                c.req.param('exerciseId') ?? '',
-                await c.req.json(),
-            ),
-        SentenceReferenceRevealRequestSchema,
+    app.openapi(
+        route(
+            'post',
+            '/exercises/{exerciseId}/reference-answer',
+            {
+                ...exercise,
+                body: practiceBody(SentenceReferenceRevealRequestSchema),
+            },
+            SentenceReferenceRevealResponseSchema,
+        ),
+        async (c) => {
+            const result = SentenceReferenceRevealResponseSchema.parse(
+                await service.revealReference(
+                    await request(c, c.req.valid('param')),
+                    c.req.valid('param').exerciseId,
+                    c.req.valid('json'),
+                ),
+            );
+
+            return c.json(result, 200);
+        },
     );
 
-    register(
-        'get',
-        '/attempts',
-        SentenceAttemptsResponseSchema,
-        (c) => service.attempts(request(c), c.req.query()),
-        SentenceAttemptsQuerySchema,
+    app.openapi(
+        route(
+            'get',
+            '/attempts',
+            { ...base, query: SentenceAttemptsQuerySchema },
+            SentenceAttemptsResponseSchema,
+        ),
+        async (c) => {
+            const result = SentenceAttemptsResponseSchema.parse(
+                await service.attempts(
+                    await request(c, c.req.valid('param')),
+                    c.req.valid('query'),
+                ),
+            );
+
+            return c.json(result, 200);
+        },
     );
 
-    register(
-        'get',
-        '/reviews',
-        SentenceManualReviewsResponseSchema,
-        (c) => service.manualReviews(request(c), c.req.query()),
-        SentenceManualReviewsQuerySchema,
+    app.openapi(
+        route(
+            'get',
+            '/reviews',
+            { ...base, query: SentenceManualReviewsQuerySchema },
+            SentenceManualReviewsResponseSchema,
+        ),
+        async (c) => {
+            const result = SentenceManualReviewsResponseSchema.parse(
+                await service.manualReviews(
+                    await request(c, c.req.valid('param')),
+                    c.req.valid('query'),
+                ),
+            );
+
+            return c.json(result, 200);
+        },
     );
 
-    register(
-        'get',
-        '/progress',
-        SentenceProgressResponseSchema,
-        (c) => service.progress(request(c), c.req.query()),
-        SentenceProgressQuerySchema,
+    app.openapi(
+        route(
+            'get',
+            '/progress',
+            { ...base, query: SentenceProgressQuerySchema },
+            SentenceProgressResponseSchema,
+        ),
+        async (c) => {
+            const result = SentenceProgressResponseSchema.parse(
+                await service.progress(
+                    await request(c, c.req.valid('param')),
+                    c.req.valid('query'),
+                ),
+            );
+
+            return c.json(result, 200);
+        },
     );
 
     return app;

@@ -57,8 +57,8 @@ source_paths:
     - apps/backend/src/modules/conversations/application/learning-content-plan-capacity.ts
     - packages/prompts/src/local/learning-content-authoring.ts
     - apps/backend/src/modules/conversations/infrastructure/persistence/drizzle/generation-run-completion.ts
-source_fingerprint: sha256:f622c6696742cdbeebe4d6be5541553180e28480531828849734e0d0c643487f
-reviewed: 2026-11-24
+source_fingerprint: sha256:c773ac1326cc591e471c364bf740a57e7354f5a9ea3e0797eaf8208fb090ce32
+reviewed: 2026-11-28
 ---
 
 # Named text exercises
@@ -200,3 +200,4 @@ and [the workbook guide](../user-flows/interactive-workbooks.md) for verified jo
 - [Prepared matching](../../apps/web/src/fsd/entities/learning-blocks/lib/check-prepared-answer.ts).
 - [Fenced private feedback publication](../../apps/backend/src/modules/knowledge/infrastructure/persistence/drizzle/exercise-evaluation-source.sql).
 - [ADR-0058](../adr/0058-named-activity-content-and-source-provenance.md).
+  One-shot learning-content generation shares at most one rejected-candidate repair across its batches. Durable lesson runs use the recorded per-unit recovery and settlement limits. [Authoring execution](../../apps/backend/src/modules/conversations/infrastructure/ai/learning-content-authoring.ts)

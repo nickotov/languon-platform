@@ -1,3 +1,4 @@
+import { conversationKeys } from '@/fsd/entities/conversation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { BrowserApiError } from '@languon/browser-auth';
@@ -18,13 +19,12 @@ export function useLessonPreview({
 }) {
     const client = useQueryClient();
     const [deniedScope, setDeniedScope] = useState<string | null>(null);
-    const queryKey = [
-        'lesson-preview',
+    const queryKey = conversationKeys.lessonPreview(
         actorId,
         run.conversationId,
         run.id,
         run.revision,
-    ];
+    );
     const scope = JSON.stringify(queryKey);
     const progress = JSON.stringify([
         run.completedTaskCount,
@@ -63,11 +63,12 @@ export function useLessonPreview({
         gcTime: 0,
         refetchOnWindowFocus: false,
     });
+    const { refetch: refetchQuery } = query;
     const refetch = useCallback(() => {
         if (!accessDenied) {
-            return query.refetch();
+            return refetchQuery();
         }
-    }, [accessDenied, query.refetch]);
+    }, [accessDenied, refetchQuery]);
 
     useEffect(() => {
         const previous = observed.current;

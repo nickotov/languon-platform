@@ -1,6 +1,7 @@
+import { shareKeyHeaders } from '@/fsd/shared/api/transport';
 import { BrowserApiError } from '@languon/browser-auth';
 import * as c from '@languon/contracts';
-import { resolveApiUrl } from '@/fsd/shared/api/api-url';
+import { requestApiResponse } from '@/fsd/shared/api/transport';
 
 export type RequestWithTextSession = <T>(
     operation: (accessToken: string) => Promise<T>,
@@ -19,10 +20,6 @@ type ErrorDetail = ReturnType<typeof selectionErrorSchema.parse>;
 export class TextsApiError extends BrowserApiError<ErrorDetail> {
     public override readonly name = 'TextsApiError';
 }
-const apiUrl = resolveApiUrl(
-    process.env.NODE_ENV,
-    process.env.NEXT_PUBLIC_API_URL,
-);
 
 export type Schema<T> = { parse(value: unknown): T };
 export type Options = {
@@ -45,10 +42,8 @@ export async function request<T>(
 ): Promise<T> {
     let response: Response;
     try {
-        response = await fetch(`${apiUrl}${path}`, {
+        response = await requestApiResponse(path, {
             method,
-            cache: 'no-store',
-            credentials: 'include',
             headers: {
                 Accept: 'application/json',
                 ...(body === undefined
@@ -133,7 +128,7 @@ export function share(shareId: string, key: string, kind: 'text' | 'folder') {
 
     return {
         path: `/shared-${kind === 'text' ? 'texts' : 'text-folders'}/${encodeURIComponent(capability.shareId)}`,
-        headers: { 'X-Languon-Share-Key': capability.key },
+        headers: shareKeyHeaders(capability.key),
     };
 }
 

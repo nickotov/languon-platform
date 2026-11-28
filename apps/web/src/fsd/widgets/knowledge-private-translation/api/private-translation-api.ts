@@ -2,21 +2,18 @@ import { BrowserApiError } from '@languon/browser-auth';
 import { z } from 'zod';
 import {
     KnowledgePrivateTranslationsResponseSchema,
+    WorkbookLearningErrorResponseSchema,
     KnowledgeTranslationJobResponseSchema,
     RequestKnowledgeTranslationSchema,
     type RequestKnowledgeTranslation,
 } from '@languon/contracts';
-import { resolveApiUrl } from '@/fsd/shared/api/api-url';
+import {
+    requestApiResponse,
+    shareAccessHeaders,
+} from '@/fsd/shared/api/transport';
 import type { KnowledgePrivateTranslationProps } from '../types';
-const detailSchema = z.object({
-    code: z.string(),
-    message: z.string(),
-    correlationId: z.string(),
-    details: z.unknown().optional(),
-});
-
 export class PrivateTranslationApiError extends BrowserApiError<
-    z.infer<typeof detailSchema>
+    z.infer<typeof WorkbookLearningErrorResponseSchema>['error']
 > {}
 export function privateTranslationApi(props: KnowledgePrivateTranslationProps) {
     const path = `/knowledge/${z.uuid().parse(props.noteId)}/blocks/${z.uuid().parse(props.block.id)}/private-translations`;
@@ -29,48 +26,32 @@ export function privateTranslationApi(props: KnowledgePrivateTranslationProps) {
     ): Promise<T> {
         return props.requestWithSession(async (token) => {
             const access = props.access;
-            const response = await fetch(
-                `${resolveApiUrl(process.env.NODE_ENV, process.env.NEXT_PUBLIC_API_URL)}${path}${suffix}`,
-                {
-                    method,
-                    signal,
-                    credentials: 'include',
-                    cache: 'no-store',
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                        Accept: 'application/json',
-                        ...(input
-                            ? { 'Content-Type': 'application/json' }
-                            : {}),
-                        ...(access
-                            ? {
-                                  'X-Languon-Share-Kind': access.kind,
-                                  'X-Languon-Share-Locator': access.locator,
-                                  'X-Languon-Share-Key': access.key,
-                              }
-                            : {}),
-                    },
-                    ...(input
-                        ? {
-                              body: JSON.stringify(
-                                  RequestKnowledgeTranslationSchema.parse(
-                                      input,
-                                  ),
-                              ),
-                          }
-                        : {}),
+            const response = await requestApiResponse(`${path}${suffix}`, {
+                method,
+                signal,
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                    Accept: 'application/json',
+                    ...(input ? { 'Content-Type': 'application/json' } : {}),
+                    ...shareAccessHeaders(access),
                 },
-            );
+                ...(input
+                    ? {
+                          body: JSON.stringify(
+                              RequestKnowledgeTranslationSchema.parse(input),
+                          ),
+                      }
+                    : {}),
+            });
             const payload: unknown = await response.json();
             if (!response.ok) {
-                const parsed = detailSchema.safeParse(
-                    (payload as { error?: unknown })?.error,
-                );
+                const parsed =
+                    WorkbookLearningErrorResponseSchema.safeParse(payload);
 
                 throw new PrivateTranslationApiError(
                     response.status,
                     parsed.success
-                        ? parsed.data
+                        ? parsed.data.error
                         : {
                               code: 'service_unavailable',
                               message: 'Translation is unavailable.',

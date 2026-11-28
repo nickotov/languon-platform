@@ -180,9 +180,11 @@ providers, never paid models. Run `pnpm test:e2e:sentence-practice-backend`.
    work. Old workers cannot claim selected learning jobs or increase dictionary
    capacity during active/recent learning overlap without shared-capacity support.
 6. With Russian source and French answer requested, return clearly reversed
-   writing scripts from the deterministic provider. Confirm rejection and retry
-   within the existing generation attempt/budget limit; only valid content is
-   published. Existing wrong-script saved rows remain stored but are excluded
+   writing scripts from the deterministic provider. Confirm the rejected managed
+   attempt with no eligible fallback publishes nothing and starts no automatic
+   provider call. A new explicit generation request gets its own accounted
+   attempt. Confirm valid content is published on that request. Existing
+   wrong-script saved rows remain stored but are excluded
    from practice. Script checks tolerate ordinary names and borrowing and cannot
    identify which language is used when both languages share a writing script.
 7. In the owned v2 fixture, verify additional whole-phrase hints are persisted and

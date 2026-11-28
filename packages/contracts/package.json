@@ -7,10 +7,38 @@
         ".": {
             "types": "./dist/index.d.ts",
             "import": "./dist/index.js"
+        },
+        "./admin": {
+            "types": "./dist/admin/index.d.ts",
+            "import": "./dist/admin/index.js"
+        },
+        "./auth": {
+            "types": "./dist/auth/index.d.ts",
+            "import": "./dist/auth/index.js"
+        },
+        "./dictionaries": {
+            "types": "./dist/dictionaries/index.d.ts",
+            "import": "./dist/dictionaries/index.js"
+        },
+        "./learning": {
+            "types": "./dist/learning/index.d.ts",
+            "import": "./dist/learning/index.js"
+        },
+        "./speech": {
+            "types": "./dist/speech/index.d.ts",
+            "import": "./dist/speech/index.js"
+        },
+        "./text-ai": {
+            "types": "./dist/text-ai/index.d.ts",
+            "import": "./dist/text-ai/index.js"
+        },
+        "./texts": {
+            "types": "./dist/texts/index.d.ts",
+            "import": "./dist/texts/index.js"
         }
     },
     "scripts": {
-        "build": "tsup src/index.ts --format esm --dts --clean",
+        "build": "tsup",
         "lint": "eslint .",
         "test": "vitest run --passWithNoTests",
         "test:coverage": "vitest run --coverage --passWithNoTests",
@@ -19,5 +47,9 @@
     "dependencies": {
         "@languon/languages": "workspace:*",
         "zod": "^4.6.7"
-    }
+    },
+    "sideEffects": false,
+    "files": [
+        "dist"
+    ]
 }

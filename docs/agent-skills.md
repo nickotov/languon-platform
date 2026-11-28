@@ -7,9 +7,8 @@ title: Repository agent skills
 
 - [`local-test-setup`](../.agents/skills/local-test-setup/SKILL.md) inspects and
   prepares reviewed local profiles through existing admin controls.
-- [`critical-browser-verification`](../.agents/skills/critical-browser-verification/SKILL.md)
-  delegates bounded exploratory checks to Luna where available, while preserving
-  required Playwright regression evidence.
+- [Browser verification](../.agents/skills/browser-verification/SKILL.md) includes bounded observations for a registered critical flow.
+- [Backend module changes](../.agents/skills/backend-module-change/SKILL.md), [web API clients](../.agents/skills/web-api-client/SKILL.md), [web copy](../.agents/skills/web-i18n-copy/SKILL.md), [shared packages](../.agents/skills/shared-package/SKILL.md) and [native mobile](../.agents/skills/mobile-development/SKILL.md) describe how to verify changes at each boundary.
 
 Languon keeps project-specific Codex workflows under `.agents/skills`. They are
 reviewed repository source, versioned with the behavior and architecture they
@@ -17,7 +16,7 @@ govern, and discovered when Codex starts in the project root.
 
 ## Authority and invocation
 
-The three delivery skills share [one execution procedure](../.agent/DELIVERY.md).
+Lightweight and feature development share [one execution procedure](../.agent/DELIVERY.md).
 Root `AGENTS.md` owns policy; specialist skills own affected-surface techniques.
 The [workflow audit](./agentic-workflow-audit.md) explains the 2026-09-17 changes;
 the [evaluation protocol](./agentic-workflow-evaluation.md) tests decision quality
@@ -31,7 +30,7 @@ Languon testing, browser, database, review, and user-flow skills.
 
 Invoke a skill explicitly with its `$name` when you want to require it. Codex
 may invoke other skills automatically when their frontmatter description
-matches the task. `prototype`, `improve-codebase-architecture`, and
+matches the task. The survey mode of `codebase-design` requires an explicit architecture-health survey request. `prototype` and
 `web-dev-panel` are configured for explicit invocation only because they create
 exploratory work or alter the reviewed local command-execution boundary rather
 than providing routine delivery steps.
@@ -121,13 +120,12 @@ metadata, default prompts, size bounds, and explicit-only invocation policy.
 
 ## Product UI design and isolated stories
 
-[`$ui-ux-composition`](../.agents/skills/ui-ux-composition/SKILL.md) includes
-[product UI guidance](../.agents/skills/ui-ux-composition/references/product-ui-quality.md)
-for realistic content density, disclosure and first-use/returning behavior. For
+[`$ui-composition`](../.agents/skills/ui-composition/SKILL.md) includes
+[product UI guidance](../.agents/skills/ui-composition/references/product-ui-quality.md)
+for realistic content density, disclosure and first-use/returning behavior. For a supplied design, use [design fidelity](../.agents/skills/design-fidelity/SKILL.md) to inventory the selected source and compare rendered states. For
 substantive hierarchy or interaction work, use the read-only
 [`ui-designer`](../.codex/agents/ui-designer.toml) role for a bounded brief and
-rendered critique. Small corrections retain the ordinary fast path. The role
-inherits the session model; it does not add another paid service or executable.
+rendered critique. Small corrections retain the ordinary fast path. The role uses its configured visual model and inspects screenshots provided by the implementation agent.
 
 Add/update colocated stories for shared web primitives and useful presentational
 leaves such as chat items, dictionary cards/text and editor custom blocks. Use
@@ -135,16 +133,16 @@ the real component with typed fake props and controlled callbacks. Keep whole
 chat/account/network orchestration in app tests. Existing Storybook theme/viewport
 controls provide visual coverage; stories do not replace app integration proof.
 
-This is a modified Languon adaptation reviewed2026-11-11 from Impeccable at
+This is a modified Languon adaptation reviewed 2026-11-11 from Impeccable at
 [`c1e0e5492fbb524f5df84d635ecfae7dc438ec45`](https://github.com/pbakaus/impeccable/tree/c1e0e5492fbb524f5df84d635ecfae7dc438ec45/.agents/skills/impeccable)
 and Vercel Web Interface Guidelines at
 [`434b7f91364665f2f733b310ec54809bf8f37937`](https://github.com/vercel-labs/web-interface-guidelines/blob/434b7f91364665f2f733b310ec54809bf8f37937/command.md).
 Selected planning, Operate-mode, critique and interaction concepts were rewritten
 for project authority, runtime tokens, proportional verification and the safe
 browser wrapper. Retained licenses:
-[Apache2.0](../.agents/skills/ui-ux-composition/licenses/impeccable-APACHE-2.0.txt),
-[Impeccable notice](../.agents/skills/ui-ux-composition/licenses/impeccable-NOTICE.txt),
-and [Vercel MIT](../.agents/skills/ui-ux-composition/licenses/vercel-MIT.txt).
+[Apache2.0](../.agents/skills/ui-composition/licenses/impeccable-APACHE-2.0.txt),
+[Impeccable notice](../.agents/skills/ui-composition/licenses/impeccable-NOTICE.txt),
+and [Vercel MIT](../.agents/skills/ui-composition/licenses/vercel-MIT.txt).
 Upstream binaries, hooks, live overlays and automatic updates are not installed.
 This is not an unmodified Impeccable installation or its complete critique workflow.
 See the [research](./surveys/product-ui-design-skills.md) for selection and limits.
@@ -178,8 +176,8 @@ the repository automatically.
 | `$domain-modeling`               | Reconcile product language with domain behavior, contracts, guides, and code.                       | [Original `domain-modeling`](https://github.com/mattpocock/skills/tree/068b6e0c62393147daf03530149cdce209c93da8/skills/engineering/domain-modeling). The local version keeps glossary creation lazy, distinguishes stable cross-feature language from feature-local terms, and uses Languon's existing ADR policy.                                            |
 | `$codebase-design`               | Evaluate module depth, seam placement, caller burden, locality, and testability.                    | [Original `codebase-design`](https://github.com/mattpocock/skills/tree/068b6e0c62393147daf03530149cdce209c93da8/skills/engineering/codebase-design). The local version retains established DDD, FSD, HTTP, React, package, port, and adapter terminology instead of imposing a competing vocabulary.                                                          |
 | `$prototype`                     | Answer one product, state-model, interaction, visual, or feasibility question with disposable code. | [Original `prototype`](https://github.com/mattpocock/skills/tree/068b6e0c62393147daf03530149cdce209c93da8/skills/engineering/prototype). The local version uses temporary, dependency-free artifacts by default and never creates unmanaged branches or commits.                                                                                              |
-| `$improve-codebase-architecture` | Survey a bounded subsystem for evidence-backed deepening opportunities.                             | [Original `improve-codebase-architecture`](https://github.com/mattpocock/skills/tree/068b6e0c62393147daf03530149cdce209c93da8/skills/engineering/improve-codebase-architecture). The local version is report-only, uses accepted ADRs and existing terminology, defaults to Markdown, and avoids CDN or GUI side effects.                                     |
-| `$improvement-development`       | Deliver focused developer, tooling, or existing-contract UX improvements with proportional proof.   | Local Languon workflow; it preserves correction and feature boundaries, uses one durable improvement record, and requires explicit authorization before feature-sized expansion.                                                                                                                                                                              |
+| `$codebase-design` (survey mode) | Survey a bounded subsystem for evidence-backed deepening opportunities.                             | [Original `improve-codebase-architecture`](https://github.com/mattpocock/skills/tree/068b6e0c62393147daf03530149cdce209c93da8/skills/engineering/improve-codebase-architecture). The local version is report-only, uses accepted ADRs and existing terminology, defaults to Markdown, and avoids CDN or GUI side effects.                                     |
+| `$lightweight-delivery`          | Deliver focused developer, tooling, or existing-contract UX improvements with proportional proof.   | Local Languon workflow; it preserves correction and feature boundaries, uses one durable improvement record, and requires explicit authorization before feature-sized expansion.                                                                                                                                                                              |
 
 The original references came from
 [`mattpocock/skills`](https://github.com/mattpocock/skills), reviewed at commit

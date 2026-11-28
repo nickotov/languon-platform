@@ -8,7 +8,6 @@ const skillsDirectory = join(repositoryRoot, '.agents', 'skills');
 const explicitlyInvokedSkills = new Set([
     'design-brief',
     'feature-development',
-    'improve-codebase-architecture',
     'prototype',
     'web-dev-panel',
 ]);

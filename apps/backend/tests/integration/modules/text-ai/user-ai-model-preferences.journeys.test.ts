@@ -1,3 +1,4 @@
+import { fixtureTextAiAvailabilityPolicy } from '../../../support/text-ai-availability';
 import { randomUUID } from 'node:crypto';
 
 // @user-flow-revision user-ai-model-preferences-backend sha256:76c98e529995f6c9
@@ -18,9 +19,9 @@ import { loadEnvironment } from '../../../../src/config/environment';
 import {
     createAuthenticationComposition,
     type AuthenticationComposition,
-} from '../../../../src/modules/authentication/infrastructure/authentication-composition';
-import { createTextAiModule } from '../../../../src/modules/text-ai/infrastructure/text-ai-composition';
-import { createDictionaryComposition } from '../../../../src/modules/dictionaries/infrastructure/dictionary-composition';
+} from '../../../../src/modules/authentication/composition';
+import { createTextAiModule } from '../../../../src/modules/text-ai/composition';
+import { createDictionaryComposition } from '../../../../src/modules/dictionaries/composition';
 import { dictionaryGenerationFormat } from '../../../../src/modules/dictionaries/domain/generation';
 import { DrizzleDictionaryGenerationStore } from '../../../../src/modules/dictionaries/infrastructure/persistence/drizzle/drizzle-dictionary-generation-store';
 import { dictionaryGenerationJobsTable } from '../../../../src/modules/dictionaries/infrastructure/persistence/drizzle/schema';
@@ -99,6 +100,7 @@ run('real composed text-AI preference HTTP journey', () => {
         app = createApp({
             authentication: authentication.options,
             dictionaries: createDictionaryComposition({
+                textAiPolicy: fixtureTextAiAvailabilityPolicy(process.env),
                 ...authentication.productDependencies,
                 dictionaryHmacSecret,
                 aiCreditEnforcementEnabled: true,
@@ -112,6 +114,7 @@ run('real composed text-AI preference HTTP journey', () => {
                 policy: authentication.options.policy,
             }).routes,
             textAi: createTextAiModule({
+                textAiPolicy: fixtureTextAiAvailabilityPolicy(process.env),
                 ...authentication.productDependencies,
                 policy: authentication.options.policy,
             }).routes,
@@ -445,6 +448,7 @@ run('real composed text-AI preference HTTP journey', () => {
             const generationStore = new DrizzleDictionaryGenerationStore(
                 authentication.productDependencies.database,
                 { generate: randomUUID },
+                fixtureTextAiAvailabilityPolicy(process.env),
             );
             const incompatibleClaim = await generationStore.claim({
                 context: {

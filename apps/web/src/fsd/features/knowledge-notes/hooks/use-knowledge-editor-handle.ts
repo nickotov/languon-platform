@@ -310,6 +310,6 @@ export function useKnowledgeEditorHandle(
                 return { original: target.selectedText, current };
             },
         }),
-        [editor, disabled],
+        [editor, disabled, targets],
     );
 }

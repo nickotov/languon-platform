@@ -8,6 +8,32 @@ import {
     tokenName,
 } from '../scripts/style-contract';
 
+import { checkComponentSize } from '../scripts/component-size';
+
+describe('component and hook size budget', () => {
+    it('rejects new oversized hooks and growth of a recorded exception', () => {
+        const path = 'src/fsd/features/chat/hooks/use-chat.ts';
+        const source = 'export {};\n'.repeat(251);
+        expect(checkComponentSize(path, source, {})).toHaveLength(1);
+        expect(checkComponentSize(path, source, { [path]: 251 })).toEqual([]);
+        expect(
+            checkComponentSize(path, source + 'export {};', { [path]: 251 }),
+        ).toHaveLength(1);
+
+        expect(
+            checkComponentSize(path, 'export {};', { [path]: 251 }),
+        ).toHaveLength(1);
+
+        expect(
+            checkComponentSize(
+                'src/fsd/features/chat/chat.stories.tsx',
+                source,
+                {},
+            ),
+        ).toEqual([]);
+    });
+});
+
 describe('CSS-only styling contract', () => {
     it('checks owned list rows and permits low-specificity renderer conditions', () => {
         expect(
@@ -258,10 +284,33 @@ describe('CSS-only styling contract', () => {
         );
     });
 
+    it('keeps palette values and primitive precedence out of component modules', () => {
+        expect(
+            inspectCss(
+                '.chip { color: #fff; background: var(--surface) !important; }',
+            ),
+        ).toEqual([
+            'Use a theme token for color',
+            'Component styles must use the primitive variant or slot: background !important',
+        ]);
+
+        expect(
+            inspectCss('.caption { color: var(--neutral-500); }'),
+        ).toHaveLength(1);
+
+        expect(inspectCss('.caption { color: var(--text-tertiary); }')).toEqual(
+            [],
+        );
+
+        expect(inspectCss(':root { --surface: #fff; }', 'globals.css')).toEqual(
+            [],
+        );
+    });
+
     it('guards shorthand bases, custom geometry, shadow and blur lengths', () => {
         const errors = inspectCss(`
             .fixture { flex: 1 1 240px; --app-sidebar-center-offset: 120px;
-                --elevation-sm: 0 1px 4px #000; filter: blur(4px);
+                --elevation-sm: 0 1px 4px currentColor; filter: blur(4px);
                 backdrop-filter: blur(4px); }
         `);
 

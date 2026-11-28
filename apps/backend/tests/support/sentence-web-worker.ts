@@ -1,3 +1,4 @@
+import { dictionarySecretSchema } from '../../src/config/dictionary-secret';
 import { fixtureRouteFingerprint } from './text-ai-routing-fixture';
 import { UnavailableGenerationBurstLimiter } from '../../src/modules/text-ai/application/generation-burst-limiter';
 /** Test-only provider fixture. Uses production admission, persistence and worker
@@ -9,7 +10,7 @@ import { databaseSchema } from '../../src/infrastructure/database/schema';
 import {
     createSentenceWorkerComposition,
     createSentencePreparationWorkerComposition,
-} from '../../src/modules/learning/infrastructure/sentence-composition';
+} from '../../src/modules/learning/composition/sentence';
 import { DeterministicSentenceAiProvider } from '../../src/modules/learning/infrastructure/ai/sentence-ai-provider';
 import { SentenceModelUnavailableError } from '../../src/modules/learning/domain/sentence-errors';
 import { textAiModelCatalog } from '../../src/modules/text-ai/application/text-ai-provider-catalog';
@@ -24,7 +25,7 @@ import {
 } from '../../src/modules/text-ai/infrastructure/persistence/drizzle/text-ai-worker-readiness';
 import { loadDictionaryAudioEnvironment } from '../../src/modules/speech/infrastructure/audio/dictionary-audio-environment';
 import { createDictionaryAudioAdapters } from '../../src/modules/speech/infrastructure/audio/dictionary-audio-adapters';
-import { createSpeechInfrastructure } from '../../src/modules/speech/infrastructure/composition';
+import { createSpeechInfrastructure } from '../../src/modules/speech/composition';
 
 const databaseUrl = process.env.AUTH_E2E_DATABASE_URL;
 const runId = process.env.AUTH_E2E_RUN_ID;
@@ -85,9 +86,9 @@ const audioAdapters = createDictionaryAudioAdapters({
 const speech = createSpeechInfrastructure({
     burstLimiter: new UnavailableGenerationBurstLimiter(),
     database,
-    dictionaryHmacSecret:
-        process.env.DICTIONARY_HMAC_SECRET ??
-        audioEnvironment.fingerprintSecret,
+    dictionaryHmacSecret: dictionarySecretSchema.parse(
+        process.env.DICTIONARY_HMAC_SECRET,
+    ),
     environment: audioEnvironment,
     storage: audioAdapters.storage,
     provider: audioAdapters.provider,

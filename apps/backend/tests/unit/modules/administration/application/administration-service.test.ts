@@ -1,3 +1,4 @@
+import { createAdministrationHttpOperations } from '../../../../../src/modules/administration/interface/http/administration-http-operations';
 import { describe, expect, it, vi } from 'vitest';
 import type { AdminSentenceLibrary } from '../../../../../src/modules/administration/application/ports/admin-sentence-library';
 import { SentenceLibraryDeletionBusyError } from '../../../../../src/modules/learning/application/ports/sentence-library-store';
@@ -101,21 +102,38 @@ function setup(
 
     return {
         authentication,
-        service: new AdministrationService({
+        service: createAdministrationHttpOperations(
+            new AdministrationService({
+                authentication,
+                clock,
+                ids,
+                store,
+                ...(options.sentenceLibrary
+                    ? { sentenceLibrary: options.sentenceLibrary }
+                    : {}),
+            }),
             accessTokens,
-            authentication,
-            clock,
-            ids,
-            store,
-            ...(options.sentenceLibrary
-                ? { sentenceLibrary: options.sentenceLibrary }
-                : {}),
-        }),
+        ),
+        accessTokens,
         store,
     };
 }
 
 describe('AdministrationService', () => {
+    it('rejects an invalid bearer before session lookup or an administrative read', async () => {
+        const { service, accessTokens, authentication, store } = setup();
+        vi.mocked(accessTokens.verify).mockRejectedValue(
+            new Error('invalid bearer'),
+        );
+
+        await expect(
+            service.aiCredits('invalid', targetId, { page: 1, pageSize: 10 }),
+        ).rejects.toThrow('invalid bearer');
+
+        expect(authentication.requireActiveSession).not.toHaveBeenCalled();
+        expect(store.aiCredits).not.toHaveBeenCalled();
+    });
+
     it('reads AI credits at the application clock time', async () => {
         const { service, store } = setup();
 

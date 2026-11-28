@@ -1,3 +1,5 @@
+import { knowledgeKeys } from '@/fsd/entities/knowledge';
+import { dictionaryKeys } from '@/fsd/entities/dictionary';
 import { useEffect, useState } from 'react';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import type { KnowledgeCategory } from '@languon/contracts';
@@ -20,7 +22,13 @@ export function useKnowledgeLibrary() {
     }, [search]);
 
     const notes = useInfiniteQuery({
-        queryKey: ['knowledge', actorId, 'library', query, category, language],
+        queryKey: knowledgeKeys.library(
+            actorId,
+            'library',
+            query,
+            category,
+            language,
+        ),
         initialPageParam: 0,
         queryFn: ({ signal, pageParam }) =>
             requestWithSession((token) =>
@@ -46,7 +54,7 @@ export function useKnowledgeLibrary() {
         retry: false,
     });
     const languages = useQuery({
-        queryKey: ['dictionary-languages'],
+        queryKey: dictionaryKeys.languages(),
         queryFn: ({ signal }) => dictionaryApi.listLanguages(signal),
         staleTime: Infinity,
     });

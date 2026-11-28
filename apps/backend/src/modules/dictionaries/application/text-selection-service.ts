@@ -1,31 +1,23 @@
 import type { TextSelectionRequest } from '@languon/contracts';
-import type { DictionaryAuthentication } from './ports/dictionary-authentication';
+import type { DictionaryPrincipal } from './dictionary-principal';
 import type { TextSelectionStore } from './ports/text-selection-store';
-export class TextSelectionService {
-    constructor(
-        private readonly authentication: DictionaryAuthentication,
-        private readonly store: TextSelectionStore,
-    ) {}
 
-    async enqueue(
-        token: string,
+export class TextSelectionService {
+    constructor(private readonly store: TextSelectionStore) {}
+
+    enqueue(
+        principal: DictionaryPrincipal,
         request: TextSelectionRequest,
         shareKey?: string,
     ) {
-        const principal = await this.authentication.authenticate(token);
-
         return this.store.enqueue(principal.userId, request, shareKey);
     }
 
-    async read(token: string, id: string) {
-        const principal = await this.authentication.authenticate(token);
-
+    read(principal: DictionaryPrincipal, id: string) {
         return this.store.read(principal.userId, id);
     }
 
-    async cancel(token: string, id: string) {
-        const principal = await this.authentication.authenticate(token);
-
+    cancel(principal: DictionaryPrincipal, id: string) {
         return this.store.cancel(principal.userId, id);
     }
 }

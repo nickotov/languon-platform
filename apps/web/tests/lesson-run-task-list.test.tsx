@@ -46,3 +46,12 @@ it('keeps a scheduled repair static between worker stages', () => {
     expect(screen.getByRole('list')).toHaveTextContent('COD and COI');
     expect(screen.queryByRole('listitem', { current: 'step' })).toBeNull();
 });
+
+it.each([
+    { locale: 'es', done: 'Listo', pending: 'En espera' },
+    { locale: 'fr', done: 'Prêt', pending: 'En attente' },
+] as const)('shows task statuses in $locale', ({ locale, done, pending }) => {
+    render(<LessonRunTaskList run={lessonRun} />, { locale });
+    expect(screen.getByText(done)).toBeVisible();
+    expect(screen.getByText(pending)).toBeVisible();
+});

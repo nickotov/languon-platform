@@ -65,6 +65,7 @@ function ReadingSurface(props: TextReadingProps) {
         }
     }, [matchMode]);
 
+    const { onSelection } = c;
     useEffect(() => {
         if (props.collectionDisabled || !doc.alignment || !props.source) {
             return;
@@ -74,7 +75,7 @@ function ReadingSurface(props: TextReadingProps) {
         const handle = () => {
             window.clearTimeout(timer);
             timer = window.setTimeout(
-                () => c.onSelection(analyzeReadingSelection(content.current)),
+                () => onSelection(analyzeReadingSelection(content.current)),
                 220,
             );
         };
@@ -85,7 +86,7 @@ function ReadingSurface(props: TextReadingProps) {
             window.clearTimeout(timer);
             window.document.removeEventListener('selectionchange', handle);
         };
-    }, [c.onSelection, props.collectionDisabled, props.source, doc.alignment]);
+    }, [onSelection, props.collectionDisabled, props.source, doc.alignment]);
 
     const changeTab = (side: Side) => {
         const visible = [

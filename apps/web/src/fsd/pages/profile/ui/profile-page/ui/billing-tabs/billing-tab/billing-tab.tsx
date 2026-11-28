@@ -9,6 +9,18 @@ import styles from '../../../../styles/profile-page-common.module.css';
 export function BillingTab({ onComingSoon }: ComingSoonProps) {
     const { t } = useI18n();
 
+    function showSubscriptionUnavailable() {
+        onComingSoon(t('profile.subscriptionTitle'));
+    }
+
+    function showPaymentUnavailable() {
+        onComingSoon(t('profile.paymentTitle'));
+    }
+
+    function showCreditsUnavailable() {
+        onComingSoon(t('profile.extraCreditsTitle'));
+    }
+
     return (
         <div className={styles.sections}>
             <EmptySettings
@@ -16,21 +28,21 @@ export function BillingTab({ onComingSoon }: ComingSoonProps) {
                 title={t('profile.subscriptionTitle')}
                 description={t('profile.subscriptionEmpty')}
                 button={t('profile.comparePlans')}
-                onClick={() => onComingSoon(t('profile.subscriptionTitle'))}
+                onClick={showSubscriptionUnavailable}
             />
             <EmptySettings
                 icon={<WalletCards className={styles.glyph} />}
                 title={t('profile.paymentTitle')}
                 description={t('profile.paymentEmpty')}
                 button={t('profile.addPayment')}
-                onClick={() => onComingSoon(t('profile.paymentTitle'))}
+                onClick={showPaymentUnavailable}
             />
             <EmptySettings
                 icon={<Coins className={styles.glyph} />}
                 title={t('profile.extraCreditsTitle')}
                 description={t('profile.extraCreditsEmpty')}
                 button={t('profile.buyCredits')}
-                onClick={() => onComingSoon(t('profile.extraCreditsTitle'))}
+                onClick={showCreditsUnavailable}
             />
         </div>
     );

@@ -1,4 +1,5 @@
 'use client';
+import { dictionaryKeys } from '@/fsd/entities/dictionary';
 
 import { KnowledgeDocumentView } from '@/fsd/features/knowledge-notes';
 
@@ -42,7 +43,7 @@ export function TutorNoteForm({
     const id = useId();
     const [editorValid, setEditorValid] = useState(true);
     const languages = useQuery({
-        queryKey: ['dictionary-languages'],
+        queryKey: dictionaryKeys.languages(),
         queryFn: ({ signal }) => dictionaryApi.listLanguages(signal),
         staleTime: Infinity,
     });

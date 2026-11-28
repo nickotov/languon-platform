@@ -1,3 +1,4 @@
+import type { AdminMutationPrincipal } from '../../../../administration';
 import { and, eq, gt, isNull, sql, desc } from 'drizzle-orm';
 import type {
     AdminMcpTokenMetadata,
@@ -19,6 +20,7 @@ import {
     audit,
     requireOwner,
     type AdminMcpDatabase,
+    type AdminMcpTransaction,
 } from './admin-mcp-persistence';
 import { adminMcpTokensTable, adminMcpAuditTable } from './schema';
 export function tokenMetadata(
@@ -39,17 +41,25 @@ export function tokenMetadata(
 }
 
 export class DrizzleAdminMcpStore implements AdminMcpCredentialStore {
-    public constructor(private readonly database: AdminMcpDatabase) {}
+    public constructor(
+        private readonly database: AdminMcpDatabase,
+        private readonly authorizeMutation: (
+            tx: AdminMcpTransaction,
+            principal: AdminMutationPrincipal,
+            requireFresh: boolean,
+        ) => Promise<Date>,
+    ) {}
 
     public insertToken(
+        principal: AdminMutationPrincipal,
         token: AdminMcpToken,
         reason: string,
-        at: Date,
     ): Promise<void> {
         return this.database.transaction(async (tx) => {
-            await requireOwner(tx, token.ownerUserId);
+            const at = await this.authorizeMutation(tx, principal, true);
             await tx.insert(adminMcpTokensTable).values({
                 ...token,
+                ownerUserId: principal.actor.id,
                 createdAt: new Date(token.createdAt),
                 expiresAt: new Date(token.expiresAt),
                 lastUsedAt: null,
@@ -58,7 +68,7 @@ export class DrizzleAdminMcpStore implements AdminMcpCredentialStore {
 
             await audit(
                 tx,
-                { tokenId: token.id, userId: token.ownerUserId },
+                { tokenId: token.id, userId: principal.actor.id },
                 'token.issued',
                 token.id,
                 reason,
@@ -81,20 +91,19 @@ export class DrizzleAdminMcpStore implements AdminMcpCredentialStore {
     }
 
     public revokeToken(
-        ownerUserId: string,
+        principal: AdminMutationPrincipal,
         tokenId: string,
         reason: string,
-        at: Date,
     ): Promise<void> {
         return this.database.transaction(async (tx) => {
-            await requireOwner(tx, ownerUserId);
+            const at = await this.authorizeMutation(tx, principal, false);
             const [token] = await tx
                 .select()
                 .from(adminMcpTokensTable)
                 .where(
                     and(
                         eq(adminMcpTokensTable.id, tokenId),
-                        eq(adminMcpTokensTable.ownerUserId, ownerUserId),
+                        eq(adminMcpTokensTable.ownerUserId, principal.actor.id),
                     ),
                 )
                 .for('update');
@@ -114,7 +123,7 @@ export class DrizzleAdminMcpStore implements AdminMcpCredentialStore {
 
             await audit(
                 tx,
-                { tokenId, userId: ownerUserId },
+                { tokenId, userId: principal.actor.id },
                 'token.revoked',
                 tokenId,
                 reason,

@@ -1,14 +1,18 @@
 import {
+    httpError,
+    createModuleApp,
+    bearerToken,
+} from '../../../../interface/http/module-app';
+import {
     actionAllowanceRequestMiddleware,
     actionAllowanceErrorResponse,
-} from '../../../ai-credits/infrastructure/action-allowance-consent';
+} from '../../../ai-credits/interface/http/action-allowance';
 import type { CapabilityPolicy } from '@languon/contracts';
 import { PortraitInterviewDailyQuotaError } from '../../application/ports/interview-store';
-import { InterviewAccountingError } from '../../infrastructure/interview-accounting';
+import { InterviewAccountingError } from '../../domain/interview-accounting-error';
 import { PortraitInterviewResourceLimitError } from '../../application/ports/interview-store';
-import { authenticationRequestMetadata } from '../../../authentication/interface/http/auth-http-request';
-import { randomUUID } from 'node:crypto';
-import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi';
+import { requestMetadata } from '../../../../interface/http/request-metadata';
+import { createRoute, z } from '@hono/zod-openapi';
 import type { Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import {
@@ -18,6 +22,7 @@ import {
     PortraitInterviewerOutputSchema,
     PortraitOperationParamsSchema,
     PortraitStateSchema,
+    ApiErrorResponseSchema,
     SavePortraitDraftRequestSchema,
     SetPortraitUseRequestSchema,
     StartPortraitInterviewSchema,
@@ -41,8 +46,8 @@ import {
     InvalidBearerAuthorizationError,
     InvalidRequestOriginError,
     type AuthHttpPolicy,
-} from '../../../authentication/interface/http/auth-http-policy';
-import type { RateLimiter } from '../../../authentication/application/ports/rate-limiter';
+} from '../../../../interface/http/auth-http-policy';
+import type { RateLimiter } from '../../../authentication';
 import { mapDictionaryHttpError } from '../../../dictionaries/interface/http/dictionary-http-error-mapping';
 
 const json = (schema: z.ZodType, description = 'Success') => ({
@@ -53,16 +58,7 @@ const body = (schema: z.ZodType) => ({
     content: { 'application/json': { schema } },
     required: true,
 });
-const error = json(
-    z.object({
-        error: z.object({
-            code: z.string(),
-            message: z.string(),
-            correlationId: z.uuid(),
-        }),
-    }),
-    'Request failed',
-);
+const error = json(ApiErrorResponseSchema, 'Request failed');
 const errors = {
     400: error,
     401: error,
@@ -76,9 +72,7 @@ const errors = {
     503: error,
 };
 const security = [{ bearerAuth: [] as string[] }];
-const envelope = (code: string, message: string) => ({
-    error: { code, message, correlationId: randomUUID() },
-});
+const envelope = httpError;
 
 export function createLearnerPortraitRoutes(deps: {
     portraits: PortraitService;
@@ -88,16 +82,7 @@ export function createLearnerPortraitRoutes(deps: {
     policy: AuthHttpPolicy;
     readChargingPolicy(): Promise<CapabilityPolicy>;
 }) {
-    const app = new OpenAPIHono({
-        defaultHook: (result, c) => {
-            if (!result.success) {
-                return c.json(
-                    envelope('invalid_request', 'The request is invalid.'),
-                    400,
-                );
-            }
-        },
-    });
+    const app = createModuleApp();
 
     app.openAPIRegistry.registerComponent('securitySchemes', 'bearerAuth', {
         type: 'http',
@@ -291,10 +276,7 @@ export function createLearnerPortraitRoutes(deps: {
     });
 
     const owner = async (c: Context) => {
-        const { signal, clientAddress } = authenticationRequestMetadata(
-            c,
-            deps.policy,
-        );
+        const { signal, clientAddress } = requestMetadata(c, deps.policy);
 
         signal.throwIfAborted();
         const addressDecision = await deps.rateLimiter.consume({
@@ -309,9 +291,7 @@ export function createLearnerPortraitRoutes(deps: {
             throw new Error('portrait_rate_limited');
         }
 
-        const token = deps.policy.parseBearerAuthorization(
-            c.req.header('Authorization') ?? null,
-        );
+        const token = bearerToken(c, deps.policy);
         const principal = await deps.authenticate(token);
         const decision = await deps.rateLimiter.consume({
             scope: 'learner-portrait-http',

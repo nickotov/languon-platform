@@ -1,4 +1,4 @@
-import { HomePage } from '@/fsd/pages/home/ui/home-page/home-page';
+import { HomePage } from '@/fsd/pages/home';
 import { getRequestLocale } from '@/fsd/shared/i18n/server';
 
 export default async function Page() {

@@ -1,4 +1,8 @@
-import { randomUUID } from 'node:crypto';
+import {
+    knowledgeActorGuard,
+    type KnowledgeHttpAuthority,
+} from './knowledge-actor';
+import { httpError, bearerToken } from '../../../../interface/http/module-app';
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import { bodyLimit } from 'hono/body-limit';
 import {
@@ -15,13 +19,11 @@ import {
     InvalidBearerAuthorizationError,
     InvalidRequestOriginError,
     type AuthHttpPolicy,
-} from '../../../authentication/interface/http/auth-http-policy';
-import { authenticationRequestMetadata } from '../../../authentication/interface/http/auth-http-request';
+} from '../../../../interface/http/auth-http-policy';
+import { requestMetadata } from '../../../../interface/http/request-metadata';
 import { mapDictionaryHttpError } from '../../../dictionaries/interface/http/dictionary-http-error-mapping';
 
-const error = (code: KnowledgeErrorCode, message: string) => ({
-    error: { code, message, correlationId: randomUUID() },
-});
+const error = httpError<KnowledgeErrorCode>;
 const failed = {
     description: 'Request failed',
     content: { 'application/json': { schema: KnowledgeErrorResponseSchema } },
@@ -38,11 +40,18 @@ const failures = {
 
 export function createKnowledgeMediaRoutes({
     service,
+    authority,
     policy,
 }: {
     service: KnowledgeMediaService;
+    authority: KnowledgeHttpAuthority;
     policy: AuthHttpPolicy;
 }) {
+    const auth = knowledgeActorGuard(policy, authority, {
+        address: { scope: 'knowledge-media', limit: 30 },
+        actor: { scope: 'knowledge-media', limit: 15 },
+        message: 'Too many audio requests.',
+    });
     const app = new OpenAPIHono();
     app.use(
         '/knowledge/notes/*/media/from-speech',
@@ -152,16 +161,10 @@ export function createKnowledgeMediaRoutes({
         );
     });
 
-    const context = (
-        c: Parameters<typeof authenticationRequestMetadata>[0],
-    ) => {
-        const metadata = authenticationRequestMetadata(c, policy);
-
-        return {
-            signal: metadata.signal,
-            clientAddress: metadata.clientAddress,
-        };
-    };
+    const speechActor = knowledgeActorGuard(policy, authority, {
+        address: { scope: 'knowledge-media', limit: 30 },
+        message: 'Too many audio requests.',
+    });
 
     app.openapi(
         createRoute({
@@ -196,13 +199,10 @@ export function createKnowledgeMediaRoutes({
             },
         }),
         async (c) => {
-            const token = policy.parseBearerAuthorization(
-                c.req.header('Authorization') ?? null,
-            );
+            const token = bearerToken(c, policy);
             const bytes = new Uint8Array(await c.req.arrayBuffer());
             const asset = await service.upload(
-                token,
-                context(c),
+                await auth(c, token),
                 c.req.valid('param').noteId,
                 bytes,
                 c.req.header('Content-Type') ?? '',
@@ -253,11 +253,30 @@ export function createKnowledgeMediaRoutes({
                       key: c.req.header('X-Languon-Share-Key'),
                   })
                 : undefined;
+            const { signal, clientAddress } = requestMetadata(c, policy);
+            signal.throwIfAborted();
+            const decision = await authority.rateLimiter.consume({
+                scope: 'knowledge-media',
+                subject: clientAddress,
+                limit: 180,
+                windowMs: 60_000,
+                signal,
+            });
+
+            if (!decision.allowed) {
+                throw new KnowledgeDomainError(
+                    'rate_limited',
+                    'Too many audio requests.',
+                );
+            }
+
+            const viewer = token
+                ? await authority.authenticate(token)
+                : undefined;
             const audio = await service.read(
-                context(c),
                 noteId,
                 assetId,
-                token,
+                viewer?.userId,
                 access,
             );
 
@@ -302,10 +321,7 @@ export function createKnowledgeMediaRoutes({
         }),
         async (c) => {
             const applied = await service.importSpeech(
-                policy.parseBearerAuthorization(
-                    c.req.header('Authorization') ?? null,
-                ),
-                context(c),
+                await speechActor(c),
                 c.req.valid('param').noteId,
                 c.req.valid('json').playbackId,
             );

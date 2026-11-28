@@ -131,41 +131,19 @@ it('deduplicates an exact authorized selection while preserving its named exerci
                     taskId: 'practice',
                     blocks: [
                         {
-                            id: randomUUID(),
-                            type: 'exercise',
-                            format: 'free-text',
+                            activityId: 'R04',
+                            title: 'Find the stated object',
+                            objective: 'Find the stated object.',
                             question: 'What did Mira borrow?',
                             referenceAnswer: 'A book.',
                             explanation:
-                                'The selected text states that Mira borrowed a book.',
-                            semantics: {
-                                activity: { id: 'R04', version: 1 },
-                                objective: 'Find the stated object.',
-                                language: 'en',
-                                explanationLanguage: 'en',
-                                format: 'free-text',
-                                checking: {
-                                    policy: 'ai-rubric',
-                                    rubric: {
-                                        criteria: [
-                                            {
-                                                dimension: 'task-completion',
-                                                requirement:
-                                                    'Answer the question.',
-                                            },
-                                            {
-                                                dimension: 'meaning',
-                                                requirement:
-                                                    'Identify a book as the borrowed object.',
-                                            },
-                                            {
-                                                dimension: 'evidence',
-                                                requirement:
-                                                    'Use the statement: Mira borrowed a book.',
-                                            },
-                                        ],
-                                    },
-                                },
+                                'The selected text says Mira borrowed a book.',
+                            rubric: {
+                                'task-completion': 'Answer the question.',
+                                meaning:
+                                    'Identify a book as the borrowed object.',
+                                evidence:
+                                    'Use the statement that Mira borrowed a book.',
                             },
                             sourceBindings: [{ kind: 'text-selection' }],
                         },

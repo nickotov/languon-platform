@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { AdminErrorResponseSchema } from '@languon/contracts';
 import { AccountingReportPendingError } from '../../../../../src/modules/ai-credits/domain/accounting';
 import { createAccountingRoutes } from '../../../../../src/modules/ai-credits/interface/http/accounting.routes';
-import { AuthHttpPolicy } from '../../../../../src/modules/authentication/interface/http/auth-http-policy';
+import { AuthHttpPolicy } from '../../../../../src/interface/http/auth-http-policy';
 
 describe('admin accounting boundaries', () => {
     function setup() {
@@ -15,6 +15,7 @@ describe('admin accounting boundaries', () => {
             .mockRejectedValue(new Error('Not authorized'));
         const authorizeSensitiveOperation = vi.fn().mockResolvedValue({
             actor: { id: '11111111-1111-4111-8111-111111111111' },
+            sessionId: '22222222-2222-4222-8222-222222222222',
         });
         const app = createAccountingRoutes({
             store: { record, report } as unknown as Parameters<
@@ -84,11 +85,10 @@ describe('admin accounting boundaries', () => {
 
         expect(response.status).toBe(200);
         expect(authorizeSensitiveOperation).toHaveBeenCalledOnce();
-        expect(record).toHaveBeenCalledWith(
-            payment,
-            '11111111-1111-4111-8111-111111111111',
-            expect.any(Date),
-        );
+        expect(record).toHaveBeenCalledWith(payment, {
+            actor: { id: '11111111-1111-4111-8111-111111111111' },
+            sessionId: '22222222-2222-4222-8222-222222222222',
+        });
     });
 
     it('returns a valid explicit retryable response while durable reports are pending', async () => {

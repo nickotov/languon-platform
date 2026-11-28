@@ -799,6 +799,11 @@ test.describe('sentence practice and model preferences', () => {
         });
 
         await installSpeechAudioProbe(readerContext);
+        // Compile the shared route before timing the post-verification
+        // navigation. A cold Next.js build can take longer than that assertion.
+        const sharedPath = `/shared/dictionaries/${capability.shareId}`;
+        expect((await page.request.get(sharedPath)).ok()).toBe(true);
+
         const reader = await readerContext.newPage();
         const refreshPaths =
             /\/learning\/shared-dictionaries\/[^/]+\/sentences\/(?:attempts|reviews|prepare|progress)/;
@@ -806,7 +811,7 @@ test.describe('sentence practice and model preferences', () => {
         const readerToken = await signup(
             reader,
             email(info, 'reader-one'),
-            `/shared/dictionaries/${capability.shareId}`,
+            sharedPath,
         );
         let readerAuthorization = `Bearer ${readerToken}`;
         reader.on('request', (request) => {

@@ -98,12 +98,6 @@
     gap: var(--space-2);
 }
 
-/* Inherited source Input uses slate borders and foreground; other fields use app tokens. */
-.form {
-    --tutor-input-border: #cbd5e1;
-    --tutor-input-background: #ffffff;
-    --tutor-input-foreground: #0f172a;
-}
 .titleInput {
     background: var(--tutor-input-background);
     height: var(--size-40);

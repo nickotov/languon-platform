@@ -1,5 +1,5 @@
 import { transaction } from './texts-job-transaction';
-import type { KnowledgeLearningSourceBinding } from '../../../../knowledge/application/learning-source-binding';
+import type { KnowledgeLearningSourceBinding } from '../../../../knowledge';
 import { attachKnowledgeTranslationJob } from '../../../../knowledge/infrastructure/persistence/drizzle/private-translation-persistence';
 import type {
     EnqueueTextDetectionRequest,
@@ -18,11 +18,11 @@ import {
     readTextAiCapacity,
     textAiProviderBudgetAllows,
 } from '../../../../../infrastructure/text-ai/text-ai-capacity';
-import { ProviderCostAdmissionUnavailableError } from '../../../../ai-credits/domain/provider-cost-admission';
+import { ProviderCostAdmissionUnavailableError } from '../../../../ai-credits';
 import { withActionBilling } from '../../../../ai-credits/infrastructure/persistence/drizzle/action-billing';
 import { DrizzleAiCreditTransactionParticipant } from '../../../../ai-credits/infrastructure/persistence/drizzle/drizzle-ai-credit-participant';
-import { OperatorBudgetUnavailableError } from '../../../../ai-credits/infrastructure/persistence/drizzle/drizzle-operator-budget-participant';
-import { prepareLegacyAction } from '../../../../ai-credits/infrastructure/persistence/drizzle/legacy-action-accounting';
+import { OperatorBudgetUnavailableError } from '../../../../ai-credits';
+import { prepareJobAction } from '../../../../ai-credits/transactions';
 import type {
     TextJobInput,
     TextJobKind,
@@ -31,7 +31,7 @@ import { TextsAiError } from '../../../application/ports/texts-ai-provider';
 import type { TextJobContext } from '../../../application/ports/texts-job-store';
 import { segmentText } from '../../../domain/text';
 import { preflightTextsRequest } from '../../ai/texts-ai-provider';
-import { reserveTextsAttempt } from './texts-job-accounting';
+import { reserveTextsAction } from './texts-job-accounting';
 import { type TextsJobStoreContext } from './texts-job-persistence-support';
 import { textsAiJobsTable as jobs } from './texts-job-schema';
 import { authorizeTextsJob, exposeOwnedTextsJob } from './texts-job-support';
@@ -188,7 +188,7 @@ export async function enqueue(
         }
 
         try {
-            execution.snapshot = await prepareLegacyAction(
+            execution.snapshot = await prepareJobAction(
                 tx,
                 ownerId,
                 kind,
@@ -295,7 +295,7 @@ export async function enqueue(
             );
         }
 
-        await reserveTextsAttempt(tx, job!, 1, context.now);
+        await reserveTextsAction(tx, job!, context.now);
 
         return withActionBilling(
             tx,

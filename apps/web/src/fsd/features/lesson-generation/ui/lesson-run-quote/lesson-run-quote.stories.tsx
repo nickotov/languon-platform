@@ -1,6 +1,3 @@
-import { I18nProvider } from '@/fsd/shared/i18n';
-import { en } from '@/fsd/shared/i18n/messages/en';
-import { ru } from '@/fsd/shared/i18n/messages/ru';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { LessonRunQuote } from './lesson-run-quote';
 
@@ -14,23 +11,6 @@ const quote = {
 function noAction() {}
 
 const meta = {
-    decorators: [
-        (Story, context) => {
-            const locale =
-                (context.parameters.locale ?? context.globals.locale) === 'ru'
-                    ? 'ru'
-                    : 'en';
-
-            return (
-                <I18nProvider
-                    locale={locale}
-                    messages={locale === 'ru' ? ru : en}
-                >
-                    <Story />
-                </I18nProvider>
-            );
-        },
-    ],
     title: 'Features/Lesson generation/Stage budget',
     component: LessonRunQuote,
     args: {

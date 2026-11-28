@@ -7,7 +7,7 @@ import { Tooltip } from '../tooltip/tooltip';
 import styles from './icon-button.module.css';
 
 export type IconButtonVariant =
-    'danger' | 'ghost' | 'outline' | 'primary' | 'secondary';
+    'danger' | 'ghost' | 'outline' | 'roundOutline' | 'primary' | 'secondary';
 
 export type TooltipPlacement = 'bottom' | 'left' | 'right' | 'top';
 
@@ -30,11 +30,11 @@ export type IconButtonProps = Omit<
 };
 
 const normalizeSize = (size: IconButtonProps['size']) => {
-    if (size === 'compact' || size === 'small') {
+    if (size === 'compact' || size === 'small' || size === 'sm') {
         return 'sm';
     }
 
-    if (size === 'large') {
+    if (size === 'large' || size === 'lg') {
         return 'lg';
     }
 

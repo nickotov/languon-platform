@@ -1,3 +1,14 @@
+import { RecentAuthenticationRequiredError } from '../../../src/modules/authentication';
+import { waitForBlockedWriters } from '../support/wait-for-blocked-writers';
+import { createAdminMcpTokenModule } from '../../../src/modules/admin-mcp/composition';
+import { AuthHttpPolicy } from '../../../src/interface/http/auth-http-policy';
+import { authSessionsTable } from '../../../src/modules/authentication/infrastructure/persistence/drizzle/schema';
+import {
+    adminMcpAuditTable,
+    adminMcpTokensTable,
+} from '../../../src/modules/admin-mcp/infrastructure/persistence/drizzle/schema';
+import { createAdminBrowserSession } from '../support/admin-browser-session';
+import { authorizeAdminHttpMutation } from '../../../src/modules/administration/composition';
 import { randomUUID } from 'node:crypto';
 import { aiProviderPriceRevisionsTable } from '../../../src/modules/ai-credits/infrastructure/persistence/drizzle/provider-price-schema';
 import {
@@ -52,9 +63,11 @@ import {
 describe.runIf(isDatabaseIntegrationEnabled())(
     'delegated business operations with real ledger participants',
     () => {
+        let principal: Awaited<ReturnType<typeof createAdminBrowserSession>>;
         let client: PostgresClient;
         let database: PostgresJsDatabase<typeof databaseSchema>;
         let operations: AdminMcpOperations;
+        let credentials: AdminMcpCredentialService;
         let administration: AdminMcpAdministrationService;
         let previews: AdminMcpPreviewStore;
         let actor: AdminMcpActor;
@@ -138,10 +151,12 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                 grantReason: 'Synthetic MCP owner',
             });
 
-            const credentials = new AdminMcpCredentialService(
-                new DrizzleAdminMcpStore(database),
+            credentials = new AdminMcpCredentialService(
+                new DrizzleAdminMcpStore(database, authorizeAdminHttpMutation),
             );
-            const issued = await credentials.issue(ownerId, {
+
+            principal = await createAdminBrowserSession(database, ownerId);
+            const issued = await credentials.issue(principal, {
                 name: 'Synthetic operation client',
                 expiresInDays: 1,
                 permissions: [
@@ -190,6 +205,117 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                 operationKey: key,
             });
         }
+
+        it('requires recent authentication to issue while allowing a current older session to contain a token', async () => {
+            await database
+                .update(authSessionsTable)
+                .set({
+                    authenticatedAt: sql`clock_timestamp() - interval '6 minutes'`,
+                })
+                .where(eq(authSessionsTable.id, principal.sessionId));
+
+            const tokenCount = await database.$count(adminMcpTokensTable);
+            await expect(
+                credentials.issue(principal, {
+                    name: 'After step-up expires',
+                    reason: 'Synthetic expired step-up',
+                    permissions: ['users.read'],
+                    expiresInDays: 1,
+                    limits: {},
+                }),
+            ).rejects.toBeInstanceOf(RecentAuthenticationRequiredError);
+
+            expect(await database.$count(adminMcpTokensTable)).toBe(tokenCount);
+            await credentials.revoke(
+                principal,
+                actor.tokenId,
+                'Contain compromised test token',
+            );
+
+            const [existing] = await database
+                .select({ revokedAt: adminMcpTokensTable.revokedAt })
+                .from(adminMcpTokensTable)
+                .where(eq(adminMcpTokensTable.id, actor.tokenId));
+
+            expect(existing?.revokedAt).toBeInstanceOf(Date);
+        });
+
+        it('rejects queued browser issuance and containment after that session logs out', async () => {
+            const browser = {
+                actor: {
+                    id: principal.actor.id,
+                    role: 'owner' as const,
+                    primaryEmail: 'owner@example.test',
+                },
+                authenticatedAt: new Date(),
+                sessionId: principal.sessionId,
+            };
+            const app = createAdminMcpTokenModule({
+                database,
+                appEnvironment: 'test',
+                policy: new AuthHttpPolicy({
+                    allowedOrigins: ['http://localhost:3001'],
+                    appEnvironment: 'test',
+                    refreshTokenTtlSeconds: 3600,
+                    trustProxy: false,
+                    trustedProxyCidrs: [],
+                }),
+                administration: {
+                    authorizeOperation: async () => browser,
+                    authorizeSensitiveOperation: async () => browser,
+                },
+            });
+            const post = (path: string, body: object) =>
+                app.request(path, {
+                    method: 'POST',
+                    headers: {
+                        Authorization: 'Bearer synthetic.admin.session',
+                        Origin: 'http://localhost:3001',
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(body),
+                });
+            const tokenCount = await database.$count(adminMcpTokensTable);
+            const auditCount = await database.$count(adminMcpAuditTable);
+            let requests!: Promise<Response[]>;
+            await database.transaction(async (tx) => {
+                await tx
+                    .select({ id: authSessionsTable.id })
+                    .from(authSessionsTable)
+                    .where(eq(authSessionsTable.id, principal.sessionId))
+                    .for('update');
+
+                requests = Promise.all([
+                    post('/admin/mcp/tokens', {
+                        name: 'Queued authority',
+                        reason: 'Issue synthetic read token',
+                    }),
+                    post(`/admin/mcp/tokens/${actor.tokenId}/revoke`, {
+                        reason: 'Queued emergency containment',
+                    }),
+                ]);
+
+                await waitForBlockedWriters(client, 2);
+                await tx
+                    .update(authSessionsTable)
+                    .set({ revokedAt: new Date(), revocationReason: 'logout' })
+                    .where(eq(authSessionsTable.id, principal.sessionId));
+            });
+
+            const results = await requests;
+            expect(results.map((response) => response.status)).toEqual([
+                403, 403,
+            ]);
+
+            expect(await database.$count(adminMcpTokensTable)).toBe(tokenCount);
+            expect(await database.$count(adminMcpAuditTable)).toBe(auditCount);
+            const [existing] = await database
+                .select({ revokedAt: adminMcpTokensTable.revokedAt })
+                .from(adminMcpTokensTable)
+                .where(eq(adminMcpTokensTable.id, actor.tokenId));
+
+            expect(existing?.revokedAt).toBeNull();
+        });
 
         it('resolves exact email and settles a grant once across retries, without creating purchase revenue', async () => {
             const lookup = await operations.read(actor, 'users.lookup', {
@@ -516,12 +642,8 @@ describe.runIf(isDatabaseIntegrationEnabled())(
             ).rejects.toThrow('cannot be dispatched again');
 
             await new AdminMcpCredentialService(
-                new DrizzleAdminMcpStore(database),
-            ).revoke(
-                actor.userId,
-                actor.tokenId,
-                'Synthetic client revocation',
-            );
+                new DrizzleAdminMcpStore(database, authorizeAdminHttpMutation),
+            ).revoke(principal, actor.tokenId, 'Synthetic client revocation');
 
             await expect(
                 budget.authorizeDispatch(actor, reservation.id),
@@ -654,9 +776,9 @@ describe.runIf(isDatabaseIntegrationEnabled())(
 
         it('publishes configured routing through delegated apply without diagnostic history', async () => {
             const credentials = new AdminMcpCredentialService(
-                new DrizzleAdminMcpStore(database),
+                new DrizzleAdminMcpStore(database, authorizeAdminHttpMutation),
             );
-            const issued = await credentials.issue(actor.userId, {
+            const issued = await credentials.issue(principal, {
                 name: 'Synthetic routing publisher',
                 expiresInDays: 1,
                 permissions: ['routing.write'],
@@ -717,9 +839,9 @@ describe.runIf(isDatabaseIntegrationEnabled())(
 
         it('completes two simultaneous previews with only two database connections', async () => {
             const credentials = new AdminMcpCredentialService(
-                new DrizzleAdminMcpStore(database),
+                new DrizzleAdminMcpStore(database, authorizeAdminHttpMutation),
             );
-            const issued = await credentials.issue(actor.userId, {
+            const issued = await credentials.issue(principal, {
                 name: 'Synthetic two-connection pool',
                 expiresInDays: 1,
                 permissions: ['routing.write', 'provider-prices.write'],

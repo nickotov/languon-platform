@@ -1,3 +1,10 @@
+import { fixtureTextAiAvailabilityPolicy } from '../../../support/text-ai-availability';
+import {
+    fixtureRouteFingerprint,
+    seedTextAiRoutingFixture,
+} from '../../../support/text-ai-routing-fixture';
+import { seedLegacyActionFixture } from '../../../support/legacy-action-fixture';
+import { createSessionAuthenticator } from '../../../../src/modules/authentication';
 // @user-flow-revision texts sha256:14f45057f0007c00
 import { randomUUID } from 'node:crypto';
 import {
@@ -10,11 +17,11 @@ import {
     TextShareResponseSchema,
     SharedTextResponseSchema,
 } from '@languon/contracts';
-import { sql, eq, max, and, inArray, or, isNotNull } from 'drizzle-orm';
+import { eq, and, inArray, or, isNotNull } from 'drizzle-orm';
 import { beforeAll, afterAll, describe, expect, it } from 'vitest';
 import { DrizzleAiCreditTransactionParticipant } from '../../../../src/modules/ai-credits/infrastructure/persistence/drizzle/drizzle-ai-credit-participant';
 import { textsAiJobsTable } from '../../../../src/modules/texts/infrastructure/persistence/drizzle/texts-job-schema';
-import { createDictionaryComposition } from '../../../../src/modules/dictionaries/infrastructure/dictionary-composition';
+import { createDictionaryComposition } from '../../../../src/modules/dictionaries/composition';
 import { UserProfileService } from '../../../../src/modules/users/application/user-profile-service';
 import { DrizzleUsersUnitOfWork } from '../../../../src/modules/users/infrastructure/persistence/drizzle/drizzle-users-unit-of-work';
 import { createApp } from '../../../../src/app';
@@ -22,18 +29,18 @@ import { loadEnvironment } from '../../../../src/config/environment';
 import {
     createAuthenticationComposition,
     type AuthenticationComposition,
-} from '../../../../src/modules/authentication/infrastructure/authentication-composition';
-import { createTextsContentComposition } from '../../../../src/modules/texts/infrastructure/texts-composition';
+} from '../../../../src/modules/authentication/composition';
+import { createTextsContentComposition } from '../../../../src/modules/texts/composition';
 import {
     createTextsAiComposition,
     createTextsWorkerComposition,
-} from '../../../../src/modules/texts/infrastructure/texts-ai-composition';
+} from '../../../../src/modules/texts/composition/texts-ai';
 import {
     loadTextTranslationProposal,
     resolveTextTranslationProposal,
 } from '../../../../src/modules/texts/infrastructure/persistence/drizzle/texts-job-support';
 import { createTextsJobRoutes } from '../../../../src/modules/texts/interface/http/texts-job.routes';
-import { createTextSelectionModule } from '../../../../src/modules/dictionaries/infrastructure/text-selection-composition';
+import { createTextSelectionModule } from '../../../../src/modules/dictionaries/composition/text-selection';
 import { createTextSelectionRoutes } from '../../../../src/modules/dictionaries/interface/http/text-selection.routes';
 import { BoundedDictionaryRateLimiter } from '../../../../src/modules/dictionaries/infrastructure/rate-limit/bounded-dictionary-rate-limiter';
 import { DrizzleTextAiAdmissionParticipant } from '../../../../src/modules/text-ai/infrastructure/persistence/drizzle/text-ai-admission-participant';
@@ -42,11 +49,7 @@ import {
     textAiModelCatalog,
     textAiTextsFormats,
 } from '../../../../src/modules/text-ai/application/text-ai-provider-catalog';
-import {
-    dictionaryAiConfigurationRevisionsTable,
-    dictionaryAiConfigurationTable,
-    dictionaryAiWorkerObservationsTable,
-} from '../../../../src/modules/text-ai/infrastructure/persistence/drizzle/configuration-schema';
+import { dictionaryAiWorkerObservationsTable } from '../../../../src/modules/text-ai/infrastructure/persistence/drizzle/configuration-schema';
 import { textsExecutionObservationId } from '../../../../src/modules/text-ai/infrastructure/persistence/drizzle/text-ai-worker-readiness';
 import {
     dictionariesTable,
@@ -75,6 +78,7 @@ const namespace = uniqueAuthRedisNamespace('texts-journeys');
 const signal = new AbortController().signal;
 const selectionPolicy = {
     routingEnabled: true,
+    routeFingerprint: fixtureRouteFingerprint,
     credentialConfigured: () => true,
     pricingAdmissionEnabled: true,
 };
@@ -112,12 +116,7 @@ run('Texts real composed authenticated HTTP journeys', () => {
         );
 
         const d = authentication.productDependencies;
-        const authenticate = async (token: string) => {
-            const claims = await d.accessTokens.verify(token);
-            await d.authentication.requireActiveSession(claims);
-
-            return { userId: claims.userId, sessionId: claims.sessionId };
-        };
+        const authenticate = createSessionAuthenticator(d);
 
         content = createTextsContentComposition({
             ...d,
@@ -131,7 +130,7 @@ run('Texts real composed authenticated HTTP journeys', () => {
             database: d.database,
             enabled: true,
             fingerprintSecret: secret,
-            authenticate,
+
             clock: d.clock,
             budget: defaultTextAiProviderBudgetPolicy,
             admissionParticipant: (tx) =>
@@ -151,8 +150,10 @@ run('Texts real composed authenticated HTTP journeys', () => {
             retryDelayMs: 1,
             supportedFormats: [
                 'text-detection:v1',
+                'text-detection:v2',
                 'text-translation:v1',
                 'text-translation:v2',
+                'text-translation:v3',
             ],
             provider: {
                 async run({ input }) {
@@ -175,7 +176,6 @@ run('Texts real composed authenticated HTTP journeys', () => {
         worker = execution.worker;
         selection = createTextSelectionModule({
             database: d.database,
-            authentication: { authenticate },
             admissionsEnabled: true,
             selectionPolicy,
             globalConcurrency: 10,
@@ -209,6 +209,7 @@ run('Texts real composed authenticated HTTP journeys', () => {
             authentication: authentication.options,
             texts: content.routes,
             dictionaries: createDictionaryComposition({
+                textAiPolicy: fixtureTextAiAvailabilityPolicy(),
                 ...d,
                 dictionaryHmacSecret: secret,
                 policy: authentication.options.policy,
@@ -223,9 +224,11 @@ run('Texts real composed authenticated HTTP journeys', () => {
             },
             textsAi: createTextsJobRoutes({
                 service: ai.service,
+                authenticate: authenticate,
                 policy: authentication.options.policy,
             }),
             textSelections: createTextSelectionRoutes({
+                authenticate,
                 service: selection.service,
                 policy: authentication.options.policy,
                 rateLimiter: {
@@ -240,52 +243,19 @@ run('Texts real composed authenticated HTTP journeys', () => {
             }),
         });
 
+        await seedLegacyActionFixture(d.database, '100');
+        await seedTextAiRoutingFixture(d.database, {
+            routeId: 'deepseek/deepseek-flash',
+            replace: true,
+            seedProbes: false,
+        });
+
         const administrator = await signup();
         fixtureToken = administrator;
-        const creator = await d.accessTokens.verify(administrator);
-        const model = textAiModelCatalog[0]!;
-        const revisionId = randomUUID();
+        const model = textAiModelCatalog.find(
+            (candidate) => candidate.id === 'deepseek-flash',
+        )!;
         const now = new Date();
-        const [latestRevision] = await d.database
-            .select({
-                latest: max(dictionaryAiConfigurationRevisionsTable.version),
-            })
-            .from(dictionaryAiConfigurationRevisionsTable);
-        const nextRevision = (latestRevision?.latest ?? 0) + 1;
-        await d.database
-            .insert(dictionaryAiConfigurationRevisionsTable)
-            .values({
-                id: revisionId,
-                version: nextRevision,
-                createdByUserId: creator.userId,
-                createdAt: now,
-                catalogSnapshot: {
-                    adapterRevision: model.adapterRevision,
-                    aggregateBudget: model.aggregateBudget,
-                    credentialReference: model.credentialReference,
-                    creditPricing: model.creditPricing,
-                    enabledModelIds: [model.id],
-                    modelId: model.id,
-                    perCallMaxInputTokens: model.perCallMaxInputTokens,
-                    perCallMaxOutputTokens: model.perCallMaxOutputTokens,
-                    providerId: model.providerId,
-                    supportedFormats: [...textAiTextsFormats],
-                },
-            });
-
-        await d.database
-            .insert(dictionaryAiConfigurationTable)
-            .values({
-                id: 'global',
-                activeRevisionId: revisionId,
-                version: 1,
-                updatedAt: now,
-            })
-            .onConflictDoUpdate({
-                target: dictionaryAiConfigurationTable.id,
-                set: { activeRevisionId: revisionId, updatedAt: now },
-            });
-
         await d.database
             .insert(dictionaryAiWorkerObservationsTable)
             .values({
@@ -755,46 +725,44 @@ run('Texts real composed authenticated HTTP journeys', () => {
             description: null,
         });
 
-        await ai.store.enqueue(
-            owner.userId,
-            'text-detection',
-            {
-                folderId: parent.id,
-                sourceText: 'Hello world.',
-                operationId: randomUUID(),
-            },
-            { now: new Date(), signal },
-        );
-
-        await worker.processNext(signal);
         const database = authentication.productDependencies.database;
-        const [template] = await database
-            .select()
-            .from(textsAiJobsTable)
-            .where(eq(textsAiJobsTable.ownerId, owner.userId));
+        const ids: string[] = [];
+        // Real admissions create the immutable charging policy and terminal proofs.
+        // Claim after retention expires so each pass can erase at most 100 payloads.
+        for (let index = 0; index < 205; index++) {
+            const job = await ai.store.enqueue(
+                owner.userId,
+                'text-detection',
+                {
+                    folderId: parent.id,
+                    sourceText: 'Hello world.',
+                    operationId: randomUUID(),
+                },
+                { now: new Date(), signal },
+            );
 
-        expect(template?.executionState).toBe('completed');
-        const ids = Array.from({ length: 205 }, () => randomUUID());
-        await database
-            .transaction(async (tx) => {
-                await tx.execute(
-                    sql`select set_config('languon.texts_execution_revision','1',true),set_config('languon.texts_capacity_revision','1',true),set_config('languon.text_ai_selection_revision','1',true),set_config('languon.ai_credit_settlement_revision','1',true)`,
-                );
+            await worker.processNext(signal);
+            ids.push(job.id);
+        }
 
-                await tx.insert(textsAiJobsTable).values(
-                    ids.map((id) => ({
-                        ...template!,
-                        id,
-                        operationId: randomUUID(),
-                        expiresAt: new Date(Date.now() - 1000),
-                    })),
-                );
+        const terminal = await database
+            .select({
+                expiresAt: textsAiJobsTable.expiresAt,
+                executionState: textsAiJobsTable.executionState,
+                resultPayload: textsAiJobsTable.resultPayload,
             })
-            .catch((error: unknown) => {
-                throw new Error(
-                    String((error as { cause?: Error }).cause?.message),
-                );
-            });
+            .from(textsAiJobsTable)
+            .where(inArray(textsAiJobsTable.id, ids));
+
+        expect(terminal).toHaveLength(205);
+        for (const job of terminal) {
+            expect(job.executionState).toBe('completed');
+            expect(job.resultPayload).not.toBeNull();
+        }
+
+        const afterExpiry = new Date(
+            Math.max(...terminal.map((job) => job.expiresAt.getTime())) + 1,
+        );
 
         for (let i = 0; i < 3; i++) {
             await ai.store.claimNext(
@@ -808,7 +776,7 @@ run('Texts real composed authenticated HTTP journeys', () => {
                         'text-translation:v2',
                     ],
                 },
-                { now: new Date(), signal },
+                { now: afterExpiry, signal },
             );
         }
 
@@ -832,5 +800,5 @@ run('Texts real composed authenticated HTTP journeys', () => {
                 .from(textsAiJobsTable)
                 .where(inArray(textsAiJobsTable.id, ids)),
         ).toHaveLength(205);
-    }, 30000);
+    }, 120000);
 });

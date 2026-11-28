@@ -18,6 +18,8 @@ export function useSentenceHistory({
 }): SentenceHistoryController {
     const store = useMemo(
         () => new SentenceHistory(api, direction, exerciseId),
+        // A different session identity must never reuse the previous account's store.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
         [api, identity, direction, exerciseId],
     );
 

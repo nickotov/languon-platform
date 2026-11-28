@@ -1,3 +1,4 @@
+import { dictionaryKeys } from '@/fsd/entities/dictionary';
 import type { DictionarySummary } from '@languon/contracts';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
@@ -115,7 +116,10 @@ export function useDictionaryLibraryDeletion({
                 }),
             );
 
-            await queryClient.invalidateQueries({ queryKey: ['dictionaries'] });
+            await queryClient.invalidateQueries({
+                queryKey: dictionaryKeys.list(),
+            });
+
             document.getElementById('archived-dictionaries-filter')?.focus();
         },
     });

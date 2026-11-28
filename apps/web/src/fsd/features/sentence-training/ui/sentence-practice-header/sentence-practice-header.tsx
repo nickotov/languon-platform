@@ -42,9 +42,6 @@ export function SentencePracticeHeader({
     ) : (
         <Maximize aria-hidden className={styles.icon} />
     );
-    const iconActionClassName = styles.iconAction;
-    const smallIconActionClassName = `${iconActionClassName} ${styles.smallIconAction}`;
-    const presentationClassName = `${smallIconActionClassName} ${styles.presentationAction}`;
     const showPreferences = !innerView && !!onOpenPreferences;
     const showHistory = !innerView && !!onOpenHistory;
 
@@ -53,8 +50,7 @@ export function SentencePracticeHeader({
             <div className={styles.headerContent}>
                 {innerView ? (
                     <IconButton
-                        className={iconActionClassName}
-                        variant='outline'
+                        variant='roundOutline'
                         size='md'
                         autoFocus
                         icon={
@@ -93,8 +89,7 @@ export function SentencePracticeHeader({
                     ) : null}
                     {showHistory ? (
                         <IconButton
-                            className={smallIconActionClassName}
-                            variant='outline'
+                            variant='roundOutline'
                             size='sm'
                             icon={
                                 <History aria-hidden className={styles.icon} />
@@ -105,8 +100,8 @@ export function SentencePracticeHeader({
                         />
                     ) : null}
                     <IconButton
-                        className={presentationClassName}
-                        variant='outline'
+                        className={styles.presentationAction}
+                        variant='roundOutline'
                         size='sm'
                         icon={presentationIcon}
                         title={presentationLabel}

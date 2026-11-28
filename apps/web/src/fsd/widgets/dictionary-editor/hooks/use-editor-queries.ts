@@ -1,3 +1,4 @@
+import { dictionaryKeys } from '@/fsd/entities/dictionary';
 import { dictionaryApi } from '@/fsd/entities/dictionary';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 
@@ -20,13 +21,13 @@ export function useEditorQueries({
     | 'requestWithSession'
 >) {
     const languages = useQuery({
-        queryKey: ['dictionary-languages'],
+        queryKey: dictionaryKeys.languages(),
         queryFn: ({ signal }) => dictionaryApi.listLanguages(signal),
         staleTime: Infinity,
     });
 
     const dictionary = useQuery({
-        queryKey: ['dictionary', dictionaryId],
+        queryKey: dictionaryKeys.detail(dictionaryId),
         queryFn: ({ signal }) =>
             requestWithSession((token) =>
                 dictionaryApi.readDictionary(token, dictionaryId, signal),
@@ -55,7 +56,7 @@ export function useEditorQueries({
     });
 
     const generationCapabilities = useQuery({
-        queryKey: ['dictionary-generation-capabilities'],
+        queryKey: dictionaryKeys.capabilities(),
         queryFn: ({ signal }) =>
             requestWithSession((token) =>
                 dictionaryApi.readGenerationCapabilities(token, signal),

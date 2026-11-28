@@ -1,15 +1,12 @@
 import {
-    ActionAllowanceConfirmationRequired,
-    withActionAllowanceConsent,
-} from '../../../../../src/modules/ai-credits/infrastructure/action-allowance-consent';
+    seedDictionaryStoreExecution,
+    dictionaryStoreSelection,
+} from '../../../../support/dictionary-store-execution-fixture';
+import { ActionAllowanceConfirmationRequired } from '../../../../../src/modules/ai-credits/domain/action-allowance';
+import { withActionAllowanceConsent } from '../../../../../src/modules/ai-credits/application/action-allowance-context';
 import { seedLegacyActionFixture } from '../../../../support/legacy-action-fixture';
 import { aiCreditActionsTable as actions } from '../../../../../src/modules/ai-credits/infrastructure/persistence/drizzle/action-accounting-schema';
 import { DrizzleAiCreditTransactionParticipant } from '../../../../../src/modules/ai-credits/infrastructure/persistence/drizzle/drizzle-ai-credit-participant';
-import { textAiModelCatalog } from '../../../../../src/modules/text-ai/application/text-ai-provider-catalog';
-import {
-    dictionaryAiConfigurationRevisionsTable as revisions,
-    dictionaryAiConfigurationTable as configuration,
-} from '../../../../../src/modules/text-ai/infrastructure/persistence/drizzle/configuration-schema';
 import { randomUUID } from 'node:crypto';
 
 import {
@@ -100,14 +97,21 @@ run('dictionary document persistence', () => {
         await resetTestDatabase(client);
         await migrateTestDatabase(client);
         instantOrigin = Date.now();
-        generationStore = new DrizzleDictionaryGenerationStore(database, {
-            generate: randomUUID,
-        });
+        generationStore = new DrizzleDictionaryGenerationStore(
+            database,
+            { generate: randomUUID },
+            dictionaryStoreSelection,
+            undefined,
+            false,
+        );
 
         documentStore = new DrizzleDictionaryDocumentStore(
             database,
             { generate: randomUUID },
             generationStore,
+            dictionaryStoreSelection,
+            undefined,
+            false,
         );
 
         dictionaryStore = new DrizzleDictionaryStore(database, {
@@ -121,10 +125,9 @@ run('dictionary document persistence', () => {
         await database.delete(dictionaryDocumentObjectVersionsTable);
         await database.delete(dictionaryDocumentUploadsTable);
         await database.delete(dictionaryGenerationJobsTable);
-        await database.delete(configuration);
-        await database.delete(revisions);
         // Worker fences compare leases to the real database clock.
         instantOrigin = Date.now();
+        await seedDictionaryStoreExecution(database, instant());
         // Each case gets a distinct owner; retain prior owners' immutable wallet facts.
         ownerId = randomUUID();
         await database.insert(usersTable).values({
@@ -213,9 +216,12 @@ run('dictionary document persistence', () => {
         });
 
         const claim = await generationStore.claim({
+            textAiSelectionRevision: 1,
+            creditSettlementRevision: 1,
+            managedRoutingRevision: 1,
             context: operationContext(3),
             globalConcurrency: 2,
-            leaseDurationMs: 1_000,
+            leaseDurationMs: 60_000,
             ownerConcurrency: 1,
             supportedFormats: [dictionaryDocumentGenerationFormat],
             workerId: 'document-context-worker',
@@ -243,9 +249,12 @@ run('dictionary document persistence', () => {
 
         await expect(
             generationStore.claim({
+                textAiSelectionRevision: 1,
+                creditSettlementRevision: 1,
+                managedRoutingRevision: 1,
                 context: operationContext(2),
                 globalConcurrency: 2,
-                leaseDurationMs: 1_000,
+                leaseDurationMs: 60_000,
                 ownerConcurrency: 1,
                 supportedFormats: [dictionaryDocumentGenerationFormat],
                 workerId: 'document-worker',
@@ -272,9 +281,12 @@ run('dictionary document persistence', () => {
 
         expect(queued.state).toBe('queued');
         const claim = await generationStore.claim({
+            textAiSelectionRevision: 1,
+            creditSettlementRevision: 1,
+            managedRoutingRevision: 1,
             context: operationContext(4),
             globalConcurrency: 2,
-            leaseDurationMs: 1_000,
+            leaseDurationMs: 60_000,
             ownerConcurrency: 1,
             supportedFormats: [dictionaryDocumentGenerationFormat],
             workerId: 'document-worker',
@@ -314,7 +326,7 @@ run('dictionary document persistence', () => {
 
         const cleanup = await documentStore.claimCleanup({
             context: operationContext(7),
-            leaseDurationMs: 1_000,
+            leaseDurationMs: 60_000,
             workerId: 'cleanup-worker',
         });
 
@@ -358,7 +370,7 @@ run('dictionary document persistence', () => {
 
         const tombstoneCleanup = await documentStore.claimCleanup({
             context: operationContext(600_001),
-            leaseDurationMs: 1_000,
+            leaseDurationMs: 60_000,
             workerId: 'cleanup-worker-2',
         });
 
@@ -450,7 +462,7 @@ run('dictionary document persistence', () => {
 
         const cleanup = await documentStore.claimCleanup({
             context: operationContext(600_003),
-            leaseDurationMs: 1_000,
+            leaseDurationMs: 60_000,
             workerId: 'cleanup-after-saturation',
         });
 
@@ -598,9 +610,12 @@ run('dictionary document persistence', () => {
         });
 
         const documentClaim = await generationStore.claim({
+            textAiSelectionRevision: 1,
+            creditSettlementRevision: 1,
+            managedRoutingRevision: 1,
             context: operationContext(3),
             globalConcurrency: 2,
-            leaseDurationMs: 1_000,
+            leaseDurationMs: 60_000,
             ownerConcurrency: 1,
             supportedFormats: [dictionaryDocumentGenerationFormat],
             workerId: 'document-retry-source',
@@ -640,7 +655,7 @@ run('dictionary document persistence', () => {
 
         const cleanup = await documentStore.claimCleanup({
             context: operationContext(5),
-            leaseDurationMs: 1_000,
+            leaseDurationMs: 60_000,
             workerId: 'cleanup-document-retry-source',
         });
 
@@ -687,9 +702,12 @@ run('dictionary document persistence', () => {
 
         expect(predecessor?.inputPayload).toBeNull();
         const successorClaim = await generationStore.claim({
+            textAiSelectionRevision: 1,
+            creditSettlementRevision: 1,
+            managedRoutingRevision: 1,
             context: operationContext(9),
             globalConcurrency: 2,
-            leaseDurationMs: 1_000,
+            leaseDurationMs: 60_000,
             ownerConcurrency: 1,
             supportedFormats: [dictionaryPastedTermsGenerationFormat],
             workerId: 'pasted-document-retry',
@@ -721,36 +739,10 @@ run('dictionary document persistence', () => {
                 }),
             );
 
-            const model = textAiModelCatalog[0]!;
-            const revisionId = randomUUID();
-            await database.insert(revisions).values({
-                id: revisionId,
-                version: 1000,
-                createdByUserId: ownerId,
-                createdAt: instant(),
-                catalogSnapshot: {
-                    ...model,
-                    modelId: model.id,
-                    enabledModelIds: [model.id],
-                    supportedFormats: [...model.supportedFormats],
-                },
-            });
-
-            await database
-                .insert(configuration)
-                .values({
-                    id: 'global',
-                    version: 1000,
-                    activeRevisionId: revisionId,
-                })
-                .onConflictDoUpdate({
-                    target: configuration.id,
-                    set: { version: 1000, activeRevisionId: revisionId },
-                });
-
             const creditedGeneration = new DrizzleDictionaryGenerationStore(
                 database,
                 { generate: randomUUID },
+                dictionaryStoreSelection,
                 undefined,
                 true,
             );
@@ -758,6 +750,7 @@ run('dictionary document persistence', () => {
                 database,
                 { generate: randomUUID },
                 creditedGeneration,
+                dictionaryStoreSelection,
                 undefined,
                 true,
             );
@@ -829,7 +822,7 @@ run('dictionary document persistence', () => {
             const claim = await creditedGeneration.claim({
                 context: operationContext(3),
                 globalConcurrency: 2,
-                leaseDurationMs: 1000,
+                leaseDurationMs: 60_000,
                 ownerConcurrency: 1,
                 supportedFormats: [dictionaryDocumentGenerationFormat],
                 workerId: 'document-accounting-worker',
@@ -880,7 +873,7 @@ run('dictionary document persistence', () => {
             expect(staged!.heldMilli).toBeGreaterThan(0n);
             const cleanup = await creditedDocuments.claimCleanup({
                 context: operationContext(7),
-                leaseDurationMs: 1000,
+                leaseDurationMs: 60_000,
                 workerId: 'document-accounting-cleanup',
             });
 

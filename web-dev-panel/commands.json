@@ -96,7 +96,7 @@
             "kind": "task",
             "outputProtocol": "plain",
             "source": {
-                "revision": "sha256:4fbb7622b96cdf24396940be4cea96f141586d1bd6aba81c6d8400035b30b562",
+                "revision": "sha256:8984b8dc588e8726b99742253baa64d428b155142b9b3364d86e8a97ae395f54",
                 "script": "agent-skills:check",
                 "type": "package-script"
             },
@@ -118,6 +118,40 @@
                 "type": "package-script"
             },
             "title": "Live AI smoke"
+        },
+        {
+            "batchEligible": false,
+            "category": "Quality",
+            "conflictsWith": [],
+            "description": "Reports backend functions and modules that exceed the readability thresholds.",
+            "disabledReason": null,
+            "enabled": true,
+            "id": "audit:backend-readability",
+            "kind": "task",
+            "outputProtocol": "plain",
+            "source": {
+                "revision": "sha256:bd010933d10c2ccb25bdafa708c00fc1503a9b9068b8cb0def7b8d0a5a758b53",
+                "script": "audit:backend-readability",
+                "type": "package-script"
+            },
+            "title": "Audit \u00b7 Backend Readability"
+        },
+        {
+            "batchEligible": false,
+            "category": "Development",
+            "conflictsWith": [],
+            "description": "Creates a backend module skeleton for a specified module.",
+            "disabledReason": "Requires arguments and creates source files or work records in the repository.",
+            "enabled": false,
+            "id": "backend:scaffold",
+            "kind": "task",
+            "outputProtocol": "plain",
+            "source": {
+                "revision": "sha256:a2296b5509cea8a6c102739940f69c1398a7a6edafac626b5eb316dbc05c8fa1",
+                "script": "backend:scaffold",
+                "type": "package-script"
+            },
+            "title": "Backend \u00b7 Scaffold"
         },
         {
             "batchEligible": false,
@@ -212,7 +246,7 @@
             "kind": "task",
             "outputProtocol": "plain",
             "source": {
-                "revision": "sha256:bc727eb1400e749d45e1b7dccb5d750c3c68d2689e53619cc6c20562b37a05ca",
+                "revision": "sha256:f25b1edbda433725a3e553b6126d6cb67c936e84f68ea47f0cfc1901be77025e",
                 "script": "check",
                 "type": "package-script"
             },
@@ -415,7 +449,7 @@
                 "dev:backend",
                 "dev:web"
             ],
-            "description": "Starts the main local application development services in parallel.",
+            "description": "Watches workspace dependencies and runs the backend, public web and administration development servers.",
             "disabledReason": null,
             "enabled": true,
             "id": "dev",
@@ -436,7 +470,7 @@
                 }
             ],
             "source": {
-                "revision": "sha256:2160344a4a82ab07ce39c9a8cdca0626a73a6dfaaff3f360877e505c1b91fb73",
+                "revision": "sha256:88128f09c23fd40532ef4308529f5f5307879152650bf99124cbcb6e352dda9e",
                 "script": "dev",
                 "type": "package-script"
             },
@@ -654,7 +688,7 @@
             "kind": "service",
             "outputProtocol": "plain",
             "source": {
-                "revision": "sha256:12ada671215c57109bee7846eaf3a548b4b2cb3dc3f5097a0cfc229294b02cc1",
+                "revision": "sha256:b56072c606a47bbc7ac35923e80b5720e7ca4d5bdd15681691a11d404ceef0c2",
                 "script": "dev:dictionary-worker",
                 "type": "package-script"
             },
@@ -956,6 +990,74 @@
             "title": "Mastra \u00b7 Playground \u00b7 Reset"
         },
         {
+            "batchEligible": false,
+            "category": "Quality",
+            "conflictsWith": [],
+            "description": "Builds and verifies workspace packages, distribution archives, dependency boundaries and task configuration.",
+            "disabledReason": null,
+            "enabled": true,
+            "id": "packages:check",
+            "kind": "task",
+            "outputProtocol": "plain",
+            "source": {
+                "revision": "sha256:52c552be7660c8e395f39c9989689d6845f5a134962c9d54427f6ffd64c3eb8a",
+                "script": "packages:check",
+                "type": "package-script"
+            },
+            "title": "Packages \u00b7 Check"
+        },
+        {
+            "batchEligible": false,
+            "category": "Agent workflow",
+            "conflictsWith": [],
+            "description": "Creates a work record for a specified type, slug and title.",
+            "disabledReason": "Requires arguments and creates source files or work records in the repository.",
+            "enabled": false,
+            "id": "record:new",
+            "kind": "task",
+            "outputProtocol": "plain",
+            "source": {
+                "revision": "sha256:e7f7b249820af533e8c75ed3a1f84f29c9b5af735e0522612b8a784fbc2ffc13",
+                "script": "record:new",
+                "type": "package-script"
+            },
+            "title": "Record \u00b7 New"
+        },
+        {
+            "batchEligible": false,
+            "category": "Agent workflow",
+            "conflictsWith": [],
+            "description": "Lists active repository work records.",
+            "disabledReason": null,
+            "enabled": true,
+            "id": "records:active",
+            "kind": "task",
+            "outputProtocol": "plain",
+            "source": {
+                "revision": "sha256:59173f7f970b06daa99575d4fc0e98f46e601757619908be060aa5b5bc8e7b80",
+                "script": "records:active",
+                "type": "package-script"
+            },
+            "title": "Records \u00b7 Active"
+        },
+        {
+            "batchEligible": false,
+            "category": "Agent workflow",
+            "conflictsWith": [],
+            "description": "Runs disposable record fixtures and validates repository work records.",
+            "disabledReason": null,
+            "enabled": true,
+            "id": "records:check",
+            "kind": "task",
+            "outputProtocol": "plain",
+            "source": {
+                "revision": "sha256:0cba1a0cc60ea5032d6313b6ad0b3b4cfb1320ac3e444bc6d72c11661dc52e65",
+                "script": "records:check",
+                "type": "package-script"
+            },
+            "title": "Records \u00b7 Check"
+        },
+        {
             "batchEligible": true,
             "category": "Resources",
             "conflictsWith": [],
@@ -1042,7 +1144,7 @@
             "kind": "task",
             "outputProtocol": "plain",
             "source": {
-                "revision": "sha256:5524d30604ef128e0e8ae9173080b59107756540dd0668eec40515b80f2ff5aa",
+                "revision": "sha256:bff13b9b38386d88c6590c19b29f6facb6b245e25cf94a0f8d72d37d49a89818",
                 "script": "test",
                 "type": "package-script"
             },
@@ -1089,6 +1191,23 @@
                 "type": "package-script"
             },
             "title": "Test AI smoke tooling"
+        },
+        {
+            "batchEligible": false,
+            "category": "Tests",
+            "conflictsWith": [],
+            "description": "Checks module and credential boundaries and exercises backend scaffolding in temporary fixtures.",
+            "disabledReason": null,
+            "enabled": true,
+            "id": "test:backend-architecture",
+            "kind": "task",
+            "outputProtocol": "plain",
+            "source": {
+                "revision": "sha256:d218352664cc1b7894dcffd3bfa525265fa1ba5803a3ba8f1ba6cb7a302ca304",
+                "script": "test:backend-architecture",
+                "type": "package-script"
+            },
+            "title": "Test \u00b7 Backend Architecture"
         },
         {
             "batchEligible": false,
@@ -1148,7 +1267,7 @@
             "kind": "task",
             "outputProtocol": "plain",
             "source": {
-                "revision": "sha256:440c83845ccdf060e7362d30d66aeaad6468d00bf943f21ec1046d427f5846af",
+                "revision": "sha256:dc7fb0e3b729899bf5c2c3a19e7cbe4a0dd3671861dfbe28697cf2f36436cfc0",
                 "script": "test:critical-tooling",
                 "type": "package-script"
             },
@@ -1247,6 +1366,23 @@
                 "type": "package-script"
             },
             "title": "Test administration AI routing"
+        },
+        {
+            "batchEligible": false,
+            "category": "Tests",
+            "conflictsWith": [],
+            "description": "Exercises the work record and backend and web scaffold commands in temporary workspaces.",
+            "disabledReason": null,
+            "enabled": true,
+            "id": "test:e2e:audit-tooling",
+            "kind": "task",
+            "outputProtocol": "plain",
+            "source": {
+                "revision": "sha256:78f9e486f89a434c1b565c5bfd44f6fe1d5f17a0c3bd5722ce1e3b816cb88c53",
+                "script": "test:e2e:audit-tooling",
+                "type": "package-script"
+            },
+            "title": "Test \u00b7 E2e \u00b7 Audit Tooling"
         },
         {
             "batchEligible": false,
@@ -1497,7 +1633,7 @@
             "kind": "task",
             "outputProtocol": "plain",
             "source": {
-                "revision": "sha256:a415a23e672efce420493971d3ddca56e7ad1f231934ab2f357483ba75169c16",
+                "revision": "sha256:b895d6946cd8ec951f8b5c27ca578a693dc047642e1f0e2100c6d104e7d9705b",
                 "script": "test:readability",
                 "type": "package-script"
             },
@@ -1609,6 +1745,57 @@
                 "type": "package-script"
             },
             "title": "Web Dev Panel \u00b7 Check"
+        },
+        {
+            "batchEligible": false,
+            "category": "Development",
+            "conflictsWith": [],
+            "description": "Creates a named web component and its story.",
+            "disabledReason": "Requires arguments and creates source files or work records in the repository.",
+            "enabled": false,
+            "id": "web:component",
+            "kind": "task",
+            "outputProtocol": "plain",
+            "source": {
+                "revision": "sha256:12f50ee051ff652b89907e6e2572483c0599c26a84f1c8ded9613fa4857dbb31",
+                "script": "web:component",
+                "type": "package-script"
+            },
+            "title": "Web \u00b7 Component"
+        },
+        {
+            "batchEligible": false,
+            "category": "Quality",
+            "conflictsWith": [],
+            "description": "Validates the web API, localization and query boundaries against fixture and application source.",
+            "disabledReason": null,
+            "enabled": true,
+            "id": "web:data:check",
+            "kind": "task",
+            "outputProtocol": "plain",
+            "source": {
+                "revision": "sha256:305e8e6db35d7b180cd9f0814e6a8c199b3807498fe353c06b87ea06890f6191",
+                "script": "web:data:check",
+                "type": "package-script"
+            },
+            "title": "Web \u00b7 Data \u00b7 Check"
+        },
+        {
+            "batchEligible": false,
+            "category": "Development",
+            "conflictsWith": [],
+            "description": "Creates a named web slice with its component, public entry and story.",
+            "disabledReason": "Requires arguments and creates source files or work records in the repository.",
+            "enabled": false,
+            "id": "web:slice",
+            "kind": "task",
+            "outputProtocol": "plain",
+            "source": {
+                "revision": "sha256:c4fa5dd9d7c2467e2806467c636277e203909bdb8bf628d60870f2ae96cba94b",
+                "script": "web:slice",
+                "type": "package-script"
+            },
+            "title": "Web \u00b7 Slice"
         }
     ],
     "version": 1

@@ -1,41 +1,88 @@
-import type { Locale } from '@/fsd/shared/i18n';
-export function copy(
-    locale: Locale,
-    en: string,
-    ru: string,
-    fr: string,
-    es: string,
-) {
-    return { en, ru, fr, es }[locale];
-}
+import type { LocalizedValue } from '@/fsd/shared/i18n';
+
+const en = {
+    languages: 'Languages and levels',
+    explanation: 'Explanation languages',
+    goals: 'Goals and situations',
+    style: 'Tone and explanation style',
+    accommodations: 'Practical learning needs',
+    hobbies: 'Interests',
+    age: 'Age range',
+    optional: 'Optional',
+    none: 'Not set',
+    preference: 'No preference',
+    add: 'Add',
+    remove: 'Remove',
+    custom: 'In your words',
+    learning: 'Currently learning',
+    clarification: 'Clarification (optional)',
+    level: 'How you’d describe it',
+    summary: 'Portrait summary',
+    changes: 'Changes from your saved portrait',
+    empty: 'Nothing to save yet',
+    short: 'This is a short portrait, and that’s fine. You can add more anytime.',
+    added: 'Added',
+    changed: 'Changed',
+    removed: 'Removed',
+    was: 'Was',
+    mixingWelcome: 'Mixed languages welcome',
+    keepOneLanguage: 'Keep one language',
+    confirmedNotes: 'Confirmed notes',
+    goalPrompt: 'What you’re learning for',
+    customGoal: 'Your own goal',
+    goalExample: 'e.g., Workplace conversation',
+    accommodationsPrompt: 'Helpful approaches',
+    customAccommodation: 'Something else that helps',
+    accommodationExample: 'e.g., A quick check question after each new rule',
+    hobbiesPrompt: 'Interests for examples',
+    customInterest: 'Another interest',
+    interestExample: 'e.g., Board games',
+    update: 'Update',
+    note: 'Note',
+    removeNote: 'Remove note',
+    confirmedNotesDescription: 'Notes you added from the interview chat.',
+    mixingPrompt: 'Are mixed-language explanations helpful?',
+    comfortableLanguages: 'Comfortable for explanations',
+    mixingExample: 'e.g., Mostly English, with short Spanish examples.',
+    optionalFreeText: 'In your words (optional)',
+    noDescription: 'No description',
+    languageDescriptionExample:
+        'e.g., I read comfortably but struggle to speak.',
+    anotherLanguage: 'Another language',
+    levelDescription:
+        'Levels are your own description, not an assessment. Leave any of them blank.',
+    emptyLanguages: 'No languages yet.',
+    languageExample: 'e.g., Catalan',
+    languagesDescription:
+        'Languages you know, which you’re learning now, and how you’d describe each.',
+    explanationDescription:
+        'Languages that feel comfortable for explanations. Separate from the app’s interface language and from what you’re studying.',
+    accommodationsDescription:
+        'Accommodations that help — no need to say why. Diagnostic labels aren’t saved.',
+    interestsDescription: 'Used only to make examples more relevant.',
+    styleDescription: 'Each choice is independent.',
+    interestsAndAge: 'Interests and age range',
+    liveSummary: 'Updates as you edit',
+    writtenIn: 'Written in',
+    emptySummaryHelp:
+        'Add at least one item — a language, goal, or preference — and a summary will appear here. We won’t invent one for you.',
+    updateDescription:
+        'Your saved portrait stays active until you save this update.',
+    noChanges: 'No changes yet.',
+    characterLimit: 'Use at most 200 characters.',
+    itemLimit: 'Remove an item to add another.',
+    nothingAdded: 'Nothing added',
+    itemCount: (count: number) => `${count} item${count === 1 ? '' : 's'}`,
+    tone: 'Tone',
+    explanationLength: 'Explanation length',
+    wording: 'Wording',
+    examplesOrTheory: 'Examples or theory',
+    ageDescription:
+        'Helps pick relevant examples and life context. It never sets difficulty, maturity, or tone.',
+};
 
 export const labels = {
-    en: {
-        languages: 'Languages and levels',
-        explanation: 'Explanation languages',
-        goals: 'Goals and situations',
-        style: 'Tone and explanation style',
-        accommodations: 'Practical learning needs',
-        hobbies: 'Interests',
-        age: 'Age range',
-        optional: 'Optional',
-        none: 'Not set',
-        preference: 'No preference',
-        add: 'Add',
-        remove: 'Remove',
-        custom: 'In your words',
-        learning: 'Currently learning',
-        clarification: 'Clarification (optional)',
-        level: 'How you’d describe it',
-        summary: 'Portrait summary',
-        changes: 'Changes from your saved portrait',
-        empty: 'Nothing to save yet',
-        short: 'This is a short portrait, and that’s fine. You can add more anytime.',
-        added: 'Added',
-        changed: 'Changed',
-        removed: 'Removed',
-        was: 'Was',
-    },
+    en,
     ru: {
         languages: 'Языки и уровни',
         explanation: 'Языки объяснений',
@@ -61,6 +108,63 @@ export const labels = {
         changed: 'Изменено',
         removed: 'Удалено',
         was: 'Было',
+        mixingWelcome: 'Можно смешивать языки',
+        keepOneLanguage: 'Лучше один язык',
+        confirmedNotes: 'Подтверждённые заметки',
+        goalPrompt: 'Для чего вы учитесь',
+        customGoal: 'Своя цель',
+        goalExample: 'Например, общение на работе',
+        accommodationsPrompt: 'Полезные подходы',
+        customAccommodation: 'Что ещё помогает',
+        accommodationExample:
+            'Например, короткий проверочный вопрос после каждого нового правила',
+        hobbiesPrompt: 'Интересы для примеров',
+        customInterest: 'Другой интерес',
+        interestExample: 'Например, настольные игры',
+        update: 'Обновление',
+        note: 'Заметка',
+        removeNote: 'Удалить заметку',
+        confirmedNotesDescription:
+            'Заметки, которые вы подтвердили в интервью.',
+        mixingPrompt: 'Полезны ли объяснения на нескольких языках?',
+        comfortableLanguages: 'Удобны для объяснений',
+        mixingExample:
+            'Например, в основном по-английски, с короткими примерами на испанском.',
+        optionalFreeText: 'Своими словами (необязательно)',
+        noDescription: 'Без описания',
+        languageDescriptionExample:
+            'Например, читаю свободно, но говорить трудно.',
+        anotherLanguage: 'Другой язык',
+        levelDescription:
+            'Уровни — ваше описание, а не оценка. Их можно не указывать.',
+        emptyLanguages: 'Языки пока не добавлены.',
+        languageExample: 'Например, каталанский',
+        languagesDescription:
+            'Языки, которые вы знаете или изучаете, и ваше описание уровня.',
+        explanationDescription:
+            'Удобные языки объяснений. Они не зависят от языка интерфейса и изучаемого языка.',
+        accommodationsDescription:
+            'Что помогает вам учиться — причину указывать не нужно. Диагнозы не сохраняются.',
+        interestsDescription: 'Только для более подходящих примеров.',
+        styleDescription: 'Каждый выбор независим.',
+        interestsAndAge: 'Интересы и возрастная группа',
+        liveSummary: 'Обновляется при редактировании',
+        writtenIn: 'Язык описания:',
+        emptySummaryHelp:
+            'Добавьте хотя бы один пункт — язык, цель или предпочтение — и здесь появится описание. Мы не придумываем сведения о вас.',
+        updateDescription:
+            'Сохранённый портрет действует, пока вы не сохраните обновление.',
+        noChanges: 'Пока нет изменений.',
+        characterLimit: 'Не более 200 символов.',
+        itemLimit: 'Удалите пункт, чтобы добавить новый.',
+        nothingAdded: 'Ничего не добавлено',
+        itemCount: (count: number) => `Пунктов: ${count}`,
+        tone: 'Тон',
+        explanationLength: 'Подробность объяснений',
+        wording: 'Стиль изложения',
+        examplesOrTheory: 'Примеры или теория',
+        ageDescription:
+            'Помогает подобрать примеры и жизненный контекст. Не определяет сложность, зрелость или тон.',
     },
     fr: {
         languages: 'Langues et niveaux',
@@ -87,6 +191,64 @@ export const labels = {
         changed: 'Modifié',
         removed: 'Supprimé',
         was: 'Avant',
+        mixingWelcome: 'Mélange de langues bienvenu',
+        keepOneLanguage: 'Une seule langue',
+        confirmedNotes: 'Notes confirmées',
+        goalPrompt: 'Pourquoi vous apprenez',
+        customGoal: 'Votre propre objectif',
+        goalExample: 'Ex. : conversations au travail',
+        accommodationsPrompt: 'Approches utiles',
+        customAccommodation: 'Autre chose qui aide',
+        accommodationExample:
+            'Ex. : une question de vérification après chaque nouvelle règle',
+        hobbiesPrompt: 'Centres d’intérêt pour les exemples',
+        customInterest: 'Un autre centre d’intérêt',
+        interestExample: 'Ex. : jeux de société',
+        update: 'Mise à jour',
+        note: 'Note',
+        removeNote: 'Supprimer la note',
+        confirmedNotesDescription:
+            'Les notes que vous avez confirmées dans l’entretien.',
+        mixingPrompt: 'Les explications multilingues vous aident-elles ?',
+        comfortableLanguages: 'À l’aise pour les explications',
+        mixingExample:
+            'Ex. : surtout en anglais, avec de courts exemples en espagnol.',
+        optionalFreeText: 'Avec vos mots (facultatif)',
+        noDescription: 'Sans description',
+        languageDescriptionExample:
+            'Ex. : Je lis facilement mais j’ai du mal à parler.',
+        anotherLanguage: 'Une autre langue',
+        levelDescription:
+            'Les niveaux sont votre description, pas une évaluation. Vous pouvez les laisser vides.',
+        emptyLanguages: 'Aucune langue pour le moment.',
+        languageExample: 'Ex. : catalan',
+        languagesDescription:
+            'Les langues que vous connaissez ou apprenez et votre description de chacune.',
+        explanationDescription:
+            'Les langues adaptées aux explications, indépendantes de l’interface et des langues étudiées.',
+        accommodationsDescription:
+            'Les aménagements utiles, sans devoir expliquer pourquoi. Les diagnostics ne sont pas enregistrés.',
+        interestsDescription: 'Uniquement pour des exemples plus pertinents.',
+        styleDescription: 'Chaque choix est indépendant.',
+        interestsAndAge: 'Centres d’intérêt et tranche d’âge',
+        liveSummary: 'Actualisé pendant la modification',
+        writtenIn: 'Rédigé en',
+        emptySummaryHelp:
+            'Ajoutez au moins une langue, un objectif ou une préférence. Le résumé apparaîtra ici sans rien inventer.',
+        updateDescription:
+            'Votre portrait enregistré reste actif jusqu’à l’enregistrement de cette mise à jour.',
+        noChanges: 'Aucune modification pour le moment.',
+        characterLimit: '200 caractères maximum.',
+        itemLimit: 'Supprimez un élément pour en ajouter un autre.',
+        nothingAdded: 'Aucun élément',
+        itemCount: (count: number) =>
+            `${count} élément${count === 1 ? '' : 's'}`,
+        tone: 'Ton',
+        explanationLength: 'Longueur des explications',
+        wording: 'Vocabulaire',
+        examplesOrTheory: 'Exemples ou théorie',
+        ageDescription:
+            'Aide à choisir des exemples et un contexte pertinents. Ne détermine jamais la difficulté, la maturité ou le ton.',
     },
     es: {
         languages: 'Idiomas y niveles',
@@ -113,5 +275,62 @@ export const labels = {
         changed: 'Modificado',
         removed: 'Eliminado',
         was: 'Antes',
+        mixingWelcome: 'Se pueden mezclar idiomas',
+        keepOneLanguage: 'Un solo idioma',
+        confirmedNotes: 'Notas confirmadas',
+        goalPrompt: 'Para qué aprendes',
+        customGoal: 'Tu propio objetivo',
+        goalExample: 'P. ej., conversaciones en el trabajo',
+        accommodationsPrompt: 'Enfoques útiles',
+        customAccommodation: 'Algo más que te ayuda',
+        accommodationExample:
+            'P. ej., una pregunta de repaso tras cada regla nueva',
+        hobbiesPrompt: 'Intereses para los ejemplos',
+        customInterest: 'Otro interés',
+        interestExample: 'P. ej., juegos de mesa',
+        update: 'Actualización',
+        note: 'Nota',
+        removeNote: 'Eliminar nota',
+        confirmedNotesDescription: 'Notas que confirmaste en la entrevista.',
+        mixingPrompt: '¿Te ayudan las explicaciones multilingües?',
+        comfortableLanguages: 'Cómodos para explicaciones',
+        mixingExample:
+            'P. ej., principalmente en inglés, con ejemplos breves en español.',
+        optionalFreeText: 'Con tus palabras (opcional)',
+        noDescription: 'Sin descripción',
+        languageDescriptionExample:
+            'P. ej., leo con facilidad pero me cuesta hablar.',
+        anotherLanguage: 'Otro idioma',
+        levelDescription:
+            'Los niveles son tu descripción, no una evaluación. Puedes dejarlos en blanco.',
+        emptyLanguages: 'Todavía no hay idiomas.',
+        languageExample: 'P. ej., catalán',
+        languagesDescription:
+            'Los idiomas que conoces o estudias y cómo describirías cada uno.',
+        explanationDescription:
+            'Idiomas cómodos para explicaciones, independientes de la interfaz y de lo que estudias.',
+        accommodationsDescription:
+            'Apoyos útiles sin necesidad de explicar por qué. No se guardan diagnósticos.',
+        interestsDescription: 'Solo para que los ejemplos sean más relevantes.',
+        styleDescription: 'Cada elección es independiente.',
+        interestsAndAge: 'Intereses y franja de edad',
+        liveSummary: 'Se actualiza al editar',
+        writtenIn: 'Escrito en',
+        emptySummaryHelp:
+            'Añade al menos un idioma, objetivo o preferencia y aparecerá un resumen. No inventaremos información.',
+        updateDescription:
+            'Tu retrato guardado sigue activo hasta que guardes esta actualización.',
+        noChanges: 'Todavía no hay cambios.',
+        characterLimit: 'Máximo 200 caracteres.',
+        itemLimit: 'Elimina un elemento para añadir otro.',
+        nothingAdded: 'Ningún elemento',
+        itemCount: (count: number) =>
+            `${count} elemento${count === 1 ? '' : 's'}`,
+        tone: 'Tono',
+        explanationLength: 'Extensión de explicaciones',
+        wording: 'Vocabulario',
+        examplesOrTheory: 'Ejemplos o teoría',
+        ageDescription:
+            'Ayuda a elegir ejemplos y contexto relevantes. Nunca determina la dificultad, la madurez ni el tono.',
     },
-} as const;
+} satisfies LocalizedValue<typeof en>;

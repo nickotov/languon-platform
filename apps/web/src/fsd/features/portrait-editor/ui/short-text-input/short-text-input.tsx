@@ -3,7 +3,7 @@ import { useId, type ChangeEvent, type KeyboardEvent } from 'react';
 import { portraitCharacterCount } from '@languon/contracts';
 import { Input } from '@/fsd/shared/ui';
 import type { Locale } from '@/fsd/shared/i18n';
-import { copy } from '../../lib/copy';
+import { labels } from '../../lib/copy';
 import styles from '../styles/common-common.module.css';
 export function ShortTextInput({
     label,
@@ -24,16 +24,7 @@ export function ShortTextInput({
 }) {
     const id = useId();
     const count = portraitCharacterCount(value);
-    const error =
-        count > 200
-            ? copy(
-                  locale,
-                  'Use at most 200 characters.',
-                  'Не более 200 символов.',
-                  '200 caractères maximum.',
-                  'Máximo 200 caracteres.',
-              )
-            : undefined;
+    const error = count > 200 ? labels[locale].characterLimit : undefined;
 
     function handleChange(event: ChangeEvent<HTMLInputElement>) {
         onChange(event.target.value);

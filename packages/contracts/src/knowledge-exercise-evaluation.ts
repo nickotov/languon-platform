@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ApiErrorDetailSchema } from './http-results';
 import { TextLanguageSchema } from './texts';
 import { ActionAllowanceQuoteSchema, ActionBillingSchema } from './ai-action';
 import {
@@ -122,10 +123,16 @@ export type KnowledgeExerciseEvaluationJob = z.infer<
 >;
 
 export const KnowledgeExerciseEvaluationErrorSchema = z.object({
-    error: z.object({
-        code: z.string(),
-        message: z.string(),
-        correlationId: z.uuid(),
+    error: ApiErrorDetailSchema.extend({
         details: z.object({ quote: ActionAllowanceQuoteSchema }).optional(),
     }),
 });
+
+export const WorkbookLearningErrorResponseSchema =
+    KnowledgeExerciseEvaluationErrorSchema.extend({
+        error: KnowledgeExerciseEvaluationErrorSchema.shape.error.extend({
+            code: z.string().min(1).max(100),
+            message: z.string().max(2_000),
+            correlationId: z.string().max(200),
+        }),
+    });

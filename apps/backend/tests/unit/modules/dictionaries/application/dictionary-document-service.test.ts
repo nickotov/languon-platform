@@ -11,6 +11,7 @@ import {
     type DictionaryDocumentUploadStorage,
 } from '../../../../../src/modules/dictionaries/application/ports/dictionary-document-upload-storage';
 
+const principal = { sessionId: 'session-id', userId: 'owner-id' };
 const now = new Date('2026-08-26T12:00:00.000Z');
 const context = {
     clientAddress: '127.0.0.1',
@@ -54,12 +55,6 @@ function createService(overrides: {
     readUploadAuthorization?: ReturnType<typeof vi.fn>;
 }) {
     return new DictionaryDocumentService({
-        authentication: {
-            authenticate: async () => ({
-                sessionId: 'session-id',
-                userId: 'owner-id',
-            }),
-        },
         authorizationEnabled: overrides.authorizationEnabled ?? true,
         clock: { now: () => now },
         cryptography: { fingerprint: () => 'sha256:v1:test' } as never,
@@ -130,7 +125,7 @@ describe('DictionaryDocumentService', () => {
         const activatedService = createService({ authorizeCreate });
         await expect(
             activatedService.authorizeUpload(
-                'token',
+                principal,
                 'activated-idempotency-key',
                 job.dictionaryId,
                 request,
@@ -154,7 +149,7 @@ describe('DictionaryDocumentService', () => {
 
         await expect(
             stopEnqueueService.authorizeUpload(
-                'token',
+                principal,
                 'new-idempotency-key',
                 job.dictionaryId,
                 request,
@@ -164,7 +159,7 @@ describe('DictionaryDocumentService', () => {
 
         await expect(
             stopEnqueueService.completeUpload(
-                'token',
+                principal,
                 'f4460b54-b06d-42df-a2a6-548dc6808d31',
                 { versionId: 'version-after-put' },
                 context,
@@ -191,7 +186,7 @@ describe('DictionaryDocumentService', () => {
 
         await expect(
             service.authorizeUpload(
-                'token',
+                principal,
                 'document-idempotency-key',
                 job.dictionaryId,
                 request,
@@ -229,7 +224,7 @@ describe('DictionaryDocumentService', () => {
 
         await expect(
             service.authorizeUpload(
-                'token',
+                principal,
                 'document-idempotency-key',
                 job.dictionaryId,
                 request,
@@ -246,7 +241,7 @@ describe('DictionaryDocumentService', () => {
 
         await expect(
             service.authorizeUpload(
-                'token',
+                principal,
                 'document-idempotency-key',
                 job.dictionaryId,
                 { ...request, mediaType: 'image/png' },
@@ -277,7 +272,7 @@ describe('DictionaryDocumentService', () => {
         const service = createService({ completeUpload, inspectVersions });
 
         await service.completeUpload(
-            'token',
+            principal,
             'f4460b54-b06d-42df-a2a6-548dc6808d31',
             { versionId: 'version-1' },
             context,
@@ -321,7 +316,7 @@ describe('DictionaryDocumentService', () => {
 
         await expect(
             service.completeUpload(
-                'token',
+                principal,
                 'f4460b54-b06d-42df-a2a6-548dc6808d31',
                 { versionId: 'version-1' },
                 context,
@@ -355,7 +350,7 @@ describe('DictionaryDocumentService', () => {
 
             await expect(
                 service.completeUpload(
-                    'token',
+                    principal,
                     'f4460b54-b06d-42df-a2a6-548dc6808d31',
                     { versionId: 'version-1' },
                     context,
@@ -384,7 +379,7 @@ describe('DictionaryDocumentService', () => {
 
         await expect(
             service.completeUpload(
-                'token',
+                principal,
                 'f4460b54-b06d-42df-a2a6-548dc6808d31',
                 { versionId: 'version-1' },
                 context,

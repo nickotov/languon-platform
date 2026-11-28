@@ -22,9 +22,10 @@ export function useAssistantNavigation() {
         });
     }, []);
 
+    const { setDirty: setNavigationDirty } = navigation;
     useEffect(
-        () => navigation.setDirty(dirtyDrafts.size > 0),
-        [dirtyDrafts, navigation.setDirty],
+        () => setNavigationDirty(dirtyDrafts.size > 0),
+        [dirtyDrafts, setNavigationDirty],
     );
 
     function discard() {

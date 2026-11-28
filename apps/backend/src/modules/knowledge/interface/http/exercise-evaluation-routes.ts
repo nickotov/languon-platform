@@ -1,24 +1,29 @@
-import { randomUUID } from 'node:crypto';
-import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
-import type { Context } from 'hono';
+import { workbookShareAccess } from './workbook-share-access';
+import {
+    knowledgeActorGuard,
+    type KnowledgeHttpAuthority,
+} from './knowledge-actor';
+import {
+    httpError,
+    createModuleApp,
+} from '../../../../interface/http/module-app';
+import { createRoute, z } from '@hono/zod-openapi';
 import { bodyLimit } from 'hono/body-limit';
 import {
     KnowledgeExerciseEvaluationResponseSchema,
     KnowledgeExerciseEvaluationErrorSchema,
     RequestKnowledgeExerciseEvaluationSchema,
-    WorkbookLearningShareAccessSchema,
 } from '@languon/contracts';
 import {
     actionAllowanceErrorResponse,
     actionAllowanceRequestMiddleware,
-} from '../../../ai-credits/infrastructure/action-allowance-consent';
+} from '../../../ai-credits/interface/http/action-allowance';
 import { TextsAiError } from '../../../texts/application/ports/texts-ai-provider';
 import {
     InvalidBearerAuthorizationError,
     InvalidRequestOriginError,
     type AuthHttpPolicy,
-} from '../../../authentication/interface/http/auth-http-policy';
-import { authenticationRequestMetadata } from '../../../authentication/interface/http/auth-http-request';
+} from '../../../../interface/http/auth-http-policy';
 import { mapDictionaryHttpError } from '../../../dictionaries/interface/http/dictionary-http-error-mapping';
 import { KnowledgeDomainError } from '../../domain/knowledge';
 import type { KnowledgeExerciseEvaluationService } from '../../application/exercise-evaluation-service';
@@ -27,9 +32,7 @@ const json = (schema: z.ZodType, description = 'Success') => ({
     description,
     content: { 'application/json': { schema } },
 });
-const error = (code: string, message: string) => ({
-    error: { code, message, correlationId: randomUUID() },
-});
+const error = httpError;
 const failure = json(
     KnowledgeExerciseEvaluationErrorSchema,
     'Request rejected',
@@ -53,20 +56,13 @@ const security = [{ bearerAuth: [] as string[] }];
 export function createKnowledgeExerciseEvaluationRoutes({
     service,
     policy,
+    authority,
 }: {
     service: KnowledgeExerciseEvaluationService;
     policy: AuthHttpPolicy;
+    authority: KnowledgeHttpAuthority;
 }) {
-    const app = new OpenAPIHono({
-        defaultHook: (result, context) => {
-            if (!result.success) {
-                return context.json(
-                    error('invalid_request', 'The request is invalid.'),
-                    400,
-                );
-            }
-        },
-    });
+    const app = createModuleApp();
 
     app.openAPIRegistry.registerComponent('securitySchemes', 'bearerAuth', {
         type: 'http',
@@ -219,26 +215,11 @@ export function createKnowledgeExerciseEvaluationRoutes({
         );
     });
 
-    const auth = (context: Context) => {
-        const metadata = authenticationRequestMetadata(context, policy);
-
-        return [
-            policy.parseBearerAuthorization(
-                context.req.header('Authorization') ?? null,
-            ),
-            { signal: metadata.signal, clientAddress: metadata.clientAddress },
-        ] as const;
-    };
-    const shareAccess = (context: Context) => {
-        const kind = context.req.header('x-languon-share-kind');
-        const locator = context.req.header('x-languon-share-locator');
-        const key = context.req.header('x-languon-share-key');
-        if (!kind && !locator && !key) {
-            return undefined;
-        }
-
-        return WorkbookLearningShareAccessSchema.parse({ kind, locator, key });
-    };
+    const auth = knowledgeActorGuard(policy, authority, {
+        address: { scope: 'knowledge-exercise-evaluation-http', limit: 180 },
+        actor: { scope: 'knowledge-exercise-evaluation-actor', limit: 120 },
+        message: 'Too many requests. Try again shortly.',
+    });
     const path = '/knowledge/{noteId}/learning/evaluations';
     app.openapi(
         createRoute({
@@ -264,10 +245,10 @@ export function createKnowledgeExerciseEvaluationRoutes({
         async (context) =>
             context.json(
                 await service.request(
-                    ...auth(context),
+                    await auth(context),
                     context.req.valid('param').noteId,
                     context.req.valid('json'),
-                    shareAccess(context),
+                    workbookShareAccess(context),
                 ),
                 202,
             ),
@@ -289,10 +270,10 @@ export function createKnowledgeExerciseEvaluationRoutes({
 
             return context.json(
                 await service.get(
-                    ...auth(context),
+                    await auth(context),
                     input.noteId,
                     input.jobId,
-                    shareAccess(context),
+                    workbookShareAccess(context),
                 ),
                 200,
             );
@@ -315,10 +296,10 @@ export function createKnowledgeExerciseEvaluationRoutes({
 
             return context.json(
                 await service.cancel(
-                    ...auth(context),
+                    await auth(context),
                     input.noteId,
                     input.jobId,
-                    shareAccess(context),
+                    workbookShareAccess(context),
                 ),
                 200,
             );

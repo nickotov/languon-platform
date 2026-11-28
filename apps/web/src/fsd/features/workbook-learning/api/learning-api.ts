@@ -1,21 +1,26 @@
-import { z } from 'zod';
+import type { z } from 'zod';
 import { BrowserApiError } from '@languon/browser-auth';
 import * as c from '@languon/contracts';
-import { resolveApiUrl } from '@/fsd/shared/api/api-url';
-const learningErrorSchema = z.object({
-    error: z.object({
-        code: z.string().min(1).max(100),
-        message: z.string().max(2_000),
-        correlationId: z.string().max(200),
-        details: z
-            .object({ quote: c.ActionAllowanceQuoteSchema.optional() })
-            .optional(),
-    }),
-});
-
-type ErrorDetail = z.infer<typeof learningErrorSchema>['error'];
+import {
+    createWebJsonClient,
+    apiDeadline,
+    shareAccessHeaders,
+} from '@/fsd/shared/api/transport';
+type ErrorDetail = z.infer<
+    typeof c.WorkbookLearningErrorResponseSchema
+>['error'];
 export class LearningApiError extends BrowserApiError<ErrorDetail> {}
-async function request<T>(
+const jsonRequest = createWebJsonClient<ErrorDetail>(
+    c.WorkbookLearningErrorResponseSchema,
+    (status, detail) => new LearningApiError(status, detail),
+    {
+        code: 'internal_error',
+        message: 'Learning state unavailable.',
+        correlationId: 'workbook-learning-client',
+    },
+);
+
+function request<T>(
     token: string,
     noteId: string,
     suffix: string,
@@ -29,63 +34,19 @@ async function request<T>(
     const grant = access
         ? c.WorkbookLearningShareAccessSchema.parse(access)
         : undefined;
-    const fallback: ErrorDetail = {
-        code: 'internal_error',
-        message: 'Learning state unavailable.',
-        correlationId: 'workbook-learning-client',
-    };
+
     const path = workbook
         ? `/knowledge/workbooks/${id}/progress`
         : `/knowledge/${id}/learning${suffix}`;
-    let response: Response;
-    try {
-        response = await fetch(
-            `${resolveApiUrl(process.env.NODE_ENV, process.env.NEXT_PUBLIC_API_URL)}${path}`,
-            {
-                method: body === undefined ? 'GET' : 'POST',
-                credentials: 'include',
-                cache: 'no-store',
-                signal: signal ?? AbortSignal.timeout(30_000),
-                headers: {
-                    Accept: 'application/json',
-                    Authorization: `Bearer ${token}`,
-                    ...(body === undefined
-                        ? {}
-                        : { 'Content-Type': 'application/json' }),
-                    ...(grant
-                        ? {
-                              'X-Languon-Share-Kind': grant.kind,
-                              'X-Languon-Share-Locator': grant.locator,
-                              'X-Languon-Share-Key': grant.key,
-                          }
-                        : {}),
-                },
-                ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-            },
-        );
-    } catch (error) {
-        if (error instanceof Error && error.name === 'AbortError') {
-            throw error;
-        }
 
-        throw new LearningApiError(0, fallback);
-    }
-
-    const payload: unknown = await response.json().catch(() => undefined);
-    if (!response.ok) {
-        const parsed = learningErrorSchema.safeParse(payload);
-
-        throw new LearningApiError(
-            response.status,
-            parsed.success ? parsed.data.error : fallback,
-        );
-    }
-
-    try {
-        return schema.parse(payload);
-    } catch {
-        throw new LearningApiError(502, fallback);
-    }
+    return jsonRequest(path, {
+        method: body === undefined ? 'GET' : 'POST',
+        accessToken: token,
+        body,
+        signal: signal ?? apiDeadline(),
+        headers: shareAccessHeaders(grant),
+        responseSchema: schema,
+    });
 }
 
 export const learningApi = {

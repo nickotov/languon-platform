@@ -1,15 +1,26 @@
-import { randomUUID } from 'node:crypto';
-import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
+import { mapDictionaryHttpError } from '../../../dictionaries/interface/http/dictionary-http-error-mapping';
+import { workspaceHttpError } from './workspace-http-error';
+import {
+    knowledgeActorGuard,
+    type KnowledgeHttpAuthority,
+} from './knowledge-actor';
+import {
+    httpError,
+    createModuleApp,
+} from '../../../../interface/http/module-app';
+import { createRoute, z } from '@hono/zod-openapi';
 import { bodyLimit } from 'hono/body-limit';
 import {
     CopyWorkbookRequestSchema,
     CreateWorkbookRequestSchema,
     KnowledgeErrorResponseSchema,
     SetWorkbookNotesRequestSchema,
-    SharedWorkbookSchema,
+    SharedWorkbookResponseSchema,
     UpdateWorkbookRequestSchema,
     WorkbookIdParamsSchema,
-    WorkbookSchema,
+    WorkbookResponseSchema,
+    DeletedResponseSchema,
+    DisabledResponseSchema,
     WorkbookListQuerySchema,
     WorkbookListPageSchema,
     WorkbookShareKeySchema,
@@ -19,26 +30,18 @@ import {
     type KnowledgeErrorCode,
 } from '@languon/contracts';
 import type { WorkbookService } from '../../application/workbook-service';
-import { KnowledgeDomainError } from '../../domain/knowledge';
-import {
-    InvalidBearerAuthorizationError,
-    InvalidRequestOriginError,
-    type AuthHttpPolicy,
-} from '../../../authentication/interface/http/auth-http-policy';
-import { authenticationRequestMetadata } from '../../../authentication/interface/http/auth-http-request';
-import { mapDictionaryHttpError } from '../../../dictionaries/interface/http/dictionary-http-error-mapping';
+import { type AuthHttpPolicy } from '../../../../interface/http/auth-http-policy';
+import { requestMetadata } from '../../../../interface/http/request-metadata';
 
 const json = (schema: z.ZodType, description = 'Success') => ({
     content: { 'application/json': { schema } },
     description,
 });
-const body = (schema: z.ZodType) => ({
+const body = <Schema extends z.ZodType>(schema: Schema) => ({
     content: { 'application/json': { schema } },
     required: true as const,
 });
-const error = (code: KnowledgeErrorCode, message: string) => ({
-    error: { code, message, correlationId: randomUUID() },
-});
+const error = httpError<KnowledgeErrorCode>;
 const failure = json(KnowledgeErrorResponseSchema, 'Request failed');
 const errors = {
     400: failure,
@@ -52,26 +55,17 @@ const errors = {
     503: failure,
 };
 const security = [{ bearerAuth: [] as string[] }];
-const resultSchema = z.object({ workbook: WorkbookSchema });
-const deletedSchema = z.object({ deleted: z.literal(true) });
 
 export function createWorkbookRoutes({
     service,
     policy,
+    authority,
 }: {
     service: WorkbookService;
     policy: AuthHttpPolicy;
+    authority: KnowledgeHttpAuthority;
 }) {
-    const app = new OpenAPIHono({
-        defaultHook: (result, c) => {
-            if (!result.success) {
-                return c.json(
-                    error('invalid_request', 'The request is invalid.'),
-                    400,
-                );
-            }
-        },
-    });
+    const app = createModuleApp();
 
     app.openAPIRegistry.registerComponent('securitySchemes', 'bearerAuth', {
         type: 'http',
@@ -132,73 +126,27 @@ export function createWorkbookRoutes({
         });
     }
 
-    app.onError((caught, c) => {
-        let code: KnowledgeErrorCode = 'internal_error';
-        let message = 'The request could not be completed.';
-        let status: 400 | 401 | 403 | 404 | 409 | 429 | 500 | 503 = 500;
-        if (caught instanceof KnowledgeDomainError) {
-            code = caught.code;
-            message = caught.message;
-            if (code === 'knowledge_not_found') {
-                status = 404;
-            } else if (
-                [
-                    'version_conflict',
-                    'idempotency_conflict',
-                    'deletion_busy',
-                ].includes(code)
-            ) {
-                status = 409;
-            } else if (code === 'rate_limited') {
-                status = 429;
-            } else {
-                status = 400;
-            }
-        } else if (caught instanceof InvalidBearerAuthorizationError) {
-            code = 'authentication_required';
-            message = 'Sign in to continue.';
-            status = 401;
-        } else if (caught instanceof InvalidRequestOriginError) {
-            code = 'invalid_origin';
-            message = 'The request origin is not allowed.';
-            status = 403;
-        } else if (caught instanceof z.ZodError) {
-            code = 'invalid_request';
-            message = 'The request is invalid.';
-            status = 400;
-        } else {
-            const mapped = mapDictionaryHttpError(caught);
-            if (mapped.status === 401) {
-                code = 'authentication_required';
-                message = 'Sign in to continue.';
-                status = 401;
-            } else if (mapped.status === 503) {
-                code = 'service_unavailable';
-                message = 'The service is temporarily unavailable.';
-                status = 503;
-            }
-        }
+    app.onError((error, context) =>
+        workspaceHttpError(
+            error,
+            context,
+            (cause) => mapDictionaryHttpError(cause).status,
+        ),
+    );
 
-        return c.json(error(code, message), status);
-    });
-
-    const context = (
-        c: Parameters<typeof authenticationRequestMetadata>[0],
-    ) => {
-        const metadata = authenticationRequestMetadata(c, policy);
+    const context = (c: Parameters<typeof requestMetadata>[0]) => {
+        const metadata = requestMetadata(c, policy);
 
         return {
             signal: metadata.signal,
             clientAddress: metadata.clientAddress,
         };
     };
-    const auth = (c: Parameters<typeof authenticationRequestMetadata>[0]) =>
-        [
-            policy.parseBearerAuthorization(
-                c.req.header('Authorization') ?? null,
-            ),
-            context(c),
-        ] as const;
+    const auth = knowledgeActorGuard(policy, authority, {
+        address: { scope: 'workbook-http', limit: 180 },
+        actor: { scope: 'workbook-owner', limit: 180 },
+        message: 'Too many requests. Please try again shortly.',
+    });
 
     app.openapi(
         createRoute({
@@ -212,7 +160,10 @@ export function createWorkbookRoutes({
             },
         }),
         async (c) =>
-            c.json(await service.list(...auth(c), c.req.valid('query')), 200),
+            c.json(
+                await service.list(await auth(c), c.req.valid('query')),
+                200,
+            ),
     );
 
     app.openapi(
@@ -221,13 +172,13 @@ export function createWorkbookRoutes({
             path: '/knowledge/workbooks',
             security,
             request: { body: body(CreateWorkbookRequestSchema) },
-            responses: { 201: json(resultSchema), ...errors },
+            responses: { 201: json(WorkbookResponseSchema), ...errors },
         }),
         async (c) =>
             c.json(
                 {
                     workbook: await service.create(
-                        ...auth(c),
+                        await auth(c),
                         c.req.valid('json'),
                     ),
                 },
@@ -243,7 +194,7 @@ export function createWorkbookRoutes({
                 params: z.object({ locator: WorkbookShareLocatorSchema }),
             },
             responses: {
-                200: json(z.object({ workbook: SharedWorkbookSchema })),
+                200: json(SharedWorkbookResponseSchema),
                 ...errors,
             },
         }),
@@ -268,13 +219,13 @@ export function createWorkbookRoutes({
             path: '/knowledge/workbooks/{workbookId}',
             security,
             request: { params: WorkbookIdParamsSchema },
-            responses: { 200: json(resultSchema), ...errors },
+            responses: { 200: json(WorkbookResponseSchema), ...errors },
         }),
         async (c) =>
             c.json(
                 {
                     workbook: await service.get(
-                        ...auth(c),
+                        await auth(c),
                         c.req.valid('param').workbookId,
                     ),
                 },
@@ -291,13 +242,13 @@ export function createWorkbookRoutes({
                 params: WorkbookIdParamsSchema,
                 body: body(UpdateWorkbookRequestSchema),
             },
-            responses: { 200: json(resultSchema), ...errors },
+            responses: { 200: json(WorkbookResponseSchema), ...errors },
         }),
         async (c) =>
             c.json(
                 {
                     workbook: await service.update(
-                        ...auth(c),
+                        await auth(c),
                         c.req.valid('param').workbookId,
                         c.req.valid('json'),
                     ),
@@ -315,13 +266,13 @@ export function createWorkbookRoutes({
                 params: WorkbookIdParamsSchema,
                 body: body(SetWorkbookNotesRequestSchema),
             },
-            responses: { 200: json(resultSchema), ...errors },
+            responses: { 200: json(WorkbookResponseSchema), ...errors },
         }),
         async (c) =>
             c.json(
                 {
                     workbook: await service.setNotes(
-                        ...auth(c),
+                        await auth(c),
                         c.req.valid('param').workbookId,
                         c.req.valid('json'),
                     ),
@@ -339,11 +290,11 @@ export function createWorkbookRoutes({
                 params: WorkbookIdParamsSchema,
                 body: body(WorkbookVersionSchema),
             },
-            responses: { 200: json(deletedSchema), ...errors },
+            responses: { 200: json(DeletedResponseSchema), ...errors },
         }),
         async (c) => {
             await service.delete(
-                ...auth(c),
+                await auth(c),
                 c.req.valid('param').workbookId,
                 c.req.valid('json'),
             );
@@ -366,7 +317,7 @@ export function createWorkbookRoutes({
         async (c) =>
             c.json(
                 await service.issueShare(
-                    ...auth(c),
+                    await auth(c),
                     c.req.valid('param').workbookId,
                     c.req.valid('json'),
                 ),
@@ -384,13 +335,13 @@ export function createWorkbookRoutes({
                 body: body(WorkbookVersionSchema),
             },
             responses: {
-                200: json(z.object({ disabled: z.literal(true) })),
+                200: json(DisabledResponseSchema),
                 ...errors,
             },
         }),
         async (c) => {
             await service.revokeShare(
-                ...auth(c),
+                await auth(c),
                 c.req.valid('param').workbookId,
                 c.req.valid('json'),
             );
@@ -408,13 +359,13 @@ export function createWorkbookRoutes({
                 params: z.object({ locator: WorkbookShareLocatorSchema }),
                 body: body(CopyWorkbookRequestSchema),
             },
-            responses: { 201: json(resultSchema), ...errors },
+            responses: { 201: json(WorkbookResponseSchema), ...errors },
         }),
         async (c) =>
             c.json(
                 {
                     workbook: await service.copyShared(
-                        ...auth(c),
+                        await auth(c),
                         c.req.valid('param').locator,
                         WorkbookShareKeySchema.parse(
                             c.req.header('X-Languon-Share-Key'),
@@ -440,13 +391,13 @@ export function createWorkbookRoutes({
                     }),
                 ),
             },
-            responses: { 201: json(resultSchema), ...errors },
+            responses: { 201: json(WorkbookResponseSchema), ...errors },
         }),
         async (c) =>
             c.json(
                 {
                     workbook: await service.copy(
-                        ...auth(c),
+                        await auth(c),
                         c.req.valid('param').workbookId,
                         c.req.valid('json'),
                     ),

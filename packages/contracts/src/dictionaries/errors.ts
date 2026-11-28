@@ -1,3 +1,4 @@
+import { createErrorResponseSchema, retryAfterField } from '../http-results';
 import { ActionAllowanceQuoteSchema } from '../ai-action';
 import { z } from 'zod';
 
@@ -26,27 +27,15 @@ export const DictionaryErrorCodeSchema = z.enum([
     'internal_error',
 ]);
 
-export const DictionaryErrorResponseSchema = z
-    .object({
-        error: z
-            .object({
-                code: DictionaryErrorCodeSchema,
-                details: z
-                    .object({ quote: ActionAllowanceQuoteSchema })
-                    .strict()
-                    .optional(),
-                message: z.string().min(1).max(300),
-                correlationId: z.string().min(1).max(128),
-                retryAfterSeconds: z
-                    .number()
-                    .int()
-                    .positive()
-                    .max(86_400)
-                    .optional(),
-            })
-            .strict(),
-    })
-    .strict();
+export const DictionaryErrorResponseSchema = createErrorResponseSchema(
+    DictionaryErrorCodeSchema,
+    {
+        ...retryAfterField,
+        details: z
+            .strictObject({ quote: ActionAllowanceQuoteSchema })
+            .optional(),
+    },
+);
 
 export type DictionaryErrorCode = z.infer<typeof DictionaryErrorCodeSchema>;
 export type DictionaryErrorResponse = z.infer<

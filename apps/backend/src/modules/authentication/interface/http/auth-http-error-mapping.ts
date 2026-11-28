@@ -22,7 +22,7 @@ import { AuthHttpError } from './auth-http-error';
 import {
     InvalidBearerAuthorizationError,
     InvalidRequestOriginError,
-} from './auth-http-policy';
+} from '../../../../interface/http/auth-http-policy';
 
 export function mapAuthenticationHttpError(error: Error): AuthHttpError {
     if (error instanceof AuthHttpError) {

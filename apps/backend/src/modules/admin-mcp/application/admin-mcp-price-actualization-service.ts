@@ -10,7 +10,7 @@ import type {
     ProviderPriceTarget,
     ProviderPriceFetchResult,
     FetchedProviderPrice,
-} from '../../ai-credits/application/provider-price-source';
+} from '../../ai-credits';
 import {
     assertSafeAuditContext,
     requireAction,

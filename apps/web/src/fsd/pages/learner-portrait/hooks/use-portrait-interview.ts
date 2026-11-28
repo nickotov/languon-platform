@@ -42,6 +42,7 @@ export function usePortraitInterview() {
         requestWithSession,
     });
     const actionConsent = useActionConsent();
+    const { cancel: cancelConsent } = actionConsent;
     const [billingProjection, setBillingProjection] = useState<{
         billing: ActionBilling | undefined;
         execution: string | undefined;
@@ -79,14 +80,14 @@ export function usePortraitInterview() {
 
     useEffect(() => {
         pending.current = null;
-        actionConsent.cancel();
+        cancelConsent();
         setBillingProjection({ billing: undefined, execution: undefined });
         paidAcknowledged.current = false;
         setNotice(false);
         setOperationId(null);
         setBusy(false);
         setProposal(null);
-    }, [user?.id, actionConsent.cancel]);
+    }, [user?.id, cancelConsent]);
 
     const load = useCallback(async () => {
         const ownerId = user?.id ?? null;

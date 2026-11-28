@@ -36,20 +36,24 @@
             "cache": false,
             "persistent": true
         },
-        "lint": {
-            "dependsOn": ["^lint"]
-        },
         "test": {
             "dependsOn": ["^build"],
-            "outputs": []
+            "outputs": [],
+            "env": ["NODE_ENV", "RELEASE_SHA", "WEB_API_PROXY_TARGET"]
         },
         "test:coverage": {
             "dependsOn": ["^build"],
-            "outputs": ["coverage/**"]
+            "outputs": ["coverage/**"],
+            "env": ["NODE_ENV", "RELEASE_SHA", "WEB_API_PROXY_TARGET"]
         },
         "typecheck": {
             "dependsOn": ["^build"],
             "outputs": []
         }
-    }
+    },
+    "globalDependencies": [
+        "tsconfig.base.json",
+        "eslint.config.mjs",
+        "scripts/eslint-*.mjs"
+    ]
 }

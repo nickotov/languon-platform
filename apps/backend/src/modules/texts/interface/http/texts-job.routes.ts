@@ -1,10 +1,16 @@
+import type { Context } from 'hono';
+import type { TextActor } from '../../application/text-actor';
+import {
+    bearerToken,
+    createModuleApp,
+} from '../../../../interface/http/module-app';
 import {
     actionAllowanceRequestMiddleware,
     actionAllowanceErrorResponse,
-} from '../../../ai-credits/infrastructure/action-allowance-consent';
+} from '../../../ai-credits/interface/http/action-allowance';
 import type { MiddlewareHandler } from 'hono';
 import { randomUUID } from 'node:crypto';
-import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi';
+import { createRoute, z } from '@hono/zod-openapi';
 import { bodyLimit } from 'hono/body-limit';
 import { HTTPException } from 'hono/http-exception';
 import {
@@ -18,9 +24,10 @@ import {
 import { TextsAiError } from '../../application/ports/texts-ai-provider';
 import type { TextsJobService } from '../../application/texts-job-service';
 import {
+    InvalidBearerAuthorizationError,
     InvalidRequestOriginError,
     type AuthHttpPolicy,
-} from '../../../authentication/interface/http/auth-http-policy';
+} from '../../../../interface/http/auth-http-policy';
 import { TextAiSelectionUnavailableError } from '../../../text-ai/application/text-ai-admission-participant';
 import { mapDictionaryHttpError } from '../../../dictionaries/interface/http/dictionary-http-error-mapping';
 const json = (schema: z.ZodType, description: string) => ({
@@ -42,26 +49,14 @@ const errors = {
 
 export function createTextsJobRoutes({
     service,
+    authenticate,
     policy,
 }: {
     service: TextsJobService;
+    authenticate: (token: string) => Promise<TextActor>;
     policy: AuthHttpPolicy;
 }) {
-    const app = new OpenAPIHono({
-        defaultHook: (result, c) =>
-            result.success
-                ? undefined
-                : c.json(
-                      {
-                          error: {
-                              code: 'invalid_request' as const,
-                              message: 'The request is invalid.',
-                              correlationId: randomUUID(),
-                          },
-                      },
-                      400,
-                  ),
-    });
+    const app = createModuleApp();
     const ownedPaths = ['/texts/ai/*'] as const;
     const useOwned = (middleware: MiddlewareHandler) => {
         app.use('*', (context, next) => {
@@ -246,10 +241,19 @@ export function createTextsJobRoutes({
         bearerFormat: 'JWT',
     });
 
-    const token = (authorization: string | undefined) =>
-        authorization?.startsWith('Bearer ')
-            ? authorization.slice(7)
-            : undefined;
+    const resolveActor = (c: Context) => {
+        // Availability has precedence over authentication on disabled Texts AI routes.
+        service.assertAvailable();
+        try {
+            return authenticate(bearerToken(c, policy));
+        } catch (error) {
+            if (error instanceof InvalidBearerAuthorizationError) {
+                throw new TextsAiError('authentication_required');
+            }
+
+            throw error;
+        }
+    };
     const security = [{ bearerAuth: [] }];
     app.openapi(
         createRoute({
@@ -277,7 +281,7 @@ export function createTextsJobRoutes({
             c.json(
                 {
                     job: await service.detect(
-                        token(c.req.header('Authorization')),
+                        await resolveActor(c),
                         c.req.valid('json'),
                         c.req.raw.signal,
                     ),
@@ -312,7 +316,7 @@ export function createTextsJobRoutes({
             c.json(
                 {
                     job: await service.translate(
-                        token(c.req.header('Authorization')),
+                        await resolveActor(c),
                         c.req.valid('json'),
                         c.req.raw.signal,
                     ),
@@ -335,7 +339,7 @@ export function createTextsJobRoutes({
             c.json(
                 {
                     job: await service.get(
-                        token(c.req.header('Authorization')),
+                        await resolveActor(c),
                         c.req.valid('param').jobId,
                         c.req.raw.signal,
                     ),
@@ -358,7 +362,7 @@ export function createTextsJobRoutes({
             c.json(
                 {
                     job: await service.cancel(
-                        token(c.req.header('Authorization')),
+                        await resolveActor(c),
                         c.req.valid('param').jobId,
                         c.req.raw.signal,
                     ),

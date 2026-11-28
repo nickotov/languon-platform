@@ -1,5 +1,5 @@
 import { attachKnowledgeSentenceJobSource } from '../../../../knowledge/infrastructure/persistence/drizzle/knowledge-sentence-job-source';
-import type { KnowledgeLearningSourceBinding } from '../../../../knowledge/application/learning-source-binding';
+import type { KnowledgeLearningSourceBinding } from '../../../../knowledge';
 import type {
     SentenceDirection,
     SentencePrepareRequest,
@@ -11,9 +11,9 @@ import {
     readTextAiCapacity,
     textAiProviderBudgetAllows,
 } from '../../../../../infrastructure/text-ai/text-ai-capacity';
-import { ProviderCostAdmissionUnavailableError } from '../../../../ai-credits/domain/provider-cost-admission';
-import { OperatorBudgetUnavailableError } from '../../../../ai-credits/infrastructure/persistence/drizzle/drizzle-operator-budget-participant';
-import { prepareLegacyAction } from '../../../../ai-credits/infrastructure/persistence/drizzle/legacy-action-accounting';
+import { ProviderCostAdmissionUnavailableError } from '../../../../ai-credits';
+import { OperatorBudgetUnavailableError } from '../../../../ai-credits';
+import { prepareJobAction } from '../../../../ai-credits/transactions';
 import { TextAiSelectionUnavailableError } from '../../../../text-ai/application/text-ai-admission-participant';
 import type { LearningAccess } from '../../../application/ports/learning-store';
 import type { SentenceContext } from '../../../application/ports/sentence-practice-store';
@@ -26,7 +26,7 @@ import type {
     SentenceCheckInput,
     SentenceGenerationInput,
 } from '../../../domain/sentence-types';
-import { reserveSentenceAttempt } from './sentence-job-accounting';
+import { reserveSentenceAction } from './sentence-job-accounting';
 import { type SentenceTransaction } from './sentence-persistence-support';
 import { type SentencePracticePersistenceContext } from './sentence-practice-context';
 import {
@@ -150,7 +150,7 @@ export async function sentencePracticeAdmit(
     }
 
     try {
-        execution.snapshot = await prepareLegacyAction(
+        execution.snapshot = await prepareJobAction(
             tx,
             learnerId,
             kind,
@@ -308,7 +308,7 @@ export async function sentencePracticeAdmit(
         );
     }
 
-    await reserveSentenceAttempt(tx, job!, 1, now);
+    await reserveSentenceAction(tx, job!, now);
     const [updated] = await tx.select().from(jobs).where(eq(jobs.id, job!.id));
 
     return updated!;

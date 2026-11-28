@@ -75,13 +75,11 @@ describe.runIf(redisIntegrationEnabled)(
                 fixtures('shared-cap');
             const serviceLeft = new ConversationService(
                 {} as never,
-                async () => ({ userId: request.subject }),
                 left,
                 left,
             );
             const serviceRight = new ConversationService(
                 {} as never,
-                async () => ({ userId: request.subject }),
                 right,
                 right,
             );
@@ -144,13 +142,11 @@ describe.runIf(redisIntegrationEnabled)(
             const { left, right, namespace } = fixtures('submission-preflight');
             const serviceLeft = new ConversationService(
                 {} as never,
-                async () => ({ userId: 'unused' }),
                 left,
                 left,
             );
             const serviceRight = new ConversationService(
                 {} as never,
-                async () => ({ userId: 'unused' }),
                 right,
                 right,
             );

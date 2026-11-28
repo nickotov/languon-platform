@@ -1,7 +1,11 @@
+import {
+    fixtureRouteFingerprint,
+    seedTextAiRoutingFixture,
+} from '../../../support/text-ai-routing-fixture';
 import { seedLegacyActionFixture } from '../../../support/legacy-action-fixture';
 import { randomUUID } from 'node:crypto';
 
-// @user-flow-revision sentence-practice-backend sha256:aa15c021cd619b4f
+// @user-flow-revision sentence-practice-backend sha256:6d28c5ba4c6fd9e0
 
 import {
     AuthenticationSuccessResponseSchema,
@@ -27,19 +31,15 @@ import { loadEnvironment } from '../../../../src/config/environment';
 import {
     createAuthenticationComposition,
     type AuthenticationComposition,
-} from '../../../../src/modules/authentication/infrastructure/authentication-composition';
-import { createDictionaryComposition } from '../../../../src/modules/dictionaries/infrastructure/dictionary-composition';
+} from '../../../../src/modules/authentication/composition';
+import { createDictionaryComposition } from '../../../../src/modules/dictionaries/composition';
 import {
     createSentenceComposition,
     createSentenceWorkerComposition,
-} from '../../../../src/modules/learning/infrastructure/sentence-composition';
+} from '../../../../src/modules/learning/composition/sentence';
 import { DeterministicSentenceAiProvider } from '../../../../src/modules/learning/infrastructure/ai/sentence-ai-provider';
 import { textAiModelCatalog } from '../../../../src/modules/text-ai/application/text-ai-provider-catalog';
-import {
-    dictionaryAiConfigurationRevisionsTable,
-    dictionaryAiConfigurationTable,
-    dictionaryAiWorkerObservationsTable,
-} from '../../../../src/modules/text-ai/infrastructure/persistence/drizzle/configuration-schema';
+import { dictionaryAiWorkerObservationsTable } from '../../../../src/modules/text-ai/infrastructure/persistence/drizzle/configuration-schema';
 import { sentenceExecutionObservationId } from '../../../../src/modules/text-ai/infrastructure/persistence/drizzle/text-ai-worker-readiness';
 import {
     aiCreditAccountsTable,
@@ -70,12 +70,11 @@ const secret = 'sentence-practice-journey-dictionary-secret-forty-bytes';
 run('real composed sentence practice HTTP and worker journey', () => {
     let app: ReturnType<typeof createApp>;
     let authentication: AuthenticationComposition;
+    let credentialConfigured = true;
     let providerCalls = 0;
     let sentences: ReturnType<typeof createSentenceComposition>;
 
     beforeAll(async () => {
-        process.env.DICTIONARY_AI_MANAGED_ROUTING_ENABLED = 'true';
-        process.env.DICTIONARY_AI_DEEPSEEK_CREDENTIAL_CONFIGURED = 'true';
         const redis = createTestRedisClient();
         await redis.connect();
         await redis.quit();
@@ -99,6 +98,12 @@ run('real composed sentence practice HTTP and worker journey', () => {
 
         authentication = await createAuthenticationComposition(environment);
         const dependencies = {
+            textAiPolicy: {
+                routingEnabled: true,
+                credentialConfigured: (id: string) =>
+                    credentialConfigured && id === 'deepseek',
+                routeFingerprint: fixtureRouteFingerprint,
+            },
             ...authentication.productDependencies,
             dictionaryHmacSecret: secret,
             policy: authentication.options.policy,
@@ -180,38 +185,18 @@ run('real composed sentence practice HTTP and worker journey', () => {
         return { token: parsed.accessToken, userId: parsed.user.id };
     }
 
-    async function configure(ownerId: string) {
-        const model = textAiModelCatalog[0]!;
-        const revision = randomUUID();
+    async function configure() {
+        const model = textAiModelCatalog.find(
+            (candidate) => candidate.id === 'deepseek-flash',
+        )!;
         const now = new Date();
         const db = authentication.productDependencies.database;
         await seedLegacyActionFixture(db, '100');
-        await db.insert(dictionaryAiConfigurationRevisionsTable).values({
-            id: revision,
-            createdByUserId: ownerId,
-            version: 1,
-            catalogSnapshot: {
-                adapterRevision: model.adapterRevision,
-                aggregateBudget: model.aggregateBudget,
-                credentialReference: model.credentialReference,
-                creditPricing: {
-                    ...model.creditPricing!,
-                    inputCreditsPerMillionTokens: 100,
-                    outputCreditsPerMillionTokens: 300,
-                    maxCreditsPerAttempt: 100000,
-                },
-                enabledModelIds: [model.id],
-                modelId: model.id,
-                perCallMaxInputTokens: model.perCallMaxInputTokens,
-                perCallMaxOutputTokens: model.perCallMaxOutputTokens,
-                providerId: model.providerId,
-                supportedFormats: [...model.supportedFormats],
-            },
+        await seedTextAiRoutingFixture(db, {
+            routeId: 'deepseek/deepseek-flash',
+            replace: true,
+            seedProbes: false,
         });
-
-        await db
-            .insert(dictionaryAiConfigurationTable)
-            .values({ id: 'global', activeRevisionId: revision, version: 1 });
 
         await db.insert(dictionaryAiWorkerObservationsTable).values({
             id: sentenceExecutionObservationId(
@@ -318,7 +303,7 @@ run('real composed sentence practice HTTP and worker journey', () => {
         expect(await capabilities.json()).toEqual({ sentencesEnabled: true });
         const owner = await signup('sentence-owner');
         const reader = await signup('sentence-reader');
-        await configure(owner.userId);
+        await configure();
         await credit(owner.userId);
         const created = await request('/dictionaries', {
             method: 'POST',
@@ -625,7 +610,7 @@ run('real composed sentence practice HTTP and worker journey', () => {
             }
         };
         const beforeReveal = await counts();
-        process.env.DICTIONARY_AI_DEEPSEEK_CREDENTIAL_CONFIGURED = 'false';
+        credentialConfigured = false;
         const unavailableGeneration = await request(`${base}/next`, {
             method: 'POST',
             token: owner.token,
@@ -769,7 +754,7 @@ run('real composed sentence practice HTTP and worker journey', () => {
 
         expect(providerCalls).toBe(2);
         expect(await counts()).toEqual(beforeReveal);
-        process.env.DICTIONARY_AI_DEEPSEEK_CREDENTIAL_CONFIGURED = 'true';
+        credentialConfigured = true;
         const ownerReviews = await request(`${base}/reviews`, {
             token: owner.token,
         });
@@ -897,6 +882,19 @@ run('real composed sentence practice HTTP and worker journey', () => {
             ).dictionaryVersion;
         }
 
+        // Start the coverage round in a fresh rate window without changing
+        // the production limit or the database/accounting state.
+        const roundRateWindow = createTestRedisClient();
+        await roundRateWindow.connect();
+        try {
+            await deleteNamespacedKeys(
+                roundRateWindow,
+                `${namespace}:rate-limit`,
+            );
+        } finally {
+            await roundRateWindow.quit();
+        }
+
         const roundBase = `/learning/dictionaries/${roundDictionary.id}/sentences`;
         const roundSession = randomUUID();
         const visitedExerciseIds: string[] = [];
@@ -938,6 +936,27 @@ run('real composed sentence practice HTTP and worker journey', () => {
         };
 
         reverseNextGeneration = true;
+        const reversed = await nextRound('new-only', roundSession, []);
+        expect(reversed.kind).toBe('job');
+        if (reversed.kind !== 'job') {
+            throw new Error('Expected to exercise reversed-script rejection');
+        }
+
+        const failedRound = await finishGeneration(reversed.job.id);
+        expect(failedRound).toMatchObject({
+            state: 'failed',
+            attemptCount: 1,
+            failureCode: 'invalid_model_output',
+            result: null,
+        });
+
+        const countsAfterRejection = await counts();
+        expect(
+            await worker.worker.processNext(new AbortController().signal),
+        ).toBe(false);
+
+        expect(await counts()).toEqual(countsAfterRejection);
+
         for (let index = 0; index < 5; index += 1) {
             const next = await nextRound(
                 'new-only',
@@ -950,19 +969,13 @@ run('real composed sentence practice HTTP and worker journey', () => {
                 throw new Error('Expected uncovered word generation');
             }
 
-            let completedRound = await finishGeneration(next.job.id);
+            const completedRound = await finishGeneration(next.job.id);
             if (index === 0) {
-                expect(completedRound.state).toBe('queued');
-                expect(completedRound.attemptCount).toBe(1);
-                expect(completedRound.result).toBeNull();
-                // Retry retains the admitted job, with exactly one separately accounted provider attempt.
-                const retryCounts = await counts();
-                await new Promise((resolve) => setTimeout(resolve, 5));
-                completedRound = await finishGeneration(next.job.id);
+                expect(next.job.id).not.toBe(reversed.job.id);
                 expect(await counts()).toEqual({
-                    jobs: retryCounts.jobs,
-                    actions: retryCounts.actions,
-                    attempts: retryCounts.attempts + 1,
+                    jobs: countsAfterRejection.jobs + 1,
+                    actions: countsAfterRejection.actions + 1,
+                    attempts: countsAfterRejection.attempts + 1,
                 });
             }
 
@@ -1310,7 +1323,7 @@ run('real composed sentence practice HTTP and worker journey', () => {
         await database.end();
         const owner = await signup('library-owner');
         const reader = await signup('library-reader');
-        await configure(owner.userId);
+        await configure();
         await credit(owner.userId);
         const created = await request('/dictionaries', {
             method: 'POST',

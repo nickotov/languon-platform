@@ -44,7 +44,7 @@ import {
 import { assertGenerationAdmission } from './generation-admission';
 import {
     aiCreditJobValues,
-    reserveInitialAiCreditAttempt,
+    reserveDictionaryAction,
 } from './generation-accounting';
 import { mapJob } from './generation-job-mapping';
 
@@ -424,12 +424,7 @@ export async function enqueueCardAuthoring(
             })
             .returning();
 
-        await reserveInitialAiCreditAttempt(
-            context,
-            tx,
-            job!,
-            input.context.now,
-        );
+        await reserveDictionaryAction(context, tx, job!, input.context.now);
 
         return withActionBilling(tx, mapJob(job!, null), job!.id, job!.ownerId);
     });

@@ -1,3 +1,4 @@
+import { setAdminTestToken } from './support/admin-session';
 import type { AdminSentenceLibraryItem } from '@languon/contracts';
 import {
     act,
@@ -52,7 +53,7 @@ const item: AdminSentenceLibraryItem = {
 };
 
 beforeEach(() => {
-    accessTokenStore.set('admin-test-access');
+    setAdminTestToken('admin-test-access');
     vi.stubGlobal(
         'matchMedia',
         vi.fn().mockReturnValue({

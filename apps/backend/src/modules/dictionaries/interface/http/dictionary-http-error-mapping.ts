@@ -6,7 +6,7 @@ import { InvalidAccessTokenError } from '../../../authentication/application/por
 import {
     InvalidBearerAuthorizationError,
     InvalidRequestOriginError,
-} from '../../../authentication/interface/http/auth-http-policy';
+} from '../../../../interface/http/auth-http-policy';
 import {
     DictionaryCardNotFoundError,
     DictionaryAiCreditsExhaustedError,

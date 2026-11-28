@@ -19,49 +19,30 @@ import type {
     SentenceManualReviewsQuery,
 } from '@languon/contracts';
 import type { SentencePracticeStore } from './ports/sentence-practice-store';
-import type { DictionaryAuthentication } from '../../dictionaries/application/ports/dictionary-authentication';
-import type { DictionaryCryptography } from '../../dictionaries/application/ports/dictionary-cryptography';
-import type { DictionaryStore } from '../../dictionaries/application/ports/dictionary-store';
 import {
-    DictionaryRateLimitError,
-    DictionaryServiceUnavailableError,
-    SharedDictionaryNotFoundError,
-} from '../../dictionaries/application/dictionary-errors';
-import {
-    RateLimitUnavailableError,
-    type RateLimiter,
-} from '../../authentication/application/ports/rate-limiter';
-import { LearningAuthenticationRequiredError } from '../domain/errors';
-import type { LearningAccess, LearningContext } from './ports/learning-store';
+    LearningAdmission,
+    type LearningAdmissionDependencies,
+    type LearningRequestContext,
+    type LearningTarget,
+} from './learning-admission';
 
-export type LearningTarget =
-    | { kind: 'owner'; dictionaryId: string; accessToken?: string }
-    | {
-          kind: 'shared';
-          shareId: string;
-          shareKey: string;
-          accessToken?: string;
-      };
-export interface LearningRequestContext extends LearningContext {
-    clientAddress: string;
-}
-export interface SentencePracticeServiceDependencies {
-    clock: { now(): Date };
-    authentication: DictionaryAuthentication;
-    cryptography: DictionaryCryptography;
-    dictionaries: Pick<DictionaryStore, 'findSharedCandidate'>;
-    enabled: boolean;
-    rateLimiter: RateLimiter;
+export interface SentencePracticeServiceDependencies extends LearningAdmissionDependencies {
     store: SentencePracticeStore;
     library?: SentenceLibraryStore;
     preparation?: SentencePreparationStore;
 }
 
-/** Authentication and bounded request admission; the store rechecks access transactionally. */
 export class SentencePracticeService {
+    public readonly admission: LearningAdmission;
+
     public constructor(
         private readonly dependencies: SentencePracticeServiceDependencies,
-    ) {}
+    ) {
+        this.admission = new LearningAdmission(
+            dependencies,
+            'learning.sentences',
+        );
+    }
 
     public capabilities() {
         return { sentencesEnabled: this.dependencies.enabled };
@@ -72,7 +53,7 @@ export class SentencePracticeService {
         input: SentencePrepareRequest,
         context: LearningRequestContext,
     ) {
-        return this.run(target, context, 'prepare', (access) =>
+        return this.admission.run(target, context, 'prepare', true, (access) =>
             this.dependencies.store.prepare(access, input, {
                 now: this.dependencies.clock.now(),
                 signal: context.signal,
@@ -85,7 +66,7 @@ export class SentencePracticeService {
         input: SentenceNextRequest,
         context: LearningRequestContext,
     ) {
-        return this.run(target, context, 'prepare', (access) =>
+        return this.admission.run(target, context, 'prepare', true, (access) =>
             this.dependencies.store.next(access, input, {
                 now: this.dependencies.clock.now(),
                 signal: context.signal,
@@ -98,7 +79,7 @@ export class SentencePracticeService {
         jobId: string,
         context: LearningRequestContext,
     ) {
-        return this.run(target, context, 'content', (access) =>
+        return this.admission.run(target, context, 'content', true, (access) =>
             this.dependencies.store.getJob(access, jobId, {
                 now: this.dependencies.clock.now(),
                 signal: context.signal,
@@ -111,7 +92,7 @@ export class SentencePracticeService {
         jobId: string,
         context: LearningRequestContext,
     ) {
-        return this.run(target, context, 'write', (access) =>
+        return this.admission.run(target, context, 'write', true, (access) =>
             this.dependencies.store.cancelJob(access, jobId, {
                 now: this.dependencies.clock.now(),
                 signal: context.signal,
@@ -125,7 +106,7 @@ export class SentencePracticeService {
         input: SentenceCheckRequest,
         context: LearningRequestContext,
     ) {
-        return this.run(target, context, 'write', (access) =>
+        return this.admission.run(target, context, 'write', true, (access) =>
             this.dependencies.store.enqueueCheck(access, exerciseId, input, {
                 now: this.dependencies.clock.now(),
                 signal: context.signal,
@@ -138,7 +119,7 @@ export class SentencePracticeService {
         query: SentenceAttemptsQuery,
         context: LearningRequestContext,
     ) {
-        return this.run(target, context, 'content', (access) =>
+        return this.admission.run(target, context, 'content', true, (access) =>
             this.dependencies.store.attempts(access, query, {
                 now: this.dependencies.clock.now(),
                 signal: context.signal,
@@ -151,7 +132,7 @@ export class SentencePracticeService {
         query: SentenceProgressQuery,
         context: LearningRequestContext,
     ) {
-        return this.run(target, context, 'content', (access) =>
+        return this.admission.run(target, context, 'content', true, (access) =>
             this.dependencies.store.progress(access, query, {
                 now: this.dependencies.clock.now(),
                 signal: context.signal,
@@ -166,7 +147,7 @@ export class SentencePracticeService {
         input: SentenceReferenceRevealRequest,
         context: LearningRequestContext,
     ) {
-        return this.run(target, context, 'write', (access) =>
+        return this.admission.run(target, context, 'write', true, (access) =>
             this.dependencies.store.revealReference(access, exerciseId, input, {
                 now: this.dependencies.clock.now(),
                 signal: context.signal,
@@ -179,7 +160,7 @@ export class SentencePracticeService {
         query: SentenceManualReviewsQuery,
         context: LearningRequestContext,
     ) {
-        return this.run(target, context, 'content', (access) =>
+        return this.admission.run(target, context, 'content', true, (access) =>
             this.dependencies.store.manualReviews(access, query, {
                 now: this.dependencies.clock.now(),
                 signal: context.signal,
@@ -192,16 +173,22 @@ export class SentencePracticeService {
         input: SentenceLibraryQuery,
         context: LearningRequestContext,
     ) {
-        return this.run(target, context, 'content', async (access) => {
-            if (!this.dependencies.library) {
-                throw new SentenceUnavailableError();
-            }
+        return this.admission.run(
+            target,
+            context,
+            'content',
+            true,
+            async (access) => {
+                if (!this.dependencies.library) {
+                    throw new SentenceUnavailableError();
+                }
 
-            return this.dependencies.library.list(access, input, {
-                now: this.dependencies.clock.now(),
-                signal: context.signal,
-            });
-        });
+                return this.dependencies.library.list(access, input, {
+                    now: this.dependencies.clock.now(),
+                    signal: context.signal,
+                });
+            },
+        );
     }
 
     public snapshotLibrary(
@@ -209,16 +196,22 @@ export class SentencePracticeService {
         input: SentenceLibrarySnapshotRequest,
         context: LearningRequestContext,
     ) {
-        return this.run(target, context, 'write', async (access) => {
-            if (!this.dependencies.library) {
-                throw new SentenceUnavailableError();
-            }
+        return this.admission.run(
+            target,
+            context,
+            'write',
+            true,
+            async (access) => {
+                if (!this.dependencies.library) {
+                    throw new SentenceUnavailableError();
+                }
 
-            return this.dependencies.library.snapshot(access, input, {
-                now: this.dependencies.clock.now(),
-                signal: context.signal,
-            });
-        });
+                return this.dependencies.library.snapshot(access, input, {
+                    now: this.dependencies.clock.now(),
+                    signal: context.signal,
+                });
+            },
+        );
     }
 
     public mutateLibrary(
@@ -226,16 +219,22 @@ export class SentencePracticeService {
         input: SentenceLibraryMutationRequest,
         context: LearningRequestContext,
     ) {
-        return this.run(target, context, 'write', async (access) => {
-            if (!this.dependencies.library) {
-                throw new SentenceUnavailableError();
-            }
+        return this.admission.run(
+            target,
+            context,
+            'write',
+            true,
+            async (access) => {
+                if (!this.dependencies.library) {
+                    throw new SentenceUnavailableError();
+                }
 
-            return this.dependencies.library.mutate(access, input, {
-                now: this.dependencies.clock.now(),
-                signal: context.signal,
-            });
-        });
+                return this.dependencies.library.mutate(access, input, {
+                    now: this.dependencies.clock.now(),
+                    signal: context.signal,
+                });
+            },
+        );
     }
 
     public startPreparation(
@@ -243,22 +242,28 @@ export class SentencePracticeService {
         input: SentencePreparationStartRequest,
         context: LearningRequestContext,
     ) {
-        return this.run(target, context, 'prepare', async (access) => {
-            if (!this.dependencies.preparation) {
-                throw new SentenceUnavailableError();
-            }
+        return this.admission.run(
+            target,
+            context,
+            'prepare',
+            true,
+            async (access) => {
+                if (!this.dependencies.preparation) {
+                    throw new SentenceUnavailableError();
+                }
 
-            return {
-                preparation: await this.dependencies.preparation.start(
-                    access,
-                    input,
-                    {
-                        now: this.dependencies.clock.now(),
-                        signal: context.signal,
-                    },
-                ),
-            };
-        });
+                return {
+                    preparation: await this.dependencies.preparation.start(
+                        access,
+                        input,
+                        {
+                            now: this.dependencies.clock.now(),
+                            signal: context.signal,
+                        },
+                    ),
+                };
+            },
+        );
     }
 
     public detailLibrary(
@@ -266,16 +271,22 @@ export class SentencePracticeService {
         id: string,
         context: LearningRequestContext,
     ) {
-        return this.run(target, context, 'content', async (access) => {
-            if (!this.dependencies.library) {
-                throw new SentenceUnavailableError();
-            }
+        return this.admission.run(
+            target,
+            context,
+            'content',
+            true,
+            async (access) => {
+                if (!this.dependencies.library) {
+                    throw new SentenceUnavailableError();
+                }
 
-            return this.dependencies.library.detail(access, id, {
-                now: this.dependencies.clock.now(),
-                signal: context.signal,
-            });
-        });
+                return this.dependencies.library.detail(access, id, {
+                    now: this.dependencies.clock.now(),
+                    signal: context.signal,
+                });
+            },
+        );
     }
 
     public getPreparation(
@@ -283,22 +294,28 @@ export class SentencePracticeService {
         id: string,
         context: LearningRequestContext,
     ) {
-        return this.run(target, context, 'content', async (access) => {
-            if (!this.dependencies.preparation) {
-                throw new SentenceUnavailableError();
-            }
+        return this.admission.run(
+            target,
+            context,
+            'content',
+            true,
+            async (access) => {
+                if (!this.dependencies.preparation) {
+                    throw new SentenceUnavailableError();
+                }
 
-            return {
-                preparation: await this.dependencies.preparation.get(
-                    access,
-                    id,
-                    {
-                        now: this.dependencies.clock.now(),
-                        signal: context.signal,
-                    },
-                ),
-            };
-        });
+                return {
+                    preparation: await this.dependencies.preparation.get(
+                        access,
+                        id,
+                        {
+                            now: this.dependencies.clock.now(),
+                            signal: context.signal,
+                        },
+                    ),
+                };
+            },
+        );
     }
 
     public preparationBatches(
@@ -307,21 +324,27 @@ export class SentencePracticeService {
         query: SentencePreparationBatchesQuery,
         context: LearningRequestContext,
     ) {
-        return this.run(target, context, 'content', async (access) => {
-            if (!this.dependencies.preparation) {
-                throw new SentenceUnavailableError();
-            }
+        return this.admission.run(
+            target,
+            context,
+            'content',
+            true,
+            async (access) => {
+                if (!this.dependencies.preparation) {
+                    throw new SentenceUnavailableError();
+                }
 
-            return this.dependencies.preparation.listBatches(
-                access,
-                id,
-                query,
-                {
-                    now: this.dependencies.clock.now(),
-                    signal: context.signal,
-                },
-            );
-        });
+                return this.dependencies.preparation.listBatches(
+                    access,
+                    id,
+                    query,
+                    {
+                        now: this.dependencies.clock.now(),
+                        signal: context.signal,
+                    },
+                );
+            },
+        );
     }
 
     public preparedBatch(
@@ -329,16 +352,22 @@ export class SentencePracticeService {
         id: string,
         context: LearningRequestContext,
     ) {
-        return this.run(target, context, 'content', async (access) => {
-            if (!this.dependencies.preparation) {
-                throw new SentenceUnavailableError();
-            }
+        return this.admission.run(
+            target,
+            context,
+            'content',
+            true,
+            async (access) => {
+                if (!this.dependencies.preparation) {
+                    throw new SentenceUnavailableError();
+                }
 
-            return this.dependencies.preparation.batch(access, id, {
-                now: this.dependencies.clock.now(),
-                signal: context.signal,
-            });
-        });
+                return this.dependencies.preparation.batch(access, id, {
+                    now: this.dependencies.clock.now(),
+                    signal: context.signal,
+                });
+            },
+        );
     }
 
     public commandPreparation(
@@ -347,128 +376,28 @@ export class SentencePracticeService {
         input: SentencePreparationCommandRequest,
         context: LearningRequestContext,
     ) {
-        return this.run(target, context, 'write', async (access) => {
-            if (!this.dependencies.preparation) {
-                throw new SentenceUnavailableError();
-            }
-
-            return {
-                preparation: await this.dependencies.preparation.command(
-                    access,
-                    id,
-                    input,
-                    {
-                        now: this.dependencies.clock.now(),
-                        signal: context.signal,
-                    },
-                ),
-            };
-        });
-    }
-
-    private async run<T>(
-        target: LearningTarget,
-        context: LearningRequestContext,
-        scope: 'prepare' | 'content' | 'write',
-        action: (access: LearningAccess) => Promise<T>,
-    ): Promise<T> {
-        context.signal.throwIfAborted();
-        if (!this.dependencies.enabled) {
-            throw new DictionaryServiceUnavailableError();
-        }
-
-        // Public admission is before authentication/capability lookup, and does not trust forwarded headers.
-        await this.limit('public', context.clientAddress, 180, context);
-        const principal =
-            target.accessToken === undefined
-                ? null
-                : await this.dependencies.authentication.authenticate(
-                      target.accessToken,
-                  );
-
-        if (!principal) {
-            throw new LearningAuthenticationRequiredError();
-        }
-
-        const subject = principal?.userId ?? context.clientAddress;
-        await this.limit(
-            `${scope}.${principal ? 'learner' : 'visitor'}`,
-            subject,
-            scope === 'prepare' ? 20 : 180,
+        return this.admission.run(
+            target,
             context,
+            'write',
+            true,
+            async (access) => {
+                if (!this.dependencies.preparation) {
+                    throw new SentenceUnavailableError();
+                }
+
+                return {
+                    preparation: await this.dependencies.preparation.command(
+                        access,
+                        id,
+                        input,
+                        {
+                            now: this.dependencies.clock.now(),
+                            signal: context.signal,
+                        },
+                    ),
+                };
+            },
         );
-
-        let access: LearningAccess;
-        if (target.kind === 'owner') {
-            access = {
-                kind: 'owner',
-                dictionaryId: target.dictionaryId,
-                learnerId: principal!.userId,
-            };
-        } else {
-            const candidate =
-                await this.dependencies.dictionaries.findSharedCandidate({
-                    shareId: target.shareId,
-                    context: {
-                        signal: context.signal,
-                        now: this.dependencies.clock.now(),
-                    },
-                });
-
-            if (
-                !this.dependencies.cryptography.verifyShare(
-                    target.shareKey,
-                    candidate?.shareDigest ?? null,
-                ) ||
-                !candidate
-            ) {
-                throw new SharedDictionaryNotFoundError();
-            }
-
-            access = {
-                kind: 'shared',
-                shareId: target.shareId,
-                keyDigest: candidate.shareDigest,
-                learnerId: principal.userId,
-            };
-        }
-
-        context.signal.throwIfAborted();
-
-        return action(access);
-    }
-
-    private async limit(
-        scope: string,
-        subject: string,
-        limit: number,
-        context: LearningRequestContext,
-    ) {
-        try {
-            const decision = await this.dependencies.rateLimiter.consume({
-                scope: `learning.sentences.${scope}`,
-                subject: this.dependencies.cryptography.fingerprint({
-                    scope,
-                    subject,
-                }),
-                limit,
-                windowMs: 60_000,
-                signal: context.signal,
-            });
-
-            if (!decision.allowed) {
-                throw new DictionaryRateLimitError(decision.retryAfterSeconds);
-            }
-        } catch (error) {
-            if (context.signal.aborted) {
-                throw error;
-            }
-
-            if (error instanceof RateLimitUnavailableError) {
-                throw new DictionaryServiceUnavailableError();
-            }
-
-            throw error;
-        }
     }
 }

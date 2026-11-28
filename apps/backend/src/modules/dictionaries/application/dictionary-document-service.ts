@@ -9,7 +9,7 @@ import {
     DictionaryGenerationNotAvailableError,
     DictionaryRateLimitError,
 } from './dictionary-errors';
-import type { DictionaryAuthentication } from './ports/dictionary-authentication';
+import type { DictionaryPrincipal } from './dictionary-principal';
 import type { DictionaryCryptography } from './ports/dictionary-cryptography';
 import type { DictionaryDocumentStore } from './ports/dictionary-document-store';
 import {
@@ -26,7 +26,6 @@ import type {
 export class DictionaryDocumentService {
     public constructor(
         private readonly dependencies: {
-            authentication: DictionaryAuthentication;
             authorizationEnabled: boolean;
             clock: DictionaryClock;
             cryptography: DictionaryCryptography;
@@ -37,18 +36,22 @@ export class DictionaryDocumentService {
         },
     ) {}
 
+    public requireUploadAuthorizationEnabled(): void {
+        if (!this.dependencies.authorizationEnabled) {
+            throw new DictionaryGenerationNotAvailableError();
+        }
+    }
+
     public async authorizeUpload(
-        accessToken: string,
+        principal: DictionaryPrincipal,
         idempotencyKey: string,
         dictionaryId: string,
         request: CreateDictionaryDocumentUploadRequest,
         context: DictionaryRequestContext,
     ) {
-        if (!this.dependencies.authorizationEnabled) {
-            throw new DictionaryGenerationNotAvailableError();
-        }
+        this.requireUploadAuthorizationEnabled();
 
-        const ownerId = await this.owner(accessToken, context);
+        const ownerId = await this.owner(principal, context);
         if (
             !this.dependencies.ocrAvailable &&
             ['image/jpeg', 'image/png', 'image/webp'].includes(
@@ -105,12 +108,12 @@ export class DictionaryDocumentService {
     }
 
     public async completeUpload(
-        accessToken: string,
+        principal: DictionaryPrincipal,
         uploadId: string,
         request: CompleteDictionaryDocumentUploadRequest,
         context: DictionaryRequestContext,
     ) {
-        const ownerId = await this.owner(accessToken, context);
+        const ownerId = await this.owner(principal, context);
         const operationContext = {
             now: this.dependencies.clock.now(),
             signal: context.signal,
@@ -180,12 +183,10 @@ export class DictionaryDocumentService {
     }
 
     private async owner(
-        accessToken: string,
+        principal: DictionaryPrincipal,
         context: DictionaryRequestContext,
     ): Promise<string> {
         context.signal.throwIfAborted();
-        const principal =
-            await this.dependencies.authentication.authenticate(accessToken);
         const decision = await this.dependencies.rateLimiter.consume({
             key: principal.userId,
             scope: 'owner',

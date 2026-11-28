@@ -1,3 +1,7 @@
+import { createAdminSpeechRoutes } from '../../../../src/modules/speech/interface/http/speech.routes';
+import { AuthHttpPolicy } from '../../../../src/interface/http/auth-http-policy';
+import { activeOwnerMutationLock } from '../../../../src/modules/administration/infrastructure/persistence/drizzle/owner-lock';
+import { authorizeAdminHttpMutation } from '../../../../src/modules/administration/composition';
 import { parseCreditMilli } from '../../../../src/modules/ai-credits/domain/exact-credit-amount';
 import { DrizzleProviderPriceStore } from '../../../../src/modules/ai-credits/infrastructure/persistence/drizzle/drizzle-provider-prices';
 import { aiAccountingSettingsRevisionsTable } from '../../../../src/modules/ai-credits/infrastructure/persistence/drizzle/capability-policy-schema';
@@ -30,6 +34,8 @@ import {
     dictionaryGenerationJobsTable,
 } from '../../../../src/modules/dictionaries/infrastructure/persistence/drizzle/schema';
 import { usersTable } from '../../../../src/modules/users/infrastructure/persistence/drizzle/schema';
+import { authSessionsTable } from '../../../../src/modules/authentication/infrastructure/persistence/drizzle/schema';
+import { userEmailsTable } from '../../../../src/modules/users/infrastructure/persistence/drizzle/schema';
 import { adminMembershipsTable } from '../../../../src/modules/administration/infrastructure/persistence/drizzle/schema';
 import { DrizzleAiCreditTransactionParticipant } from '../../../../src/modules/ai-credits/infrastructure/persistence/drizzle/drizzle-ai-credit-participant';
 import {
@@ -55,6 +61,7 @@ import {
     createTestPostgresClient,
     isDatabaseIntegrationEnabled,
     migrateTestDatabase,
+    migrateTestDatabaseThrough,
     resetTestDatabase,
 } from '../../support/test-database';
 
@@ -67,6 +74,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
             storage: PostgresAudioObjectStorage;
         let actors: string[], text: string, revoked: boolean, voice: string;
         let configurationId: string;
+        let principal: { actor: { id: string }; sessionId: string };
         let providerKind: 'fixture' | 'kie', supported: boolean;
         const now = new Date('2026-10-13T12:00:00Z');
         const provider = new FixtureSpeechProvider();
@@ -81,9 +89,14 @@ describe.runIf(isDatabaseIntegrationEnabled())(
             client = createTestPostgresClient();
         });
 
-        beforeEach(async () => {
+        beforeEach(async ({ task }) => {
             await resetTestDatabase(client);
-            await migrateTestDatabase(client);
+            if (task.name.startsWith('historical per-attempt holds:')) {
+                await migrateTestDatabaseThrough(client, 187);
+            } else {
+                await migrateTestDatabase(client);
+            }
+
             db = createDrizzleDatabase(client, databaseSchema);
             actors = [randomUUID(), randomUUID()];
             text = 'bonjour';
@@ -107,6 +120,30 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                 role: 'owner',
                 grantedByUserId: actors[0]!,
                 grantReason: 'Disposable speech test administrator',
+            });
+
+            const authenticatedAt = new Date();
+            principal = { actor: { id: actors[0]! }, sessionId: randomUUID() };
+            const email = 'fixture-owner@example.test';
+            await db.insert(userEmailsTable).values({
+                id: randomUUID(),
+                userId: principal.actor.id,
+                email,
+                canonicalEmail: email,
+                verifiedAt: authenticatedAt,
+            });
+
+            await db.insert(authSessionsTable).values({
+                id: principal.sessionId,
+                familyId: randomUUID(),
+                userId: principal.actor.id,
+                createdAt: authenticatedAt,
+                authenticatedAt,
+                authenticationMethod: 'password',
+                absoluteExpiresAt: new Date(
+                    authenticatedAt.getTime() + 3_600_000,
+                ),
+                refreshTokenDigest: 'A'.repeat(43),
             });
 
             for (const actor of actors) {
@@ -157,6 +194,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
 
             storage = new PostgresAudioObjectStorage(db);
             store = new DrizzleSpeechStore({
+                authorizeAdminMutation: authorizeAdminHttpMutation,
                 database: db,
                 fingerprintSecret: 'synthetic-shared-speech-secret',
                 profileResolver: {
@@ -327,6 +365,61 @@ describe.runIf(isDatabaseIntegrationEnabled())(
             ).toBe('deleted');
         };
 
+        it('refuses a recording erasure after the authorizing session is revoked', async () => {
+            const allowed = vi.fn().mockResolvedValue(principal);
+            const app = createAdminSpeechRoutes({
+                administration: {
+                    authorizeSensitiveOperation: allowed,
+                } as unknown as Parameters<
+                    typeof createAdminSpeechRoutes
+                >[0]['administration'],
+                store,
+                storage,
+                policy: new AuthHttpPolicy({
+                    allowedOrigins: ['http://localhost:3001'],
+                    appEnvironment: 'test',
+                    refreshTokenTtlSeconds: 3600,
+                }),
+            });
+            let pending: Promise<Response>;
+            await db.transaction(async (tx) => {
+                await tx.execute(
+                    sql`select pg_advisory_xact_lock(${activeOwnerMutationLock})`,
+                );
+
+                pending = Promise.resolve(
+                    app.request('/admin/speech/recordings/delete', {
+                        method: 'POST',
+                        headers: {
+                            Authorization: 'Bearer fake.local.token',
+                            Origin: 'http://localhost:3001',
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            operationId: randomUUID(),
+                            recordings: [
+                                {
+                                    id: randomUUID(),
+                                    expectedVersion: 1,
+                                    expectedBindingCount: 0,
+                                },
+                            ],
+                            reason: 'Reviewed deletion',
+                        }),
+                    }),
+                );
+
+                await vi.waitFor(() => expect(allowed).toHaveBeenCalledOnce());
+                await tx
+                    .update(authSessionsTable)
+                    .set({ revokedAt: new Date(), revocationReason: 'logout' })
+                    .where(eq(authSessionsTable.id, principal.sessionId));
+            });
+
+            const response = await pending!;
+            expect(response.status, await response.clone().text()).toBe(403);
+        });
+
         it('preserves a free provider failure after deleting its recording inventory', async () => {
             const prepared = await prepare(actors[0]!);
             await failProviderTaskAndCleanUp();
@@ -406,11 +499,10 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                         expectedBindingCount: snapshot.bindingCount,
                     },
                 ],
+                principal,
                 audit: {
-                    actorId: actors[0]!,
                     correlationId: randomUUID(),
                     reason: 'Delete synthetic pronunciation',
-                    occurredAt: now,
                 },
             });
 
@@ -695,7 +787,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
             );
         });
 
-        it('serializes text and speech reservations against one wallet without overspending', async () => {
+        it('historical per-attempt holds: serializes text and speech reservations against one wallet without overspending', async () => {
             text =
                 'A long sentence is charged only once when competing with another AI request.';
 
@@ -1140,11 +1232,10 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                         expectedBindingCount: snapshot.bindingCount,
                     },
                 ],
+                principal,
                 audit: {
-                    actorId: actors[0]!,
                     correlationId: randomUUID(),
                     reason: 'Remove disposable charged pronunciation fixture',
-                    occurredAt: now,
                 },
             });
 
@@ -1228,6 +1319,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
 
             const resolver = new DrizzleSpeechSourceResolver(db, cryptography);
             const realStore = new DrizzleSpeechStore({
+                authorizeAdminMutation: authorizeAdminHttpMutation,
                 database: db,
                 fingerprintSecret: 'synthetic-shared-speech-secret',
                 profileResolver: provider,
@@ -1369,11 +1461,10 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                         expectedBindingCount: snapshot.bindingCount,
                     },
                 ],
+                principal,
                 audit: {
-                    actorId: actors[0]!,
                     correlationId: randomUUID(),
                     reason: 'Remove disposable private pronunciation',
-                    occurredAt: now,
                 },
             });
             const [retained] = await db.select().from(speechRecordingsTable);
@@ -1391,6 +1482,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                 'This sufficiently long sentence uses a provider budget even when the generated audio fails.';
 
             const pricedStore = new DrizzleSpeechStore({
+                authorizeAdminMutation: authorizeAdminHttpMutation,
                 database: db,
                 fingerprintSecret: 'synthetic-shared-speech-secret',
                 profileResolver: {
@@ -1474,6 +1566,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                     'synthetic-new-fingerprint-secret-at-least-32-bytes';
             const configured = (current: string, retained: string) =>
                 new DrizzleSpeechStore({
+                    authorizeAdminMutation: authorizeAdminHttpMutation,
                     database: db,
                     fingerprintSecret: current,
                     retainedFingerprintSecrets: [retained],
@@ -1545,6 +1638,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                 await store.listRecordings({ page: 1, pageSize: 25 })
             ).recordings[0]!;
             const rotated = new DrizzleSpeechStore({
+                authorizeAdminMutation: authorizeAdminHttpMutation,
                 database: db,
                 fingerprintSecret:
                     'synthetic-rotated-fingerprint-secret-at-least-32-bytes',
@@ -1569,11 +1663,10 @@ describe.runIf(isDatabaseIntegrationEnabled())(
 
                 competing = Promise.allSettled([
                     store.markDeleting({
+                        principal,
                         audit: {
-                            actorId: actors[0]!,
                             correlationId: randomUUID(),
                             reason: 'Concurrent deletion fixture',
-                            occurredAt: now,
                         },
                         recordings: [
                             {
@@ -1739,10 +1832,8 @@ describe.runIf(isDatabaseIntegrationEnabled())(
 
             await prepare(actors[1]!);
             const audit = {
-                actorId: actors[0]!,
                 correlationId: randomUUID(),
                 reason: 'Remove disposable pronunciation fixture',
-                occurredAt: now,
             };
 
             await expect(
@@ -1754,6 +1845,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                             expectedBindingCount: snapshot.bindingCount,
                         },
                     ],
+                    principal,
                     audit,
                 }),
             ).rejects.toThrow('speech_delete_impact_changed');
@@ -1772,6 +1864,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                         expectedBindingCount: latest.bindingCount,
                     },
                 ],
+                principal,
                 audit,
             });
 

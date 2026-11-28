@@ -1,3 +1,4 @@
+import { isInvalid } from './interview-authority';
 import {
     PortraitInterviewerOutputSchema,
     type PortraitInterviewerOutput,
@@ -26,7 +27,6 @@ import { settleInterviewAction } from '../../interview-action-accounting';
 import { type PortraitTransaction } from './drizzle-portrait-store';
 import {
     emptyContext,
-    isInvalid,
     leaseMs,
     operation,
     validateContext,

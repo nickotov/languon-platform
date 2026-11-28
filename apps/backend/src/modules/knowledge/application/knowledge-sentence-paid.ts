@@ -3,8 +3,8 @@ import type {
     SentenceCheckRequest,
     SentenceJob,
 } from '@languon/contracts';
-import type { SentenceCandidate } from '../../learning/domain/sentence-types';
-import type { SentenceContext } from '../../learning/application/ports/sentence-practice-store';
+import type { SentenceCandidate } from '../../learning';
+import type { SentenceContext } from '../../learning';
 import type { VocabularyPracticeActor } from './vocabulary-practice-store';
 /** Transaction-bound admission shares the free next receipt and native financial commit. */
 export interface KnowledgeSentencePaidAdmission {

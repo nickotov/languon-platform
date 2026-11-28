@@ -31,6 +31,14 @@ export function Radio({
     const controlledChecked =
         group?.value !== undefined ? group.value === value : checked;
 
+    function selectRadio() {
+        group?.onChange?.(value);
+
+        if (!group) {
+            onChange?.(value);
+        }
+    }
+
     return (
         <label
             className={[
@@ -53,13 +61,7 @@ export function Radio({
                 }
                 disabled={isDisabled}
                 name={group?.name ?? name}
-                onChange={() => {
-                    group?.onChange?.(value);
-
-                    if (!group) {
-                        onChange?.(value);
-                    }
-                }}
+                onChange={selectRadio}
                 type='radio'
                 value={value}
             />

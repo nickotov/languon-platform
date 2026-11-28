@@ -1,6 +1,8 @@
+import { textsKeys } from '@/fsd/entities/texts';
+import { knowledgeKeys } from '@/fsd/entities/knowledge';
 import { type MoveTextRequest, type TextDocument } from '@languon/contracts';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { textsApi, type RequestWithTextSession } from '@/fsd/entities/texts';
 import {
     emptyWorkspaceInput,
@@ -75,26 +77,28 @@ export function useTextWorkspace(
         setConflict(null);
         setShowErrors(false);
         client.setQueryData(['text', actorId, next.id], { text: next });
-        void client.invalidateQueries({ queryKey: ['texts'] });
+        void client.invalidateQueries({ queryKey: textsKeys.list() });
         void client.invalidateQueries({
-            queryKey: ['library-navigation', actorId],
+            queryKey: knowledgeKeys.navigation(actorId),
         });
     }
 
+    const adoptLoadedText = useEffectEvent(adopt);
     useEffect(() => {
         if (remote.data && !document) {
-            adopt(remote.data.text);
+            adoptLoadedText(remote.data.text);
         }
     }, [remote.data, document]);
 
     const recovered = useRef(new Set<string>());
+    const restoreTranslation = useEffectEvent(translation.restore);
     useEffect(() => {
         const pending = pendingJob.data?.job;
         if (!document || !pending || recovered.current.has(pending.id)) {
             return;
         }
 
-        if (translation.restore(pending)) {
+        if (restoreTranslation(pending)) {
             recovered.current.add(pending.id);
         }
     }, [document, pendingJob.data, translation.job?.state]);

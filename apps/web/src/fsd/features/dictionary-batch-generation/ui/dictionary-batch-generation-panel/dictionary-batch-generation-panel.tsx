@@ -200,6 +200,41 @@ export function DictionaryBatchGenerationPanel({
         setSelectedRows((current) => toggledSet(current, rowIndex, selected));
     }
 
+    function reloadConflict() {
+        void run(onReloadConflict);
+    }
+
+    function changeBatchText(event: React.ChangeEvent<HTMLTextAreaElement>) {
+        setText(event.currentTarget.value);
+    }
+
+    function changeBatchContext(event: React.ChangeEvent<HTMLTextAreaElement>) {
+        setContext(event.currentTarget.value);
+    }
+
+    function cancelGeneration() {
+        void run(onCancel);
+    }
+
+    function retryFailedRows() {
+        void run(() => onRetryFailures(selectedRetryFailures));
+    }
+
+    function discardDrafts() {
+        void run(onDiscard);
+    }
+
+    function acceptDrafts() {
+        void run(() =>
+            onAccept(
+                selectedDrafts.map((draft) => ({
+                    candidate: candidateForCommit(dictionary, draft.candidate),
+                    rowIndex: draft.rowIndex,
+                })),
+            ),
+        );
+    }
+
     return (
         <section className={styles.section}>
             {error ? <InlineAlert tone='danger'>{error}</InlineAlert> : null}
@@ -214,7 +249,7 @@ export function DictionaryBatchGenerationPanel({
                     <p>{t('dictionary.batch.conflictHelp')}</p>
                     <Button
                         disabled={pendingAction}
-                        onClick={() => void run(onReloadConflict)}
+                        onClick={reloadConflict}
                         size='small'
                         type='button'
                         variant='secondary'
@@ -254,9 +289,7 @@ export function DictionaryBatchGenerationPanel({
                             )}
                             disabled={pendingAction}
                             lang={dictionary.sourceLanguage}
-                            onChange={(event) =>
-                                setText(event.currentTarget.value)
-                            }
+                            onChange={changeBatchText}
                             rows={10}
                             value={text}
                         />
@@ -273,9 +306,7 @@ export function DictionaryBatchGenerationPanel({
                             )}
                             disabled={pendingAction}
                             lang={dictionary.sourceLanguage}
-                            onChange={(event) =>
-                                setContext(event.currentTarget.value)
-                            }
+                            onChange={changeBatchContext}
                             rows={3}
                             value={context}
                         />
@@ -308,7 +339,7 @@ export function DictionaryBatchGenerationPanel({
                     <Button
                         disabled={job.cancellationRequested}
                         loading={pendingAction}
-                        onClick={() => void run(onCancel)}
+                        onClick={cancelGeneration}
                         type='button'
                         variant='secondary'
                     >
@@ -374,39 +405,60 @@ export function DictionaryBatchGenerationPanel({
                                 {t('dictionary.batch.failuresTitle')}
                             </h3>
                             <div className={styles.failureList}>
-                                {job.proposal.failures.map((failure) => (
-                                    <div
-                                        className={styles.failure}
-                                        key={failure.rowIndex}
-                                    >
-                                        {failure.retryable ? (
-                                            <Checkbox
-                                                aria-label={t(
-                                                    'dictionary.batch.retryRow',
-                                                    {
-                                                        position:
-                                                            failure.rowIndex +
-                                                            1,
-                                                    },
-                                                )}
-                                                checked={selectedFailures.has(
-                                                    failure.rowIndex,
-                                                )}
-                                                disabled={pendingAction}
-                                                onChange={(event) =>
-                                                    setSelectedFailures(
-                                                        (current) =>
-                                                            toggledSet(
-                                                                current,
-                                                                failure.rowIndex,
-                                                                event
-                                                                    .currentTarget
-                                                                    .checked,
-                                                            ),
-                                                    )
-                                                }
-                                            >
-                                                <span
+                                {job.proposal.failures.map((failure) => {
+                                    function selectFailedRow(
+                                        event: React.ChangeEvent<HTMLInputElement>,
+                                    ) {
+                                        const checked =
+                                            event.currentTarget.checked;
+
+                                        setSelectedFailures((current) =>
+                                            toggledSet(
+                                                current,
+                                                failure.rowIndex,
+                                                checked,
+                                            ),
+                                        );
+                                    }
+
+                                    return (
+                                        <div
+                                            className={styles.failure}
+                                            key={failure.rowIndex}
+                                        >
+                                            {failure.retryable ? (
+                                                <Checkbox
+                                                    aria-label={t(
+                                                        'dictionary.batch.retryRow',
+                                                        {
+                                                            position:
+                                                                failure.rowIndex +
+                                                                1,
+                                                        },
+                                                    )}
+                                                    checked={selectedFailures.has(
+                                                        failure.rowIndex,
+                                                    )}
+                                                    disabled={pendingAction}
+                                                    onChange={selectFailedRow}
+                                                >
+                                                    <span
+                                                        dir={languageDirection(
+                                                            languages,
+                                                            dictionary.sourceLanguage,
+                                                        )}
+                                                        lang={
+                                                            dictionary.sourceLanguage
+                                                        }
+                                                    >
+                                                        {failure.input}
+                                                    </span>
+                                                </Checkbox>
+                                            ) : (
+                                                <strong
+                                                    className={
+                                                        styles.failureInput
+                                                    }
                                                     dir={languageDirection(
                                                         languages,
                                                         dictionary.sourceLanguage,
@@ -416,39 +468,32 @@ export function DictionaryBatchGenerationPanel({
                                                     }
                                                 >
                                                     {failure.input}
-                                                </span>
-                                            </Checkbox>
-                                        ) : (
-                                            <strong
-                                                className={styles.failureInput}
-                                                dir={languageDirection(
-                                                    languages,
-                                                    dictionary.sourceLanguage,
-                                                )}
-                                                lang={dictionary.sourceLanguage}
+                                                </strong>
+                                            )}
+                                            <span
+                                                className={
+                                                    styles.failureMessage
+                                                }
                                             >
-                                                {failure.input}
-                                            </strong>
-                                        )}
-                                        <span className={styles.failureMessage}>
-                                            {failure.message}
-                                        </span>
-                                        {job.proposal?.warnings
-                                            .filter(
-                                                (warning) =>
-                                                    warning.rowIndex ===
-                                                    failure.rowIndex,
-                                            )
-                                            .map((warning) => (
-                                                <InlineAlert
-                                                    key={warning.code}
-                                                    tone='warning'
-                                                >
-                                                    {warning.message}
-                                                </InlineAlert>
-                                            ))}
-                                    </div>
-                                ))}
+                                                {failure.message}
+                                            </span>
+                                            {job.proposal?.warnings
+                                                .filter(
+                                                    (warning) =>
+                                                        warning.rowIndex ===
+                                                        failure.rowIndex,
+                                                )
+                                                .map((warning) => (
+                                                    <InlineAlert
+                                                        key={warning.code}
+                                                        tone='warning'
+                                                    >
+                                                        {warning.message}
+                                                    </InlineAlert>
+                                                ))}
+                                        </div>
+                                    );
+                                })}
                             </div>
                             {retryableFailures.length ? (
                                 <Button
@@ -457,13 +502,7 @@ export function DictionaryBatchGenerationPanel({
                                         !selectedRetryFailures.length
                                     }
                                     loading={pendingAction}
-                                    onClick={() =>
-                                        void run(() =>
-                                            onRetryFailures(
-                                                selectedRetryFailures,
-                                            ),
-                                        )
-                                    }
+                                    onClick={retryFailedRows}
                                     type='button'
                                     variant='secondary'
                                 >
@@ -480,7 +519,7 @@ export function DictionaryBatchGenerationPanel({
                         <Button
                             className={styles.reviewButton}
                             disabled={pendingAction}
-                            onClick={() => void run(onDiscard)}
+                            onClick={discardDrafts}
                             type='button'
                             variant='danger'
                         >
@@ -500,19 +539,7 @@ export function DictionaryBatchGenerationPanel({
                                 )
                             }
                             loading={pendingAction}
-                            onClick={() =>
-                                void run(() =>
-                                    onAccept(
-                                        selectedDrafts.map((draft) => ({
-                                            candidate: candidateForCommit(
-                                                dictionary,
-                                                draft.candidate,
-                                            ),
-                                            rowIndex: draft.rowIndex,
-                                        })),
-                                    ),
-                                )
-                            }
+                            onClick={acceptDrafts}
                             type='button'
                         >
                             {t('dictionary.batch.commit', {

@@ -17,7 +17,7 @@ import type {
     TextsJobRow,
     TextsTransaction,
 } from '../../../../texts/infrastructure/persistence/drizzle/texts-job-support';
-import type { TextJobContext } from '../../../../texts/application/ports/texts-job-store';
+import type { TextJobContext } from '../../../../texts';
 import { TextsAiError } from '../../../../texts/application/ports/texts-ai-provider';
 import { authorizeKnowledgeFieldDraft } from './block-field-source';
 import { knowledgeFieldJobSourcesTable as sources } from './block-field-source-schema';

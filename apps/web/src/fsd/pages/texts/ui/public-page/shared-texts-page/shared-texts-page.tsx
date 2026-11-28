@@ -51,19 +51,20 @@ export function SharedTextsPage({
             ? shared.texts[0]
             : shared.texts.find((item) => item.id === textId);
     const waitingForText = Boolean(textId && !text && shared.hasNextPage);
+    const { fetchNextPage: fetchNextPage } = shared;
     useEffect(() => {
         if (
             waitingForText &&
             !shared.isFetchingNextPage &&
             !shared.isFetchNextPageError
         ) {
-            void shared.fetchNextPage();
+            void fetchNextPage();
         }
     }, [
         waitingForText,
         shared.isFetchingNextPage,
         shared.isFetchNextPageError,
-        shared.fetchNextPage,
+        fetchNextPage,
     ]);
 
     function openSignIn() {
@@ -117,7 +118,7 @@ export function SharedTextsPage({
     }
 
     function loadMore() {
-        void shared.fetchNextPage();
+        void fetchNextPage();
     }
 
     function copied(folderId: string) {

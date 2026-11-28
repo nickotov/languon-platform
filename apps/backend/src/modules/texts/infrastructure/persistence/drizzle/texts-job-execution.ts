@@ -19,8 +19,7 @@ import {
     recordTextAiCircuitFailure,
     recordTextAiCircuitSuccess,
 } from '../../../../../infrastructure/text-ai/text-ai-circuit';
-import { DrizzleAiCreditTransactionParticipant } from '../../../../ai-credits/infrastructure/persistence/drizzle/drizzle-ai-credit-participant';
-import { usesLegacyAction } from '../../../../ai-credits/infrastructure/persistence/drizzle/legacy-action-accounting';
+import { requireJobActionSnapshot } from '../../../../ai-credits/transactions';
 import type {
     TextJobResult,
     TextsTokenUsage,
@@ -107,50 +106,30 @@ export async function markDispatched(
         }
 
         const job = locked.job;
-        if (usesLegacyAction(job.selectedExecutionSnapshot)) {
-            if (!job.aiCreditProviderDispatchedAt) {
-                try {
-                    await recheckTextAiDispatch(tx, {
-                        actionId: job.id,
-                        jobId: job.id,
-                        now: context.now,
-                    });
-                } catch (error) {
-                    if (!(error instanceof TextAiSelectionUnavailableError)) {
-                        throw error;
-                    }
-
-                    await terminal(
-                        persistence,
-                        tx,
-                        job,
-                        context.now,
-                        'model_unavailable',
-                    );
-
-                    return false;
+        requireJobActionSnapshot(job);
+        if (!job.aiCreditProviderDispatchedAt) {
+            try {
+                await recheckTextAiDispatch(tx, {
+                    actionId: job.id,
+                    jobId: job.id,
+                    now: context.now,
+                });
+            } catch (error) {
+                if (!(error instanceof TextAiSelectionUnavailableError)) {
+                    throw error;
                 }
+
+                await terminal(
+                    persistence,
+                    tx,
+                    job,
+                    context.now,
+                    'model_unavailable',
+                );
+
+                return false;
             }
-
-            await tx
-                .update(jobs)
-                .set({ aiCreditProviderDispatchedAt: context.now })
-                .where(eq(jobs.id, job.id));
-
-            return true;
         }
-
-        if (!job.aiCreditReservationId) {
-            throw new TextsAiError('generation_not_available');
-        }
-
-        await new DrizzleAiCreditTransactionParticipant(
-            tx,
-        ).markProviderDispatched({
-            ownerId: job.ownerId,
-            reservationId: job.aiCreditReservationId,
-            dispatchedAt: context.now,
-        });
 
         await tx
             .update(jobs)
@@ -300,8 +279,7 @@ export async function fail(
         const retryAt =
             !invalid &&
             job.attemptCount < job.maxAttempts &&
-            (!usesLegacyAction(job.selectedExecutionSnapshot) ||
-                !job.aiCreditProviderDispatchedAt ||
+            (!job.aiCreditProviderDispatchedAt ||
                 code === 'provider_rate_limited' ||
                 (job.selectedExecutionSnapshot.routingAuthority &&
                     job.attemptCount === 1 &&

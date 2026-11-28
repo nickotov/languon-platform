@@ -34,6 +34,14 @@ export function AccountTab({
 }) {
     const { t } = useI18n();
 
+    function showPhotoUnavailable() {
+        onComingSoon(t('profile.photo'));
+    }
+
+    function showExportUnavailable() {
+        onComingSoon(t('profile.exportTitle'));
+    }
+
     return (
         <div className={styles.sections}>
             <SettingsSection
@@ -45,7 +53,7 @@ export function AccountTab({
                     <div className={styles.photoCopy}>
                         <Button
                             leadingIcon={<ImageUp size={16} />}
-                            onClick={() => onComingSoon(t('profile.photo'))}
+                            onClick={showPhotoUnavailable}
                             size='compact'
                             variant='secondary'
                         >
@@ -113,7 +121,7 @@ export function AccountTab({
                     description={t('profile.exportDescription')}
                     icon={<Download className={styles.glyph} />}
                     label={t('profile.exportTitle')}
-                    onClick={() => onComingSoon(t('profile.exportTitle'))}
+                    onClick={showExportUnavailable}
                     button={t('profile.requestExport')}
                 />
             </SettingsSection>

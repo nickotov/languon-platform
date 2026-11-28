@@ -13,7 +13,10 @@ import { DevelopmentVerificationService } from '../../src/modules/development-ha
 import { developmentHarnessFixture } from '../../src/modules/development-harness/infrastructure/development-fixture';
 import { createDevelopmentHarnessPrimitives } from '../../src/modules/development-harness/infrastructure/mastra/development-harness-primitives';
 import { DrizzleDevelopmentPrincipalReader } from '../../src/modules/development-harness/infrastructure/persistence/drizzle-development-principal-reader';
-import { createTutorPlaygroundPrimitives } from '../../src/modules/development-harness/infrastructure/mastra/tutor-playground-primitives';
+import {
+    createTutorPlaygroundPrimitives,
+    TutorPlaygroundOutputSchema,
+} from '../../src/modules/development-harness/infrastructure/mastra/tutor-playground-primitives';
 import { playgroundAccess } from '../../src/modules/development-harness/infrastructure/mastra/tutor-playground-sessions';
 import { ConversationSourceResolver } from '../../src/modules/conversations/infrastructure/persistence/drizzle/conversation-source';
 import { DrizzleConversationStore } from '../../src/modules/conversations/infrastructure/persistence/drizzle/drizzle-conversation-store';
@@ -208,7 +211,29 @@ describe.runIf(enabled)('Mastra development harness journey', () => {
             status: 'succeeded',
             failureCode: null,
             sessionId: expect.any(String),
-            proposals: [expect.objectContaining({ blocks: expect.any(Array) })],
+            proposals: [
+                {
+                    body: {
+                        document: {
+                            content: [
+                                {
+                                    type: 'learningBlock',
+                                    attrs: {
+                                        block: {
+                                            type: 'vocabulary',
+                                            entries: [
+                                                { term: 'river' },
+                                                { term: 'bridge' },
+                                                { term: 'garden' },
+                                            ],
+                                        },
+                                    },
+                                },
+                            ],
+                        },
+                    },
+                },
+            ],
         });
 
         const vocabularyProposal = vocabulary.proposals[0] as { id: string };
@@ -295,6 +320,36 @@ describe.runIf(enabled)('Mastra development harness journey', () => {
             ]),
         });
 
+        const exerciseResult = TutorPlaygroundOutputSchema.parse(
+            exerciseRun.result,
+        );
+        const exerciseProposal = exerciseResult.proposals.find(
+            (proposal) => proposal.turnId === exerciseResult.turnId,
+        );
+
+        const exerciseNodes = exerciseProposal?.body.document.content ?? [];
+        expect(exerciseNodes).toHaveLength(2);
+        for (const node of exerciseNodes) {
+            expect(node).toMatchObject({
+                type: 'learningBlock',
+                attrs: {
+                    block: {
+                        type: 'exercise',
+                        semantics: {
+                            sources: [
+                                {
+                                    kind: 'vocabulary',
+                                    origin: {
+                                        proposalId: vocabularyProposal.id,
+                                    },
+                                },
+                            ],
+                        },
+                    },
+                },
+            });
+        }
+
         const unrelatedQueueState = await target<{ status: string }[]>`
             select status from conversation_turns where id = ${unrelatedQueued.id}
         `;
@@ -369,14 +424,24 @@ describe.runIf(enabled)('Mastra development harness journey', () => {
             ),
         ).rejects.toThrow('unavailable');
 
+        const syntheticActions = await target`
+            select id from ai_credit_actions where owner_id = ${playgroundAccess.ownerId}::uuid
+        `;
+
+        expect(syntheticActions).toHaveLength(0);
+
         // Live mode starts with no routed funding/configuration in this disposable
         // database. It must fail before a provider model can receive a request.
         const unconfiguredLiveTutor = createTutorPlaygroundPrimitives({
             database: createDrizzleDatabase(target, databaseSchema),
             mode: 'live',
         });
-        const originalFetch = globalThis.fetch;
-        const fetchSpy = vi.fn(originalFetch);
+        const fetchSpy = vi.fn(async () => {
+            throw new Error(
+                'Unconfigured live mode must fail before dispatch.',
+            );
+        });
+
         vi.stubGlobal('fetch', fetchSpy);
         try {
             const liveRun = await (
@@ -448,16 +513,33 @@ describe.runIf(enabled)('Mastra development harness journey', () => {
             });
 
         let liveProviderCalls = 0;
+        let directGrammar = false;
         vi.stubGlobal('fetch', async () => {
             liveProviderCalls += 1;
-            const content =
-                liveProviderCalls === 1
-                    ? JSON.stringify({
-                          kind: 'answer',
-                          purpose: 'learning-explanation',
-                          documentUse: true,
-                      })
-                    : 'Synthetic live provider explanation.';
+            const content = directGrammar
+                ? JSON.stringify({
+                      tasks: [
+                          {
+                              taskId: 'requested-content',
+                              blocks: [
+                                  {
+                                      id: randomUUID(),
+                                      type: 'grammar',
+                                      language: 'en',
+                                      rule: 'The present simple describes habits.',
+                                      examples: [{ text: 'I walk to school.' }],
+                                  },
+                              ],
+                          },
+                      ],
+                  })
+                : liveProviderCalls === 1
+                  ? JSON.stringify({
+                        kind: 'answer',
+                        purpose: 'learning-explanation',
+                        documentUse: true,
+                    })
+                  : 'Synthetic live provider explanation.';
             const completion = {
                 id: `live-${liveProviderCalls}`,
                 object: 'chat.completion',
@@ -478,7 +560,7 @@ describe.runIf(enabled)('Mastra development harness journey', () => {
                 },
             };
 
-            if (liveProviderCalls > 1) {
+            if (!directGrammar && liveProviderCalls > 1) {
                 return new Response(
                     `data: ${JSON.stringify({
                         ...completion,
@@ -526,12 +608,6 @@ describe.runIf(enabled)('Mastra development harness journey', () => {
                 throw new Error('The configured live workflow did not finish.');
             }
 
-            if (configuredLiveRun.result.status !== 'succeeded') {
-                throw new Error(
-                    JSON.stringify(configuredLiveRun.result.diagnostics),
-                );
-            }
-
             expect(configuredLiveRun.result).toMatchObject({
                 status: 'succeeded',
                 failureCode: null,
@@ -545,6 +621,28 @@ describe.runIf(enabled)('Mastra development harness journey', () => {
             `;
 
             expect(Number(expenses[0]?.count)).toBeGreaterThan(0);
+
+            directGrammar = true;
+            const direct = await configuredLiveTutor.tools.generate_grammar
+                .execute!(
+                { instruction: 'Explain habits.', language: 'en' },
+                { observe: noopObserve },
+            );
+
+            expect(direct).toMatchObject({ result: { status: 'ready' } });
+            if (!('turnId' in direct)) {
+                throw new Error(
+                    'The live tool did not return its persisted turn.',
+                );
+            }
+
+            const durableReceipts = await target`
+                select v.accepted from ai_credit_structured_call_validations v
+                join ai_credit_action_attempts a on a.id = v.attempt_id
+                where a.action_id = ${direct.turnId}::uuid
+            `;
+
+            expect(durableReceipts).toEqual([{ accepted: true }]);
         } finally {
             vi.unstubAllGlobals();
         }

@@ -1,3 +1,5 @@
+import { useCapabilityScope } from '@/fsd/shared/api/use-capability-scope';
+import { knowledgeKeys } from '@/fsd/entities/knowledge';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
@@ -49,16 +51,16 @@ export function useWorkbookLearning({
     const [pending, setPending] = useState(0);
     const [failed, setFailed] = useState<PendingWrite[]>([]);
     const [localError, setLocalError] = useState(false);
+    const capabilityScope = useCapabilityScope(access?.key);
     const query = useQuery({
-        queryKey: [
-            'workbook-learning',
+        queryKey: knowledgeKeys.workbookLearning(
             actorId,
             noteId,
             access?.kind,
             access?.locator,
-            access?.key,
+            capabilityScope,
             noteVersion,
-        ],
+        ),
         queryFn: ({ signal }) =>
             requestWithSession((token) =>
                 learningApi.state(token, noteId, access, signal),
@@ -96,7 +98,7 @@ export function useWorkbookLearning({
 
             await query.refetch();
             await queryClient.invalidateQueries({
-                queryKey: ['workbook-progress', actorId],
+                queryKey: knowledgeKeys.workbookProgress(actorId),
             });
         } catch {
             setFailed((writes) =>

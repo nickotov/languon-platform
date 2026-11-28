@@ -33,7 +33,7 @@ import type { DictionaryImportPairsGenerationProposalPayload } from '../../../do
 import type { DictionaryCardAuthoringProposalPayload } from '../../../domain/card-authoring';
 import type { DictionaryCardRevisionSnapshot } from '../../../domain/revision';
 import { dictionaryGenerationMinimumSupportedInputTokens } from '../../../application/ports/dictionary-generation-provider-policy';
-import type { TextAiExecutionSnapshot as DictionaryAiExecutionSnapshot } from '../../../../text-ai/application/text-ai-provider-catalog';
+import type { TextAiExecutionSnapshot as DictionaryAiExecutionSnapshot } from '../../../../text-ai';
 import type {
     DictionaryGenerationInputPayload,
     DictionaryGenerationProposalPayload,
@@ -539,6 +539,10 @@ export const dictionaryGenerationJobsTable = pgTable(
         workerId: text('worker_id'),
     },
     (table) => [
+        check(
+            'dictionary_generation_jobs_active_accounting',
+            sql`${table.executionState} not in ('queued','running') or public.languon_job_accounting_supported(${table.selectedExecutionSnapshot}, ${table.aiCreditAccounted}, ${table.aiCreditReservationId}, ${table.aiCreditPricingRevision}, true)`,
+        ),
         check(
             'dictionary_generation_jobs_format',
             sql`char_length(${table.format}) between 3 and 64 and ${table.format} ~ '^[a-z][a-z0-9-]*:v[1-9][0-9]*$'`,

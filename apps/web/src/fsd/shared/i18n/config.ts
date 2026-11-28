@@ -1,6 +1,7 @@
-export const locales = ['en', 'ru', 'fr', 'es'] as const;
+import { INTERFACE_LOCALES, type InterfaceLocale } from '@languon/languages';
 
-export type Locale = (typeof locales)[number];
+export const locales = INTERFACE_LOCALES;
+export type Locale = InterfaceLocale;
 
 export const defaultLocale: Locale = 'en';
 export const localeCookieName = 'languon-locale';

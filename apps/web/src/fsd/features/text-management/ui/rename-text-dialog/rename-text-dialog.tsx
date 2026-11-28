@@ -56,6 +56,10 @@ function RenameForm({ document, onClose, onSaved, requestWithSession }: Props) {
         );
     }
 
+    function changeTextName(event: React.ChangeEvent<HTMLInputElement>) {
+        setValue(event.target.value);
+    }
+
     return (
         <Dialog
             open
@@ -90,7 +94,7 @@ function RenameForm({ document, onClose, onSaved, requestWithSession }: Props) {
                     required
                     maxLength={200}
                     value={value}
-                    onChange={(event) => setValue(event.target.value)}
+                    onChange={changeTextName}
                     {...(invalid
                         ? { error: t('texts.manage.titleError') }
                         : {})}

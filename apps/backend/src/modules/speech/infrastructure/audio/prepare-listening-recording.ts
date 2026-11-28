@@ -1,3 +1,4 @@
+import type { ListeningDecoderEnvironment } from '../../../../config/listening-decoder-environment';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import type { SpeechResponse } from '@languon/contracts';
@@ -70,6 +71,7 @@ function assetIdentity(scope: ListeningScope) {
 }
 
 export function createListeningRecordingPreparer(deps: {
+    decoder: ListeningDecoderEnvironment;
     enqueue(
         input: readonly ListeningUtteranceAdmission[],
     ): Promise<SpeechResponse[]>;
@@ -78,6 +80,8 @@ export function createListeningRecordingPreparer(deps: {
     pending(bindingId: string): Promise<never>;
     media: Pick<DrizzleKnowledgeMediaStore, 'upload'>;
 }) {
+    const { decoder } = deps;
+
     return async ({
         signal,
         utterances: rawUtterances,
@@ -109,7 +113,7 @@ export function createListeningRecordingPreparer(deps: {
             throw new SpeechError('speech_utterance_identity_invalid');
         }
 
-        await checkListeningDecoder(signal);
+        await checkListeningDecoder(decoder, signal);
         const playback = [];
         signal?.throwIfAborted();
         const states = await deps.enqueue(
@@ -171,12 +175,17 @@ export function createListeningRecordingPreparer(deps: {
             clips.push({ ...utterance, audio: recording.audio });
         }
 
-        const { audio, transcript } = await assembleListeningRecording({
-            language: scope.language,
-            utterances: clips,
-            ...(maxDurationSeconds !== undefined ? { maxDurationSeconds } : {}),
-            ...(signal ? { signal } : {}),
-        });
+        const { audio, transcript } = await assembleListeningRecording(
+            {
+                language: scope.language,
+                utterances: clips,
+                ...(maxDurationSeconds !== undefined
+                    ? { maxDurationSeconds }
+                    : {}),
+                ...(signal ? { signal } : {}),
+            },
+            decoder,
+        );
 
         signal?.throwIfAborted();
         const asset = await deps.media.upload(

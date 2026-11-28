@@ -17,7 +17,7 @@
         "test:coverage": "vitest run --coverage",
         "typecheck": "tsc --noEmit"
     },
-    "dependencies": {
-        "@langfuse/client": "^5.10.0"
-    }
+    "files": [
+        "dist"
+    ]
 }

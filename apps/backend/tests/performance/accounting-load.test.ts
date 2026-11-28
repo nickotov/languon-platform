@@ -21,7 +21,7 @@ import { ConversationSourceResolver } from '../../src/modules/conversations/infr
 import { conversationAdmission } from '../../src/modules/conversations/infrastructure/conversation-accounting';
 import { ConversationService } from '../../src/modules/conversations/application/conversation-service';
 import { createConversationRoutes } from '../../src/modules/conversations/interface/http/conversation.routes';
-import { AuthHttpPolicy } from '../../src/modules/authentication/interface/http/auth-http-policy';
+import { AuthHttpPolicy } from '../../src/interface/http/auth-http-policy';
 import { RedisRateLimiter } from '../../src/modules/authentication/infrastructure/rate-limit/redis-rate-limiter';
 import { textAiModelCatalog } from '../../src/modules/text-ai/application/text-ai-provider-catalog';
 import {
@@ -350,40 +350,37 @@ describe.runIf(enabled)('AC9 deterministic real accounting/stream load', () => {
                 hmacSecret: 'synthetic-load-fixture-secret-no-production-use',
             });
             const app = createConversationRoutes({
-                service: new ConversationService(
-                    store,
-                    async (token) => {
-                        const owner = token.split('.')[1]!;
-                        if (
-                            !token.startsWith('fixture.') ||
-                            !token.endsWith('.signature') ||
-                            !owners.includes(owner)
-                        ) {
-                            throw new Error('Unknown synthetic actor');
-                        }
+                authenticate: async (token) => {
+                    const owner = token.split('.')[1]!;
+                    if (
+                        !token.startsWith('fixture.') ||
+                        !token.endsWith('.signature') ||
+                        !owners.includes(owner)
+                    ) {
+                        throw new Error('Unknown synthetic actor');
+                    }
 
-                        // Real PG identity lookup on every revalidation. This goes through
-                        // the instrumented Drizzle client so the admission evidence includes
-                        // its query shape; credential cryptography remains deliberately excluded.
-                        const [user] = await db
-                            .select({ id: usersTable.id })
-                            .from(usersTable)
-                            .where(
-                                and(
-                                    eq(usersTable.id, owner),
-                                    eq(usersTable.status, 'active'),
-                                ),
-                            );
+                    // Real PG identity lookup on every revalidation. This goes through
+                    // the instrumented Drizzle client so the admission evidence includes
+                    // its query shape; credential cryptography remains deliberately excluded.
+                    const [user] = await db
+                        .select({ id: usersTable.id })
+                        .from(usersTable)
+                        .where(
+                            and(
+                                eq(usersTable.id, owner),
+                                eq(usersTable.status, 'active'),
+                            ),
+                        );
 
-                        if (!user) {
-                            throw new Error('Synthetic actor unavailable');
-                        }
+                    if (!user) {
+                        throw new Error('Synthetic actor unavailable');
+                    }
 
-                        return { userId: owner };
-                    },
-                    limiter,
-                    limiter,
-                ),
+                    return { userId: owner };
+                },
+
+                service: new ConversationService(store, limiter, limiter),
                 policy: new AuthHttpPolicy({
                     allowedOrigins: ['http://localhost:3333'],
                     appEnvironment: 'test',

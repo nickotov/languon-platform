@@ -168,8 +168,5 @@ export class DrizzleInterviewStore implements InterviewStore {
         );
     }
 }
-export {
-    assertLiveInterviewOperation,
-    expireLearnerPortraitInterviews,
-} from './interview-persistence-support';
+export { expireLearnerPortraitInterviews } from './interview-persistence-support';
 export type { InterviewAdmission } from './interview-persistence-support';

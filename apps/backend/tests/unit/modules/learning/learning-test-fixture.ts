@@ -18,12 +18,6 @@ export function fixture(enabled = true) {
         undo: vi.fn<LearningStore['undo']>(),
     };
     const dependencies = {
-        authentication: {
-            authenticate: vi.fn(async () => ({
-                userId: 'learner',
-                sessionId: 'session',
-            })),
-        },
         clock: { now: () => new Date('2026-10-02T12:00:00Z') },
         cryptography: {
             fingerprint: vi.fn(() => 'opaque-subject'),
@@ -51,5 +45,15 @@ export function fixture(enabled = true) {
         store,
     } satisfies LearningServiceDependencies;
 
-    return { service: new LearningService(dependencies), dependencies, store };
+    const authenticate = vi.fn(async () => ({
+        userId: 'learner',
+        sessionId: 'session',
+    }));
+
+    return {
+        authenticate,
+        service: new LearningService(dependencies),
+        dependencies,
+        store,
+    };
 }

@@ -1,0 +1,5 @@
+# Keep historical delivery evidence out of broad repository searches.
+# Use pnpm records:active for current paths, or rg --no-ignore with a record scope.
+/.agent/corrections/
+/.agent/improvements/
+/.agent/features/

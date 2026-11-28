@@ -29,7 +29,7 @@ export function ListeningReplay({
     const [failed, setFailed] = useState(false);
     const ranges = excerptRanges(transcript);
     const meaning = block.semantics?.activity.id === 'L01';
-    const [evidence, replay] = listeningCopy(labels.locale);
+    const { evidence, replay } = listeningCopy(labels.locale);
     if (
         !available ||
         !block.source ||

@@ -1,4 +1,4 @@
-import { loadTextAiProviderCredentials } from '../../../../../config/environment';
+import type { AdministrationEnvironment } from '../../../../../config/administration-environment';
 import type { AdminAuditEvent, AdminUserDetail } from '@languon/contracts';
 import { sql } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
@@ -8,9 +8,9 @@ import {
     AiCreditInsufficientBalanceError,
     AiCreditInvalidAmountError,
     AiCreditManagementConflictError,
-} from '../../../../ai-credits/domain/ai-credit';
+} from '../../../../ai-credits';
 import { RecentAuthenticationRequiredError } from '../../../../authentication/application/authentication-errors';
-import type { AccountDeletionRecoveryJournal } from '../../../../users/application/ports/account-deletion-recovery-journal';
+import type { AccountDeletionRecoveryJournal } from '../../../../users';
 import {
     userEmailsTable,
     usersTable,
@@ -35,29 +35,6 @@ export type QueryDatabase = AdministrationDatabase | AdministrationTransaction;
 
 export const uuidPattern =
     /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
-export function isDictionaryAiCredentialConfigured(
-    providerId: 'deepseek' | 'kie' | 'evolink' | 'openrouter',
-) {
-    if (providerId === 'evolink' || providerId === 'openrouter') {
-        const credentials = loadTextAiProviderCredentials();
-
-        return Boolean(
-            credentials[
-                providerId === 'evolink'
-                    ? 'EVOLINK_API_KEY'
-                    : 'OPENROUTER_API_KEY'
-            ],
-        );
-    }
-
-    const variable =
-        providerId === 'deepseek'
-            ? 'DICTIONARY_AI_DEEPSEEK_CREDENTIAL_CONFIGURED'
-            : 'DICTIONARY_AI_KIE_CREDENTIAL_CONFIGURED';
-
-    return process.env[variable] === 'true';
-}
 
 export function userSummarySelection() {
     return {
@@ -223,6 +200,7 @@ export function auditValues(input: AdminAuditWrite) {
 }
 
 export interface AdministrationStoreContext {
+    readonly deployment: AdministrationEnvironment;
     readonly database: AdministrationDatabase;
     readonly cancellationJournal: Pick<
         AccountDeletionRecoveryJournal,

@@ -1,5 +1,6 @@
 'use client';
 
+import { usePortraitStart } from '../../hooks/use-portrait-start';
 import {
     ArrowLeft,
     Clock,
@@ -9,11 +10,7 @@ import {
     Pencil,
 } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useState } from 'react';
-import {
-    invalidatePortraitInterviewStatusCache,
-    portraitApi,
-} from '@/fsd/entities/learner-portrait';
+
 import { useI18n } from '@/fsd/shared/i18n';
 import { Button, ButtonLink, InlineAlert } from '@/fsd/shared/ui';
 import {
@@ -40,8 +37,6 @@ function PortraitIntro({ management }: { management: PortraitManagement }) {
     const router = useRouter();
     const params = useSearchParams();
     const restartFailed = params.get('restart') === 'failed';
-    const [pending, setPending] = useState(false);
-    const [failed, setFailed] = useState(false);
     const state = management.query.data!;
     const status = management.status.data!;
     const isUpdate = Boolean(state.approved);
@@ -56,32 +51,7 @@ function PortraitIntro({ management }: { management: PortraitManagement }) {
         router.push('/portrait');
     }
 
-    async function start() {
-        if (pending || !management.ownerId) {
-            return;
-        }
-
-        setPending(true);
-        setFailed(false);
-        try {
-            await management.requestWithSession((token) =>
-                portraitApi.startInterview(token, {
-                    expectedVersion: state.version,
-                    locale,
-                }),
-            );
-
-            await invalidatePortraitInterviewStatusCache(
-                management.client,
-                management.ownerId,
-            );
-
-            router.push('/portrait/interview');
-        } catch {
-            setFailed(true);
-            setPending(false);
-        }
-    }
+    const { start, pending, failed } = usePortraitStart(management);
 
     async function discard() {
         await management.discard();

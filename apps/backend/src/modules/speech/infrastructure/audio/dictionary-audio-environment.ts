@@ -1,3 +1,4 @@
+import { loadListeningDecoderEnvironment } from '../../../../config/listening-decoder-environment';
 import { parseEnvironmentSchema } from '../../../../config/environment-diagnostics';
 import { z } from 'zod';
 import { findSpeechModel } from '../../domain/speech-models';
@@ -336,6 +337,7 @@ export function loadDictionaryAudioEnvironment(
     }
 
     return {
+        decoder: loadListeningDecoderEnvironment(values),
         playbackEnabled,
         fingerprintSecret,
         retainedFingerprintSecrets: fingerprintHistory(

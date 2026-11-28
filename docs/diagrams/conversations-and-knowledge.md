@@ -55,7 +55,7 @@ source_paths:
     - apps/backend/src/modules/conversations/interface/http/conversation.routes.ts
     - apps/backend/src/modules/conversations/application/conversation-service.ts
     - apps/backend/src/modules/conversations/application/conversation-worker-service.ts
-    - apps/backend/src/modules/conversations/infrastructure/conversation-worker-composition.ts
+    - apps/backend/src/modules/conversations/composition/conversation-worker.ts
     - apps/backend/src/modules/conversations/infrastructure/ai/contextual-tutor-runner.ts
     - apps/backend/src/modules/conversations/infrastructure/ai/contextual-tutor-tools.ts
     - apps/backend/src/modules/conversations/infrastructure/ai/accounted-tutor-model.ts
@@ -131,8 +131,8 @@ source_paths:
     - apps/web/src/fsd/features/lesson-generation/lib/lesson-task-unit-progress.ts
     - apps/web/src/fsd/features/lesson-generation/lib/lesson-task-status.ts
     - apps/web/src/fsd/features/lesson-generation/ui/lesson-run-card/lesson-run-card.tsx
-source_fingerprint: sha256:45942a0fa880e5de1e3584b0d2538d5734e2408629344aa0f7531e1ae5ff8e6e
-reviewed: 2026-11-24
+source_fingerprint: sha256:55dc1427169e95c20d5111dd95545d2f7dbc3b3c9e8c7fef03545f594621edc2
+reviewed: 2026-11-28
 ---
 
 # Conversations and Knowledge workspace
@@ -368,7 +368,7 @@ naming and its resulting branch version.
 
 ## Named exercise extension
 
-The [named-exercise view](named-exercises.md) follows the 19 activity identities,
+The [named-exercise view](named-exercises.md) follows the 22 activity identities,
 picker choices, host-captured vocabulary/grammar/passage sources and private
 checking policies. The planner still evaluates typed picker choices against
 editable prose. Source bindings restore exact captured material; missing sources
@@ -523,7 +523,7 @@ the reading with its phase and safe finish reason available on reload.
 
 - [apps/backend/src/modules/conversations/application/conversation-service.ts](../../apps/backend/src/modules/conversations/application/conversation-service.ts)
 - [apps/backend/src/modules/conversations/application/conversation-worker-service.ts](../../apps/backend/src/modules/conversations/application/conversation-worker-service.ts)
-- [apps/backend/src/modules/conversations/infrastructure/conversation-worker-composition.ts](../../apps/backend/src/modules/conversations/infrastructure/conversation-worker-composition.ts)
+- [apps/backend/src/modules/conversations/composition/conversation-worker.ts](../../apps/backend/src/modules/conversations/composition/conversation-worker.ts)
 - [apps/backend/src/modules/conversations/infrastructure/ai/contextual-tutor-runner.ts](../../apps/backend/src/modules/conversations/infrastructure/ai/contextual-tutor-runner.ts)
 - [apps/backend/src/modules/conversations/infrastructure/ai/contextual-tutor-tools.ts](../../apps/backend/src/modules/conversations/infrastructure/ai/contextual-tutor-tools.ts)
 - [apps/backend/src/modules/conversations/infrastructure/ai/accounted-tutor-model.ts](../../apps/backend/src/modules/conversations/infrastructure/ai/accounted-tutor-model.ts)
@@ -569,3 +569,4 @@ authority and data-flow relationships remain unchanged.
 - [apps/web/src/fsd/features/knowledge-notes/lib/read-text-block-form.ts](../../apps/web/src/fsd/features/knowledge-notes/lib/read-text-block-form.ts)
 - [apps/web/src/fsd/features/knowledge-notes/lib/read-exercise-block-form.ts](../../apps/web/src/fsd/features/knowledge-notes/lib/read-exercise-block-form.ts)
 - [learning-unit-call.ts](../../apps/backend/src/modules/conversations/infrastructure/ai/learning-unit-call.ts).
+  One-shot learning-content generation shares at most one rejected-candidate repair across its batches. Durable lesson runs use the recorded per-unit recovery and settlement limits. [Authoring execution](../../apps/backend/src/modules/conversations/infrastructure/ai/learning-content-authoring.ts)

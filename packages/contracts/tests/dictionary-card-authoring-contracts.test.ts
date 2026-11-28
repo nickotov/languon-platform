@@ -50,8 +50,8 @@ describe('dictionary card authoring contracts', () => {
                 source: 'bank',
                 draft: v3Draft,
                 scope: { kind: 'all' },
-            }).draft.translationContext,
-        ).toBe('Financial institutions');
+            }).draft,
+        ).toHaveProperty('translationContext', 'Financial institutions');
 
         expect(() =>
             EnqueueDictionaryCardAuthoringGenerationRequestSchema.parse({
@@ -125,8 +125,8 @@ describe('dictionary card authoring contracts', () => {
                         suggestionId: '33333333-3333-4333-8333-333333333333',
                     },
                 ],
-            }).candidate.translationContext,
-        ).toBe('Financial institutions');
+            }).candidate,
+        ).toHaveProperty('translationContext', 'Financial institutions');
     });
 
     it('accepts source-only initial authoring and publishes its capability', () => {

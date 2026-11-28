@@ -507,7 +507,8 @@ test('launcher exit cannot wait indefinitely for descendant-owned log pipes', as
         `
         const { spawn } = require('node:child_process');
         const { writeFileSync } = require('node:fs');
-        const child = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 3000)'], { stdio: ['ignore', 'inherit', 'inherit'] });
+        const finishNaturally = "setTimeout(() => require('node:fs').writeFileSync('pipe-closed-naturally', 'closed'), 3000)";
+        const child = spawn(process.execPath, ['-e', finishNaturally], { stdio: ['ignore', 'inherit', 'inherit'] });
         writeFileSync('pipe-owner', String(child.pid));
         process.stderr.write('opaque final detail');
         process.exitCode = 7;
@@ -537,7 +538,6 @@ test('launcher exit cannot wait indefinitely for descendant-owned log pipes', as
         },
     };
 
-    const started = Date.now();
     await assert.rejects(
         runDevelopment(options),
         /applications exited unexpectedly/,
@@ -545,10 +545,11 @@ test('launcher exit cannot wait indefinitely for descendant-owned log pipes', as
 
     pid = Number(await readFile(join(options.cwd, 'pipe-owner'), 'utf8'));
     assert.match(failureOutput, /opaque final detail/);
-    assert.ok(
-        Date.now() - started < 1500,
-        'sibling cleanup must not await the descendant pipe owner',
-    );
+    // Startup time is unrelated to pipe ownership. Completion must precede
+    // natural EOF from the descendant that inherited the open descriptor.
+    await assert.rejects(readFile(join(options.cwd, 'pipe-closed-naturally')), {
+        code: 'ENOENT',
+    });
 });
 
 test('quiet services preserve opaque stderr and suppress expected launcher cancellation noise', () => {

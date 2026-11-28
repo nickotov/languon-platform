@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import { KnowledgeBlockFieldService } from '../../application/block-field-service';
-import { AuthHttpPolicy } from '../../../authentication/interface/http/auth-http-policy';
+import { AuthHttpPolicy } from '../../../../interface/http/auth-http-policy';
 import { TextsAiError } from '../../../texts/application/ports/texts-ai-provider';
 import { createKnowledgeBlockFieldRoutes } from './block-field-routes';
 
@@ -37,16 +37,7 @@ function fixture() {
     };
     const service = new KnowledgeBlockFieldService({
         store,
-        authenticate: async () => ({ userId: actorId }),
-        rateLimiter: {
-            linkSubject: async () => {},
-            consume: async () => ({
-                allowed: true,
-                limit: 180,
-                remaining: 179,
-                retryAfterSeconds: 0,
-            }),
-        },
+
         burstLimiter: { consume: async () => ({ allowed: true }) },
     });
     const input = {
@@ -73,6 +64,18 @@ function fixture() {
         input,
         path: `/knowledge/${noteId}/block-field-actions`,
         app: createKnowledgeBlockFieldRoutes({
+            authority: {
+                authenticate: async () => ({ userId: actorId }),
+                rateLimiter: {
+                    linkSubject: async () => {},
+                    consume: async () => ({
+                        allowed: true,
+                        limit: 180,
+                        remaining: 179,
+                        retryAfterSeconds: 0,
+                    }),
+                },
+            },
             service,
             policy: new AuthHttpPolicy({
                 allowedOrigins: ['http://localhost:3000'],

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { KnowledgeDraft, KnowledgeNoteContent } from '@languon/contracts';
 import {
     conversationApi,
@@ -103,13 +103,14 @@ export function useKnowledgeDraft({
         return () => onDirtyChange(draft.id, false);
     }, [draft.id, dirty, onDirtyChange]);
 
+    const persistDraft = useEffectEvent(persist);
     useEffect(() => {
         if (!valid) {
             return;
         }
 
         const timer = setTimeout(() => {
-            void persist().catch(() => setError('error'));
+            void persistDraft().catch(() => setError('error'));
         }, 600);
 
         return () => clearTimeout(timer);

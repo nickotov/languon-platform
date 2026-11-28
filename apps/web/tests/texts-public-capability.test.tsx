@@ -9,9 +9,18 @@ vi.mock('@/fsd/entities/session', () => ({
         select({ user: null }),
 }));
 
-vi.mock('@/fsd/entities/texts', () => ({
-    textsApi: { readSharedText: vi.fn(), readSharedFolder: vi.fn() },
-}));
+vi.mock(import('@/fsd/entities/texts'), async (importOriginal) => {
+    const actual = await importOriginal();
+
+    return {
+        ...actual,
+        textsApi: {
+            ...actual.textsApi,
+            readSharedText: vi.fn(),
+            readSharedFolder: vi.fn(),
+        },
+    };
+});
 
 describe('public text capability isolation', () => {
     afterEach(() => {

@@ -3,7 +3,7 @@ import { expect, it, vi } from 'vitest';
 import { KnowledgeMediaService } from '../../application/media-service';
 import { verifyKnowledgeAudio } from '../../infrastructure/media-audio-validation';
 import { createFixtureAudio } from '../../../speech/domain/audio-integrity';
-import { AuthHttpPolicy } from '../../../authentication/interface/http/auth-http-policy';
+import { AuthHttpPolicy } from '../../../../interface/http/auth-http-policy';
 import { createKnowledgeMediaRoutes } from './media.routes';
 
 function fixture() {
@@ -27,20 +27,23 @@ function fixture() {
     }));
     const service = new KnowledgeMediaService({
         store,
-        authenticate: async () => ({ userId: ownerId }),
-        rateLimiter: {
-            consume: async () => ({
-                allowed: true,
-                retryAfterSeconds: 0,
-                limit: 180,
-                remaining: 179,
-            }),
-            linkSubject: async () => {},
-        },
+
         verify: verifyKnowledgeAudio,
         readSpeech,
     });
     const app = createKnowledgeMediaRoutes({
+        authority: {
+            authenticate: async () => ({ userId: ownerId }),
+            rateLimiter: {
+                consume: async () => ({
+                    allowed: true,
+                    retryAfterSeconds: 0,
+                    limit: 180,
+                    remaining: 179,
+                }),
+                linkSubject: async () => {},
+            },
+        },
         service,
         policy: new AuthHttpPolicy({
             allowedOrigins: ['http://localhost:3333'],

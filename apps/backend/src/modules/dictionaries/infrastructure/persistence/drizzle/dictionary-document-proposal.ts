@@ -1,8 +1,8 @@
 import { and, asc, eq } from 'drizzle-orm';
 import {
-    settleLegacyAction,
-    usesLegacyAction,
-} from '../../../../ai-credits/infrastructure/persistence/drizzle/legacy-action-accounting';
+    settleJobAction,
+    isJobActionSnapshot,
+} from '../../../../ai-credits/transactions';
 import type { DictionaryDocumentStore } from '../../../application/ports/dictionary-document-store';
 import { dictionaryGenerationProviderUsageCostMicros } from '../../../application/ports/dictionary-generation-provider-policy';
 import {
@@ -194,9 +194,6 @@ export async function stageDocumentProposal(
         const [updated] = await tx
             .update(dictionaryGenerationJobsTable)
             .set({
-                aiCreditReservationId: job.aiCreditAccounted
-                    ? null
-                    : job.aiCreditReservationId,
                 executionState: 'queued',
                 heartbeatAt: null,
                 leaseDeadline: null,
@@ -272,8 +269,8 @@ export async function publishDocumentProposalAfterCleanup(
             return false;
         }
 
-        if (usesLegacyAction(job.selectedExecutionSnapshot)) {
-            await settleLegacyAction(tx, {
+        if (isJobActionSnapshot(job.selectedExecutionSnapshot)) {
+            await settleJobAction(tx, {
                 id: job.id,
                 ownerId: job.ownerId,
                 outcome: 'success',
@@ -357,8 +354,8 @@ export async function publishStagedDocumentProposal(
         return false;
     }
 
-    if (usesLegacyAction(job.selectedExecutionSnapshot)) {
-        await settleLegacyAction(tx, {
+    if (isJobActionSnapshot(job.selectedExecutionSnapshot)) {
+        await settleJobAction(tx, {
             id: job.id,
             ownerId: job.ownerId,
             outcome: 'success',

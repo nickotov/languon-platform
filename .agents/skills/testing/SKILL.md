@@ -22,11 +22,7 @@ the final gates. Explain consequential omissions.
   failures or cost control while exercising the internal seam under test.
 - Use mapped E2E tests for critical journeys crossing application boundaries.
   Use `$user-flow-e2e` when a guide or test mapping changes.
-- For visible changes, use ADR-0016 real browser/device proof. Select affected
-  states, widths, interaction and accessibility requirements. Follow
-  `$browser-verification` for web/admin evidence reuse and the shared visual
-  evidence gate. A typo can use one rendered-label observation. Report a
-  missing render as a gap.
+- For visible changes, use the [rendered evidence gate](../../../.agent/DELIVERY.md#5-run-final-gates-and-approve-evidence) to select coverage and `$browser-verification` for web/admin execution and evidence reuse.
 
 ## Execute proportionally
 

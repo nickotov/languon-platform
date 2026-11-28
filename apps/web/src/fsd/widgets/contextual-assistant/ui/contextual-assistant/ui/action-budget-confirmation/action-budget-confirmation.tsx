@@ -13,64 +13,80 @@ export function ActionBudgetConfirmation({
     onClose(): void;
 }) {
     const { locale, href } = useI18n();
-    const at = Math.max(0, ['en', 'ru', 'fr', 'es'].indexOf(locale));
-    const title = [
-        'Review this action’s budget',
-        'Подтвердите бюджет действия',
-        'Vérifiez le budget de cette action',
-        'Revisa el presupuesto de esta acción',
-    ][at]!;
+    const title = {
+        en: 'Review this action’s budget',
+        ru: 'Подтвердите бюджет действия',
+        fr: 'Vérifiez le budget de cette action',
+        es: 'Revisa el presupuesto de esta acción',
+    }[locale];
     const recordingQuote = quote?.scope === 'listening-lesson';
     const lessonQuote = quote?.scope === 'lesson-if-planned' || recordingQuote;
     const description = recordingQuote
-        ? [
-              'This maximum covers lesson text, exercises and generation of a new recording.',
-              'Этот максимум покрывает текст урока, упражнения и создание новой аудиозаписи.',
-              'Ce plafond couvre le texte, les exercices et la création du nouvel enregistrement.',
-              'Este máximo cubre el texto, los ejercicios y la creación de la nueva grabación.',
-          ][at]!
+        ? {
+              en: 'This maximum covers lesson text, exercises and generation of a new recording.',
+              ru: 'Этот максимум покрывает текст урока, упражнения и создание новой аудиозаписи.',
+              fr: 'Ce plafond couvre le texte, les exercices et la création du nouvel enregistrement.',
+              es: 'Este máximo cubre el texto, los ejercicios y la creación de la nueva grabación.',
+          }[locale]
         : lessonQuote
-          ? [
-                'If your request creates a lesson, this limit covers the entire lesson, including requested recordings and automatic retries.',
-                'Этот лимит действует на весь запрошенный урок, включая создание аудиозаписей и автоматические повторные попытки.',
-                'Ce plafond couvre toute la leçon, y compris les enregistrements demandés et les nouvelles tentatives automatiques.',
-                'Este límite cubre toda la lección, incluidas las grabaciones solicitadas y los reintentos automáticos.',
-            ][at]!
-          : [
-                'This action’s credit and execution limits permit a smaller response. Send explicitly to authorize this allowance.',
-                'Кредитный бюджет и лимиты выполнения допускают более короткий ответ. Подтвердите отправку с этим лимитом.',
-                'Les limites de crédit et d’exécution permettent une réponse plus courte. Confirmez cet envoi et cette limite.',
-                'Los límites de crédito y ejecución permiten una respuesta más corta. Confirma el envío con este límite.',
-            ][at]!;
-    const send = ['Send', 'Отправить', 'Envoyer', 'Enviar'][at]!;
-    const topUp = ['Top up', 'Пополнить', 'Recharger', 'Recargar'][at]!;
-    const cancel = ['Cancel', 'Отмена', 'Annuler', 'Cancelar'][at]!;
-    const maximum = [
-        'Maximum credits',
-        'Максимум кредитов',
-        'Crédits maximum',
-        'Créditos máximos',
-    ][at]!;
+          ? {
+                en: 'If your request creates a lesson, this limit covers the entire lesson, including requested recordings and automatic retries.',
+                ru: 'Этот лимит действует на весь запрошенный урок, включая создание аудиозаписей и автоматические повторные попытки.',
+                fr: 'Ce plafond couvre toute la leçon, y compris les enregistrements demandés et les nouvelles tentatives automatiques.',
+                es: 'Este límite cubre toda la lección, incluidas las grabaciones solicitadas y los reintentos automáticos.',
+            }[locale]
+          : {
+                en: 'This action’s credit and execution limits permit a smaller response. Send explicitly to authorize this allowance.',
+                ru: 'Кредитный бюджет и лимиты выполнения допускают более короткий ответ. Подтвердите отправку с этим лимитом.',
+                fr: 'Les limites de crédit et d’exécution permettent une réponse plus courte. Confirmez cet envoi et cette limite.',
+                es: 'Los límites de crédito y ejecución permiten una respuesta más corta. Confirma el envío con este límite.',
+            }[locale];
+    const send = { en: 'Send', ru: 'Отправить', fr: 'Envoyer', es: 'Enviar' }[
+        locale
+    ];
+    const topUp = {
+        en: 'Top up',
+        ru: 'Пополнить',
+        fr: 'Recharger',
+        es: 'Recargar',
+    }[locale];
+    const cancel = {
+        en: 'Cancel',
+        ru: 'Отмена',
+        fr: 'Annuler',
+        es: 'Cancelar',
+    }[locale];
+    const maximum = {
+        en: 'Maximum credits',
+        ru: 'Максимум кредитов',
+        fr: 'Crédits maximum',
+        es: 'Créditos máximos',
+    }[locale];
     const allowance = lessonQuote
-        ? [
-              'Approximate output tokens per stage',
-              'Примерный лимит токенов ответа на этап',
-              'Tokens de réponse approximatifs par étape',
-              'Tokens de salida aproximados por etapa',
-          ][at]!
-        : [
-              'Approximate output tokens',
-              'Примерный лимит токенов ответа',
-              'Tokens de réponse approximatifs',
-              'Tokens de salida aproximados',
-          ][at]!;
-    const exact = [
-        'Exact value',
-        'Точное значение',
-        'Valeur exacte',
-        'Valor exacto',
-    ][at]!;
-    const expires = ['Expires', 'Действует до', 'Expire', 'Caduca'][at]!;
+        ? {
+              en: 'Approximate output tokens per stage',
+              ru: 'Примерный лимит токенов ответа на этап',
+              fr: 'Tokens de réponse approximatifs par étape',
+              es: 'Tokens de salida aproximados por etapa',
+          }[locale]
+        : {
+              en: 'Approximate output tokens',
+              ru: 'Примерный лимит токенов ответа',
+              fr: 'Tokens de réponse approximatifs',
+              es: 'Tokens de salida aproximados',
+          }[locale];
+    const exact = {
+        en: 'Exact value',
+        ru: 'Точное значение',
+        fr: 'Valeur exacte',
+        es: 'Valor exacto',
+    }[locale];
+    const expires = {
+        en: 'Expires',
+        ru: 'Действует до',
+        fr: 'Expire',
+        es: 'Caduca',
+    }[locale];
     const expiry = quote
         ? new Intl.DateTimeFormat(locale, { timeStyle: 'short' }).format(
               new Date(quote.expiresAt),

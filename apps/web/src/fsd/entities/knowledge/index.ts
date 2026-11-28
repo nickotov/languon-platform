@@ -17,3 +17,4 @@ export {
 } from './hooks/use-knowledge-audio-urls';
 
 export { validateKnowledgeFragment } from './lib/validate-knowledge-fragment';
+export { knowledgeKeys } from './api/query-keys';

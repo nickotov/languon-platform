@@ -11,12 +11,12 @@ import {
     type SentenceReferenceRevealRequest,
 } from '@languon/contracts';
 import type { VocabularyPracticeActor } from '../../../application/vocabulary-practice-store';
-import type { SentenceContext } from '../../../../learning/application/ports/sentence-practice-store';
+import type { SentenceContext } from '../../../../learning';
 import {
     LearningEntryUnavailableError,
     LearningInvalidRequestError,
-} from '../../../../learning/domain/errors';
-import { SentenceConflictError } from '../../../../learning/domain/sentence-errors';
+} from '../../../../learning';
+import { SentenceConflictError } from '../../../../learning';
 import type { KnowledgeTransaction } from './knowledge-transaction';
 import type { VocabularyPracticeContent } from './vocabulary-practice-source';
 import {

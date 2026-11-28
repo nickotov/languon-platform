@@ -15,3 +15,4 @@ export {
     portraitInterviewStatusQueryKey,
     invalidatePortraitInterviewStatusCache,
 } from './lib/portrait-query-cache';
+export { learnerPortraitKeys } from './api/query-keys';

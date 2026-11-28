@@ -1,14 +1,16 @@
 import { recheckTextAiDispatch } from '../../../../text-ai/infrastructure/persistence/drizzle/text-ai-dispatch-guard';
-import { usesLegacyAction } from '../../../../ai-credits/infrastructure/persistence/drizzle/legacy-action-accounting';
+import { isJobActionSnapshot } from '../../../../ai-credits/transactions';
 import { modelPricingTransaction } from '../../../../ai-credits/infrastructure/price-aware-transaction';
 import { and, eq, gt, isNull, sql } from 'drizzle-orm';
-import { DrizzleAiCreditTransactionParticipant } from '../../../../ai-credits/infrastructure/persistence/drizzle/drizzle-ai-credit-participant';
 import type { DictionaryGenerationStore } from '../../../application/ports/dictionary-generation-store';
 import { dictionaryGenerationJobsTable } from './schema';
 import type { GenerationStoreContext } from './generation-context';
 import { abort } from './generation-context';
 import { workerCas } from './generation-job-access';
-import { settleCurrentAiCreditAttempt } from './generation-accounting';
+import {
+    dictionaryWorkerAccountingCondition,
+    settleCurrentAiCreditAttempt,
+} from './generation-accounting';
 import { scheduleDocumentCleanup } from './generation-cancellation';
 
 export async function heartbeat(
@@ -52,7 +54,7 @@ export async function markProviderDispatch(
             return false;
         }
 
-        if (usesLegacyAction(job.selectedExecutionSnapshot)) {
+        if (isJobActionSnapshot(job.selectedExecutionSnapshot)) {
             if (!job.aiCreditProviderDispatchedAt) {
                 await recheckTextAiDispatch(tx, {
                     actionId: job.id,
@@ -68,29 +70,6 @@ export async function markProviderDispatch(
 
             return true;
         }
-
-        if (!job.aiCreditAccounted) {
-            return true;
-        }
-
-        if (!job.aiCreditReservationId) {
-            throw new Error('AI credit reservation is missing');
-        }
-
-        const credits = new DrizzleAiCreditTransactionParticipant(tx);
-        await credits.markProviderDispatched({
-            dispatchedAt: input.context.now,
-            ownerId: job.ownerId,
-            reservationId: job.aiCreditReservationId,
-        });
-
-        await tx
-            .update(dictionaryGenerationJobsTable)
-            .set({
-                aiCreditProviderDispatchedAt: input.context.now,
-                updatedAt: input.context.now,
-            })
-            .where(workerCas(input));
 
         return true;
     });
@@ -110,6 +89,7 @@ export async function releaseWorkerLeases(
             .from(dictionaryGenerationJobsTable)
             .where(
                 and(
+                    dictionaryWorkerAccountingCondition(true),
                     eq(dictionaryGenerationJobsTable.executionState, 'running'),
                     eq(dictionaryGenerationJobsTable.workerId, input.workerId),
                 ),
@@ -119,7 +99,7 @@ export async function releaseWorkerLeases(
         for (const job of jobs) {
             const terminal =
                 !!job.cancellationRequestedAt ||
-                (usesLegacyAction(job.selectedExecutionSnapshot) &&
+                (isJobActionSnapshot(job.selectedExecutionSnapshot) &&
                     (job.aiCreditProviderDispatchedAt !== null ||
                         job.attemptCount >= job.maxAttempts));
 
@@ -132,9 +112,6 @@ export async function releaseWorkerLeases(
             await tx
                 .update(dictionaryGenerationJobsTable)
                 .set({
-                    aiCreditReservationId: job.aiCreditAccounted
-                        ? null
-                        : job.aiCreditReservationId,
                     completedAt: terminal ? input.context.now : null,
                     executionState: job.cancellationRequestedAt
                         ? 'cancelled'

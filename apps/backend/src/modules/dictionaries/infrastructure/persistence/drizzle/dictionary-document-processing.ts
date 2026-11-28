@@ -1,5 +1,5 @@
 import { and, eq } from 'drizzle-orm';
-import { usesLegacyAction } from '../../../../ai-credits/infrastructure/persistence/drizzle/legacy-action-accounting';
+import { isJobActionSnapshot } from '../../../../ai-credits/transactions';
 import type { DictionaryDocumentStore } from '../../../application/ports/dictionary-document-store';
 import { settleAiCreditAttempt } from './dictionary-document-accounting';
 import type { DictionaryDocumentPersistenceContext } from './dictionary-document-context';
@@ -86,9 +86,6 @@ export async function terminalizeExtraction(
         const [updated] = await tx
             .update(dictionaryGenerationJobsTable)
             .set({
-                aiCreditReservationId: job.aiCreditAccounted
-                    ? null
-                    : job.aiCreditReservationId,
                 completedAt: input.context.now,
                 executionState: 'failed',
                 failureCategory: input.outcome,
@@ -196,14 +193,12 @@ export async function recordDocumentProcessingFailure(
         const [updated] = await tx
             .update(dictionaryGenerationJobsTable)
             .set({
-                aiCreditProviderDispatchedAt:
-                    job.aiCreditAccounted ||
-                    usesLegacyAction(job.selectedExecutionSnapshot)
-                        ? null
-                        : job.aiCreditProviderDispatchedAt,
-                aiCreditReservationId: job.aiCreditAccounted
+                aiCreditProviderDispatchedAt: isJobActionSnapshot(
+                    job.selectedExecutionSnapshot,
+                )
                     ? null
-                    : job.aiCreditReservationId,
+                    : job.aiCreditProviderDispatchedAt,
+
                 completedAt: retry ? null : input.context.now,
                 executionState: retry ? 'queued' : 'failed',
                 failureCategory: retry ? null : input.category,

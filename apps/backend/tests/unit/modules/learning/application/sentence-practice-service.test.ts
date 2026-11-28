@@ -11,7 +11,7 @@ import { SentencePracticeService } from '../../../../../src/modules/learning/app
 import type { SentencePracticeStore } from '../../../../../src/modules/learning/application/ports/sentence-practice-store';
 import { LearningAuthenticationRequiredError } from '../../../../../src/modules/learning/domain/errors';
 import { createSentenceRoutes } from '../../../../../src/modules/learning/interface/http/sentence.routes';
-import { AuthHttpPolicy } from '../../../../../src/modules/authentication/interface/http/auth-http-policy';
+import { AuthHttpPolicy } from '../../../../../src/interface/http/auth-http-policy';
 const id = '00000000-0000-4000-8000-000000000001';
 function setup(enabled = true) {
     const base = fixture();
@@ -50,6 +50,7 @@ describe('sentence admission service and HTTP', () => {
         const f = setup();
         f.store.next.mockRejectedValue(new SentenceCapacityUnavailableError(7));
         const app = createSentenceRoutes({
+            authenticate: f.authenticate,
             service: f.service,
             policy: new AuthHttpPolicy({
                 allowedOrigins: [],
@@ -92,6 +93,7 @@ describe('sentence admission service and HTTP', () => {
         );
 
         const app = createSentenceRoutes({
+            authenticate: f.authenticate,
             service: f.service,
             policy: new AuthHttpPolicy({
                 allowedOrigins: [],
@@ -142,6 +144,7 @@ describe('sentence admission service and HTTP', () => {
         });
 
         const app = createSentenceRoutes({
+            authenticate: f.authenticate,
             service: f.service,
             policy: new AuthHttpPolicy({
                 allowedOrigins: [],
@@ -216,7 +219,7 @@ describe('sentence admission service and HTTP', () => {
             kind: 'shared' as const,
             shareId: 'share',
             shareKey: 'secret',
-            accessToken: 'token',
+            actor: { userId: 'learner' },
         };
 
         await f.service.revealReference(
@@ -245,6 +248,7 @@ describe('sentence admission service and HTTP', () => {
         );
 
         const app = createSentenceRoutes({
+            authenticate: f.authenticate,
             service: f.service,
             policy: new AuthHttpPolicy({
                 allowedOrigins: [],
@@ -272,6 +276,7 @@ describe('sentence admission service and HTTP', () => {
 
         const disabled = setup(false);
         const disabledApp = createSentenceRoutes({
+            authenticate: disabled.authenticate,
             service: disabled.service,
             policy: new AuthHttpPolicy({
                 allowedOrigins: [],
@@ -297,6 +302,7 @@ describe('sentence admission service and HTTP', () => {
         });
 
         const app = createSentenceRoutes({
+            authenticate: f.authenticate,
             service: f.service,
             policy: new AuthHttpPolicy({
                 allowedOrigins: [],
@@ -336,6 +342,7 @@ describe('sentence admission service and HTTP', () => {
         const f = setup();
         f.store.next.mockRejectedValue(error);
         const app = createSentenceRoutes({
+            authenticate: f.authenticate,
             service: f.service,
             policy: new AuthHttpPolicy({
                 allowedOrigins: [],
@@ -387,7 +394,7 @@ describe('sentence admission service and HTTP', () => {
                 kind: 'shared',
                 shareId: 'share',
                 shareKey: 'key',
-                accessToken: 'token',
+                actor: { userId: 'learner' },
             },
             input,
             context,
@@ -408,15 +415,13 @@ describe('sentence admission service and HTTP', () => {
             f.dependencies.rateLimiter.consume.mock.calls.map(
                 ([call]) => call.scope,
             ),
-        ).toEqual([
-            'learning.sentences.public',
-            'learning.sentences.prepare.learner',
-        ]);
+        ).toEqual(['learning.sentences.prepare.learner']);
     });
 
     it('isolates capabilities and rejects shared history without bearer authentication', async () => {
         const f = setup();
         const app = createSentenceRoutes({
+            authenticate: f.authenticate,
             service: f.service,
             policy: new AuthHttpPolicy({
                 allowedOrigins: ['http://localhost:3333'],
@@ -445,6 +450,7 @@ describe('sentence admission service and HTTP', () => {
         const f = setup();
         f.store.next.mockResolvedValue(result);
         const app = createSentenceRoutes({
+            authenticate: f.authenticate,
             service: f.service,
             policy: new AuthHttpPolicy({
                 allowedOrigins: [],

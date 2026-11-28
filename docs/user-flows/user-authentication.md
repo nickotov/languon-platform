@@ -2,7 +2,7 @@
 feature: user-authentication
 title: User Authentication
 status: current
-last_verified: 2026-11-25
+last_verified: 2026-11-28
 surfaces:
     - browser
     - api
@@ -48,6 +48,7 @@ e2e_tests:
     - apps/web/tests/e2e/auth.journeys.spec.ts
 e2e_scenarios:
     - signup-verification-refresh-logout
+    - queued-logout-after-account-switch
     - password-reset-session-revocation
     - passkey-lifecycle
 related_features:
@@ -197,6 +198,10 @@ characters that is not a common password, such as
    `localStorage`, or `sessionStorage`. The refresh cookie is HTTP-only and is not
    readable from page JavaScript.
 10. Select **Sign out here**. Expect `/login`; reloading must remain signed out.
+
+### Signing out while another tab changes accounts
+
+Two tabs in one browser profile share a learner session. When a login in the second tab takes effect before a pending **Sign out here** or **Sign out everywhere** from the first tab, both tabs switch to the newly signed-in account. Reloading the profile shows that account. To sign it out, initiate a new sign-out from its own security settings.
 
 ### Password login and unverified account behavior
 
@@ -497,11 +502,12 @@ not restart Redis merely to bypass a correct throttle.
 The critical cross-boundary journeys are traced by stable scenario IDs in
 `apps/web/tests/e2e/auth.journeys.spec.ts`:
 
-| Scenario ID                          | Executable behavior                                                                                                              |
-| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| `signup-verification-refresh-logout` | Signup, development code verification, refresh-based reload, no browser token storage, security headers, and logout persistence. |
-| `password-reset-session-revocation`  | Two sessions, recovery/reset, old-session revocation, old-password rejection, replacement login, and logout.                     |
-| `passkey-lifecycle`                  | Virtual-authenticator enrollment, bad-signature rejection, discoverable login, rename, and removal.                              |
+| Scenario ID                          | Executable behavior                                                                                                                                        |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `signup-verification-refresh-logout` | Signup, development code verification, refresh-based reload, no browser token storage, security headers, and logout persistence.                           |
+| `queued-logout-after-account-switch` | Both logout commands from the previous account wait behind a peer login. The browser sends no stale revocation and retains the new account through reload. |
+| `password-reset-session-revocation`  | Two sessions, recovery/reset, old-session revocation, old-password rejection, replacement login, and logout.                                               |
+| `passkey-lifecycle`                  | Virtual-authenticator enrollment, bad-signature rejection, discoverable login, rename, and removal.                                                        |
 
 These are intentionally the critical E2E slices, not an exhaustive copy of
 every edge-case row above. Contract, HTTP, repository, Redis, and domain suites

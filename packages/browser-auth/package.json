@@ -18,5 +18,8 @@
     },
     "dependencies": {
         "@languon/contracts": "workspace:*"
-    }
+    },
+    "files": [
+        "dist"
+    ]
 }

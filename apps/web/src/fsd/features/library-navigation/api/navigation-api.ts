@@ -5,7 +5,7 @@ import {
     NavigationErrorResponseSchema,
     type NavigationResourceKind,
 } from '@languon/contracts';
-import { resolveApiUrl } from '@/fsd/shared/api/api-url';
+import { requestApiResponse, apiDeadline } from '@/fsd/shared/api/transport';
 
 export class NavigationApiError extends BrowserApiError<{
     code: string;
@@ -30,25 +30,20 @@ async function request<T>(
     };
     let response: Response;
     try {
-        response = await fetch(
-            `${resolveApiUrl(process.env.NODE_ENV, process.env.NEXT_PUBLIC_API_URL)}/navigation/${path}`,
-            {
-                method: options.method ?? 'GET',
-                credentials: 'include',
-                cache: 'no-store',
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                    Accept: 'application/json',
-                    ...(options.body === undefined
-                        ? {}
-                        : { 'Content-Type': 'application/json' }),
-                },
-                signal: options.signal ?? AbortSignal.timeout(30_000),
+        response = await requestApiResponse(`/navigation/${path}`, {
+            method: options.method ?? 'GET',
+            headers: {
+                Authorization: `Bearer ${token}`,
+                Accept: 'application/json',
                 ...(options.body === undefined
                     ? {}
-                    : { body: JSON.stringify(options.body) }),
+                    : { 'Content-Type': 'application/json' }),
             },
-        );
+            signal: options.signal ?? apiDeadline(),
+            ...(options.body === undefined
+                ? {}
+                : { body: JSON.stringify(options.body) }),
+        });
     } catch (error) {
         if (error instanceof Error && error.name === 'AbortError') {
             throw error;

@@ -11,12 +11,12 @@ import {
 } from 'react';
 import styles from './companion-layout.module.css';
 import { useNavigationLayout } from '../../lib/navigation/use-navigation-layout';
-import { useCompanionResize } from './use-companion-resize';
+import { useCompanionResize } from './hooks/use-companion-resize';
 import {
     useWorkspaceLayout,
     type WorkspaceLayoutMode,
     type WorkspaceMobileTab,
-} from './use-workspace-layout';
+} from './hooks/use-workspace-layout';
 
 type CompanionPlacement = {
     workspace: boolean;

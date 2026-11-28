@@ -1,12 +1,16 @@
+import { fixtureTextAiAvailabilityPolicy } from '../../../../support/text-ai-availability';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DrizzleDictionaryGenerationStore } from '../../../../../src/modules/dictionaries/infrastructure/persistence/drizzle/drizzle-dictionary-generation-store';
-import { createDictionaryComposition } from '../../../../../src/modules/dictionaries/infrastructure/dictionary-composition';
-import { AuthHttpPolicy } from '../../../../../src/modules/authentication/interface/http/auth-http-policy';
+import { createDictionaryComposition } from '../../../../../src/modules/dictionaries/composition';
+import { AuthHttpPolicy } from '../../../../../src/interface/http/auth-http-policy';
 import { DictionaryGenerationNotAvailableError } from '../../../../../src/modules/dictionaries/application/dictionary-errors';
+
+const principal = { sessionId: 'session', userId: 'owner' };
 
 function compose(accounting?: boolean) {
     const database = { transaction: vi.fn() };
     const dependencies: Parameters<typeof createDictionaryComposition>[0] = {
+        textAiPolicy: fixtureTextAiAvailabilityPolicy(),
         accessTokens: {
             sign: async () => 'synthetic-token',
             verify: async () =>
@@ -84,11 +88,11 @@ describe('dictionary API accounting admission fence', () => {
             .mockResolvedValue(job as never);
         const composition = compose(false);
         await expect(
-            composition.generationService.read('token', 'job', context()),
+            composition.generationService.read(principal, 'job', context()),
         ).resolves.toEqual(job);
 
         await expect(
-            composition.generationService.cancel('token', 'job', context()),
+            composition.generationService.cancel(principal, 'job', context()),
         ).resolves.toEqual(job);
 
         expect(cancel).toHaveBeenCalledOnce();
@@ -100,7 +104,7 @@ describe('dictionary API accounting admission fence', () => {
             const composition = compose(accounting);
             const capabilities =
                 await composition.generationService.capabilities(
-                    'token',
+                    principal,
                     context(),
                 );
 
@@ -112,7 +116,7 @@ describe('dictionary API accounting admission fence', () => {
 
             await expect(
                 composition.generationService.enqueue(
-                    'token',
+                    principal,
                     'operation',
                     'dictionary',
                     'card',
@@ -128,7 +132,7 @@ describe('dictionary API accounting admission fence', () => {
     it('advertises configured new generation when accounting is enabled', async () => {
         const composition = compose(true);
         const capabilities = await composition.generationService.capabilities(
-            'token',
+            principal,
             context(),
         );
 

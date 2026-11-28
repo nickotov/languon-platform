@@ -1,3 +1,4 @@
+import { dictionaryKeys } from '@/fsd/entities/dictionary';
 import { dictionaryApi } from '@/fsd/entities/dictionary';
 import { type DictionaryCardDraft } from '@/fsd/features/dictionary-card-authoring';
 import type { DictionaryCard } from '@languon/contracts';
@@ -108,12 +109,14 @@ export function useCardMutation({
 
             await Promise.all([
                 queryClient.invalidateQueries({
-                    queryKey: ['dictionary-cards', dictionaryId],
+                    queryKey: dictionaryKeys.cards(dictionaryId),
                 }),
                 queryClient.invalidateQueries({
-                    queryKey: ['dictionary', dictionaryId],
+                    queryKey: dictionaryKeys.detail(dictionaryId),
                 }),
-                queryClient.invalidateQueries({ queryKey: ['dictionaries'] }),
+                queryClient.invalidateQueries({
+                    queryKey: dictionaryKeys.list(),
+                }),
             ]);
         },
     });

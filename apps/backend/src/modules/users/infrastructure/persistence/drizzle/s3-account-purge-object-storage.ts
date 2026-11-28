@@ -1,4 +1,4 @@
-import type { PrivateDocumentStorage } from '../../../../dictionaries/application/ports/private-document-storage';
+import type { PrivateDocumentStorage } from '../../../../dictionaries';
 import type { AccountPurgeObjectStorage } from '../../../application/ports/account-purge-store';
 
 export class S3AccountPurgeObjectStorage implements AccountPurgeObjectStorage {

@@ -16,6 +16,7 @@ import {
     redactCredentialMaterial,
 } from '../domain/admin-mcp';
 const owner = '8e678f93-63f6-498f-9bfc-b4dd268a6f23';
+const principal = { actor: { id: owner }, sessionId: 'session' };
 function fixture() {
     const store: AdminMcpCredentialStore = {
         audit: vi
@@ -46,14 +47,14 @@ describe('admin MCP credentials', () => {
     it('issues independent secrets once and persists only hashes with finite default lifetime', async () => {
         const { store, service } = fixture();
         const first = await service.issue(
-            owner,
+            principal,
             adminMcpIssueTokenSchema.parse({
                 name: 'Codex',
                 reason: 'Local setup',
             }),
         );
         const second = await service.issue(
-            owner,
+            principal,
             adminMcpIssueTokenSchema.parse({
                 name: 'Claude',
                 reason: 'Local setup',
@@ -68,7 +69,7 @@ describe('admin MCP credentials', () => {
             'providers.read',
         ]);
 
-        const stored = vi.mocked(store.insertToken).mock.calls[0]?.[0];
+        const stored = vi.mocked(store.insertToken).mock.calls[0]?.[1];
         expect(stored?.secretHash).toBe(hashAdminMcpSecret(first.secret));
         expect(stored).not.toHaveProperty('secret');
         expect(first.token).not.toHaveProperty('secretHash');
@@ -81,7 +82,7 @@ describe('admin MCP credentials', () => {
             reason: 'Explicit read access',
             permissions: ['users.read'],
         });
-        const original = await service.issue(owner, input);
+        const original = await service.issue(principal, input);
         const expandedCatalog = {
             ...adminMcpActionsByPermission,
             'users.read': [
@@ -94,7 +95,7 @@ describe('admin MCP credentials', () => {
             () => new Date('2026-10-27T12:00:00Z'),
             expandedCatalog,
         );
-        const replacement = await laterService.issue(owner, input);
+        const replacement = await laterService.issue(principal, input);
         expect(original.token.allowedActions).toEqual([
             'users.lookup',
             'users.credits',
@@ -118,7 +119,7 @@ describe('admin MCP credentials', () => {
         ).toThrowError(expect.objectContaining({ code: 'permission_denied' }));
 
         expect(
-            vi.mocked(store.insertToken).mock.calls[0]?.[0].allowedActions,
+            vi.mocked(store.insertToken).mock.calls[0]?.[1].allowedActions,
         ).not.toContain('users.new-tool');
     });
 
@@ -183,7 +184,7 @@ describe('admin MCP credentials', () => {
 
         const { service } = fixture();
         await expect(
-            service.issue(owner, {
+            service.issue(principal, {
                 name: secret,
                 reason: 'Normal explanation',
                 permissions: ['users.read'],

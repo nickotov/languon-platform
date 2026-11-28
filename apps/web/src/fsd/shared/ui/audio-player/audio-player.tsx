@@ -158,6 +158,54 @@ export function AudioPlayer({
 
     const resolvedAudioPlayerContent = resolveAudioPlayerContent();
 
+    function readAudioMetadata(event: React.SyntheticEvent<HTMLAudioElement>) {
+        const a = event.currentTarget;
+
+        setDuration(Number.isFinite(a.duration) ? a.duration : 0);
+
+        a.playbackRate = speed;
+
+        setStatus('ready');
+    }
+
+    function updatePlaybackTime(event: React.SyntheticEvent<HTMLAudioElement>) {
+        setCurrent(event.currentTarget.currentTime);
+    }
+
+    function markPlaying() {
+        setPlaying(true);
+
+        onPlay?.();
+    }
+
+    function markPaused() {
+        setPlaying(false);
+
+        onPause?.();
+    }
+
+    function finishPlayback() {
+        setPlaying(false);
+
+        setCurrent(0);
+
+        onEnded?.();
+    }
+
+    function showPlaybackError() {
+        setStatus('error');
+    }
+
+    function seekAudio(event: React.ChangeEvent<HTMLInputElement>) {
+        const value = Number(event.target.value);
+
+        if (audioRef.current) {
+            audioRef.current.currentTime = value;
+        }
+
+        setCurrent(value);
+    }
+
     return (
         <section
             aria-label={label ? `Audio: ${label}` : 'Audio player'}
@@ -175,36 +223,12 @@ export function AudioPlayer({
                 src={src}
                 preload='metadata'
                 autoPlay={autoPlay}
-                onLoadedMetadata={(event) => {
-                    const a = event.currentTarget;
-
-                    setDuration(Number.isFinite(a.duration) ? a.duration : 0);
-
-                    a.playbackRate = speed;
-
-                    setStatus('ready');
-                }}
-                onTimeUpdate={(event) =>
-                    setCurrent(event.currentTarget.currentTime)
-                }
-                onPlay={() => {
-                    setPlaying(true);
-
-                    onPlay?.();
-                }}
-                onPause={() => {
-                    setPlaying(false);
-
-                    onPause?.();
-                }}
-                onEnded={() => {
-                    setPlaying(false);
-
-                    setCurrent(0);
-
-                    onEnded?.();
-                }}
-                onError={() => setStatus('error')}
+                onLoadedMetadata={readAudioMetadata}
+                onTimeUpdate={updatePlaybackTime}
+                onPlay={markPlaying}
+                onPause={markPaused}
+                onEnded={finishPlayback}
+                onError={showPlaybackError}
             />
             <button
                 type='button'
@@ -238,15 +262,7 @@ export function AudioPlayer({
                                 disabled={!interactive}
                                 aria-label='Seek'
                                 aria-valuetext={`${formatTime(current)} of ${formatTime(duration)}`}
-                                onChange={(event) => {
-                                    const value = Number(event.target.value);
-
-                                    if (audioRef.current) {
-                                        audioRef.current.currentTime = value;
-                                    }
-
-                                    setCurrent(value);
-                                }}
+                                onChange={seekAudio}
                             />
                         </div>
                         <span className={styles.time}>

@@ -25,8 +25,9 @@ source_paths:
     - apps/backend/src/infrastructure/worker/dictionary-worker-environment.ts
     - docs/adr/0040-preproduction-owner-scoped-audio-retirement.md
     - docs/adr/0045-action-accounting-and-provider-expenses.md
+    - apps/backend/drizzle/0188_action-job-accounting-authority.sql
     - apps/backend/src/modules/ai-credits/infrastructure/persistence/drizzle/drizzle-action-accounting-participant.ts
-    - apps/backend/src/modules/ai-credits/infrastructure/persistence/drizzle/legacy-action-accounting.ts
+    - apps/backend/src/modules/ai-credits/infrastructure/persistence/drizzle/job-action-accounting.ts
     - apps/backend/src/modules/ai-credits/infrastructure/persistence/drizzle/drizzle-operator-budget-participant.ts
     - apps/backend/src/modules/ai-credits/infrastructure/persistence/drizzle/drizzle-capability-policy-participant.ts
     - apps/backend/src/modules/ai-credits/infrastructure/persistence/drizzle/drizzle-ai-credit-participant.ts
@@ -35,7 +36,7 @@ source_paths:
     - apps/backend/src/modules/conversations/infrastructure/conversation-action-accounting.ts
     - apps/backend/src/modules/learner-portraits/infrastructure/interview-accounting.ts
     - apps/backend/src/modules/ai-credits/infrastructure/accounting-report-worker.ts
-    - apps/backend/src/modules/dictionaries/infrastructure/dictionary-composition.ts
+    - apps/backend/src/modules/dictionaries/composition.ts
     - apps/backend/src/modules/ai-credits/infrastructure/action-allowance-consent.ts
     - apps/backend/src/modules/text-ai/infrastructure/persistence/drizzle/action-budget-default.ts
     - apps/backend/src/modules/ai-credits/infrastructure/persistence/drizzle/worker-financial-authority.sql
@@ -68,10 +69,12 @@ source_paths:
     - apps/backend/src/modules/conversations/infrastructure/persistence/drizzle/generation-run-stop.ts
     - apps/backend/src/modules/conversations/infrastructure/persistence/drizzle/conversation-worker-claim.ts
     - apps/backend/drizzle/0178_automatic_lesson_ready_index.sql
-    - apps/backend/src/modules/conversations/infrastructure/conversation-worker-composition.ts
+    - apps/backend/src/modules/conversations/composition/conversation-worker.ts
     - apps/backend/src/modules/conversations/infrastructure/ai/learning-content-authoring.ts
-source_fingerprint: sha256:4f0debae2cfed94d1ec15f74200235fdf08fc242e0704858bfc693919282443b
-reviewed: 2026-11-24
+    - apps/backend/src/modules/ai-credits/application/action-allowance-context.ts
+    - apps/backend/src/modules/ai-credits/interface/http/action-allowance.ts
+source_fingerprint: sha256:e0643c26e7c7ee69cfadc505aaf463cd72e44895425ac1c6148e4a1f11ea1e59
+reviewed: 2026-11-28
 ---
 
 # AI job lifecycle and accounting
@@ -185,6 +188,8 @@ new action accounting; the fresh-development-ledger cutover does not reinterpret
 whole-credit rows in place. These relationships are source evidence, not a measured
 performance or production activation claim.
 
+Migration 0188 checks outstanding reservations, provider-call leases and active jobs before switching their accounting authority. Incompatible work blocks the upgrade so its original worker can drain it. Current Texts and sentence jobs require action accounting. Dictionary generation and document review additionally admit the explicitly supported unbilled shape. Historical settled rows retain their ledger references. Speech continues to reserve individual paid attempts through its dedicated accounting port.
+
 ## Named exercise checks within existing execution
 
 Ordinary prepared checking makes no provider call; unknown hybrid/rubric responses
@@ -255,6 +260,8 @@ call reservation against active and settled usage under the shared capacity lock
 Concurrent workers cannot both consume the last available allowance. Provider
 capacity, operator funding and busy submission slots have separate outcomes.
 
+At the HTTP boundary the action-allowance middleware supplies consent context to admission. Feature operations and the shared accounting participant still join the same PostgreSQL transaction for financial mutations.
+
 ## Sources
 
 - [Structured-call receipt and settlement-series authority](../../apps/backend/src/modules/ai-credits/infrastructure/persistence/drizzle/staged-action-accounting.sql).
@@ -281,7 +288,7 @@ capacity, operator funding and busy submission slots have separate outcomes.
 
 - [apps/backend/src/modules/ai-credits/infrastructure/persistence/drizzle/drizzle-action-accounting-participant.ts](../../apps/backend/src/modules/ai-credits/infrastructure/persistence/drizzle/drizzle-action-accounting-participant.ts)
 
-- [apps/backend/src/modules/ai-credits/infrastructure/persistence/drizzle/legacy-action-accounting.ts](../../apps/backend/src/modules/ai-credits/infrastructure/persistence/drizzle/legacy-action-accounting.ts)
+- [apps/backend/src/modules/ai-credits/infrastructure/persistence/drizzle/job-action-accounting.ts](../../apps/backend/src/modules/ai-credits/infrastructure/persistence/drizzle/job-action-accounting.ts)
 
 - [apps/backend/src/modules/ai-credits/infrastructure/persistence/drizzle/drizzle-operator-budget-participant.ts](../../apps/backend/src/modules/ai-credits/infrastructure/persistence/drizzle/drizzle-operator-budget-participant.ts)
 
@@ -299,7 +306,7 @@ capacity, operator funding and busy submission slots have separate outcomes.
 
 - [apps/backend/src/modules/ai-credits/infrastructure/accounting-report-worker.ts](../../apps/backend/src/modules/ai-credits/infrastructure/accounting-report-worker.ts)
 
-- [apps/backend/src/modules/dictionaries/infrastructure/dictionary-composition.ts](../../apps/backend/src/modules/dictionaries/infrastructure/dictionary-composition.ts)
+- [apps/backend/src/modules/dictionaries/composition.ts](../../apps/backend/src/modules/dictionaries/composition.ts)
 
 - [apps/backend/src/modules/ai-credits/infrastructure/action-allowance-consent.ts](../../apps/backend/src/modules/ai-credits/infrastructure/action-allowance-consent.ts)
 
@@ -323,3 +330,5 @@ capacity, operator funding and busy submission slots have separate outcomes.
 - [docs/adr/0051-duration-based-transcription-accounting.md](../../docs/adr/0051-duration-based-transcription-accounting.md)
 - [generation-admission-input.ts](../../apps/backend/src/modules/conversations/infrastructure/ai/generation-admission-input.ts).
 - [generation-admission-outcome.ts](../../apps/backend/src/modules/conversations/application/generation-admission-outcome.ts).
+- [apps/backend/src/modules/ai-credits/application/action-allowance-context.ts](../../apps/backend/src/modules/ai-credits/application/action-allowance-context.ts)
+- [apps/backend/src/modules/ai-credits/interface/http/action-allowance.ts](../../apps/backend/src/modules/ai-credits/interface/http/action-allowance.ts)

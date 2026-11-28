@@ -67,6 +67,15 @@ function FolderForm({ initial, onClose, onSaved, requestWithSession }: Props) {
         );
     }
 
+    function changeFolderName(event: React.ChangeEvent<HTMLInputElement>) {
+        setName(event.target.value);
+        setInvalid(false);
+    }
+
+    function changeDescription(event: React.ChangeEvent<HTMLTextAreaElement>) {
+        setDescription(event.target.value);
+    }
+
     return (
         <Dialog
             open
@@ -109,10 +118,7 @@ function FolderForm({ initial, onClose, onSaved, requestWithSession }: Props) {
                     autoFocus
                     value={name}
                     maxLength={120}
-                    onChange={(event) => {
-                        setName(event.target.value);
-                        setInvalid(false);
-                    }}
+                    onChange={changeFolderName}
                     {...(invalid ? { error: t('texts.manage.nameError') } : {})}
                     placeholder={t('texts.manage.namePlaceholder')}
                 />
@@ -123,7 +129,7 @@ function FolderForm({ initial, onClose, onSaved, requestWithSession }: Props) {
                     rows={3}
                     showCount
                     resize='none'
-                    onChange={(event) => setDescription(event.target.value)}
+                    onChange={changeDescription}
                     description={t('texts.manage.descriptionHint')}
                 />
                 {mutation.error && (

@@ -1,3 +1,4 @@
+import { createErrorResponseSchema, retryAfterField } from '../http-results';
 import { z } from 'zod';
 import {
     DictionaryCursorSchema,
@@ -181,23 +182,10 @@ export const LearningErrorCodeSchema = z.enum([
     'service_unavailable',
     'internal_error',
 ]);
-export const LearningErrorResponseSchema = z
-    .object({
-        error: z
-            .object({
-                code: LearningErrorCodeSchema,
-                message: z.string().min(1).max(300),
-                correlationId: z.string().min(1).max(128),
-                retryAfterSeconds: z
-                    .number()
-                    .int()
-                    .positive()
-                    .max(86_400)
-                    .optional(),
-            })
-            .strict(),
-    })
-    .strict();
+export const LearningErrorResponseSchema = createErrorResponseSchema(
+    LearningErrorCodeSchema,
+    retryAfterField,
+);
 
 export type FlashcardField = z.infer<typeof FlashcardFieldSchema>;
 export type FlashcardConfiguration = z.infer<

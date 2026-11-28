@@ -1,3 +1,4 @@
+import { textsKeys } from '@/fsd/entities/texts';
 import {
     ActionConsentCancelledError,
     useActionConsent,
@@ -32,7 +33,7 @@ export function useTextWorkspaceJob(
     } | null>(null);
     const active = job?.state === 'queued' || job?.state === 'running';
     const poll = useQuery({
-        queryKey: ['texts-workspace-job', actorId, job?.id],
+        queryKey: textsKeys.workspaceJob(actorId, job?.id),
         queryFn: ({ signal }) =>
             request((token) => textsApi.getAiJob(token, job!.id, signal)),
         enabled: Boolean(job && active),

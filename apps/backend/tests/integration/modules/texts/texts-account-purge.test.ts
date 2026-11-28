@@ -1,3 +1,11 @@
+import {
+    reserveJobAction,
+    settleJobAction,
+} from '../../../../src/modules/ai-credits/transactions';
+import {
+    fundPurgeJobs,
+    preparePurgeJob,
+} from '../../support/purge-job-accounting';
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import {
@@ -40,7 +48,7 @@ async function seed() {
         dictionary = randomUUID(),
         card = randomUUID();
 
-    await client`insert into users(id,status) values(${owner},'deletion_pending'),(${reader},'active')`;
+    await client`insert into users(id,status) values(${owner},'active'),(${reader},'active')`;
     await client`insert into dictionary_ai_configuration_revisions(id,version,created_by_user_id,catalog_snapshot) values(${revision},1,${reader},'{}')`;
     await client`insert into text_folders(id,owner_id,name,created_at,updated_at) values(${folder},${owner},'Private folder',${now.toISOString()},${now.toISOString()}),(${copiedFolder},${reader},'Independent copy',${now.toISOString()},${now.toISOString()})`;
     await client`insert into texts(id,owner_id,folder_id,title,source_language,target_language,source_text,status,created_at,updated_at) values(${text},${owner},${folder},'Secret text','en','es','Private article','draft',${now.toISOString()},${now.toISOString()}),(${copiedText},${reader},${copiedFolder},'Independent article','en','es','Copied article','draft',${now.toISOString()},${now.toISOString()})`;
@@ -49,16 +57,58 @@ async function seed() {
     await client`insert into text_idempotency(owner_id,key,fingerprint,result,created_at) values(${owner},'operation','hash',${JSON.stringify({ id: text })}::jsonb,${now.toISOString()})`;
     await client`insert into dictionaries(id,owner_id,name,source_language_tag,target_language_tag) values(${dictionary},${reader},'Collected words','en','es')`;
     await client`insert into dictionary_cards(id,dictionary_id,authorship,source,normalized_source,translation,sort_key) values(${card},${dictionary},'ai-generated','article','article','artículo',1)`;
-    await client.begin(async (tx) => {
-        await tx`select set_config('languon.texts_execution_revision','1',true),set_config('languon.texts_capacity_revision','1',true),set_config('languon.text_ai_selection_revision','1',true),set_config('languon.ai_credit_settlement_revision','1',true)`;
-        await tx`insert into texts_ai_jobs(id,owner_id,folder_id,operation_id,request_fingerprint,job_kind,format,execution_state,input_payload,expires_at,selected_execution_snapshot,execution_revision_id,provider_max_cost_micros_per_attempt,provider_max_input_tokens_per_attempt,provider_max_output_tokens_per_attempt,provider_reservation_state) values(${ownJob},${owner},${folder},${randomUUID()},'fingerprint','text-translation','text-translation:v1','queued','{"sourceText":"private payload"}',${new Date(now.getTime() + 86_400_000).toISOString()},'{}',${revision},10,100,100,'active')`;
-        for (const [jobId, actorId] of [
-            [foreignJob, reader],
-            [ownSelection, owner],
+    const db = database();
+    await fundPurgeJobs(db, [owner, reader], now);
+    await db.transaction(async (tx) => {
+        await tx.execute(
+            sql`select set_config('languon.texts_execution_revision','1',true),set_config('languon.texts_capacity_revision','1',true),set_config('languon.text_ai_selection_revision','1',true),set_config('languon.ai_credit_settlement_revision','1',true)`,
+        );
+
+        const expiresAt = new Date(now.getTime() + 86_400_000).toISOString();
+        for (const [jobId, actorId, kind] of [
+            [ownJob, owner, 'text-translation'],
+            [foreignJob, reader, 'text-selection-card'],
+            [ownSelection, owner, 'text-selection-card'],
         ] as const) {
-            await tx`insert into dictionary_text_selection_jobs(id,owner_id,source_owner_id,operation_id,request_hash,execution_state,input_payload,source_authority,target,selected_execution_snapshot,execution_revision_id,expires_at,provider_input_cost_micros_per_million_tokens,provider_output_cost_micros_per_million_tokens,provider_reserved_cost_micros,provider_reserved_input_tokens,provider_reserved_output_tokens,provider_max_cost_micros_per_attempt,provider_max_input_tokens_per_attempt,provider_max_output_tokens_per_attempt) values(${jobId},${actorId},${owner},${randomUUID()},'fingerprint','queued','{"source":"article"}','{"kind":"text"}','{"kind":"existing"}','{}',${revision},${new Date(now.getTime() + 86_400_000).toISOString()},0,0,10,100,100,10,100,100)`;
+            const operationId = randomUUID();
+            const input =
+                kind === 'text-translation'
+                    ? { sourceText: 'private payload' }
+                    : { source: 'article' };
+            const prepared = await preparePurgeJob(
+                tx,
+                actorId,
+                kind,
+                kind === 'text-translation'
+                    ? 'text-translation:v1'
+                    : 'text-selection-card:v1',
+                now,
+            );
+
+            if (kind === 'text-translation') {
+                await tx.execute(
+                    sql`insert into texts_ai_jobs(id,owner_id,folder_id,operation_id,request_fingerprint,job_kind,format,execution_state,input_payload,expires_at,selected_execution_snapshot,execution_revision_id,max_attempts,provider_max_cost_micros_per_attempt,provider_max_input_tokens_per_attempt,provider_max_output_tokens_per_attempt,provider_reservation_state) values(${jobId},${actorId},${folder},${operationId},'fingerprint','text-translation','text-translation:v1','queued',${JSON.stringify(input)}::jsonb,${expiresAt},${JSON.stringify(prepared)}::jsonb,${revision},2,10,100,100,'active')`,
+                );
+            } else {
+                await tx.execute(
+                    sql`insert into dictionary_text_selection_jobs(id,owner_id,source_owner_id,operation_id,request_hash,execution_state,input_payload,source_authority,target,selected_execution_snapshot,execution_revision_id,expires_at,provider_input_cost_micros_per_million_tokens,provider_output_cost_micros_per_million_tokens,provider_reserved_cost_micros,provider_reserved_input_tokens,provider_reserved_output_tokens,max_attempts,provider_max_cost_micros_per_attempt,provider_max_input_tokens_per_attempt,provider_max_output_tokens_per_attempt) values(${jobId},${actorId},${owner},${operationId},'fingerprint','queued',${JSON.stringify(input)}::jsonb,'{"kind":"text"}','{"kind":"existing"}',${JSON.stringify(prepared)}::jsonb,${revision},${expiresAt},0,0,10,100,100,2,10,100,100)`,
+                );
+            }
+
+            await reserveJobAction(tx, {
+                id: jobId,
+                ownerId: actorId,
+                kind,
+                snapshot: prepared,
+                requestKey: operationId,
+                fingerprint: 'fingerprint',
+                inputPayload: input,
+                at: now,
+            });
         }
     });
+
+    await client`update users set status='deletion_pending' where id=${owner}`;
 
     return {
         owner,
@@ -77,8 +127,34 @@ async function seed() {
 async function settle(ids: Awaited<ReturnType<typeof seed>>) {
     // Fixtures represent normally worker-settled outcomes; the deletion participant
     // itself is never permitted to synthesize cancellation or billing settlement.
-    await client`update texts_ai_jobs set execution_state='cancelled',completed_at=${now.toISOString()},input_payload=null,provider_reservation_state='settled',provider_reservation_settled_at=${now.toISOString()},provider_actual_cost_micros=7,provider_actual_input_tokens=20,provider_actual_output_tokens=30 where id=${ids.ownJob}`;
-    await client`update dictionary_text_selection_jobs set execution_state='completed',input_payload=null,source_authority=null,target=null,provider_reservation_state='settled',provider_reservation_settled_at=${now.toISOString()},dictionary_id=${ids.dictionary},card_id=${ids.card} where id in (${ids.foreignJob},${ids.ownSelection})`;
+    await finishJobs(ids);
+    await client`update texts_ai_jobs set provider_reservation_state='settled',provider_reservation_settled_at=${now.toISOString()},provider_actual_cost_micros=7,provider_actual_input_tokens=20,provider_actual_output_tokens=30 where id=${ids.ownJob}`;
+    await client`update dictionary_text_selection_jobs set provider_reservation_state='settled',provider_reservation_settled_at=${now.toISOString()},dictionary_id=${ids.dictionary},card_id=${ids.card} where id in (${ids.foreignJob},${ids.ownSelection})`;
+}
+
+async function finishJobs(ids: Awaited<ReturnType<typeof seed>>) {
+    await database().transaction(async (tx) => {
+        await tx.execute(
+            sql`update texts_ai_jobs set execution_state='cancelled',failure_category='access_revoked',completed_at=${now.toISOString()},input_payload=null where id=${ids.ownJob}`,
+        );
+
+        await tx.execute(
+            sql`update dictionary_text_selection_jobs set execution_state='completed',input_payload=null,source_authority=null,target=null where id in (${ids.foreignJob},${ids.ownSelection})`,
+        );
+
+        for (const [id, ownerId] of [
+            [ids.ownJob, ids.owner],
+            [ids.foreignJob, ids.reader],
+            [ids.ownSelection, ids.owner],
+        ] as const) {
+            await settleJobAction(tx, {
+                id,
+                ownerId,
+                outcome: id === ids.ownJob ? 'failure' : 'success',
+                at: now,
+            });
+        }
+    });
 }
 
 describe.runIf(isDatabaseIntegrationEnabled())(
@@ -141,8 +217,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                 ).activeJobs,
             ).toBeGreaterThan(0);
 
-            await client`update texts_ai_jobs set execution_state='cancelled',completed_at=${now.toISOString()},input_payload=null where id=${ids.ownJob}`;
-            await client`update dictionary_text_selection_jobs set execution_state='completed',input_payload=null,source_authority=null,target=null where id in (${ids.foreignJob},${ids.ownSelection})`;
+            await finishJobs(ids);
             expect(
                 await database().transaction((tx) =>
                     textsDeletionBusy(tx, ids.owner),

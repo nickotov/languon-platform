@@ -13,7 +13,12 @@ const mocks = vi.hoisted(() => ({
     resolveWorking: vi.fn(),
 }));
 
-vi.mock('../src/fsd/entities/knowledge', () => ({ knowledgeApi: mocks }));
+vi.mock(import('../src/fsd/entities/knowledge'), async (importOriginal) => {
+    const actual = await importOriginal();
+
+    return { ...actual, knowledgeApi: { ...actual.knowledgeApi, ...mocks } };
+});
+
 vi.mock('../src/fsd/entities/session', () => ({
     useSessionStore: (selector: (state: unknown) => unknown) =>
         selector({ user: { id: 'owner' } }),

@@ -10,11 +10,11 @@ import { sentenceAiJobsTable as jobs } from '../../../../learning/infrastructure
 import {
     SentenceConflictError,
     SentenceUnavailableError,
-} from '../../../../learning/domain/sentence-errors';
+} from '../../../../learning';
 import type {
     SentenceGenerationInput,
     SentenceCheckInput,
-} from '../../../../learning/domain/sentence-types';
+} from '../../../../learning';
 import type {
     KnowledgeSentencePaidAdmission,
     KnowledgeSentencePaidOperations,

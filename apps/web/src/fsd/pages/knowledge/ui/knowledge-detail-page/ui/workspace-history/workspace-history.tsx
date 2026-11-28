@@ -1,7 +1,5 @@
-import { useRef, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { knowledgeApi } from '@/fsd/entities/knowledge';
-import { useAuth } from '@/fsd/features/auth';
+import { useWorkspaceHistory } from '../../../../hooks/use-workspace-history';
+
 import { useI18n } from '@/fsd/shared/i18n';
 import {
     Button,
@@ -29,71 +27,15 @@ export function WorkspaceHistory({
     onRestored(): Promise<void>;
 }) {
     const { t, formatDate } = useI18n();
-    const { requestWithSession } = useAuth();
-    const [version, setVersion] = useState<number | null>(null);
-    const [busy, setBusy] = useState(false);
-    const [error, setError] = useState(false);
-    const operation = useRef<{
-        version: number;
-        publishedVersion: number;
-        id: string;
-    } | null>(null);
-    const history = useQuery({
-        queryKey: ['knowledge', noteId, 'revisions'],
-        queryFn: ({ signal }) =>
-            requestWithSession((token) =>
-                knowledgeApi.revisions(token, noteId, signal),
-            ),
-        enabled: open,
-        retry: false,
-    });
-    const revisions = history.data ?? [];
-    const selected =
-        revisions.find((revision) => revision.version === version) ??
-        revisions[0];
-
-    function select(next: number) {
-        setVersion(next);
-    }
-
-    async function restore() {
-        if (!selected) {
-            return;
-        }
-
-        setBusy(true);
-        setError(false);
-        try {
-            await onBeforeRestore();
-            if (
-                !operation.current ||
-                operation.current.version !== selected.version ||
-                operation.current.publishedVersion !== publishedVersion
-            ) {
-                operation.current = {
-                    version: selected.version,
-                    publishedVersion,
-                    id: crypto.randomUUID(),
-                };
-            }
-
-            await requestWithSession((token) =>
-                knowledgeApi.restore(token, noteId, {
-                    operationId: operation.current!.id,
-                    expectedVersion: publishedVersion,
-                    revisionVersion: selected.version,
-                }),
-            );
-
-            await onRestored();
-            operation.current = null;
-            onClose();
-        } catch {
-            setError(true);
-        } finally {
-            setBusy(false);
-        }
-    }
+    const { history, revisions, selected, busy, error, select, restore } =
+        useWorkspaceHistory(
+            noteId,
+            open,
+            publishedVersion,
+            onBeforeRestore,
+            onRestored,
+            onClose,
+        );
 
     return (
         <Dialog

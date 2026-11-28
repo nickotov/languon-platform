@@ -37,6 +37,7 @@ describe('published reading sources for listening', () => {
             paragraph('Same reading, next paragraph'),
             paragraph('Another reading'),
         ];
+
         expect(
             readingFromPart(
                 'lesson',
@@ -44,6 +45,7 @@ describe('published reading sources for listening', () => {
                 nodes,
             )?.text,
         ).toBe('First reading\nSame reading, next paragraph');
+
         expect(
             standaloneProposalReadings('proposal', {
                 schemaVersion: 2,
@@ -67,12 +69,14 @@ describe('published reading sources for listening', () => {
             selection: 'Bonjour !',
             read,
         });
+
         expect(passage.brief?.tasks[0]?.source).toEqual({ kind: 'selection' });
         const blocks = await resolveListeningReading({
             ...source,
             referencedBlocks: [randomUUID()],
             read,
         });
+
         expect(blocks.brief?.tasks[0]?.source).toEqual({ kind: 'editor' });
     });
 
@@ -87,6 +91,7 @@ describe('published reading sources for listening', () => {
             text: 'Récent.',
             title: 'Actualités',
         };
+
         expect(
             (
                 await resolveListeningReading({
@@ -95,19 +100,23 @@ describe('published reading sources for listening', () => {
                 })
             ).brief?.tasks[0]?.sourceText,
         ).toBe(old.text);
+
         const matches = await resolveListeningReading({
             ...source,
             read: async () => [old, recent],
         });
+
         expect(matches.choices?.map((choice) => choice.label)).toEqual([
             '1. Actualités',
             '2. Actualités',
         ]);
+
         const stale = await resolveListeningReading({
             ...source,
             read: async () => [recent],
             selectedKey: old.key,
         });
+
         expect(stale.brief).toBeUndefined();
     });
 });

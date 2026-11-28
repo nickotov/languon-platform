@@ -2,8 +2,6 @@
 
 import { Trash2, UserRound } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
-import { useState } from 'react';
-import type { AccountDeletionScheduleResponse } from '@languon/contracts';
 import { useSessionStore } from '@/fsd/entities/session';
 import { useI18n } from '@/fsd/shared/i18n';
 import { ButtonLink, Card, LoadingState } from '@/fsd/shared/ui';
@@ -26,8 +24,9 @@ export function ProfilePage() {
 
     const user = useSessionStore((state) => state.user);
 
-    const [deletionReceipt, setDeletionReceipt] =
-        useState<AccountDeletionScheduleResponse | null>(null);
+    const deletionReceipt = useSessionStore(
+        (state) => state.accountRemovalReceipt,
+    );
 
     if (status === 'bootstrapping') {
         return (
@@ -88,11 +87,5 @@ export function ProfilePage() {
         );
     }
 
-    return (
-        <AuthenticatedProfile
-            activeTab={activeTab}
-            onScheduled={setDeletionReceipt}
-            user={user}
-        />
-    );
+    return <AuthenticatedProfile activeTab={activeTab} user={user} />;
 }

@@ -2,8 +2,8 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { and, desc, eq } from 'drizzle-orm';
 import type { KnowledgeDatabase } from '../../src/modules/knowledge/infrastructure/persistence/drizzle/knowledge-transaction';
 import type { RateLimiter } from '../../src/modules/authentication/application/ports/rate-limiter';
-import type { AuthHttpPolicy } from '../../src/modules/authentication/interface/http/auth-http-policy';
-import { createSpeechInfrastructure } from '../../src/modules/speech/infrastructure/composition';
+import type { AuthHttpPolicy } from '../../src/interface/http/auth-http-policy';
+import { createSpeechInfrastructure } from '../../src/modules/speech/composition';
 import { loadDictionaryAudioEnvironment } from '../../src/modules/speech/infrastructure/audio/dictionary-audio-environment';
 import { FixtureSpeechProvider } from '../../src/modules/speech/infrastructure/audio/speech-providers';
 import { PostgresAudioObjectStorage } from '../../src/modules/speech/infrastructure/audio/audio-object-storages';
@@ -28,6 +28,7 @@ export function createKnowledgeSpeechBrowserFixture(input: {
     const provider = new FixtureSpeechProvider();
     const environment = loadDictionaryAudioEnvironment(
         {
+            PATH: process.env.PATH,
             SPEECH_PLAYBACK_ENABLED: 'true',
             SPEECH_GENERATION_ENABLED: 'true',
             DICTIONARY_AUDIO_PROVIDER: 'fixture',

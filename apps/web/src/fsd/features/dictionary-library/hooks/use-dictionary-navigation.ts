@@ -1,3 +1,4 @@
+import { dictionaryKeys } from '@/fsd/entities/dictionary';
 import type { CreateDictionaryRequest } from '@languon/contracts';
 import {
     useInfiniteQuery,
@@ -45,13 +46,13 @@ export function useDictionaryNavigation(
 
     const languages = useQuery({
         enabled,
-        queryKey: ['dictionary-languages'],
+        queryKey: dictionaryKeys.languages(),
         queryFn: ({ signal }) => dictionaryApi.listLanguages(signal),
         staleTime: Infinity,
     });
     const dictionaries = useInfiniteQuery({
         enabled: enabled && loadList,
-        queryKey: ['dictionaries-navigation', 'active', userId],
+        queryKey: dictionaryKeys.navigation('active', userId),
         initialPageParam: undefined as string | undefined,
         queryFn: ({ pageParam, signal }) =>
             requestWithSession((token) => {
@@ -88,7 +89,7 @@ export function useDictionaryNavigation(
         return () => {
             if (userId) {
                 void queryClient.cancelQueries({
-                    queryKey: ['dictionaries-navigation', 'active', userId],
+                    queryKey: dictionaryKeys.navigation('active', userId),
                 });
             }
         };
@@ -131,9 +132,12 @@ export function useDictionaryNavigation(
 
             createAttempt.current = null;
             setCreateOpen(false);
-            void queryClient.invalidateQueries({ queryKey: ['dictionaries'] });
             void queryClient.invalidateQueries({
-                queryKey: ['dictionaries-navigation'],
+                queryKey: dictionaryKeys.list(),
+            });
+
+            void queryClient.invalidateQueries({
+                queryKey: dictionaryKeys.navigation(),
             });
 
             router.push(href(`/dictionaries/${dictionary.id}`));
@@ -163,11 +167,12 @@ export function useDictionaryNavigation(
         });
     }
 
+    const { reset: resetCreate } = create;
     useEffect(() => {
-        create.reset();
+        resetCreate();
         setCreateSourceLanguage('en');
         setCreateTargetLanguage('es');
-    }, [userId, create.reset]);
+    }, [userId, resetCreate]);
 
     function changeSource(event: ChangeEvent<HTMLSelectElement>) {
         setCreateSourceLanguage(

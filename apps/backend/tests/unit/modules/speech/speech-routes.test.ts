@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import type { SpeechResponse } from '@languon/contracts';
-import { AuthHttpPolicy } from '../../../../src/modules/authentication/interface/http/auth-http-policy';
+import { AuthHttpPolicy } from '../../../../src/interface/http/auth-http-policy';
 import type { SpeechService } from '../../../../src/modules/speech/application/speech-service';
 import { SpeechError } from '../../../../src/modules/speech/domain/speech-policy';
 import { createSpeechRoutes } from '../../../../src/modules/speech/interface/http/speech.routes';

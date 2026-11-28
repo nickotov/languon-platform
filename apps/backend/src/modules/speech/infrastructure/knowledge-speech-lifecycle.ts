@@ -1,6 +1,6 @@
 import { and, eq, inArray, notInArray, sql } from 'drizzle-orm';
 import type { KnowledgeTransaction } from '../../knowledge/infrastructure/persistence/drizzle/knowledge-transaction';
-import { KnowledgeDomainError } from '../../knowledge/domain/knowledge';
+import { KnowledgeDomainError } from '../../knowledge';
 import { knowledgeSpeechRecordingsTable as owned } from './knowledge-speech-schema';
 import {
     speechRecordingsTable as recordings,

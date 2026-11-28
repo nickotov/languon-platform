@@ -13,9 +13,9 @@ import { SentenceNextResponseSchema } from '@languon/contracts';
 import type { KnowledgeSentenceFreeStore } from '../../../application/knowledge-sentence-free-store';
 import type { KnowledgeSentencePaidAdmission } from '../../../application/knowledge-sentence-paid';
 import type { VocabularyPracticeActor } from '../../../application/vocabulary-practice-store';
-import type { SentenceContext } from '../../../../learning/application/ports/sentence-practice-store';
-import { LearningInvalidRequestError } from '../../../../learning/domain/errors';
-import { SentenceConflictError } from '../../../../learning/domain/sentence-errors';
+import type { SentenceContext } from '../../../../learning';
+import { LearningInvalidRequestError } from '../../../../learning';
+import { SentenceConflictError } from '../../../../learning';
 import type { KnowledgeShareCrypto } from '../../knowledge-share-crypto';
 import type {
     KnowledgeDatabase,

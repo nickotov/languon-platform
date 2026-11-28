@@ -30,9 +30,7 @@ implementation read `.agents/skills/magic-patterns-css-integration/SKILL.md` fro
 the repository root; translate its complete responsive/state utility bundles
 into owned CSS. Preserve accepted design values instead of approximating them.
 `design/DESIGN_SYSTEM.md` and artifacts under `design/` are optional for ordinary
-UI work. When implementing a supplied design, use `$ui-ux-composition` fidelity
-mode: inspect that source, inventory required sections/controls/states before
-coding, and verify the rendered result against it.
+UI work. When implementing a supplied design, use [design fidelity](../../.agents/skills/design-fidelity/SKILL.md) to inventory requirements and verify the rendered result.
 
 ## State and rendering
 
@@ -57,20 +55,39 @@ or composition that owns that state. Record a concrete reason in the active
 work record if the changed UI cannot be isolated, and verify it in the app.
 Build the catalog and open the affected stories with `$browser-verification`.
 
+When a composition story covers a private component, open the named state and
+verify the component's visible content or interaction. Register its source path
+under `<story path>#<named export>` in [story-compositions.json](scripts/story-compositions.json).
+Recheck the rendered state when either side changes. Run `pnpm styles:check`
+and remove the component's resolved story exception when prompted.
+
+Use `pnpm styles:check` for the 250-line component and hook budget. Extract a cohesive responsibility when a file exceeds it. The existing size inventory caps each oversized file. Remove its entry once the file is within the standard limit.
+
+The web scaffolders create a component, CSS Module and colocated story. For a
+new slice they also create the public entry point. Use kebab-case names in
+`entities`, `features`, `widgets` or `pages`. Extend the generated story with
+the states users can reach. Run `pnpm styles:check` to verify slice imports,
+named event handlers, theme tokens and story coverage. The baseline records exact
+revisions of legacy UI and its imported CSS Modules. Editing either requires a
+covering story and removal of the baseline entry. Never refresh a fingerprint to
+silence the check. Register a private sibling's owning story only when a named
+state exercises it.
+
 ## Commands
 
 ```sh
 pnpm dev:web
+pnpm web:slice <layer> <slice>
+pnpm web:component <layer> <existing-slice> <component>
 pnpm --filter @languon/web storybook
 pnpm --filter @languon/web storybook:build
+node apps/web/scripts/verify-catalog.mjs apps/web/storybook-static
 pnpm --filter @languon/web test
 pnpm --filter @languon/web typecheck
 pnpm --filter @languon/web build
 ```
 
-User-visible changes require `$browser-verification` against the running app.
-Record the viewport, journey, observations, console/network failures, and
-artifacts in the active correction/improvement record or feature `EVIDENCE.md`.
+For visible changes, follow the [rendered evidence gate](../../.agent/DELIVERY.md#5-run-final-gates-and-approve-evidence) and use [browser verification](../../.agents/skills/browser-verification/SKILL.md) for execution.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

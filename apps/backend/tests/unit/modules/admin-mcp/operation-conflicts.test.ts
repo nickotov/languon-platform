@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { rethrowOperationConflict } from '../../../../src/modules/admin-mcp/infrastructure/operations/operation-conflicts';
 import { TextAiRoutingConflictError } from '../../../../src/modules/text-ai/domain/text-ai-routing';
 import { TextAiPreferenceConflictError } from '../../../../src/modules/text-ai/domain/text-ai-preference-store';
-import { ModelPriceConflictError } from '../../../../src/modules/ai-credits/infrastructure/persistence/drizzle/drizzle-model-price-participant';
-import { CapabilityPolicyConflictError } from '../../../../src/modules/ai-credits/infrastructure/persistence/drizzle/drizzle-capability-policy-participant';
+import { ModelPriceConflictError } from '../../../../src/modules/ai-credits/domain/charging-policy-errors';
+import { CapabilityPolicyConflictError } from '../../../../src/modules/ai-credits/domain/charging-policy-errors';
 import { AccountingConflictError } from '../../../../src/modules/ai-credits/domain/accounting';
 import { AiCreditManagementConflictError } from '../../../../src/modules/ai-credits/domain/ai-credit';
 

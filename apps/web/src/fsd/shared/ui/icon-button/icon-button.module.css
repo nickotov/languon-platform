@@ -3,7 +3,7 @@
     border: 0;
     border-radius: var(--radius-sm);
     cursor: pointer;
-    display: inline-flex;
+    display: var(--icon-button-display, inline-flex);
     flex: none;
     justify-content: center;
     transition:
@@ -85,6 +85,32 @@
 .button:focus-visible {
     outline: 2px solid currentColor;
     outline-offset: var(--size-2);
+}
+
+.roundOutline {
+    position: relative;
+    border-radius: var(--radius-9999);
+    border: 1px solid var(--border-strong);
+    background-color: var(--background-surface);
+    color: var(--text-primary);
+}
+
+.roundOutline::before {
+    position: absolute;
+    inset: calc(var(--size-8) * -1);
+    content: '';
+}
+
+.roundOutline:hover {
+    background-color: var(--background-subtle);
+}
+
+.roundOutline:focus-visible {
+    outline: 2px solid transparent;
+    outline-offset: var(--size-2);
+    box-shadow:
+        0 0 0 var(--size-2) var(--background-surface),
+        0 0 0 var(--size-4) var(--border-focus);
 }
 
 .button:disabled {

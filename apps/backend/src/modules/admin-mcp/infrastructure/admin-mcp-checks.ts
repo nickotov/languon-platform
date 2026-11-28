@@ -1,6 +1,6 @@
 import { AdminMcpCheckService } from '../application/admin-mcp-check-service';
 import type { AdminMcpCredentialService } from '../application/admin-mcp-credential-service';
-import type { TextAiProbeService } from '../../text-ai/application/text-ai-probe-service';
+import type { TextAiProbeService } from '../../text-ai';
 import { AdminMcpCheckBudget } from './admin-mcp-check-budget';
 import { AdminMcpQuotaStore } from './persistence/drizzle/admin-mcp-quota-store';
 import { AdminMcpRejectionAudit } from './admin-mcp-rejection-audit';

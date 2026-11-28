@@ -981,3 +981,38 @@ it('keeps a capacity error on a pending recording but clears it when another tab
         fetch.mock.calls.filter(([, init]) => init?.method === 'POST'),
     ).toHaveLength(1);
 });
+
+it.each([
+    {
+        locale: 'fr',
+        title: 'Continuer la préparation de cette leçon ?',
+        confirm: 'Continuer',
+    },
+    {
+        locale: 'es',
+        title: '¿Continuar preparando esta lección?',
+        confirm: 'Continuar',
+    },
+] as const)(
+    'labels the budget approval and credit amount in $locale',
+    ({ locale, title, confirm }) => {
+        const approve = vi.fn();
+        render(
+            <LessonRunQuote
+                quote={quote}
+                busy={false}
+                onConfirm={approve}
+                onRefresh={vi.fn()}
+                onClose={vi.fn()}
+            />,
+            { locale },
+        );
+
+        expect(screen.getByRole('dialog', { name: title })).toHaveTextContent(
+            '2.500',
+        );
+
+        fireEvent.click(screen.getByRole('button', { name: confirm }));
+        expect(approve).toHaveBeenCalledOnce();
+    },
+);

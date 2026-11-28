@@ -1,3 +1,10 @@
+import {
+    fixtureRouteFingerprint,
+    seedTextAiRoutingFixture,
+} from '../../../support/text-ai-routing-fixture';
+import { dictionaryAiWorkerObservationsTable } from '../../../../src/modules/text-ai/infrastructure/persistence/drizzle/configuration-schema';
+import { textAiSelectionObservationId } from '../../../../src/modules/text-ai/infrastructure/persistence/drizzle/text-ai-worker-readiness';
+import { textAiModelCatalog } from '../../../../src/modules/text-ai/application/text-ai-provider-catalog';
 import { seedDictionaryAccountingFixture } from '../../../support/dictionary-accounting-fixture';
 import { randomUUID } from 'node:crypto';
 
@@ -17,9 +24,9 @@ import {
 } from 'vitest';
 
 import { databaseSchema } from '../../../../src/infrastructure/database/schema';
-import { AuthHttpPolicy } from '../../../../src/modules/authentication/interface/http/auth-http-policy';
+import { AuthHttpPolicy } from '../../../../src/interface/http/auth-http-policy';
 import { AccessTokenClaims } from '../../../../src/modules/authentication/domain/access-token-claims';
-import { createDictionaryComposition } from '../../../../src/modules/dictionaries/infrastructure/dictionary-composition';
+import { createDictionaryComposition } from '../../../../src/modules/dictionaries/composition';
 import type { DictionaryDocumentUploadStorage } from '../../../../src/modules/dictionaries/application/ports/dictionary-document-upload-storage';
 import { usersTable } from '../../../../src/modules/users/infrastructure/persistence/drizzle/schema';
 import { dictionaryGenerationFormat } from '../../../../src/modules/dictionaries/domain/generation';
@@ -41,6 +48,7 @@ const run = describe.runIf(isDatabaseIntegrationEnabled());
 run('composed dictionary routes', () => {
     let client: PostgresClient;
     let database: PostgresJsDatabase<typeof databaseSchema>;
+    let now: Date;
     let ownerId: string;
     let authenticatedOwnerId: string;
 
@@ -54,10 +62,39 @@ run('composed dictionary routes', () => {
     beforeEach(async () => {
         await resetTestDatabase(client);
         await migrateTestDatabase(client);
-        await seedDictionaryAccountingFixture(
-            database,
-            new Date('2026-08-21T12:00:00.000Z'),
-        );
+        now = new Date();
+        await seedDictionaryAccountingFixture(database, now);
+        await seedTextAiRoutingFixture(database, {
+            routeId: 'deepseek/deepseek-flash',
+            replace: true,
+            seedProbes: false,
+            at: now,
+        });
+
+        const model = textAiModelCatalog.find(
+            (candidate) => candidate.id === 'deepseek-flash',
+        )!;
+        const workerId = 'dictionary-route-worker';
+        await database.insert(dictionaryAiWorkerObservationsTable).values({
+            id: textAiSelectionObservationId(
+                workerId,
+                model.providerId,
+                model.id,
+            ),
+            workerId,
+            providerId: model.providerId,
+            modelId: model.id,
+            adapterRevision: model.adapterRevision,
+            checkedAt: now,
+            expiresAt: new Date(now.getTime() + 60_000),
+            message: 'Deterministic dictionary route fixture',
+            status: 'available',
+            textAiSelectionRevision: 1,
+            textAiSupportedFormats: [
+                dictionaryGenerationFormat,
+                dictionaryDocumentGenerationFormat,
+            ],
+        });
 
         ownerId = randomUUID();
         authenticatedOwnerId = ownerId;
@@ -105,7 +142,12 @@ run('composed dictionary routes', () => {
                     session: {} as never,
                 }),
             },
-            clock: { now: () => new Date('2026-08-21T12:00:00.000Z') },
+            clock: { now: () => now },
+            textAiPolicy: {
+                routingEnabled: true,
+                routeFingerprint: fixtureRouteFingerprint,
+                credentialConfigured: (id) => id === 'deepseek',
+            },
             database,
             entropy: {
                 randomBytes: (length) =>
@@ -230,7 +272,7 @@ run('composed dictionary routes', () => {
             },
         );
 
-        expect(authorized.status).toBe(202);
+        expect(authorized.status, await authorized.clone().text()).toBe(202);
         const authorizedBody = (await authorized.json()) as {
             upload: { id: string; method: string };
         };
@@ -367,7 +409,7 @@ run('composed dictionary routes', () => {
             },
         );
 
-        expect(enqueued.status).toBe(202);
+        expect(enqueued.status, await enqueued.clone().text()).toBe(202);
         const enqueuedBody = (await enqueued.json()) as {
             job: { id: string; state: string };
         };

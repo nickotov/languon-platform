@@ -76,7 +76,7 @@ export function ExerciseAnswerFields({
     }
 
     let gapOrdinal = 0;
-    const gapLabel = listeningCopy(labels.locale)[5];
+    const gapLabel = listeningCopy(labels.locale).gap;
 
     return (
         <div className={styles.gaps}>

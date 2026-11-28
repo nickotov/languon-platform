@@ -1,4 +1,5 @@
 'use client';
+import { knowledgeKeys } from '@/fsd/entities/knowledge';
 import { eligiblePrivateTranslationTargets } from '../lib/eligible-targets';
 import type { RequestKnowledgeTranslation } from '@languon/contracts';
 import { useEffect, useRef, useState } from 'react';
@@ -47,14 +48,13 @@ export function usePrivateTranslation(props: KnowledgePrivateTranslationProps) {
         language: RequestKnowledgeTranslation['targetLanguage'];
     } | null>(null);
     const query = useQuery({
-        queryKey: [
-            'knowledge-private-translations',
+        queryKey: knowledgeKeys.translations(
             props.actorId,
             props.noteId,
             props.block.id,
             props.noteVersion,
             props.access?.locator,
-        ],
+        ),
         queryFn: ({ signal }) => api.list(signal),
         retry: false,
         gcTime: 0,

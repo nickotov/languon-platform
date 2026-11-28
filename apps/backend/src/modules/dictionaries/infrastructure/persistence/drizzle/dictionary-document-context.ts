@@ -1,3 +1,4 @@
+import type { TextAiAvailabilityPolicy } from '../../../../text-ai';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type { databaseSchema } from '../../../../../infrastructure/database/schema';
 import { type DictionaryGenerationProviderBudgetPolicy } from '../../../application/ports/dictionary-generation-provider-policy';
@@ -40,6 +41,7 @@ export const formatByMediaType: Record<DictionaryDocumentMediaType, string> = {
 };
 
 export interface DictionaryDocumentPersistenceContext {
+    readonly selectionPolicy: TextAiAvailabilityPolicy;
     readonly database: Database;
     readonly ids: DictionaryGenerationIdGenerator;
     readonly generationStore: DictionaryGenerationStore;

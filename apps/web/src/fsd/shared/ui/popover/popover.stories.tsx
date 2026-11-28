@@ -1,7 +1,17 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { useRef, useState } from 'react';
+import { type KeyboardEvent, useRef, useState } from 'react';
+import { expect, within } from 'storybook/test';
 import storyStyles from './popover.stories.module.css';
-import { Popover, PopoverContent, PopoverTrigger } from './popover';
+import {
+    Popover,
+    PopoverAnchor,
+    PopoverClose,
+    PopoverHeader,
+    PopoverSeparator,
+    PopoverItem,
+    PopoverContent,
+    PopoverTrigger,
+} from './popover';
 
 const meta = { component: Popover, title: 'UI/Popover' } satisfies Meta<
     typeof Popover
@@ -152,5 +162,90 @@ export const NestedPanel: StoryObj<typeof meta> = {
                 </PopoverContent>
             </>
         ),
+    },
+};
+
+function PracticePaces() {
+    const [pace, setPace] = useState('calm');
+    const calm = useRef<HTMLButtonElement>(null);
+    const focused = useRef<HTMLButtonElement>(null);
+    function chooseCalm() {
+        setPace('calm');
+    }
+
+    function chooseFocused() {
+        setPace('focused');
+    }
+
+    function move(event: KeyboardEvent<HTMLDivElement>) {
+        let next: HTMLButtonElement | null;
+        if (event.key === 'Home') {
+            next = calm.current;
+        } else if (event.key === 'End') {
+            next = focused.current;
+        } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            next =
+                event.target === calm.current ? focused.current : calm.current;
+        } else {
+            return;
+        }
+
+        event.preventDefault();
+        next?.focus();
+    }
+
+    return (
+        <>
+            <PopoverAnchor>
+                <span>Practice pace</span>
+            </PopoverAnchor>
+            <PopoverTrigger>Change pace</PopoverTrigger>
+            <PopoverContent aria-label='Choose practice pace'>
+                <PopoverHeader>Suggested pace</PopoverHeader>
+                <div role='menu' aria-label='Suggested pace' onKeyDown={move}>
+                    <PopoverItem
+                        ref={calm}
+                        selected={pace === 'calm'}
+                        tabIndex={pace === 'calm' ? 0 : -1}
+                        onClick={chooseCalm}
+                    >
+                        Calm · 5 cards
+                    </PopoverItem>
+                    <PopoverItem
+                        ref={focused}
+                        selected={pace === 'focused'}
+                        tabIndex={pace === 'focused' ? 0 : -1}
+                        onClick={chooseFocused}
+                    >
+                        Focused · 12 cards
+                    </PopoverItem>
+                </div>
+                <PopoverSeparator />
+                <PopoverClose>Done</PopoverClose>
+            </PopoverContent>
+        </>
+    );
+}
+
+export const PracticePacePicker: StoryObj<typeof meta> = {
+    args: { children: <PracticePaces /> },
+    play: async ({ canvas, canvasElement, userEvent }) => {
+        await userEvent.click(
+            canvas.getByRole('button', { name: 'Change pace' }),
+        );
+
+        const menu = await within(canvasElement.ownerDocument.body).findByRole(
+            'menu',
+            { name: 'Suggested pace' },
+        );
+
+        await userEvent.click(
+            within(menu).getByRole('menuitemradio', { name: /calm/i }),
+        );
+
+        await userEvent.keyboard('{ArrowDown}{Enter}');
+        await expect(
+            within(menu).getByRole('menuitemradio', { name: /focused/i }),
+        ).toHaveAttribute('aria-checked', 'true');
     },
 };

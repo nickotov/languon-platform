@@ -1,3 +1,7 @@
+import {
+    ModelPriceConflictError,
+    ModelPriceUnavailableError,
+} from '../../../domain/charging-policy-errors';
 import { AdminAccessDeniedError } from '../../../../administration/application/administration-errors';
 import { usersTable } from '../../../../users/infrastructure/persistence/drizzle/schema';
 import {
@@ -19,10 +23,8 @@ import type { z } from 'zod';
 import type { AiCreditTransaction } from './drizzle-ai-credit-participant';
 import { modelPriceRevisionsTable } from './model-price-schema';
 import { textAiModelCatalog } from '../../../../text-ai/application/text-ai-provider-catalog';
-import { SPEECH_MODEL_CATALOG } from '../../../../speech/domain/speech-models';
+import { SPEECH_MODEL_CATALOG } from '../../../../speech';
 
-export class ModelPriceConflictError extends Error {}
-export class ModelPriceUnavailableError extends Error {}
 type Publish = z.infer<typeof ModelPricePublishRequestSchema>;
 export const initialSpeechModels = SPEECH_MODEL_CATALOG.map(
     ({ providerId, modelId }) => ({ providerId, modelId }),

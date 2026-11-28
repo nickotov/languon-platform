@@ -22,7 +22,7 @@ import {
     currentTextAiRouting,
     type TextAiRoutingTransaction,
 } from './drizzle-text-ai-routing-store';
-import { maximumTextPrice } from '../../../../ai-credits/domain/model-price';
+import { maximumTextPrice } from '../../../../ai-credits';
 
 async function computeAdminTextAiRouting(
     tx: TextAiRoutingTransaction,

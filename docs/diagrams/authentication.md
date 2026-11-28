@@ -3,16 +3,20 @@ type: diagram
 title: Authentication and session refresh
 summary: Password/passkey login creates a durable session and browser refresh rotates an opaque credential.
 source_paths:
-    - apps/backend/src/modules/authentication/infrastructure/authentication-composition.ts
+    - apps/backend/src/modules/authentication/composition.ts
     - apps/backend/src/modules/authentication/application/session-issuer.ts
     - apps/backend/src/modules/authentication/application/authentication-service.ts
-    - apps/backend/src/modules/authentication/interface/http/auth-http-policy.ts
+    - apps/backend/src/infrastructure/text-ai/admin-routing-composition.ts
+    - apps/backend/src/modules/administration/infrastructure/persistence/drizzle/administration-user-mutations.ts
+    - apps/backend/src/interface/http/auth-http-policy.ts
     - apps/web/src/fsd/entities/session/model/session-store.ts
     - packages/browser-auth/src/refresh-coordinator.ts
     - docs/adr/0001-user-authentication-and-session-strategy.md
     - apps/backend/src/modules/authentication/infrastructure/rate-limit/redis-rate-limiter.ts
-source_fingerprint: sha256:88a203c3a004336d45ca9064c108a5a1eff9620d2a2e3cfadaa5c81d44729779
-reviewed: 2026-11-19
+    - apps/backend/src/modules/authentication/application/use-cases/rotate-refresh-session.ts
+    - apps/backend/src/modules/authentication/application/use-cases/verification-challenges.ts
+source_fingerprint: sha256:3a75d5c1abb7f7eecca12ff2fed12b5207fb36995c8b62a31755e0c2575a865e
+reviewed: 2026-11-28
 ---
 
 # Authentication and session refresh
@@ -64,13 +68,18 @@ owner membership checks, with a separate UI auth provider; see ADR-0010 through 
 [module view](module-boundaries.md). This sequence shows the common web protocol,
 not the future native secure-storage transport.
 
+Web and admin use the shared refresh coordinator with separate application namespaces. The backend rate-limits the refresh digest before rotating the stored session. The rotation use case records failure and asks the store to revoke the family on replay.
+
 ## Sources
 
-- [apps/backend/src/modules/authentication/infrastructure/authentication-composition.ts](../../apps/backend/src/modules/authentication/infrastructure/authentication-composition.ts)
+- [apps/backend/src/modules/authentication/composition.ts](../../apps/backend/src/modules/authentication/composition.ts)
 - [apps/backend/src/modules/authentication/application/session-issuer.ts](../../apps/backend/src/modules/authentication/application/session-issuer.ts)
 - [apps/backend/src/modules/authentication/application/authentication-service.ts](../../apps/backend/src/modules/authentication/application/authentication-service.ts)
-- [apps/backend/src/modules/authentication/interface/http/auth-http-policy.ts](../../apps/backend/src/modules/authentication/interface/http/auth-http-policy.ts)
+- [apps/backend/src/interface/http/auth-http-policy.ts](../../apps/backend/src/interface/http/auth-http-policy.ts)
 - [apps/web/src/fsd/entities/session/model/session-store.ts](../../apps/web/src/fsd/entities/session/model/session-store.ts)
 - [packages/browser-auth/src/refresh-coordinator.ts](../../packages/browser-auth/src/refresh-coordinator.ts)
 - [docs/adr/0001-user-authentication-and-session-strategy.md](../../docs/adr/0001-user-authentication-and-session-strategy.md)
 - [apps/backend/src/modules/authentication/infrastructure/rate-limit/redis-rate-limiter.ts](../../apps/backend/src/modules/authentication/infrastructure/rate-limit/redis-rate-limiter.ts)
+- [apps/backend/src/modules/authentication/application/use-cases/rotate-refresh-session.ts](../../apps/backend/src/modules/authentication/application/use-cases/rotate-refresh-session.ts)
+- [apps/backend/src/modules/authentication/application/use-cases/verification-challenges.ts](../../apps/backend/src/modules/authentication/application/use-cases/verification-challenges.ts)
+  For browser-issued administrative mutations, the write transaction verifies the active, verified owner, membership and exact originating session after acquiring their database locks. Sensitive writes evaluate recent authentication against the database clock. A paid diagnostic also rechecks the session immediately before provider dispatch. If the session is revoked after admission, the reserved diagnostic closes with zero measured expense. [Transaction authorization](../../apps/backend/src/modules/administration/infrastructure/persistence/drizzle/administration-user-mutations.ts) · [Diagnostic composition](../../apps/backend/src/infrastructure/text-ai/admin-routing-composition.ts)

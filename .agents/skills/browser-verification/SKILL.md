@@ -5,6 +5,8 @@ description: Verify Languon web or admin behavior with the project-pinned agent-
 
 # Browser verification
 
+For an additional exploratory pass on a registered critical flow, follow [critical-flow observations](references/critical-flow.md).
+
 ## Prepare
 
 ### Select runtime evidence before launching a session
@@ -33,8 +35,7 @@ relevant infrastructure and application with documented commands. Use
 deterministic non-production data and never enter real credentials or personal
 data.
 
-For supplied-design fidelity, read the `$ui-ux-composition`
-[`fidelity reference`](../ui-ux-composition/references/design-fidelity.md) and
+For supplied-design fidelity, read the [design fidelity skill](../design-fidelity/SKILL.md) and
 the active source inventory. Select comparisons covering its required rows,
 including relevant hidden tabs, empty/populated content, and open dialogs.
 Match reference/local viewport, theme, locale, and data state where possible;
@@ -118,7 +119,7 @@ pnpm browser -- --session <returned-session-handle> close
 
 Record the tool/version, session name, environment, browser, viewport, exact
 scenario, observed result, console/network state, and artifact paths in the
-single correction or improvement document, or feature `EVIDENCE.md`. State separately which
+delivery record or record-free handoff. State separately which
 Playwright E2E command ran, or why E2E was not applicable. For failures, include
 reproduction steps and the narrowest supporting evidence. If `agent-browser` or
 the required environment is unavailable, complete safe automated checks and

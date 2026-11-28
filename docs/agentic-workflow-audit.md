@@ -53,15 +53,15 @@ with classification, safety/Git policy, review triggers, and Definition of Done
 in [AGENTS.md](../AGENTS.md). This audit explains the decision; it is not another
 copy of the procedure.
 
-| Area                    | Change and authoritative home                                                                                                                                                                                                   |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Three flow entry points | Keep separate skills; each selects its record/scope and links shared delivery                                                                                                                                                   |
-| Fidelity                | [UI composition](../.agents/skills/ui-ux-composition/SKILL.md) selects fidelity mode and [design-fidelity reference](../.agents/skills/ui-ux-composition/references/design-fidelity.md); installed plugin cache stays untouched |
-| Review                  | [Code review](../.agents/skills/code-review/SKILL.md) owns review modes; root policy selects independent reviewer, tester, and security needs                                                                                   |
-| Verification reuse      | [Testing](../.agents/skills/testing/SKILL.md) owns validity/invalidation of recorded evidence                                                                                                                                   |
-| Feature state           | [ExecPlan specification](../.agent/PLANS.md) and templates reference acceptance/evidence IDs instead of copied results                                                                                                          |
-| Instruction validation  | [Writing for agents](../.agents/skills/writing-for-agents/SKILL.md) requires meaningful forward probes for complex changes                                                                                                      |
-| Measurement             | [Evaluation protocol](./agentic-workflow-evaluation.md), isolated cases, and an optional metrics template                                                                                                                       |
+| Area                    | Change and authoritative home                                                                                                                                                                                         |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Three flow entry points | Keep separate skills; each selects its record/scope and links shared delivery                                                                                                                                         |
+| Fidelity                | [UI composition](../.agents/skills/ui-composition/SKILL.md) selects fidelity mode and [design-fidelity reference](../.agents/skills/design-fidelity/references/comparison.md); installed plugin cache stays untouched |
+| Review                  | [Code review](../.agents/skills/code-review/SKILL.md) owns review modes; root policy selects independent reviewer, tester, and security needs                                                                         |
+| Verification reuse      | [Testing](../.agents/skills/testing/SKILL.md) owns validity/invalidation of recorded evidence                                                                                                                         |
+| Feature state           | [ExecPlan specification](../.agent/PLANS.md) and templates reference acceptance/evidence IDs instead of copied results                                                                                                |
+| Instruction validation  | [Writing for agents](../.agents/skills/writing-for-agents/SKILL.md) requires meaningful forward probes for complex changes                                                                                            |
+| Measurement             | [Evaluation protocol](./agentic-workflow-evaluation.md), isolated cases, and an optional metrics template                                                                                                             |
 
 Separate tester work is now driven by substantial new harnesses, unresolved
 concurrency/infrastructure behavior, or complex cross-application journeys.

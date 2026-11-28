@@ -178,6 +178,14 @@ export function Menu({
         );
     }
 
+    function focusFirstItem(event: React.FocusEvent<HTMLDivElement>) {
+        if (event.target === event.currentTarget) {
+            itemRefs.current
+                .find((item) => item && !item.disabled)
+                ?.focus({ preventScroll: true });
+        }
+    }
+
     return (
         <Popover open={open} onOpenChange={setOpen}>
             <div className={styles.root}>
@@ -233,13 +241,7 @@ export function Menu({
                             .join(' ')}
                         id={id}
                         ref={panelRef}
-                        onFocus={(event) => {
-                            if (event.target === event.currentTarget) {
-                                itemRefs.current
-                                    .find((item) => item && !item.disabled)
-                                    ?.focus({ preventScroll: true });
-                            }
-                        }}
+                        onFocus={focusFirstItem}
                         role='menu'
                         tabIndex={-1}
                         onKeyDown={handleMenuKey}

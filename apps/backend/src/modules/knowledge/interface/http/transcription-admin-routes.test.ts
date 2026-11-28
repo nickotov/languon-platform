@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import { AdminAccessDeniedError } from '../../../administration/application/administration-errors';
-import { AuthHttpPolicy } from '../../../authentication/interface/http/auth-http-policy';
+import { AuthHttpPolicy } from '../../../../interface/http/auth-http-policy';
 import { TranscriptionAdminService } from '../../application/transcription-admin-service';
 import type { TranscriptionAdminStore } from '../../application/transcription-admin-store';
 import { TranscriptionAdminProof } from '../../infrastructure/transcription-admin-proof';
@@ -161,6 +161,23 @@ describe('Transcription owner administration boundary', () => {
             },
         });
 
+        expect(store.apply).not.toHaveBeenCalled();
+    });
+
+    it('rejects enabled settings without billing evidence and a tariff before issuing a preview', async () => {
+        const { app, store } = fixture();
+        const request = input();
+        const response = await app.request('/admin/ai/transcription/preview', {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({
+                ...request,
+                config: { ...request.config, enabled: true },
+            }),
+        });
+
+        expect(response.status).toBe(400);
+        expect(store.preview).not.toHaveBeenCalled();
         expect(store.apply).not.toHaveBeenCalled();
     });
 

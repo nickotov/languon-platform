@@ -6,7 +6,7 @@ import type { SentencePreparationBatch } from '@languon/contracts';
 import { Button, Dialog, DialogActions } from '@/fsd/shared/ui';
 import type { Configuration, SentencePreparationController } from '../../types';
 import { usePreparationRetryCooldown } from '../../hooks/use-preparation-retry-cooldown';
-import { useCompactPresentation } from '../use-compact-presentation';
+import { useCompactPresentation } from '../../hooks/use-compact-presentation';
 import { usePreparationCopy } from '../sentence-preparation-copy';
 import { SentencePreparationProgress } from '../sentence-preparation-progress/sentence-preparation-progress';
 
@@ -152,8 +152,8 @@ export function SentencePreparationSheet({
             <Dialog
                 open={open}
                 onClose={onClose}
-                variant={compact ? 'sheet' : 'dialog'}
-                className={compact ? styles.compactDialog : ''}
+                variant={compact ? 'bottomSheet' : 'dialog'}
+
                 size='md'
                 title={P('title')}
                 description={dictionaryTitle}

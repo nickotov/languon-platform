@@ -1,9 +1,11 @@
+import { createDictionaryInBrowser } from './support/create-dictionary';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 
 import {
     installSpeechAudioProbe,
     browserAudioEvidence,
 } from './support/speech-browser-audio';
+import { speechCreditFixture } from './support/speech-credit-fixture';
 
 // @user-flow-revision dictionary-pronunciation-audio sha256:eee1e8b11828995b
 const runId = process.env.AUTH_E2E_RUN_ID ?? String(Date.now());
@@ -15,13 +17,11 @@ let failedRequests: string[] = [];
 
 async function createCard(name: string) {
     await page.goto('/dictionaries');
-    await page.getByRole('button', { name: 'New dictionary' }).click();
-    await page.getByLabel('Name').fill(`Audio ${name} ${runId}`);
-    await page.getByLabel('Translate from').selectOption('es');
-    await page.getByLabel('Translate to').selectOption('en');
-    await page
-        .getByRole('button', { name: 'Create dictionary', exact: true })
-        .click();
+    await createDictionaryInBrowser(page, {
+        name: `Audio ${name} ${runId}`,
+        sourceLanguage: 'es',
+        targetLanguage: 'en',
+    });
 
     await expect(
         page.getByRole('heading', { name: 'No cards yet' }),
@@ -113,7 +113,8 @@ async function play(field: string) {
 }
 
 test.describe.serial('dictionary pronunciation audio', () => {
-    test.beforeAll(async ({ browser }) => {
+    test.beforeAll(async ({ browser }, info) => {
+        info.setTimeout(90_000);
         context = await browser.newContext();
         await installSpeechAudioProbe(context);
         await context.addInitScript(() => {
@@ -163,7 +164,20 @@ test.describe.serial('dictionary pronunciation audio', () => {
         await page.getByRole('button', { name: 'Create account' }).click();
         await expect(page).toHaveURL(/\/verify-email\?/);
         await page.getByLabel('Verification code').fill('0000');
+        const verification = page.waitForResponse(
+            (response) =>
+                response.url().endsWith('/auth/email-verification/verify') &&
+                response.status() === 200,
+        );
+
         await page.getByRole('button', { name: 'Verify email' }).click();
+        const { AuthenticationSuccessResponseSchema } =
+            await import('@languon/contracts');
+        const { user } = AuthenticationSuccessResponseSchema.parse(
+            await (await verification).json(),
+        );
+
+        await speechCreditFixture(user.id, 'setup');
         await expect(page).toHaveURL(/\/dictionaries$/);
     });
 

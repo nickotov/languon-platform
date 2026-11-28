@@ -9,14 +9,14 @@ source_paths:
     - apps/backend/src/index.ts
     - apps/backend/src/app.ts
     - apps/backend/src/infrastructure/worker/dictionary-worker-command.ts
-    - apps/backend/src/modules/authentication/infrastructure/authentication-composition.ts
+    - apps/backend/src/modules/authentication/composition.ts
     - apps/web/next.config.mjs
     - apps/admin/vite.config.ts
     - apps/mobile/src/screens/home-screen.tsx
     - compose.yaml
     - docs/architecture.md
     - docs/adr/0040-preproduction-owner-scoped-audio-retirement.md
-    - apps/backend/src/modules/speech/infrastructure/composition.ts
+    - apps/backend/src/modules/speech/composition.ts
     - docs/adr/0045-action-accounting-and-provider-expenses.md
     - docs/adr/0050-interactive-workbook-content-and-learning-boundaries.md
     - apps/backend/src/modules/knowledge/interface/http/workbook.routes.ts
@@ -38,8 +38,8 @@ source_paths:
     - docs/adr/0061-bounded-automatic-lesson-continuation.md
     - apps/backend/src/modules/conversations/infrastructure/persistence/drizzle/generation-run-automation.ts
     - apps/backend/src/modules/conversations/infrastructure/persistence/drizzle/generation-run-authorization.ts
-source_fingerprint: sha256:b18bb1ac96dd0ad4c36472690db5aac2b16fb00ce2de01b78b3e9da352fa9fef
-reviewed: 2026-11-24
+source_fingerprint: sha256:ffe747482a5a0b027fbd546b18142cf4f60aae23157550fea6474bfd1090972b
+reviewed: 2026-11-28
 ---
 
 # System context
@@ -107,7 +107,7 @@ and capability-aware router. These local readability changes leave the system
 relationships shown above unchanged.
 
 Named text exercises are Knowledge content, not another service or AI provider.
-The shared catalog supplies 19 identities and policies; host-grounded generation
+The shared catalog supplies 22 identities and policies; host-grounded generation
 and actor-private checking reuse the existing Conversations, Knowledge and Texts
 AI execution boundaries. The admin AI catalog is read only. See the
 [named-exercise flow](named-exercises.md) for explicit publication and checking.
@@ -139,14 +139,14 @@ the reviewed system relationships above remain unchanged. See
 - [apps/backend/src/index.ts](../../apps/backend/src/index.ts)
 - [apps/backend/src/app.ts](../../apps/backend/src/app.ts)
 - [apps/backend/src/infrastructure/worker/dictionary-worker-command.ts](../../apps/backend/src/infrastructure/worker/dictionary-worker-command.ts)
-- [apps/backend/src/modules/authentication/infrastructure/authentication-composition.ts](../../apps/backend/src/modules/authentication/infrastructure/authentication-composition.ts)
+- [apps/backend/src/modules/authentication/composition.ts](../../apps/backend/src/modules/authentication/composition.ts)
 - [apps/web/next.config.mjs](../../apps/web/next.config.mjs)
 - [apps/admin/vite.config.ts](../../apps/admin/vite.config.ts)
 - [apps/mobile/src/screens/home-screen.tsx](../../apps/mobile/src/screens/home-screen.tsx)
 - [compose.yaml](../../compose.yaml)
 - [docs/architecture.md](../../docs/architecture.md)
 - [docs/adr/0040-preproduction-owner-scoped-audio-retirement.md](../../docs/adr/0040-preproduction-owner-scoped-audio-retirement.md)
-- [apps/backend/src/modules/speech/infrastructure/composition.ts](../../apps/backend/src/modules/speech/infrastructure/composition.ts)
+- [apps/backend/src/modules/speech/composition.ts](../../apps/backend/src/modules/speech/composition.ts)
 
 - [docs/adr/0045-action-accounting-and-provider-expenses.md](../adr/0045-action-accounting-and-provider-expenses.md)
 - [docs/adr/0050-interactive-workbook-content-and-learning-boundaries.md](../adr/0050-interactive-workbook-content-and-learning-boundaries.md)

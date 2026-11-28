@@ -30,7 +30,10 @@ describe('fixed named exercise tool adapters', () => {
             ),
         );
 
-        expect(namedExerciseToolDefinitions).toHaveLength(19);
+        expect(namedExerciseToolDefinitions.map(({ id }) => id)).toEqual(
+            Object.keys(tools),
+        );
+
         for (const activity of exerciseActivityCatalog) {
             const definition = namedExerciseToolDefinition(activity.id);
             expect(namedExerciseActivityForToolId(definition.id)).toBe(

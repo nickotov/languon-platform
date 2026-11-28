@@ -1,10 +1,15 @@
 import {
+    dictionaryActorGuard,
+    type AuthenticateDictionaryActor,
+} from './dictionary-actor';
+import { createModuleApp } from '../../../../interface/http/module-app';
+import {
     actionAllowanceRequestMiddleware,
     actionAllowanceErrorResponse,
-} from '../../../ai-credits/infrastructure/action-allowance-consent';
+} from '../../../ai-credits/interface/http/action-allowance';
 import { randomUUID } from 'node:crypto';
 
-import { createRoute, OpenAPIHono } from '@hono/zod-openapi';
+import { createRoute } from '@hono/zod-openapi';
 import {
     CompleteDictionaryDocumentUploadRequestSchema,
     CompleteDictionaryDocumentUploadResponseSchema,
@@ -17,8 +22,8 @@ import {
 } from '@languon/contracts';
 
 import type { DictionaryDocumentService } from '../../application/dictionary-document-service';
-import type { AuthHttpPolicy } from '../../../authentication/interface/http/auth-http-policy';
-import { authenticationRequestMetadata } from '../../../authentication/interface/http/auth-http-request';
+import type { AuthHttpPolicy } from '../../../../interface/http/auth-http-policy';
+import { requestMetadata } from '../../../../interface/http/request-metadata';
 import { DictionaryHttpError } from './dictionary-http-error';
 import { mapDictionaryHttpError } from './dictionary-http-error-mapping';
 
@@ -41,27 +46,20 @@ const correlationId = (value: string | undefined) =>
     value && /^[0-9a-f-]{36}$/i.test(value) ? value : randomUUID();
 
 export function createDictionaryDocumentRoutes(dependencies: {
+    authenticate: AuthenticateDictionaryActor;
     policy: AuthHttpPolicy;
     service: DictionaryDocumentService;
 }) {
-    const app = new OpenAPIHono({
-        defaultHook: (result, context) => {
-            if (result.success) {
-                return;
-            }
-
-            return context.json(
-                new DictionaryHttpError(
-                    'invalid_request',
-                    'The request is invalid.',
-                    400,
-                ).response(
-                    correlationId(context.req.header('X-Correlation-ID')),
-                ),
+    const app = createModuleApp((context) =>
+        context.json(
+            new DictionaryHttpError(
+                'invalid_request',
+                'The request is invalid.',
                 400,
-            );
-        },
-    });
+            ).response(correlationId(context.req.header('X-Correlation-ID'))),
+            400,
+        ),
+    );
 
     app.use('*', actionAllowanceRequestMiddleware);
     app.onError((error, context) => {
@@ -83,15 +81,12 @@ export function createDictionaryDocumentRoutes(dependencies: {
         );
     });
 
-    const bearer = (value: string | undefined) =>
-        dependencies.policy.parseBearerAuthorization(value ?? null);
-    const requestContext = (
-        context: Parameters<typeof authenticationRequestMetadata>[0],
-    ) => {
-        const metadata = authenticationRequestMetadata(
-            context,
-            dependencies.policy,
-        );
+    const actor = dictionaryActorGuard(
+        dependencies.policy,
+        dependencies.authenticate,
+    );
+    const requestContext = (context: Parameters<typeof requestMetadata>[0]) => {
+        const metadata = requestMetadata(context, dependencies.policy);
 
         return {
             clientAddress: metadata.clientAddress,
@@ -132,7 +127,9 @@ export function createDictionaryDocumentRoutes(dependencies: {
         async (context) =>
             context.json(
                 await dependencies.service.authorizeUpload(
-                    bearer(context.req.header('Authorization')),
+                    await actor(context, () =>
+                        dependencies.service.requireUploadAuthorizationEnabled(),
+                    ),
                     context.req.valid('header')['idempotency-key'],
                     context.req.valid('param').dictionaryId,
                     context.req.valid('json'),
@@ -174,7 +171,7 @@ export function createDictionaryDocumentRoutes(dependencies: {
         async (context) =>
             context.json(
                 await dependencies.service.completeUpload(
-                    bearer(context.req.header('Authorization')),
+                    await actor(context),
                     context.req.valid('param').uploadId,
                     context.req.valid('json'),
                     requestContext(context),

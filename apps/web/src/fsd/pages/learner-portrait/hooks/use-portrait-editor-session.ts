@@ -1,4 +1,6 @@
 'use client';
+import { learnerPortraitKeys } from '@/fsd/entities/learner-portrait';
+import { conversationKeys } from '@/fsd/entities/conversation';
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -121,16 +123,15 @@ export function usePortraitEditorSession(
 
             await Promise.all([
                 management.client.invalidateQueries({
-                    queryKey: [
-                        'learner-portrait-interview-status',
+                    queryKey: learnerPortraitKeys.interviewStatus(
                         management.ownerId,
-                    ],
+                    ),
                 }),
                 management.client.invalidateQueries({
-                    queryKey: ['conversations', management.ownerId],
+                    queryKey: conversationKeys.list(management.ownerId),
                 }),
                 management.client.invalidateQueries({
-                    queryKey: ['conversation', management.ownerId],
+                    queryKey: conversationKeys.detail(management.ownerId),
                 }),
             ]);
 

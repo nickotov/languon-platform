@@ -1,5 +1,11 @@
+import {
+    bearerToken,
+    assertRequestOrigin,
+} from '../../../../interface/http/module-app';
+import { createModuleApp } from '../../../../interface/http/module-app';
+import type { ChargingPolicyStore } from '../../application/charging-policy-store';
 import { randomUUID } from 'node:crypto';
-import { createRoute, OpenAPIHono } from '@hono/zod-openapi';
+import { createRoute } from '@hono/zod-openapi';
 import {
     AdminErrorResponseSchema,
     AiAccountingSettingsSchema,
@@ -8,33 +14,20 @@ import {
     CapabilityPolicyPublishSchema,
 } from '@languon/contracts';
 import { z } from 'zod';
-import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
-import type { databaseSchema } from '../../../../infrastructure/database/schema';
-import type { AdministrationService } from '../../../administration/application/administration-service';
-import type { AuthHttpPolicy } from '../../../authentication/interface/http/auth-http-policy';
-import { InvalidRequestOriginError } from '../../../authentication/interface/http/auth-http-policy';
+import type { AdministrationHttpOperations } from '../../../administration';
+import type { AuthHttpPolicy } from '../../../../interface/http/auth-http-policy';
 import { mapAdministrationHttpError } from '../../../administration/interface/http/administration-http-error-mapping';
-import {
-    CapabilityPolicyConflictError,
-    DrizzleCapabilityPolicyParticipant,
-} from '../../infrastructure/persistence/drizzle/drizzle-capability-policy-participant';
+import { CapabilityPolicyConflictError } from '../../domain/charging-policy-errors';
 
 export function createCapabilityPolicyRoutes(options: {
-    database: PostgresJsDatabase<typeof databaseSchema>;
-    administration: AdministrationService;
+    store: Pick<
+        ChargingPolicyStore,
+        'listPolicies' | 'publishPolicy' | 'readSettings' | 'publishSettings'
+    >;
+    administration: AdministrationHttpOperations;
     policy: AuthHttpPolicy;
 }) {
-    const invalid = () => ({
-        error: {
-            code: 'invalid_request' as const,
-            message: 'The request is invalid.',
-            correlationId: randomUUID(),
-        },
-    });
-    const app = new OpenAPIHono({
-        defaultHook: (result, c) =>
-            result.success ? undefined : c.json(invalid(), 400),
-    });
+    const app = createModuleApp();
 
     app.use('/admin/ai/capability-policies', async (c, next) => {
         c.header('Cache-Control', 'no-store');
@@ -86,18 +79,14 @@ export function createCapabilityPolicyRoutes(options: {
             },
         }),
         async (c) => {
-            const token = options.policy.parseBearerAuthorization(
-                c.req.header('Authorization') ?? null,
-            );
+            const token = bearerToken(c, options.policy);
 
             await options.administration.authorizeOperation(
                 token,
                 randomUUID(),
             );
 
-            const policies = await options.database.transaction((tx) =>
-                new DrizzleCapabilityPolicyParticipant(tx).list(),
-            );
+            const policies = await options.store.listPolicies();
 
             return c.json({ policies }, 200);
         },
@@ -122,28 +111,18 @@ export function createCapabilityPolicyRoutes(options: {
             responses: { 200: json(CapabilityPolicySchema), ...errors },
         }),
         async (c) => {
-            const origin = c.req.header('Origin');
-            if (!origin) {
-                throw new InvalidRequestOriginError();
-            }
-
-            options.policy.assertCookieRequestOrigin(origin);
-            const token = options.policy.parseBearerAuthorization(
-                c.req.header('Authorization') ?? null,
-            );
+            assertRequestOrigin(c, options.policy);
+            const token = bearerToken(c, options.policy);
             const correlationId = randomUUID();
             const principal =
                 await options.administration.authorizeSensitiveOperation(
                     token,
                     correlationId,
                 );
-            const policy = await options.database.transaction((tx) =>
-                new DrizzleCapabilityPolicyParticipant(tx).publish(
-                    c.req.valid('json'),
-                    principal.actor.id,
-                    new Date(),
-                    correlationId,
-                ),
+            const policy = await options.store.publishPolicy(
+                c.req.valid('json'),
+                principal,
+                correlationId,
             );
 
             return c.json(policy, 200);
@@ -164,18 +143,14 @@ export function createCapabilityPolicyRoutes(options: {
             responses: { 200: json(AiAccountingSettingsSchema), ...errors },
         }),
         async (c) => {
-            const token = options.policy.parseBearerAuthorization(
-                c.req.header('Authorization') ?? null,
-            );
+            const token = bearerToken(c, options.policy);
 
             await options.administration.authorizeOperation(
                 token,
                 randomUUID(),
             );
 
-            const settings = await options.database.transaction((tx) =>
-                new DrizzleCapabilityPolicyParticipant(tx).settings(),
-            );
+            const settings = await options.store.readSettings();
 
             return c.json(settings, 200);
         },
@@ -200,28 +175,18 @@ export function createCapabilityPolicyRoutes(options: {
             responses: { 200: json(AiAccountingSettingsSchema), ...errors },
         }),
         async (c) => {
-            const origin = c.req.header('Origin');
-            if (!origin) {
-                throw new InvalidRequestOriginError();
-            }
-
-            options.policy.assertCookieRequestOrigin(origin);
-            const token = options.policy.parseBearerAuthorization(
-                c.req.header('Authorization') ?? null,
-            );
+            assertRequestOrigin(c, options.policy);
+            const token = bearerToken(c, options.policy);
             const correlationId = randomUUID();
             const principal =
                 await options.administration.authorizeSensitiveOperation(
                     token,
                     correlationId,
                 );
-            const settings = await options.database.transaction((tx) =>
-                new DrizzleCapabilityPolicyParticipant(tx).publishSettings(
-                    c.req.valid('json'),
-                    principal.actor.id,
-                    new Date(),
-                    correlationId,
-                ),
+            const settings = await options.store.publishSettings(
+                c.req.valid('json'),
+                principal,
+                correlationId,
             );
 
             return c.json(settings, 200);

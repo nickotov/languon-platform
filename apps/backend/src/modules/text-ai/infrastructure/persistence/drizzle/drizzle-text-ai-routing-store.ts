@@ -1,5 +1,4 @@
 import { textAiRouteHealthEventsTable as healthEvents } from './route-health-schema';
-import type { TextAiRoutingStore } from '../../../application/text-ai-routing-store';
 import { DrizzleCapabilityPolicyParticipant } from '../../../../ai-credits/infrastructure/persistence/drizzle/drizzle-capability-policy-participant';
 import { AdminAccessDeniedError } from '../../../../administration/application/administration-errors';
 import { usersTable } from '../../../../users/infrastructure/persistence/drizzle/schema';
@@ -59,7 +58,7 @@ export async function currentTextAiRouting(
     return row ? dto(row.revision) : null;
 }
 
-export class DrizzleTextAiRoutingStore implements TextAiRoutingStore {
+export class DrizzleTextAiRoutingStore {
     constructor(
         private readonly database: Database,
         private readonly credentialConfigured: (
@@ -109,99 +108,81 @@ export class DrizzleTextAiRoutingStore implements TextAiRoutingStore {
         );
     }
 
-    async disable(
+    async disableInTransaction(
+        tx: TextAiRoutingTransaction,
         raw: TextAiRoutingDisableRequest,
         actorId: string,
         at: Date,
-        correlationId = randomUUID(),
+        correlationId: string,
     ): Promise<TextAiRoutingRevision> {
         const input = TextAiRoutingDisableRequestSchema.parse(raw);
-
-        return this.database.transaction(async (tx) => {
-            await tx.execute(
-                sql`select pg_advisory_xact_lock(hashtextextended('text-ai-routing-publication',0))`,
-            );
-
-            await assertRoutingOwner(tx, actorId);
-            const current = await currentTextAiRouting(tx);
-            if (!current || current.version !== input.expectedVersion) {
-                throw new TextAiRoutingConflictError(
-                    'Routing revision changed.',
-                );
-            }
-
-            if (
-                !textAiModelCatalog.some(
-                    (model) =>
-                        `${model.providerId}/${model.id}` === input.routeId,
-                )
-            ) {
-                throw new TextAiRoutingInvalidError('Unknown route.');
-            }
-
-            const [saved] = await tx
-                .insert(revisions)
-                .values({
-                    id: randomUUID(),
-                    version: current.version + 1,
-                    configuration: {
-                        ...current.configuration,
-                        enabledRouteIds:
-                            current.configuration.enabledRouteIds.filter(
-                                (id) => id !== input.routeId,
-                            ),
-                    },
-                    createdAt: at,
-                    createdBy: actorId,
-                    reason: input.reason,
-                })
-                .returning();
-
-            if (!saved) {
-                throw new Error('Routing disable failed.');
-            }
-
-            await insertLegacyBridge(tx, saved, actorId, at);
-            // This revision authorizes no new model identity; admissions still
-            // pin their actual executable snapshot to a legacy FK bridge.
-            await tx
-                .update(state)
-                .set({ activeRevisionId: saved.id, updatedAt: at })
-                .where(eq(state.id, 'global'));
-
-            await tx.insert(adminAuditEventsTable).values({
-                id: randomUUID(),
-                actorUserId: actorId,
-                action: 'ai_settings_updated',
-                outcome: 'success',
-                reason: input.reason,
-                correlationId,
-                occurredAt: at,
-                expiresAt: new Date(at.getTime() + 365 * 86400_000),
-                beforeVersion: current.version,
-                afterVersion: saved.version,
-                metadata: {
-                    routingRevisionId: saved.id,
-                    disabledRouteId: input.routeId,
-                    operation: 'emergency_disable',
-                },
-            });
-
-            return dto(saved);
-        });
-    }
-
-    async publish(
-        raw: TextAiRoutingPublishRequest,
-        actorId: string,
-        at: Date,
-        correlationId = randomUUID(),
-    ): Promise<TextAiRoutingRevision> {
-        const input = TextAiRoutingPublishRequestSchema.parse(raw);
-
-        return this.database.transaction((tx) =>
-            this.publishInTransaction(tx, input, actorId, at, correlationId),
+        await tx.execute(
+            sql`select pg_advisory_xact_lock(hashtextextended('text-ai-routing-publication',0))`,
         );
+
+        await assertRoutingOwner(tx, actorId);
+        const current = await currentTextAiRouting(tx);
+        if (!current || current.version !== input.expectedVersion) {
+            throw new TextAiRoutingConflictError('Routing revision changed.');
+        }
+
+        if (
+            !textAiModelCatalog.some(
+                (model) => `${model.providerId}/${model.id}` === input.routeId,
+            )
+        ) {
+            throw new TextAiRoutingInvalidError('Unknown route.');
+        }
+
+        const [saved] = await tx
+            .insert(revisions)
+            .values({
+                id: randomUUID(),
+                version: current.version + 1,
+                configuration: {
+                    ...current.configuration,
+                    enabledRouteIds:
+                        current.configuration.enabledRouteIds.filter(
+                            (id) => id !== input.routeId,
+                        ),
+                },
+                createdAt: at,
+                createdBy: actorId,
+                reason: input.reason,
+            })
+            .returning();
+
+        if (!saved) {
+            throw new Error('Routing disable failed.');
+        }
+
+        await insertLegacyBridge(tx, saved, actorId, at);
+        // This revision authorizes no new model identity; admissions still
+        // pin their actual executable snapshot to a legacy FK bridge.
+        await tx
+            .update(state)
+            .set({ activeRevisionId: saved.id, updatedAt: at })
+            .where(eq(state.id, 'global'));
+
+        await tx.insert(adminAuditEventsTable).values({
+            id: randomUUID(),
+            actorUserId: actorId,
+            action: 'ai_settings_updated',
+            outcome: 'success',
+            reason: input.reason,
+            correlationId,
+            occurredAt: at,
+            expiresAt: new Date(at.getTime() + 365 * 86400_000),
+            beforeVersion: current.version,
+            afterVersion: saved.version,
+            metadata: {
+                routingRevisionId: saved.id,
+                disabledRouteId: input.routeId,
+                operation: 'emergency_disable',
+            },
+        });
+
+        return dto(saved);
     }
 
     /** Reuses route validation and readiness inside delegated atomic writes. */

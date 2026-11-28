@@ -61,7 +61,7 @@ schemas and load only at process startup. Define settings in their owning schema
 use `parseEnvironmentSchema` for sanitized fallback warnings and required/invalid
 setting errors. Inject validated values into services; no environment reads in
 generation code. Keep optional values without defaults quiet and conditional
-requirements intact. Never print supplied values/credentials in diagnostics.
+requirements intact. Never print supplied values/credentials in diagnostics. Select text routing availability once when composing the API or worker, then inject that policy into admission and persistence. Pass the validated media decoder configuration to readiness and decoding so both use the same confinement policy.
 
 ## AI and prompts
 
@@ -96,3 +96,13 @@ Integration-test repositories, transactions, cache behavior and migrations again
 disposable PostgreSQL/Redis. Unit-test domain logic without infrastructure mocks.
 Every database change requires `$db-verification` and evidence of forward migration,
 rollback when safe, and invariants.
+
+## Module changes and tests
+
+Use the backend-module-change skill when adding a module or a use case. From a disposable checkout, `pnpm backend:scaffold -- module catalog read-book` creates a module with its public entry point, composition, typed HTTP example and use-case test. To extend a module, run `pnpm backend:scaffold -- use-case catalog read-author`. Adapt the example contract, supply its real store and authentication policy, and register the route in module composition.
+
+Import business contracts through a module’s `index.ts`. Transaction-owning adapters use `ai-credits/transactions.ts` for accounting admission, attempt metering and settlement within the caller’s transaction. Publish only the specific types and domain operations that callers need. Keep application assembly in `composition.ts` or a focused file under `composition/`. Put SQL and SDK construction in adapters. The API entry wires module composition and process lifecycle. Import business HTTP handlers and store implementations inside their owning module composition. Interface handlers authenticate requests, validate the transport shape and pass actor identity to application operations. Use the shared `createModuleApp` validation hook and preserve each route's documented failure envelope. Existing deep imports have exact importer/target exceptions. Remove retired entries when lint reports them. Review any proposed increase to a service size baseline against a use-case extraction.
+
+For browser-authorized administrative writes, carry both the owner ID and session ID to the transaction. Wire `authorizeAdminHttpMutation` from administration composition, acquire the authority locks before the protected resource, and use its returned database time for session freshness and signed preview expiry. Credential containment requires a current session and permits older authentication. Test a denied write after logout while the database has the request queued. MCP-token operations use their own transactional token authority.
+
+Colocate new unit and HTTP contract tests with their implementation. Put new PostgreSQL or Redis tests under `tests/integration/modules/<module>` and use the disposable infrastructure guards. When checking coverage, also search `tests/integration/database`, existing colocated `*.database.test.ts`, and store tests guarded by `isDatabaseIntegrationEnabled()`. Run `pnpm test:backend-architecture` to exercise the boundary checks and generator.

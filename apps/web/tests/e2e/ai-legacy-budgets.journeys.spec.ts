@@ -1,3 +1,4 @@
+import { createDictionaryInBrowser } from './support/create-dictionary';
 import {
     expect,
     test,
@@ -56,18 +57,11 @@ async function budget(page: Page, amount = '100') {
 
 async function dictionary(page: Page, count = 1, marker = '') {
     await page.goto('/dictionaries');
-    await page
-        .getByRole('main')
-        .getByRole('button', { name: 'New dictionary', exact: true })
-        .click();
-
-    await page.getByLabel('Name').fill('Budget practice');
-    await page.getByLabel('Translate from').selectOption('en');
-    await page.getByLabel('Translate to').selectOption('es');
-    await page.getByRole('button', { name: 'Create dictionary' }).click();
-    await expect(
-        page.getByRole('heading', { name: 'Budget practice' }),
-    ).toBeVisible();
+    await createDictionaryInBrowser(page, {
+        name: 'Budget practice',
+        sourceLanguage: 'en',
+        targetLanguage: 'es',
+    });
 
     for (let i = 0; i < count; i++) {
         await page

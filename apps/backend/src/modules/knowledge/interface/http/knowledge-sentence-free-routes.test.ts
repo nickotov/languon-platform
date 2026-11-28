@@ -4,7 +4,7 @@ import { KnowledgeSentenceService } from '../../application/knowledge-sentence-f
 import type { KnowledgeSentenceFreeStore } from '../../application/knowledge-sentence-free-store';
 import type { KnowledgeSentencePaidOperations } from '../../application/knowledge-sentence-paid';
 import { KnowledgeDomainError } from '../../domain/knowledge';
-import { AuthHttpPolicy } from '../../../authentication/interface/http/auth-http-policy';
+import { AuthHttpPolicy } from '../../../../interface/http/auth-http-policy';
 import { createKnowledgeSentenceRoutes } from './knowledge-sentence-free-routes';
 function fixture() {
     const actor = randomUUID(),
@@ -24,9 +24,8 @@ function fixture() {
         getJob: vi.fn<KnowledgeSentencePaidOperations['getJob']>(),
         cancelJob: vi.fn<KnowledgeSentencePaidOperations['cancelJob']>(),
     };
-    const service = new KnowledgeSentenceService({
-        store,
-        paid,
+    const service = new KnowledgeSentenceService({ store, paid });
+    const access = {
         enabled: true,
         authenticate: async () => ({ userId: actor }),
         rateLimiter: {
@@ -38,7 +37,7 @@ function fixture() {
                 retryAfterSeconds: 0,
             })),
         },
-    });
+    };
     const policy = new AuthHttpPolicy({
         allowedOrigins: ['http://localhost:3000'],
         appEnvironment: 'test',
@@ -50,7 +49,7 @@ function fixture() {
         store,
         paid,
         path: `/knowledge/${noteId}/vocabulary/${blockId}/sentences`,
-        app: createKnowledgeSentenceRoutes({ service, policy }),
+        app: createKnowledgeSentenceRoutes({ service, policy, ...access }),
     };
 }
 

@@ -166,9 +166,10 @@ describe('manual training selector', () => {
                 api: learningApi,
             });
 
+            const { setScopeType } = setup;
             useEffect(() => {
-                setup.setScopeType('manual');
-            }, [setup.setScopeType]);
+                setScopeType('manual');
+            }, [setScopeType]);
 
             return (
                 <>

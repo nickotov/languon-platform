@@ -4,7 +4,7 @@ title: Product UI design skills and review workflow
 research_date: 2026-11-11
 summary: Compare design skills and propose a project-native design role, using dictionary chat snippets as the acceptance case.
 source_paths:
-    - .agents/skills/ui-ux-composition/**
+    - .agents/skills/ui-composition/**
     - .agents/skills/frontend-development/**
     - .codex/agents/**
     - apps/web/src/fsd/features/dictionary-chat-snippets/**
@@ -59,9 +59,9 @@ historical snippets. `SnippetFields` repeats source text in a selection label
 and the field body. These are information hierarchy and lifecycle problems,
 not merely missing color or padding.
 
-The current [composition reference](../../.agents/skills/ui-ux-composition/references/composition.md)
+The current [composition reference](../../.agents/skills/ui-composition/references/composition.md)
 already mentions optional disclosure; the
-[review checklist](../../.agents/skills/ui-ux-composition/references/review-checklist.md)
+[review checklist](../../.agents/skills/ui-composition/references/review-checklist.md)
 mentions hierarchy, density and long content. The feature's browser journey,
 however, uses three generated cards. It proves selection and insertion, not
 that a 50-card result is a usable chat artifact. Functional success was accepted

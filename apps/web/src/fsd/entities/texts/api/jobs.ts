@@ -1,3 +1,4 @@
+import { shareKeyHeaders } from '@/fsd/shared/api/transport';
 import * as c from '@languon/contracts';
 import { id, request } from './transport';
 export const jobsApi = {
@@ -62,10 +63,9 @@ export const jobsApi = {
                 ...(key === undefined
                     ? {}
                     : {
-                          headers: {
-                              'X-Languon-Share-Key':
-                                  c.TextShareKeySchema.parse(key),
-                          },
+                          headers: shareKeyHeaders(
+                              c.TextShareKeySchema.parse(key),
+                          ),
                       }),
             },
             'POST',

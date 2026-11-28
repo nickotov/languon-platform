@@ -1,21 +1,27 @@
-import { randomUUID } from 'node:crypto';
-import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
+import {
+    knowledgeActorGuard,
+    type KnowledgeHttpAuthority,
+} from './knowledge-actor';
+import {
+    httpError,
+    createModuleApp,
+    bearerToken,
+} from '../../../../interface/http/module-app';
+import { createRoute, z } from '@hono/zod-openapi';
 import { bodyLimit } from 'hono/body-limit';
-import type { Context } from 'hono';
 import {
     KnowledgeTranscriptionJobResponseSchema,
     SubmitKnowledgeTranscriptionRequestSchema,
 } from '@languon/contracts';
 import type { KnowledgeTranscriptionJobService } from '../../application/transcription-job-service';
 import { KnowledgeDomainError } from '../../domain/knowledge';
-import { AiCreditInsufficientBalanceError } from '../../../ai-credits/domain/ai-credit';
-import { OperatorBudgetUnavailableError } from '../../../ai-credits/infrastructure/persistence/drizzle/drizzle-operator-budget-participant';
+import { AiCreditInsufficientBalanceError } from '../../../ai-credits';
+import { OperatorBudgetUnavailableError } from '../../../ai-credits';
 import {
     InvalidBearerAuthorizationError,
     InvalidRequestOriginError,
     type AuthHttpPolicy,
-} from '../../../authentication/interface/http/auth-http-policy';
-import { authenticationRequestMetadata } from '../../../authentication/interface/http/auth-http-request';
+} from '../../../../interface/http/auth-http-policy';
 import { mapDictionaryHttpError } from '../../../dictionaries/interface/http/dictionary-http-error-mapping';
 const json = (schema: z.ZodType, description = 'Success') => ({
     description,
@@ -41,29 +47,25 @@ const errors = {
     500: failure,
     503: failure,
 };
-const error = (code: string, message: string) => ({
-    error: { code, message, correlationId: randomUUID() },
-});
+const error = httpError;
 const security = [{ bearerAuth: [] as string[] }];
 const note = z.object({ noteId: z.uuid() });
 const operation = note.extend({ operationId: z.uuid() });
 export function createKnowledgeTranscriptionJobRoutes({
     service,
+    authority,
     policy,
 }: {
     service: KnowledgeTranscriptionJobService;
+    authority: KnowledgeHttpAuthority;
     policy: AuthHttpPolicy;
 }) {
-    const app = new OpenAPIHono({
-        defaultHook: (result, c) => {
-            if (!result.success) {
-                return c.json(
-                    error('invalid_request', 'The request is invalid.'),
-                    400,
-                );
-            }
-        },
+    const auth = knowledgeActorGuard(policy, authority, {
+        address: { scope: 'knowledge-transcription-http', limit: 120 },
+        actor: { scope: 'knowledge-transcription', limit: 60 },
+        message: 'Too many transcription requests. Try again shortly.',
     });
+    const app = createModuleApp();
 
     app.openAPIRegistry.registerComponent('securitySchemes', 'bearerAuth', {
         type: 'http',
@@ -173,17 +175,6 @@ export function createKnowledgeTranscriptionJobRoutes({
         return c.json(error(code, message), status);
     });
 
-    const auth = (c: Context) => {
-        const metadata = authenticationRequestMetadata(c, policy);
-
-        return [
-            policy.parseBearerAuthorization(
-                c.req.header('Authorization') ?? null,
-            ),
-            { signal: metadata.signal, clientAddress: metadata.clientAddress },
-        ] as const;
-    };
-
     app.openapi(
         createRoute({
             method: 'post',
@@ -205,17 +196,21 @@ export function createKnowledgeTranscriptionJobRoutes({
                 ...errors,
             },
         }),
-        async (c) =>
-            c.json(
-                {
-                    job: await service.submit(
-                        ...auth(c),
-                        c.req.valid('param').noteId,
-                        c.req.valid('json'),
-                    ),
-                },
+        async (c) => {
+            const token = bearerToken(c, policy);
+            const input = c.req.valid('json');
+            if (c.req.valid('param').noteId !== input.noteId) {
+                throw new KnowledgeDomainError(
+                    'invalid_request',
+                    'The requested note does not match the transcription.',
+                );
+            }
+
+            return c.json(
+                { job: await service.submit(await auth(c, token), input) },
                 200,
-            ),
+            );
+        },
     );
 
     app.openapi(
@@ -235,7 +230,7 @@ export function createKnowledgeTranscriptionJobRoutes({
             return c.json(
                 {
                     job: await service.read(
-                        ...auth(c),
+                        await auth(c),
                         params.noteId,
                         params.operationId,
                     ),
@@ -262,7 +257,7 @@ export function createKnowledgeTranscriptionJobRoutes({
             return c.json(
                 {
                     job: await service.cancel(
-                        ...auth(c),
+                        await auth(c),
                         params.noteId,
                         params.operationId,
                     ),

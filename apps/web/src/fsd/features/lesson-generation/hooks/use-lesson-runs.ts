@@ -1,3 +1,4 @@
+import { conversationKeys } from '@/fsd/entities/conversation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ConversationSessionRequest } from '@/fsd/entities/conversation';
@@ -22,7 +23,7 @@ export function useLessonRuns({
     const scope = `${actorId}:${conversationId}`;
     const observed = useRef({ scope, reconciliations });
     const [verified, setVerified] = useState({ scope, reconciliations });
-    const key = ['lesson-runs', actorId, conversationId];
+    const key = conversationKeys.lessonRuns(actorId, conversationId);
     const query = useQuery({
         queryKey: key,
         queryFn: async ({ signal }) => {
@@ -44,11 +45,11 @@ export function useLessonRuns({
     });
     const refreshRuns = useCallback(async () => {
         const details = client.invalidateQueries({
-            queryKey: ['lesson-run', actorId, conversationId],
+            queryKey: conversationKeys.lessonRun(actorId, conversationId),
         });
 
         await client.invalidateQueries({
-            queryKey: ['lesson-runs', actorId, conversationId],
+            queryKey: conversationKeys.lessonRuns(actorId, conversationId),
             exact: true,
         });
 

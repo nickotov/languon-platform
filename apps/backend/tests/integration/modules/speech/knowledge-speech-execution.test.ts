@@ -35,7 +35,7 @@ import { verifyKnowledgeAudio } from '../../../../src/modules/knowledge/infrastr
 import { loadDictionaryAudioEnvironment } from '../../../../src/modules/speech/infrastructure/audio/dictionary-audio-environment';
 import { FixtureSpeechProvider } from '../../../../src/modules/speech/infrastructure/audio/speech-providers';
 import { PostgresAudioObjectStorage } from '../../../../src/modules/speech/infrastructure/audio/audio-object-storages';
-import { createSpeechInfrastructure } from '../../../../src/modules/speech/infrastructure/composition';
+import { createSpeechInfrastructure } from '../../../../src/modules/speech/composition';
 import {
     speechRecordingsTable,
     speechJobsTable,

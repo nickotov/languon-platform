@@ -1,3 +1,4 @@
+import { shareKeyHeaders } from '@/fsd/shared/api/transport';
 import { BrowserApiError } from '@languon/browser-auth';
 import {
     ChatPreferencesResponseSchema,
@@ -15,7 +16,7 @@ import {
     ConversationTextReferenceResponseSchema,
     KnowledgeDraftResponseSchema,
     KnowledgeNoteResponseSchema,
-    ConversationDeletedResponseSchema,
+    DeletedResponseSchema,
     CreateConversationRequestSchema,
     UpdateConversationRequestSchema,
     SubmitConversationTurnRequestSchema,
@@ -28,7 +29,7 @@ import {
     type PublishKnowledgeDraftRequest,
     type SubmitConversationTurnRequest,
 } from '@languon/contracts';
-import { resolveApiUrl } from '@/fsd/shared/api/api-url';
+import { requestApiResponse, apiDeadline } from '@/fsd/shared/api/transport';
 import { readEventStream } from '../lib/read-event-stream';
 
 type Schema<T> = { parse(value: unknown): T };
@@ -40,15 +41,11 @@ export class ConversationApiError extends BrowserApiError<
 > {
     public override readonly name = 'ConversationApiError';
 }
-const base = resolveApiUrl(
-    process.env.NODE_ENV,
-    process.env.NEXT_PUBLIC_API_URL,
-);
 
 function headers(token: string, shareKey?: string) {
     return {
         Authorization: `Bearer ${token}`,
-        ...(shareKey ? { 'X-Languon-Share-Key': shareKey } : {}),
+        ...shareKeyHeaders(shareKey),
     };
 }
 
@@ -87,10 +84,8 @@ async function request<T>(
         signal?: AbortSignal | undefined;
     } = {},
 ) {
-    const response = await fetch(`${base}${path}`, {
+    const response = await requestApiResponse(path, {
         method: options.method ?? 'GET',
-        cache: 'no-store',
-        credentials: 'include',
         headers: {
             ...headers(token, options.shareKey),
             Accept: 'application/json',
@@ -101,7 +96,7 @@ async function request<T>(
         ...(options.body === undefined
             ? {}
             : { body: JSON.stringify(options.body) }),
-        signal: options.signal ?? AbortSignal.timeout(30_000),
+        signal: options.signal ?? apiDeadline(),
     });
 
     await assertResponse(response);
@@ -185,12 +180,10 @@ export const conversationApi = {
             shareKey,
         }),
     delete: (token: string, id: string, shareKey?: string) =>
-        request(
-            token,
-            `/conversations/${id}`,
-            ConversationDeletedResponseSchema,
-            { method: 'DELETE', shareKey },
-        ),
+        request(token, `/conversations/${id}`, DeletedResponseSchema, {
+            method: 'DELETE',
+            shareKey,
+        }),
     submit: (
         token: string,
         id: string,
@@ -315,7 +308,7 @@ export const conversationApi = {
         request(
             token,
             `/conversations/${id}/drafts/${draftId}`,
-            ConversationDeletedResponseSchema,
+            DeletedResponseSchema,
             { method: 'DELETE', shareKey },
         ),
     async events(
@@ -327,11 +320,9 @@ export const conversationApi = {
         shareKey?: string,
         onHeartbeat?: () => void,
     ) {
-        const response = await fetch(
-            `${base}/conversations/${id}/events?after=${after}`,
+        const response = await requestApiResponse(
+            `/conversations/${id}/events?after=${after}`,
             {
-                cache: 'no-store',
-                credentials: 'include',
                 headers: {
                     ...headers(token, shareKey),
                     Accept: 'text/event-stream',

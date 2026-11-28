@@ -1,40 +1,49 @@
+import {
+    defaultLocale,
+    isLocale,
+    type LocalizedValue,
+} from '@/fsd/shared/i18n';
+
 const copy = {
-    en: [
-        'Hear the evidence',
-        'Play excerpt',
-        'Missing',
-        'Replace',
-        'Extra',
-        'Gap',
-    ],
-    ru: [
-        'Прослушать подтверждение',
-        'Слушать фрагмент',
-        'Пропущено',
-        'Заменить',
-        'Лишнее',
-        'Пропуск',
-    ],
-    fr: [
-        'Réécouter le passage utile',
-        'Écouter l’extrait',
-        'Manquant',
-        'Remplacer',
-        'En trop',
-        'Blanc',
-    ],
-    es: [
-        'Escuchar la evidencia',
-        'Escuchar el fragmento',
-        'Falta',
-        'Sustituir',
-        'Sobra',
-        'Hueco',
-    ],
-} as const;
+    en: {
+        evidence: 'Hear the evidence',
+        replay: 'Play excerpt',
+        missing: 'Missing',
+        replace: 'Replace',
+        extra: 'Extra',
+        gap: 'Gap',
+    },
+    ru: {
+        evidence: 'Прослушать подтверждение',
+        replay: 'Слушать фрагмент',
+        missing: 'Пропущено',
+        replace: 'Заменить',
+        extra: 'Лишнее',
+        gap: 'Пропуск',
+    },
+    fr: {
+        evidence: 'Réécouter le passage utile',
+        replay: 'Écouter l’extrait',
+        missing: 'Manquant',
+        replace: 'Remplacer',
+        extra: 'En trop',
+        gap: 'Blanc',
+    },
+    es: {
+        evidence: 'Escuchar la evidencia',
+        replay: 'Escuchar el fragmento',
+        missing: 'Falta',
+        replace: 'Sustituir',
+        extra: 'Sobra',
+        gap: 'Hueco',
+    },
+} satisfies LocalizedValue<
+    Record<
+        'evidence' | 'replay' | 'missing' | 'replace' | 'extra' | 'gap',
+        string
+    >
+>;
 
 export function listeningCopy(locale: string | undefined) {
-    return copy[
-        locale === 'fr' || locale === 'ru' || locale === 'es' ? locale : 'en'
-    ];
+    return copy[locale && isLocale(locale) ? locale : defaultLocale];
 }

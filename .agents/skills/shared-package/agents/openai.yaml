@@ -1,0 +1,4 @@
+interface:
+    display_name: 'Shared Package'
+    short_description: 'Design and verify workspace public exports'
+    default_prompt: 'Use $shared-package to design and verify workspace public exports.'

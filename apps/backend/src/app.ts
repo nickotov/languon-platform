@@ -1,6 +1,6 @@
 import { OpenAPIHono } from '@hono/zod-openapi';
 
-import type { AuthHttpPolicy } from './modules/authentication/interface/http/auth-http-policy';
+import type { AuthHttpPolicy } from './interface/http/auth-http-policy';
 import type { AuthenticationHttpOperations } from './modules/authentication/interface/http/authentication-http-operations';
 import type { PasskeyHttpOperations } from './modules/authentication/interface/http/passkey-http-operations';
 import { createPasskeyAuthRoutes } from './modules/authentication/interface/http/passkey-auth.routes';

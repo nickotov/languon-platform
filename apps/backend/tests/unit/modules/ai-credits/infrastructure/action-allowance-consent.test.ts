@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vitest';
 import {
     actionAllowanceRequestMiddleware,
     actionAllowanceErrorResponse,
-    ActionAllowanceConfirmationRequired,
-} from '../../../../../src/modules/ai-credits/infrastructure/action-allowance-consent';
+} from '../../../../../src/modules/ai-credits/interface/http/action-allowance';
+import { ActionAllowanceConfirmationRequired } from '../../../../../src/modules/ai-credits/domain/action-allowance';
 const id = '00000000-0000-4000-8000-000000000001';
 describe('allowance transport metadata', () => {
     it.each([false, true])(

@@ -19,170 +19,163 @@ import {
     purchaseAllocations,
     usd,
     type AccountingStoreContext,
+    type Transaction,
 } from './accounting-persistence-support';
 import { aiAccountingRecordsTable as records } from './accounting-schema';
 
-export async function record(
+export async function recordInTransaction(
+    tx: Transaction,
     persistence: AccountingStoreContext,
     input: AccountingRecordRequest,
     actorId: string,
     at: Date,
 ): Promise<AccountingRecord> {
-    return persistence.database.transaction(async (tx) => {
-        // Global idempotency lock before any wallet effect; mismatched replays fail closed.
-        await tx.execute(
-            sql`select pg_advisory_xact_lock(hashtextextended(${`accounting:${input.idempotencyKey}`}, 0))`,
-        );
+    // Global idempotency lock before any wallet effect; mismatched replays fail closed.
+    await tx.execute(
+        sql`select pg_advisory_xact_lock(hashtextextended(${`accounting:${input.idempotencyKey}`}, 0))`,
+    );
 
-        const [existing] = await tx
+    const [existing] = await tx
+        .select()
+        .from(records)
+        .where(eq(records.idempotencyKey, input.idempotencyKey));
+
+    if (existing) {
+        if (canonical(existing.data) !== canonical(input)) {
+            throw new AccountingConflictError(
+                'Idempotency key reused with different data.',
+            );
+        }
+
+        return dto(existing);
+    }
+
+    const id = randomUUID();
+    const amount = parseFixed(input.amountUsd, 6);
+    let grantId: string | null = null;
+    let ownerId: string | null = null;
+    if (input.kind === 'payment') {
+        const [owner] = await tx
+            .select({ id: usersTable.id })
+            .from(usersTable)
+            .where(
+                and(
+                    eq(usersTable.id, input.ownerId),
+                    eq(usersTable.status, 'active'),
+                ),
+            )
+            .for('share');
+
+        if (!owner) {
+            throw new AccountingInvalidRecordError(
+                'Payment credit recipient unavailable.',
+            );
+        }
+
+        ownerId = input.ownerId;
+        const issued = await persistence.credits(tx).issueGrant({
+            ownerId,
+            amount: parseFixed(input.credits, 3),
+            createdAt: at,
+            expiresAt: null,
+            source: 'purchase',
+            sourceReference: `payment:${id}`,
+        });
+
+        grantId = issued.grantId;
+    }
+
+    if (input.kind === 'refund') {
+        // Serialize all refunds against the payment, including independent idempotency keys.
+        const [payment] = await tx
             .select()
             .from(records)
-            .where(eq(records.idempotencyKey, input.idempotencyKey));
+            .where(
+                and(
+                    eq(records.id, input.paymentId),
+                    eq(records.kind, 'payment'),
+                ),
+            )
+            .for('update');
 
-        if (existing) {
-            if (canonical(existing.data) !== canonical(input)) {
-                throw new AccountingConflictError(
-                    'Idempotency key reused with different data.',
-                );
-            }
-
-            return dto(existing);
+        if (!payment) {
+            throw new AccountingInvalidRecordError('Payment unavailable.');
         }
 
-        const id = randomUUID();
-        const amount = parseFixed(input.amountUsd, 6);
-        let grantId: string | null = null;
-        let ownerId: string | null = null;
-        if (input.kind === 'payment') {
-            const [owner] = await tx
-                .select({ id: usersTable.id })
-                .from(usersTable)
-                .where(
-                    and(
-                        eq(usersTable.id, input.ownerId),
-                        eq(usersTable.status, 'active'),
-                    ),
-                )
-                .for('share');
+        const [refunded] = await tx
+            .select({
+                total: sql<string>`coalesce(sum(${records.amountUsdMicros}), 0)::text`,
+            })
+            .from(records)
+            .where(eq(records.paymentId, payment.id));
 
-            if (!owner) {
-                throw new AccountingInvalidRecordError(
-                    'Payment credit recipient unavailable.',
-                );
-            }
-
-            ownerId = input.ownerId;
-            const issued = await persistence.credits(tx).issueGrant({
-                ownerId,
-                amount: parseFixed(input.credits, 3),
-                createdAt: at,
-                expiresAt: null,
-                source: 'purchase',
-                sourceReference: `payment:${id}`,
-            });
-
-            grantId = issued.grantId;
+        if (BigInt(refunded?.total ?? '0') + amount > payment.amountUsdMicros) {
+            throw new AccountingInvalidRecordError('Refund exceeds payment.');
         }
 
-        if (input.kind === 'refund') {
-            // Serialize all refunds against the payment, including independent idempotency keys.
-            const [payment] = await tx
-                .select()
-                .from(records)
-                .where(
-                    and(
-                        eq(records.id, input.paymentId),
-                        eq(records.kind, 'payment'),
-                    ),
-                )
-                .for('update');
-
-            if (!payment) {
-                throw new AccountingInvalidRecordError('Payment unavailable.');
-            }
-
-            const [refunded] = await tx
-                .select({
-                    total: sql<string>`coalesce(sum(${records.amountUsdMicros}), 0)::text`,
-                })
-                .from(records)
-                .where(eq(records.paymentId, payment.id));
-
-            if (
-                BigInt(refunded?.total ?? '0') + amount >
-                payment.amountUsdMicros
-            ) {
-                throw new AccountingInvalidRecordError(
-                    'Refund exceeds payment.',
-                );
-            }
-
-            ownerId = payment.ownerId;
-            grantId = payment.grantId;
-            const revoke = parseFixed(input.revokeAvailableCredits, 3);
-            if (revoke > 0n && (!ownerId || !grantId)) {
-                throw new AccountingInvalidRecordError(
-                    'Removed accounts allow cash-only refunds.',
-                );
-            }
-
-            if (revoke > 0n && ownerId && grantId) {
-                await persistence.credits(tx).revokePurchaseGrantAvailable({
-                    ownerId,
-                    grantId,
-                    amount: revoke,
-                    sourceReference: `refund:${id}`,
-                    reason: input.reason,
-                    at,
-                });
-            }
-        }
-
-        if (input.kind === 'provider_bill') {
-            // Disallow overlapping invoice coverage; avoids counting the same reconciliation twice.
-            await tx.execute(
-                sql`select pg_advisory_xact_lock(hashtextextended(${`accounting-bill:${input.providerId}`}, 0))`,
+        ownerId = payment.ownerId;
+        grantId = payment.grantId;
+        const revoke = parseFixed(input.revokeAvailableCredits, 3);
+        if (revoke > 0n && (!ownerId || !grantId)) {
+            throw new AccountingInvalidRecordError(
+                'Removed accounts allow cash-only refunds.',
             );
-
-            const overlaps = await tx.execute(
-                sql`select id from ${records} where kind = 'provider_bill' and provider_id = ${input.providerId} and (data->>'periodStart')::timestamptz < ${input.periodEnd}::timestamptz and (data->>'periodEnd')::timestamptz > ${input.periodStart}::timestamptz limit 1`,
-            );
-
-            if (overlaps.length) {
-                throw new AccountingConflictError(
-                    'Provider bill periods overlap.',
-                );
-            }
         }
 
-        const [row] = await tx
-            .insert(records)
-            .values({
-                id,
-                idempotencyKey: input.idempotencyKey,
-                kind: input.kind,
-                providerId: 'providerId' in input ? input.providerId : null,
-                paymentId: input.kind === 'refund' ? input.paymentId : null,
+        if (revoke > 0n && ownerId && grantId) {
+            await persistence.credits(tx).revokePurchaseGrantAvailable({
                 ownerId,
                 grantId,
-                amountUsdMicros: amount,
-                feeUsdMicros:
-                    input.kind === 'payment' ? parseFixed(input.feeUsd, 6) : 0n,
-                occurredAt: new Date(input.occurredAt),
-                createdAt: at,
-                createdBy: actorId,
-                data: input,
-            })
-            .returning();
-
-        if (!row) {
-            throw new Error('Accounting insert did not return a record.');
+                amount: revoke,
+                sourceReference: `refund:${id}`,
+                reason: input.reason,
+                at,
+            });
         }
+    }
 
-        await markAccountingReportsDirty(tx);
+    if (input.kind === 'provider_bill') {
+        // Disallow overlapping invoice coverage; avoids counting the same reconciliation twice.
+        await tx.execute(
+            sql`select pg_advisory_xact_lock(hashtextextended(${`accounting-bill:${input.providerId}`}, 0))`,
+        );
 
-        return dto(row);
-    });
+        const overlaps = await tx.execute(
+            sql`select id from ${records} where kind = 'provider_bill' and provider_id = ${input.providerId} and (data->>'periodStart')::timestamptz < ${input.periodEnd}::timestamptz and (data->>'periodEnd')::timestamptz > ${input.periodStart}::timestamptz limit 1`,
+        );
+
+        if (overlaps.length) {
+            throw new AccountingConflictError('Provider bill periods overlap.');
+        }
+    }
+
+    const [row] = await tx
+        .insert(records)
+        .values({
+            id,
+            idempotencyKey: input.idempotencyKey,
+            kind: input.kind,
+            providerId: 'providerId' in input ? input.providerId : null,
+            paymentId: input.kind === 'refund' ? input.paymentId : null,
+            ownerId,
+            grantId,
+            amountUsdMicros: amount,
+            feeUsdMicros:
+                input.kind === 'payment' ? parseFixed(input.feeUsd, 6) : 0n,
+            occurredAt: new Date(input.occurredAt),
+            createdAt: at,
+            createdBy: actorId,
+            data: input,
+        })
+        .returning();
+
+    if (!row) {
+        throw new Error('Accounting insert did not return a record.');
+    }
+
+    await markAccountingReportsDirty(tx);
+
+    return dto(row);
 }
 
 export async function refundContext(

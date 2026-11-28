@@ -139,6 +139,14 @@ export function LessonProposalReview({
             !application.canInsertLesson ||
             (taskId ? application.isPartPresent(taskId) : allPresent);
 
+        function insertAtCursor() {
+            void application.insertLesson(taskId, 'cursor');
+        }
+
+        function appendToEnd() {
+            void application.insertLesson(taskId, 'end');
+        }
+
         return (
             <div className={styles.actions}>
                 <Button
@@ -146,9 +154,7 @@ export function LessonProposalReview({
                     variant='secondary'
                     leadingIcon={<TextCursorInput size={14} aria-hidden />}
                     disabled={disabled || !application.canInsertLessonAtCursor}
-                    onClick={() =>
-                        void application.insertLesson(taskId, 'cursor')
-                    }
+                    onClick={insertAtCursor}
                 >
                     {taskId ? labels.insertHere : labels.remainingHere}
                 </Button>
@@ -157,7 +163,7 @@ export function LessonProposalReview({
                     variant='secondary'
                     leadingIcon={<ListEnd size={14} aria-hidden />}
                     disabled={disabled}
-                    onClick={() => void application.insertLesson(taskId, 'end')}
+                    onClick={appendToEnd}
                 >
                     {taskId ? labels.insertAtEnd : labels.remainingEnd}
                 </Button>

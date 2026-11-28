@@ -1,3 +1,4 @@
+import { dictionaryKeys } from '@/fsd/entities/dictionary';
 import type {
     CreateDictionaryRequest,
     DictionaryLifecycle,
@@ -64,9 +65,12 @@ export function useDictionaryLibrary(requestWithSession: RequestWithSession) {
         },
         onSuccess: ({ dictionary }) => {
             createAttempt.current = null;
-            void queryClient.invalidateQueries({ queryKey: ['dictionaries'] });
             void queryClient.invalidateQueries({
-                queryKey: ['dictionaries-navigation'],
+                queryKey: dictionaryKeys.list(),
+            });
+
+            void queryClient.invalidateQueries({
+                queryKey: dictionaryKeys.navigation(),
             });
 
             setCreateOpen(false);
@@ -95,9 +99,12 @@ export function useDictionaryLibrary(requestWithSession: RequestWithSession) {
                     : t('dictionary.library.restoredOutcome'),
             );
 
-            void queryClient.invalidateQueries({ queryKey: ['dictionaries'] });
             void queryClient.invalidateQueries({
-                queryKey: ['dictionaries-navigation'],
+                queryKey: dictionaryKeys.list(),
+            });
+
+            void queryClient.invalidateQueries({
+                queryKey: dictionaryKeys.navigation(),
             });
         },
     });

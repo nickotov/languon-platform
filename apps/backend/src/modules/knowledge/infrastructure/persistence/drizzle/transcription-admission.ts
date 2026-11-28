@@ -1,5 +1,5 @@
 import { lockTextAiCapacity } from '../../../../../infrastructure/text-ai/text-ai-capacity';
-import { formatCreditMilli } from '../../../../ai-credits/domain/exact-credit-amount';
+import { formatCreditMilli } from '../../../../ai-credits';
 import { createHash } from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
 import {
@@ -9,8 +9,8 @@ import {
 import { DrizzleCapabilityPolicyParticipant } from '../../../../ai-credits/infrastructure/persistence/drizzle/drizzle-capability-policy-participant';
 import { DrizzleActionAccountingParticipant } from '../../../../ai-credits/infrastructure/persistence/drizzle/drizzle-action-accounting-participant';
 import { DrizzleAiCreditTransactionParticipant } from '../../../../ai-credits/infrastructure/persistence/drizzle/drizzle-ai-credit-participant';
-import { audioActionChargeMilli } from '../../../../ai-credits/domain/action-pricing';
-import { AiCreditInsufficientBalanceError } from '../../../../ai-credits/domain/ai-credit';
+import { audioActionChargeMilli } from '../../../../ai-credits';
+import { AiCreditInsufficientBalanceError } from '../../../../ai-credits';
 import { KnowledgeDomainError } from '../../../domain/knowledge';
 import {
     knowledgeTranscriptionJobsTable as jobs,

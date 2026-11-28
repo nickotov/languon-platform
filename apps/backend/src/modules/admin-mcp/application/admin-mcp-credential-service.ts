@@ -1,3 +1,4 @@
+import type { AdminMutationPrincipal } from '../../administration';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import {
     adminMcpIssueTokenSchema,
@@ -18,13 +19,16 @@ import {
 } from '../domain/admin-mcp';
 
 export interface AdminMcpCredentialStore {
-    insertToken(token: AdminMcpToken, reason: string, at: Date): Promise<void>;
+    insertToken(
+        principal: AdminMutationPrincipal,
+        token: AdminMcpToken,
+        reason: string,
+    ): Promise<void>;
     listTokens(ownerUserId: string, at: Date): Promise<AdminMcpTokenMetadata[]>;
     revokeToken(
-        ownerUserId: string,
+        principal: AdminMutationPrincipal,
         tokenId: string,
         reason: string,
-        at: Date,
     ): Promise<void>;
     authenticateHash(hash: string, at: Date): Promise<AdminMcpActor>;
     audit(
@@ -44,9 +48,8 @@ export class AdminMcpCredentialService {
         private readonly actionCatalog = adminMcpActionsByPermission,
     ) {}
 
-    /** The browser boundary must verify recent authentication before invoking issuance. */
     public async issue(
-        ownerUserId: string,
+        principal: AdminMutationPrincipal,
         input: AdminMcpIssueToken,
     ): Promise<{ token: AdminMcpTokenMetadata; secret: string }> {
         const parsed = adminMcpIssueTokenSchema.parse(input);
@@ -55,7 +58,7 @@ export class AdminMcpCredentialService {
         const secret = `lmcp_${randomBytes(32).toString('base64url')}`;
         const token: AdminMcpToken = {
             id: randomUUID(),
-            ownerUserId,
+            ownerUserId: principal.actor.id,
             name: parsed.name,
             permissions: parsed.permissions,
             allowedActions: snapshotAllowedActions(
@@ -72,7 +75,7 @@ export class AdminMcpCredentialService {
             secretHash: hashAdminMcpSecret(secret),
         };
 
-        await this.store.insertToken(token, parsed.reason, at);
+        await this.store.insertToken(principal, token, parsed.reason);
         const { secretHash: _hash, ...metadata } = token;
 
         return { token: metadata, secret };
@@ -90,7 +93,7 @@ export class AdminMcpCredentialService {
     }
 
     public revoke(
-        ownerUserId: string,
+        principal: AdminMutationPrincipal,
         tokenId: string,
         reason: string,
     ): Promise<void> {
@@ -99,12 +102,7 @@ export class AdminMcpCredentialService {
             throw new Error('A bounded reason is required.');
         }
 
-        return this.store.revokeToken(
-            ownerUserId,
-            tokenId,
-            reason.trim(),
-            this.now(),
-        );
+        return this.store.revokeToken(principal, tokenId, reason.trim());
     }
 
     public async authenticate(

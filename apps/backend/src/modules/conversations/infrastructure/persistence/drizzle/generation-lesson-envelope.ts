@@ -14,7 +14,7 @@ import {
     roundActionChargeMilli,
     type ActionTariff,
 } from '../../../../ai-credits/domain/action-pricing';
-import { nativeTextProviderReservationMicros } from '../../../../ai-credits/domain/provider-cost-admission';
+import { nativeTextProviderReservationMicros } from '../../../../ai-credits';
 import { ConversationError } from '../../../domain/conversation';
 
 const tokens = z.number().int().nonnegative().safe();

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import type { KnowledgeTranscriptionJob } from '@languon/contracts';
 import { createApp } from '../../../../app';
-import { AuthHttpPolicy } from '../../../authentication/interface/http/auth-http-policy';
+import { AuthHttpPolicy } from '../../../../interface/http/auth-http-policy';
 import { AiCreditInsufficientBalanceError } from '../../../ai-credits/domain/ai-credit';
 import { KnowledgeTranscriptionJobService } from '../../application/transcription-job-service';
 import type { KnowledgeTranscriptionJobStore } from '../../application/transcription-job-store';
@@ -46,8 +46,6 @@ function fixture() {
     };
     const service = new KnowledgeTranscriptionJobService({
         store,
-        authenticate: async () => ({ userId: ownerId }),
-        rateLimiter,
     });
     const policy = new AuthHttpPolicy({
         allowedOrigins: ['http://localhost:3000'],
@@ -56,6 +54,10 @@ function fixture() {
     });
     const app = createApp({
         knowledgeTranscription: createKnowledgeTranscriptionJobRoutes({
+            authority: {
+                authenticate: async () => ({ userId: ownerId }),
+                rateLimiter,
+            },
             service,
             policy,
         }),

@@ -1,3 +1,13 @@
+import {
+    copyFile,
+    mkdir,
+    mkdtemp,
+    readFile,
+    rm,
+    writeFile,
+} from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
@@ -74,4 +84,51 @@ export async function migrateTestDatabase(
         migrationsFolder: getMigrationsFolder(),
         purpose: grantDisposableMigrationPurpose(),
     });
+}
+
+/** Verify historical data and upgrade behavior on the actual prior schema. */
+export async function migrateTestDatabaseThrough(
+    client: PostgresClient,
+    lastMigration: number,
+) {
+    const original = getMigrationsFolder();
+    const journal = JSON.parse(
+        await readFile(join(original, 'meta/_journal.json'), 'utf8'),
+    ) as {
+        entries: { idx: number; tag: string }[];
+    };
+
+    if (!journal.entries.some((entry) => entry.idx === lastMigration)) {
+        throw new Error('Unknown migration in disposable fixture');
+    }
+
+    journal.entries = journal.entries.filter(
+        (entry) => entry.idx <= lastMigration,
+    );
+
+    const folder = await mkdtemp(join(tmpdir(), 'languon-historical-schema-'));
+    try {
+        await mkdir(join(folder, 'meta'));
+        await writeFile(
+            join(folder, 'meta/_journal.json'),
+            JSON.stringify(journal),
+        );
+
+        await Promise.all(
+            journal.entries.map(({ tag }) =>
+                copyFile(
+                    join(original, tag + '.sql'),
+                    join(folder, tag + '.sql'),
+                ),
+            ),
+        );
+
+        await runPostgresMigrations({
+            client,
+            migrationsFolder: folder,
+            purpose: grantDisposableMigrationPurpose(),
+        });
+    } finally {
+        await rm(folder, { recursive: true, force: true });
+    }
 }

@@ -10,10 +10,13 @@ technical choices. Architecture documentation describes the system's current
 shape; ADRs explain why important choices were made and which alternatives were
 rejected.
 
-Agents and developers must follow the ADR policy in the root
-[`AGENTS.md`](../../AGENTS.md). In particular, accepted ADRs are architectural
-constraints, while feature-local decisions belong in the feature's
-`EXEC_PLAN.md`.
+## Decision authority
+
+Read the relevant accepted records and the records they supersede before an architectural choice. Accepted records bind current work. Proposed records await a decision. Rejected, deprecated and superseded records preserve history. Record feature-local choices in the active plan.
+
+Create an indexed ADR from [the template](template.md) with the next unused zero-padded number for durable cross-feature or cross-boundary rules, costly reversals, meaningful alternatives, non-obvious tradeoffs, or material security, persistence, API, infrastructure, scaling or deployment decisions. An agent may accept a necessary choice following established architecture when it creates no strategic product, security, data, infrastructure or cost commitment. Database/framework replacement, authentication strategy, public API strategy, deployment model and irreversible migrations always require user approval. Leave a pending strategic decision Proposed.
+
+Preserve accepted decision text. Fix typos, formatting, links and relationship metadata in place. For a material change, propose an indexed superseding ADR, update the old record's status or partial relationship, update architecture documentation and record migration work in the active plan.
 
 ## Index
 

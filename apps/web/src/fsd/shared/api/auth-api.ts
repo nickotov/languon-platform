@@ -1,4 +1,4 @@
-import { BrowserApiError, createBrowserApiClient } from '@languon/browser-auth';
+import { BrowserApiError } from '@languon/browser-auth';
 import {
     AccountDeletionScheduleRequestSchema,
     AccountDeletionScheduleResponseSchema,
@@ -73,19 +73,13 @@ import {
 } from '@languon/contracts';
 
 export { resolveApiUrl } from './api-url';
-import { resolveApiUrl } from './api-url';
-
-const apiUrl = resolveApiUrl(
-    process.env.NODE_ENV,
-    process.env.NEXT_PUBLIC_API_URL,
-);
+import { createWebApiClient } from './transport';
 
 export class AuthApiError extends BrowserApiError<AuthError> {
     public override readonly name = 'AuthApiError';
 }
 
-const request = createBrowserApiClient<AuthError>({
-    baseUrl: apiUrl,
+const request = createWebApiClient<AuthError>({
     createError: (status, detail) => new AuthApiError(status, detail),
     errorResponseSchema: AuthErrorResponseSchema,
     invalidErrorResponseMessage:

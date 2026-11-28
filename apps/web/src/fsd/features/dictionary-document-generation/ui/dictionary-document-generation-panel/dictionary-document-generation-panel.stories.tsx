@@ -1,3 +1,4 @@
+import { expect, within } from 'storybook/test';
 import type {
     DictionaryDocumentTermsGenerationJob,
     LanguageCatalogEntry,
@@ -154,7 +155,17 @@ export const Processing: Story = {
     },
 };
 
-export const Review: Story = { args: { job: reviewJob } };
+export const Review: Story = {
+    args: { job: reviewJob },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await expect(
+            await canvas.findByDisplayValue('distinction'),
+        ).toBeEnabled();
+
+        await expect(canvas.getByDisplayValue('تمييز')).toBeEnabled();
+    },
+};
 
 export const MobileReview: Story = {
     args: { job: reviewJob },

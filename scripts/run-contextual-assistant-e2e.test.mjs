@@ -29,6 +29,7 @@ test('accepts only the exclusively named and confirmed local journey targets', (
             AUTH_TEST_REDIS_CONFIRM: '127.0.0.1:56595/1',
         }),
     );
+
     for (const [key, value] of Object.entries({
         ALLOW_DISPOSABLE_DATABASE_TESTS: 'false',
         ALLOW_DISPOSABLE_REDIS_TESTS: 'false',

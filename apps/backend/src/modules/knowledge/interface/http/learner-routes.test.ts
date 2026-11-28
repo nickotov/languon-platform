@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { LearnerService } from '../../application/learner-service';
 import type { LearnerStore } from '../../application/learner-store';
 import { KnowledgeDomainError } from '../../domain/knowledge';
-import { AuthHttpPolicy } from '../../../authentication/interface/http/auth-http-policy';
+import { AuthHttpPolicy } from '../../../../interface/http/auth-http-policy';
 import { createLearnerRoutes } from './learner-routes';
 
 function fixture() {
@@ -27,16 +27,6 @@ function fixture() {
     } satisfies LearnerStore;
     const service = new LearnerService({
         store,
-        authenticate: async () => ({ userId: actor }),
-        rateLimiter: {
-            linkSubject: vi.fn(async () => {}),
-            consume: vi.fn(async () => ({
-                allowed: true,
-                limit: 180,
-                remaining: 179,
-                retryAfterSeconds: 0,
-            })),
-        },
     });
     const policy = new AuthHttpPolicy({
         allowedOrigins: ['http://localhost:3000'],
@@ -48,7 +38,22 @@ function fixture() {
         actor,
         noteId,
         store,
-        app: createLearnerRoutes({ service, policy }),
+        app: createLearnerRoutes({
+            authority: {
+                authenticate: async () => ({ userId: actor }),
+                rateLimiter: {
+                    linkSubject: vi.fn(async () => {}),
+                    consume: vi.fn(async () => ({
+                        allowed: true,
+                        limit: 180,
+                        remaining: 179,
+                        retryAfterSeconds: 0,
+                    })),
+                },
+            },
+            service,
+            policy,
+        }),
     };
 }
 

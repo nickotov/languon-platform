@@ -7,7 +7,7 @@ the fidelity inventory.
 
 ## Choose the UI direction before implementation
 
-Before substantive UI coding, record one direction in the active work record per
+Use this decision when adding a screen, changing which task occupies a layout region, introducing a shared interaction with a new hierarchy or disclosure pattern, or redesigning how a user completes an action. Reusing a documented primitive or inserting another item in an approved layout stays within that direction. For material hierarchy and disclosure, ask the project UI designer for a brief and final screenshot critique. Record one direction in the active work record per
 [ADR-0054](../docs/adr/0054-ui-direction-before-implementation.md):
 
 - **Extend approved UI:** identify the approved screen/pattern and tokens/primitives;
@@ -95,8 +95,7 @@ authorization's date, source and selected version. An explicit user implementati
 request for that version suffices; do not add another approval gate.
 
 Link active delivery record, source-derived fidelity inventory, resolved discrepancies,
-verification evidence and implementation commit when available. Use `$ui-ux-composition`
-fidelity mode and applicable integration skills, without a competing inventory here.
+verification evidence and implementation commit when available. Use `$design-fidelity` and applicable integration skills, without a competing inventory here.
 Explicitly map brief IDs to inventory IDs; never reuse IDs for different requirements.
 Record source-access limitations as open issues alongside revision status. Missing
 access blocks fidelity claims, not independent work. Feature acceptance criteria,

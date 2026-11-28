@@ -3,7 +3,7 @@ import {
     planCardAuthoringCleanup,
     resolveCardAuthoringCleanupRead,
 } from '@/fsd/features/dictionary-card-authoring';
-import { useEffect, useRef } from 'react';
+import { useEffect, useEffectEvent, useRef } from 'react';
 
 import type { useAuthoringJob } from './use-authoring-job';
 import type { useEditorState } from './use-editor-state';
@@ -174,8 +174,8 @@ export function useAuthoringCleanup({
         return flushCardAuthoringCleanup();
     }
 
+    const retry = useEffectEvent(() => void flushCardAuthoringCleanup());
     useEffect(() => {
-        const retry = () => void flushCardAuthoringCleanup();
         window.addEventListener('online', retry);
 
         return () => window.removeEventListener('online', retry);

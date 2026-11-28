@@ -1,4 +1,5 @@
 'use client';
+import { conversationKeys } from '@/fsd/entities/conversation';
 
 import { useContext } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -25,12 +26,11 @@ export function LessonProposalReviewForRun({
     );
     // A completed run can outlive the most recent page of proposal history.
     const lookup = useQuery({
-        queryKey: [
-            'lesson-proposal',
+        queryKey: conversationKeys.lessonProposal(
             value?.actorId,
             context?.conversationId,
             proposalId,
-        ],
+        ),
         queryFn: ({ signal }) =>
             contentProposalsApi.list(
                 context!.requestWithSession,

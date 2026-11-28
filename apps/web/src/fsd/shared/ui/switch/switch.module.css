@@ -103,7 +103,7 @@
 }
 
 .description {
-    color: var(--neutral-500);
+    color: var(--text-tertiary);
     font-size: var(--size-14);
     line-height: var(--size-20);
 }

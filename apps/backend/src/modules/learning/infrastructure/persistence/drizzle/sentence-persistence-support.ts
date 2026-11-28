@@ -1,6 +1,6 @@
 import { presentKnowledgeSentenceJob } from '../../../../knowledge/infrastructure/persistence/drizzle/knowledge-sentence-paid-presentation';
 import { readActionBilling } from '../../../../ai-credits/infrastructure/persistence/drizzle/action-billing';
-import { usesLegacyAction } from '../../../../ai-credits/infrastructure/persistence/drizzle/legacy-action-accounting';
+import { isJobActionSnapshot } from '../../../../ai-credits/transactions';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { DictionaryLanguageTagSchema } from '@languon/contracts';
@@ -385,7 +385,7 @@ export async function presentSentenceJob(
         }
     }
 
-    const actionId = usesLegacyAction(row.selectedExecutionSnapshot)
+    const actionId = isJobActionSnapshot(row.selectedExecutionSnapshot)
         ? (row.selectedExecutionSnapshot.actionParentId ?? row.id)
         : row.id;
     const billing = await readActionBilling(tx, actionId, row.learnerId);

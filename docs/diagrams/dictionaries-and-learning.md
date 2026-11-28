@@ -6,7 +6,7 @@ source_paths:
     - apps/backend/src/modules/dictionaries/application/dictionary-service.ts
     - apps/backend/src/modules/dictionaries/application/dictionary-generation-service.ts
     - apps/backend/src/modules/dictionaries/infrastructure/persistence/drizzle/drizzle-dictionary-generation-store.ts
-    - apps/backend/src/modules/learning/infrastructure/learning-composition.ts
+    - apps/backend/src/modules/learning/composition.ts
     - apps/backend/src/modules/learning/application/learning-service.ts
     - apps/backend/src/modules/learning/application/sentence-worker-service.ts
     - apps/web/src/fsd/features/flashcard-training/model/practice-session.ts
@@ -16,9 +16,9 @@ source_paths:
     - docs/adr/0027-typed-sentence-work-and-shared-ai-accounting.md
     - apps/web/src/fsd/features/flashcard-training/api/learning-api.ts
     - docs/adr/0045-action-accounting-and-provider-expenses.md
-    - apps/backend/src/modules/ai-credits/infrastructure/persistence/drizzle/legacy-action-accounting.ts
+    - apps/backend/src/modules/ai-credits/infrastructure/persistence/drizzle/job-action-accounting.ts
     - apps/backend/src/modules/learning/infrastructure/persistence/drizzle/drizzle-sentence-worker-store.ts
-    - apps/backend/src/modules/dictionaries/infrastructure/dictionary-composition.ts
+    - apps/backend/src/modules/dictionaries/composition.ts
     - apps/backend/src/modules/learning/infrastructure/persistence/drizzle/drizzle-sentence-preparation-store.ts
     - apps/backend/src/modules/learning/infrastructure/persistence/drizzle/sentence-preparation-accounting.sql
     - apps/backend/src/modules/knowledge/application/vocabulary-practice-service.ts
@@ -31,8 +31,11 @@ source_paths:
     - apps/web/src/fsd/features/sentence-training/model/sentence-session-state.ts
     - apps/web/src/fsd/features/sentence-training/model/sentence-preparation.ts
     - apps/web/src/fsd/features/sentence-training/model/sentence-preparation-recovery.ts
-source_fingerprint: sha256:92792c6cb40c1654a90c6e08499c745fba7868da7a4c8f5a288dccb27e395f86
-reviewed: 2026-11-19
+    - apps/backend/src/modules/dictionaries/application/use-cases/generate-claimed-proposal.ts
+    - apps/backend/src/modules/dictionaries/application/use-cases/generate-batch-proposals.ts
+    - apps/web/src/fsd/features/sentence-training/model/sentence-round-transitions.ts
+source_fingerprint: sha256:19761469c01461e78c082e5b7e826e665e5ae6a9f38d87366ef54ca18bee9181
+reviewed: 2026-11-28
 ---
 
 # Dictionaries and learning
@@ -131,12 +134,14 @@ Accept and reference-review boundaries shown above.
 Their catalog, prepared checks and explicit private AI evaluation do not turn
 Dictionary flashcards or the sentence worker into a second named-exercise store.
 
+The worker keeps the heartbeat, lease fencing and completion transaction around each claimed job. Format-specific generators return proposals and metered usage to that orchestration. In the browser the session controller owns pending operations and retries, while round transitions compute exercise presentation and scoring from the accepted result.
+
 ## Sources
 
 - [apps/backend/src/modules/dictionaries/application/dictionary-service.ts](../../apps/backend/src/modules/dictionaries/application/dictionary-service.ts)
 - [apps/backend/src/modules/dictionaries/application/dictionary-generation-service.ts](../../apps/backend/src/modules/dictionaries/application/dictionary-generation-service.ts)
 - [apps/backend/src/modules/dictionaries/infrastructure/persistence/drizzle/drizzle-dictionary-generation-store.ts](../../apps/backend/src/modules/dictionaries/infrastructure/persistence/drizzle/drizzle-dictionary-generation-store.ts)
-- [apps/backend/src/modules/learning/infrastructure/learning-composition.ts](../../apps/backend/src/modules/learning/infrastructure/learning-composition.ts)
+- [apps/backend/src/modules/learning/composition.ts](../../apps/backend/src/modules/learning/composition.ts)
 - [apps/backend/src/modules/learning/application/learning-service.ts](../../apps/backend/src/modules/learning/application/learning-service.ts)
 - [apps/backend/src/modules/learning/application/sentence-worker-service.ts](../../apps/backend/src/modules/learning/application/sentence-worker-service.ts)
 - [apps/web/src/fsd/features/flashcard-training/model/practice-session.ts](../../apps/web/src/fsd/features/flashcard-training/model/practice-session.ts)
@@ -148,11 +153,11 @@ Dictionary flashcards or the sentence worker into a second named-exercise store.
 
 - [docs/adr/0045-action-accounting-and-provider-expenses.md](../adr/0045-action-accounting-and-provider-expenses.md)
 
-- [apps/backend/src/modules/ai-credits/infrastructure/persistence/drizzle/legacy-action-accounting.ts](../../apps/backend/src/modules/ai-credits/infrastructure/persistence/drizzle/legacy-action-accounting.ts)
+- [apps/backend/src/modules/ai-credits/infrastructure/persistence/drizzle/job-action-accounting.ts](../../apps/backend/src/modules/ai-credits/infrastructure/persistence/drizzle/job-action-accounting.ts)
 
 - [apps/backend/src/modules/learning/infrastructure/persistence/drizzle/drizzle-sentence-worker-store.ts](../../apps/backend/src/modules/learning/infrastructure/persistence/drizzle/drizzle-sentence-worker-store.ts)
 
-- [apps/backend/src/modules/dictionaries/infrastructure/dictionary-composition.ts](../../apps/backend/src/modules/dictionaries/infrastructure/dictionary-composition.ts)
+- [apps/backend/src/modules/dictionaries/composition.ts](../../apps/backend/src/modules/dictionaries/composition.ts)
 
 - [apps/backend/src/modules/learning/infrastructure/persistence/drizzle/drizzle-sentence-preparation-store.ts](../../apps/backend/src/modules/learning/infrastructure/persistence/drizzle/drizzle-sentence-preparation-store.ts)
 
@@ -168,3 +173,8 @@ Dictionary flashcards or the sentence worker into a second named-exercise store.
 - [apps/web/src/fsd/features/sentence-training/model/sentence-session-state.ts](../../apps/web/src/fsd/features/sentence-training/model/sentence-session-state.ts)
 - [apps/web/src/fsd/features/sentence-training/model/sentence-preparation.ts](../../apps/web/src/fsd/features/sentence-training/model/sentence-preparation.ts)
 - [apps/web/src/fsd/features/sentence-training/model/sentence-preparation-recovery.ts](../../apps/web/src/fsd/features/sentence-training/model/sentence-preparation-recovery.ts)
+- [apps/backend/src/modules/dictionaries/application/use-cases/generate-claimed-proposal.ts](../../apps/backend/src/modules/dictionaries/application/use-cases/generate-claimed-proposal.ts)
+- [apps/backend/src/modules/dictionaries/application/use-cases/generate-batch-proposals.ts](../../apps/backend/src/modules/dictionaries/application/use-cases/generate-batch-proposals.ts)
+- [apps/web/src/fsd/features/sentence-training/model/sentence-round-transitions.ts](../../apps/web/src/fsd/features/sentence-training/model/sentence-round-transitions.ts)
+
+Dictionary, sentence and private Knowledge jobs receive their routing policy from the process composition. Admission retains the owner and the selected route and price revision on the job. [Dictionary API composition](../../apps/backend/src/modules/dictionaries/composition/api.ts)

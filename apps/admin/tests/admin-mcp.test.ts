@@ -1,3 +1,4 @@
+import { setAdminTestToken } from './support/admin-session';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { adminMcpApi } from '../src/shared/api/admin-mcp-api';
 import { accessTokenStore } from '../src/shared/auth/access-token-store';
@@ -21,7 +22,7 @@ const response = (body: unknown, status = 200) =>
         headers: { 'Content-Type': 'application/json' },
     });
 
-beforeEach(() => accessTokenStore.set('admin-session'));
+beforeEach(() => setAdminTestToken('admin-session'));
 afterEach(() => {
     accessTokenStore.clear();
     vi.unstubAllGlobals();

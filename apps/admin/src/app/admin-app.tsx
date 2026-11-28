@@ -8,6 +8,7 @@ import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router';
 import { adminMcpEnabled } from '@/shared/config/admin-capabilities';
 import { adminAccessProvider } from '@/shared/access/admin-access-provider';
 import { adminDataProvider } from '@/shared/api/admin-data-provider';
+import { useAccessTokenStore } from '@/shared/auth/access-token-store';
 import { adminAuthProvider } from '@/shared/auth/admin-auth-provider';
 import { adminI18nProvider } from '@/shared/i18n/admin-i18n-provider';
 import { AdminThemeProvider } from '@/shared/theme/admin-theme-provider';
@@ -68,11 +69,13 @@ const UsersPage = lazy(() =>
 );
 
 export function AdminApp() {
+    const principalRevision = useAccessTokenStore((state) => state.revision);
+
     return (
         <BrowserRouter>
             <AdminThemeProvider>
                 <AntdApp>
-                    <RefineApplication />
+                    <RefineApplication key={principalRevision} />
                 </AntdApp>
             </AdminThemeProvider>
         </BrowserRouter>

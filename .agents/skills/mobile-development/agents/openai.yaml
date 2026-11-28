@@ -1,0 +1,4 @@
+interface:
+    display_name: 'Mobile Development'
+    short_description: 'Implement and verify Expo mobile changes'
+    default_prompt: 'Use $mobile-development to implement and verify Expo mobile changes.'

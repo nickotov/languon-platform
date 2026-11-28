@@ -1,5 +1,10 @@
+import { aiCreditActionAttemptsTable as attempts } from '../../ai-credits/infrastructure/persistence/drizzle/action-accounting-schema';
+import { hasActionAccountingVersion } from '../../ai-credits';
 import type { ProviderPrice } from '@languon/contracts';
-import { providerTextExpenseMicros } from '../../ai-credits/domain/provider-expense';
+import {
+    recordActionAttemptUsage,
+    settleTextAction,
+} from '../../ai-credits/transactions';
 import {
     readInterviewInputTokenLimit,
     readInterviewOutputTokenLimit,
@@ -9,19 +14,18 @@ import {
     readTextAiCapacity,
     textAiProviderBudgetAllows,
 } from '../../../infrastructure/text-ai/text-ai-capacity';
-import { InterviewAccountingError } from './interview-accounting';
+import { InterviewAccountingError } from '../domain/interview-accounting-error';
 import { eq, sql } from 'drizzle-orm';
 import type { AiCreditTransaction } from '../../ai-credits/infrastructure/persistence/drizzle/drizzle-ai-credit-participant';
 import { DrizzleActionAccountingParticipant } from '../../ai-credits/infrastructure/persistence/drizzle/drizzle-action-accounting-participant';
-import { aiCreditActionAttemptsTable as attempts } from '../../ai-credits/infrastructure/persistence/drizzle/action-accounting-schema';
 import { recordProviderExpense } from '../../ai-credits/infrastructure/persistence/drizzle/drizzle-accounting-store';
 import type {
     TutorAccountingPort,
     TutorCallAdmission,
     TutorCallUsage,
-} from '../../conversations/application/ports/tutor-runner';
+} from '../../conversations';
 import { learnerPortraitInterviewOperationsTable as operations } from './persistence/drizzle/schema';
-import { assertLiveInterviewOperation } from './persistence/drizzle/drizzle-interview-store';
+import { assertLiveInterviewOperation } from './persistence/drizzle/interview-authority';
 
 export type ActionInterviewExecution = InterviewExecution & {
     providerPrice: ProviderPrice | null;
@@ -30,12 +34,7 @@ export type ActionInterviewExecution = InterviewExecution & {
 export function usesActionAccounting(
     execution: unknown,
 ): execution is ActionInterviewExecution {
-    return (
-        typeof execution === 'object' &&
-        execution !== null &&
-        'actionAccountingVersion' in execution &&
-        execution.actionAccountingVersion === 1
-    );
+    return hasActionAccountingVersion(execution);
 }
 
 export function createInterviewActionAccounting(input: {
@@ -67,59 +66,20 @@ export function createInterviewActionAccounting(input: {
                 stopCandidate &&
                 feature?.cancelRequested &&
                 feature.errorCode === 'explicit_stop';
-            const participant = new DrizzleActionAccountingParticipant(tx);
-            await participant.recordAttempt({
+            const expense = await recordActionAttemptUsage(tx, {
                 actionId: input.operationId,
                 ownerId: input.ownerId,
                 callId: call.callId,
+                attemptReference: `interview:${call.callId}`,
                 successful: successful || Boolean(measuredStop),
-                ...(usage ? { usage } : {}),
-                operatorCostMicros: usage
-                    ? providerTextExpenseMicros(
-                          input.execution.providerPrice,
-                          usage,
-                      )
-                    : null,
-                at: new Date(),
+                usage,
+                snapshot: input.execution.snapshot,
+                providerPrice: input.execution.providerPrice,
             });
 
-            const snapshot = input.execution.snapshot;
-            if (!snapshot) {
-                throw new Error('Action provider snapshot is missing.');
-            }
-
-            const [attempt] = await tx
-                .select()
-                .from(attempts)
-                .where(eq(attempts.id, call.callId));
-            const measured = Boolean(
-                attempt &&
-                attempt.inputTokens !== null &&
-                attempt.outputTokens !== null,
-            );
-            const expense =
-                measured && usage
-                    ? providerTextExpenseMicros(
-                          input.execution.providerPrice,
-                          usage,
-                      )
-                    : null;
-
-            await recordProviderExpense(
-                tx,
-                {
-                    attemptReference: `interview:${call.callId}`,
-                    attemptId: call.callId,
-                    actionId: input.operationId,
-                    providerId: snapshot.providerId,
-                    modelId: snapshot.modelId,
-                    measurement: measured ? 'measured' : 'unknown',
-                    costSource: expense !== null ? 'calculated' : 'unknown',
-                    amountUsdMicros: expense,
-                    occurredAt: attempt?.createdAt ?? new Date(),
-                },
-                { nativePrice: input.execution.providerPrice },
-            );
+            await recordProviderExpense(tx, expense, {
+                nativePrice: input.execution.providerPrice,
+            });
         });
     }
 
@@ -232,51 +192,12 @@ export async function settleInterviewAction(
         return;
     }
 
-    const pending = await tx
-        .select()
-        .from(attempts)
-        .where(eq(attempts.actionId, operation.id));
-
-    for (const attempt of pending) {
-        if (attempt.state !== 'dispatched') {
-            continue;
-        }
-
-        await participant.recordAttempt({
-            actionId: operation.id,
-            ownerId: operation.ownerId,
-            callId: attempt.id,
-            successful: false,
-            at,
-        });
-
-        const execution =
-            operation.execution as unknown as ActionInterviewExecution;
-
-        if (!execution.snapshot) {
-            throw new Error('Pinned interview execution is missing.');
-        }
-
-        await recordProviderExpense(
-            tx,
-            {
-                attemptReference: `interview:${attempt.id}`,
-                attemptId: attempt.id,
-                actionId: operation.id,
-                providerId: execution.snapshot.providerId,
-                modelId: execution.snapshot.modelId,
-                measurement: 'unknown',
-                costSource: 'unknown',
-                amountUsdMicros: null,
-                occurredAt: attempt.createdAt,
-            },
-            { nativePrice: execution.providerPrice },
-        );
-    }
-
-    await participant.settle({
+    await settleTextAction(tx, {
+        source: 'interview',
         actionId: operation.id,
         ownerId: operation.ownerId,
+        snapshot: operation.execution.snapshot,
+        providerPrice: operation.execution.providerPrice,
         outcome:
             outcome === 'failure' && operation.errorCode === 'explicit_stop'
                 ? 'stopped'

@@ -1,0 +1,58 @@
+{
+    "admin-mcp/application/admin-mcp-check-service.ts": {
+        "AdminMcpCheckService.run": 140
+    },
+    "admin-mcp/application/admin-mcp-price-actualization-service.ts": {
+        "AdminMcpPriceActualizationService.run": 212
+    },
+    "administration/application/administration-service.ts": {
+        "file": 671
+    },
+    "authentication/application/authentication-service.ts": {
+        "file": 631
+    },
+    "conversations/application/conversation-source-context.ts": {
+        "projectConversationSource": 179
+    },
+    "conversations/application/conversation-worker-service.ts": {
+        "ConversationWorkerService.processNext": 372
+    },
+    "conversations/application/exercise-mention-resolution.ts": {
+        "applyExerciseMentionChoices": 133
+    },
+    "conversations/application/learning-content-contract.ts": {
+        "learningContentRequirements": 190
+    },
+    "dictionaries/application/dictionary-document-cleanup-processor.ts": {
+        "DictionaryDocumentCleanupProcessor.processNext": 203
+    },
+    "dictionaries/application/dictionary-document-generation-processor.ts": {
+        "file": 567,
+        "DictionaryDocumentGenerationProcessor.process": 371
+    },
+    "dictionaries/application/dictionary-generation-service.ts": {
+        "file": 622
+    },
+    "dictionaries/application/dictionary-generation-worker-service.ts": {
+        "file": 566,
+        "DictionaryGenerationWorkerService.processNext": 415
+    },
+    "dictionaries/application/dictionary-service.ts": {
+        "file": 572
+    },
+    "dictionaries/application/use-cases/generate-batch-proposals.ts": {
+        "generateImportPairsProposal": 125
+    },
+    "dictionaries/application/use-cases/generate-claimed-proposal.ts": {
+        "generateClaimedProposal": 129
+    },
+    "learning/application/sentence-worker-service.ts": {
+        "SentenceWorkerService.processNext": 200
+    },
+    "speech/application/speech-worker.ts": {
+        "SpeechWorker.runOnce": 194
+    },
+    "texts/application/texts-worker-service.ts": {
+        "TextsWorkerService.processNext": 163
+    }
+}

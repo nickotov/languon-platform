@@ -3,11 +3,10 @@ import type {
     AdminAiCreditsResponse,
     AdminUserDetail,
 } from '@languon/contracts';
-import { eq, sql } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { DrizzleAiCreditTransactionParticipant } from '../../../../ai-credits/infrastructure/persistence/drizzle/drizzle-ai-credit-participant';
 import { usersTable } from '../../../../users/infrastructure/persistence/drizzle/schema';
 import {
-    AdminAccessDeniedError,
     AdminAiCreditTargetUnavailableError,
     AdminUserNotFoundError,
 } from '../../../application/administration-errors';
@@ -28,8 +27,10 @@ import {
     type AdministrationTransaction,
     type QueryDatabase,
 } from './administration-persistence-support';
-import { assertActorCanMutate } from './administration-user-mutations';
-import { activeOwnerMutationLock } from './owner-lock';
+import {
+    authorizeAdminHttpMutation,
+    adminMutationTime,
+} from './administration-user-mutations';
 import { adminAuditEventsTable } from './schema';
 
 export async function aiCredits(
@@ -69,19 +70,7 @@ export async function mutateAiCredits(
     action: 'ai_credit_policy_updated' | 'ai_credits_adjusted',
 ) {
     return persistence.database.transaction(async (transaction) => {
-        await transaction.execute(
-            sql`select pg_advisory_xact_lock(${activeOwnerMutationLock})`,
-        );
-
-        const [clock] = await transaction
-            .select({ value: sql<string>`clock_timestamp()::text` })
-            .from(usersTable)
-            .limit(1);
-        const operationTime = new Date(clock?.value ?? Number.NaN);
-        if (Number.isNaN(operationTime.getTime())) {
-            throw new AdminAccessDeniedError();
-        }
-
+        let operationTime: Date;
         let target: {
             id: string;
             status: AdminUserDetail['status'];
@@ -90,12 +79,10 @@ export async function mutateAiCredits(
         let rejection: AdminAiCreditMutationRejection | null = null;
         let response: AdminAiCreditsResponse | null = null;
         try {
-            await assertActorCanMutate(
-                persistence,
-                transaction,
-                input,
-                operationTime,
-            );
+            operationTime = await authorizeAdminHttpMutation(transaction, {
+                actor: { id: input.actorUserId },
+                sessionId: input.actorSessionId,
+            });
 
             target = await creditTarget(
                 persistence,
@@ -158,6 +145,8 @@ export async function mutateAiCredits(
             if (rejection === null) {
                 throw error;
             }
+
+            operationTime = await adminMutationTime(transaction);
         }
 
         const afterVersion = response?.account.managementVersion ?? null;
@@ -251,8 +240,7 @@ export async function aiCreditsResponse(
             availableCredits: milliToAdminCredits(summary.availableCredits),
             configuredMode: summary.policy.configuredMode,
             effectiveMode: summary.policy.effectiveMode,
-            enforcementEnabled:
-                process.env.DICTIONARY_AI_CREDIT_ENFORCEMENT_ENABLED === 'true',
+            enforcementEnabled: persistence.deployment.creditEnforcementEnabled,
             lifetimeConsumedCredits: milliToAdminCredits(
                 summary.consumedCredits,
             ),

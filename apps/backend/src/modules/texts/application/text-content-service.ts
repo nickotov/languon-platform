@@ -1,3 +1,4 @@
+import type { TextActor } from './text-actor';
 import type {
     CreateTextFolderRequest,
     UpdateTextFolderRequest,
@@ -5,7 +6,7 @@ import type {
     SaveTextRequest,
     MoveTextRequest,
 } from '@languon/contracts';
-import type { RateLimiter } from '../../authentication/application/ports/rate-limiter';
+import type { RateLimiter } from '../../authentication';
 import type {
     TextContentStore,
     TextPage,
@@ -18,7 +19,6 @@ export interface TextRequestContext {
 }
 export interface TextContentDependencies {
     store: TextContentStore;
-    authenticate: (token: string) => Promise<{ userId: string }>;
     rateLimiter: RateLimiter;
 }
 export class TextContentService {
@@ -45,58 +45,60 @@ export class TextContentService {
         }
     }
 
-    private async owner(token: string, context: TextRequestContext) {
+    async admitPublicRequest(context: TextRequestContext) {
         await this.rate(context.clientAddress, context, true);
-        const principal = await this.dependencies.authenticate(token);
-        await this.rate(principal.userId, context);
+    }
 
-        return principal.userId;
+    private async owner(actor: TextActor, context: TextRequestContext) {
+        await this.rate(actor.userId, context);
+
+        return actor.userId;
     }
 
     async listFolders(
-        token: string,
+        actor: TextActor,
         context: TextRequestContext,
         page: TextPage,
     ) {
         return this.dependencies.store.listFolders(
-            await this.owner(token, context),
+            await this.owner(actor, context),
             page,
         );
     }
 
     async createFolder(
-        token: string,
+        actor: TextActor,
         context: TextRequestContext,
         request: CreateTextFolderRequest,
     ) {
         return this.dependencies.store.createFolder(
-            await this.owner(token, context),
+            await this.owner(actor, context),
             request,
         );
     }
 
     async updateFolder(
-        token: string,
+        actor: TextActor,
         context: TextRequestContext,
         id: string,
         request: UpdateTextFolderRequest,
     ) {
         return this.dependencies.store.updateFolder(
-            await this.owner(token, context),
+            await this.owner(actor, context),
             id,
             request,
         );
     }
 
     async folderLifecycle(
-        token: string,
+        actor: TextActor,
         context: TextRequestContext,
         id: string,
         version: number,
         lifecycle: 'active' | 'archived',
     ) {
         return this.dependencies.store.folderLifecycle(
-            await this.owner(token, context),
+            await this.owner(actor, context),
             id,
             version,
             lifecycle,
@@ -104,78 +106,82 @@ export class TextContentService {
     }
 
     async listTexts(
-        token: string,
+        actor: TextActor,
         context: TextRequestContext,
         id: string | null,
         page: TextPage,
     ) {
         return this.dependencies.store.listTexts(
-            await this.owner(token, context),
+            await this.owner(actor, context),
             id,
             page,
         );
     }
 
-    async pendingJob(token: string, context: TextRequestContext, id: string) {
+    async pendingJob(
+        actor: TextActor,
+        context: TextRequestContext,
+        id: string,
+    ) {
         return this.dependencies.store.pendingJob(
-            await this.owner(token, context),
+            await this.owner(actor, context),
             id,
         );
     }
 
     async moveText(
-        token: string,
+        actor: TextActor,
         context: TextRequestContext,
         id: string,
         request: MoveTextRequest,
     ) {
         return this.dependencies.store.moveText(
-            await this.owner(token, context),
+            await this.owner(actor, context),
             id,
             request,
         );
     }
 
     async createText(
-        token: string,
+        actor: TextActor,
         context: TextRequestContext,
         request: CreateTextRequest,
     ) {
         return this.dependencies.store.createText(
-            await this.owner(token, context),
+            await this.owner(actor, context),
             request,
         );
     }
 
-    async getText(token: string, context: TextRequestContext, id: string) {
+    async getText(actor: TextActor, context: TextRequestContext, id: string) {
         return this.dependencies.store.getText(
-            await this.owner(token, context),
+            await this.owner(actor, context),
             id,
         );
     }
 
     async saveText(
-        token: string,
+        actor: TextActor,
         context: TextRequestContext,
         id: string,
         request: SaveTextRequest,
     ) {
         return this.dependencies.store.saveText(
-            await this.owner(token, context),
+            await this.owner(actor, context),
             id,
             request,
         );
     }
 
     async textLifecycle(
-        token: string,
+        actor: TextActor,
         context: TextRequestContext,
         id: string,
         version: number,
         lifecycle: 'active' | 'archived',
     ) {
         return this.dependencies.store.textLifecycle(
-            await this.owner(token, context),
+            await this.owner(actor, context),
             id,
             version,
             lifecycle,
@@ -183,14 +189,14 @@ export class TextContentService {
     }
 
     async issueShare(
-        token: string,
+        actor: TextActor,
         context: TextRequestContext,
         kind: 'text' | 'folder',
         id: string,
         version: number,
     ) {
         return this.dependencies.store.issueShare(
-            await this.owner(token, context),
+            await this.owner(actor, context),
             kind,
             id,
             version,
@@ -198,14 +204,14 @@ export class TextContentService {
     }
 
     async revokeShare(
-        token: string,
+        actor: TextActor,
         context: TextRequestContext,
         kind: 'text' | 'folder',
         id: string,
         version: number,
     ) {
         return this.dependencies.store.revokeShare(
-            await this.owner(token, context),
+            await this.owner(actor, context),
             kind,
             id,
             version,
@@ -217,13 +223,13 @@ export class TextContentService {
         access: TextShareAccess,
         page: TextPage,
     ) {
-        await this.rate(context.clientAddress, context, true);
+        await this.admitPublicRequest(context);
 
         return this.dependencies.store.readShared(access, page);
     }
 
     async copyShared(
-        token: string,
+        actor: TextActor,
         context: TextRequestContext,
         access: TextShareAccess,
         request: {
@@ -240,7 +246,7 @@ export class TextContentService {
         },
     ) {
         return this.dependencies.store.copyShared(
-            await this.owner(token, context),
+            await this.owner(actor, context),
             access,
             request,
         );

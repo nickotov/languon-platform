@@ -61,10 +61,6 @@ export async function cancel(
         const [updated] = await tx
             .update(dictionaryGenerationJobsTable)
             .set({
-                aiCreditReservationId:
-                    queued && job.aiCreditAccounted
-                        ? null
-                        : job.aiCreditReservationId,
                 awaitingUploadAt: queued ? null : job.awaitingUploadAt,
                 cancellationRequestedAt: input.context.now,
                 failureCategory: 'explicit_stop',
@@ -226,9 +222,6 @@ export async function terminalizeCancelled(
     await tx
         .update(dictionaryGenerationJobsTable)
         .set({
-            aiCreditReservationId: job.aiCreditAccounted
-                ? null
-                : job.aiCreditReservationId,
             completedAt: now,
             executionState: 'cancelled',
             failureCategory:

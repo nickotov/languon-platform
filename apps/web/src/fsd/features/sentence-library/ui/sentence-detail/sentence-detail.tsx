@@ -1,3 +1,4 @@
+import { dictionaryKeys } from '@/fsd/entities/dictionary';
 import { useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { ArrowLeftIcon, XIcon } from 'lucide-react';
@@ -24,7 +25,7 @@ export function SentenceDetail({
     locked,
     renderAudio,
 }: {
-    api: LibraryApi;
+    api: Pick<LibraryApi, 'detail'>;
     id: string;
     identity: string;
     onClose(): void;
@@ -38,7 +39,7 @@ export function SentenceDetail({
     const compact = useIsCompact();
     const [expanded, setExpanded] = useState(false);
     const query = useQuery({
-        queryKey: ['sentence-library', identity, 'detail', id],
+        queryKey: dictionaryKeys.sentenceLibrary(identity, 'detail', id),
         queryFn: () => api.detail(id),
         retry: false,
         gcTime: 0,

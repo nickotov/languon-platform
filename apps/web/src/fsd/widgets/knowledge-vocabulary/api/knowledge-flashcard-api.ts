@@ -1,4 +1,5 @@
-import { resolveApiUrl } from '@/fsd/shared/api/api-url';
+import { shareAccessHeaders } from '@/fsd/shared/api/transport';
+import { webApiTransport } from '@/fsd/shared/api/transport';
 import {
     FlashcardAttemptRequestSchema,
     FlashcardAttemptResponseSchema,
@@ -47,10 +48,7 @@ export function createKnowledgeFlashcardApi(options: Options): LearningApi {
         options.access === undefined
             ? undefined
             : WorkbookLearningShareAccessSchema.parse(options.access);
-    const base = resolveApiUrl(
-        process.env.NODE_ENV,
-        options.baseUrl ?? process.env.NEXT_PUBLIC_API_URL,
-    );
+    const requestApiResponse = webApiTransport(options.baseUrl);
     const prefix = `/knowledge/${encodeURIComponent(source.noteId)}/vocabulary/${encodeURIComponent(source.blockId)}/learning`;
 
     async function request<T>(
@@ -63,10 +61,8 @@ export function createKnowledgeFlashcardApi(options: Options): LearningApi {
             const controller = new AbortController();
             const timeout = setTimeout(() => controller.abort(), 30_000);
             try {
-                const response = await fetch(`${base}${path}`, {
+                const response = await requestApiResponse(path, {
                     method,
-                    cache: 'no-store',
-                    credentials: 'include',
                     signal: controller.signal,
                     headers: {
                         Accept: 'application/json',
@@ -74,13 +70,7 @@ export function createKnowledgeFlashcardApi(options: Options): LearningApi {
                             ? {}
                             : { 'Content-Type': 'application/json' }),
                         ...(token ? { Authorization: `Bearer ${token}` } : {}),
-                        ...(access
-                            ? {
-                                  'X-Languon-Share-Key': access.key,
-                                  'X-Languon-Share-Kind': access.kind,
-                                  'X-Languon-Share-Locator': access.locator,
-                              }
-                            : {}),
+                        ...shareAccessHeaders(access),
                     },
                     ...(body === undefined
                         ? {}

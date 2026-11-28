@@ -4,7 +4,7 @@ import type { KnowledgeLearningSourceBinding } from '../../../application/learni
 import type {
     SentenceGenerationInput,
     SentenceCheckInput,
-} from '../../../../learning/domain/sentence-types';
+} from '../../../../learning';
 import { sentenceAiJobsTable } from '../../../../learning/infrastructure/persistence/drizzle/sentence-schema';
 import { usersTable } from '../../../../users/infrastructure/persistence/drizzle/schema';
 import { knowledgeNotesTable } from './schema';

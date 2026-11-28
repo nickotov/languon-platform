@@ -4,13 +4,11 @@ import { SpeechError } from '../domain/speech-policy';
 import type { AiCreditTransaction } from '../../ai-credits/infrastructure/persistence/drizzle/drizzle-ai-credit-participant';
 import { DrizzleCapabilityPolicyParticipant } from '../../ai-credits/infrastructure/persistence/drizzle/drizzle-capability-policy-participant';
 import { pinProviderPrice } from '../../ai-credits/infrastructure/persistence/drizzle/drizzle-provider-prices';
-import { providerSpeechExpenseMicros } from '../../ai-credits/domain/provider-expense';
-import { evaluateNativeProviderCost } from '../../ai-credits/domain/native-provider-pricing';
+import { providerSpeechExpenseMicros } from '../../ai-credits';
+import { evaluateNativeProviderCost } from '../../ai-credits';
 import { findSpeechModel } from '../domain/speech-models';
-import {
-    DrizzleOperatorBudgetParticipant,
-    OperatorBudgetUnavailableError,
-} from '../../ai-credits/infrastructure/persistence/drizzle/drizzle-operator-budget-participant';
+import { DrizzleOperatorBudgetParticipant } from '../../ai-credits/infrastructure/persistence/drizzle/drizzle-operator-budget-participant';
+import { OperatorBudgetUnavailableError } from '../../ai-credits';
 import { speechDailyAdmissionCountersTable as counters } from './schema';
 import type { speechJobsTable } from './schema';
 

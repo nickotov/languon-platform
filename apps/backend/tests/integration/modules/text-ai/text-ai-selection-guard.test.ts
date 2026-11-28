@@ -1,3 +1,4 @@
+import { fixtureTextAiAvailabilityPolicy } from '../../../support/text-ai-availability';
 import { randomUUID } from 'node:crypto';
 import {
     createDrizzleDatabase,
@@ -172,9 +173,13 @@ run('selected execution database guards', () => {
                 },
             },
         });
-        const store = new DrizzleDictionaryGenerationStore(database, {
-            generate: () => jobId,
-        });
+        const store = new DrizzleDictionaryGenerationStore(
+            database,
+            {
+                generate: () => jobId,
+            },
+            fixtureTextAiAvailabilityPolicy(process.env),
+        );
         const enqueueInput = {
             cardId: created.card.id,
             context,
@@ -242,9 +247,13 @@ run('selected execution database guards', () => {
             .where(eq(textAiPreferencesTable.userId, ownerId));
 
         const autoId = randomUUID();
-        await new DrizzleDictionaryGenerationStore(database, {
-            generate: () => autoId,
-        }).enqueue({ ...enqueueInput, idempotencyKey: 'selection-guard-auto' });
+        await new DrizzleDictionaryGenerationStore(
+            database,
+            {
+                generate: () => autoId,
+            },
+            fixtureTextAiAvailabilityPolicy(process.env),
+        ).enqueue({ ...enqueueInput, idempotencyKey: 'selection-guard-auto' });
 
         await expect(
             client`update dictionary_generation_jobs set selected_execution_version=1,selected_execution_snapshot=${JSON.stringify(admitted!.selectedExecutionSnapshot)}::jsonb where id=${autoId}`,

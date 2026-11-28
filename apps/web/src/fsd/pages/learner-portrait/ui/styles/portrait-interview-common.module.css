@@ -645,14 +645,7 @@
     margin: var(--space-4) 0 0;
 }
 
-/* Source reference's tutor palette is scoped to this owned interview message. */
 .interviewerMessage {
-    --interviewer-avatar-background: #ccfbf1;
-    --interviewer-avatar-ring: #99f6e4;
-    --interviewer-accent: #0f766e;
-    --interviewer-bubble-background: #f0fdfa;
-    --interviewer-bubble-border: #ccfbf1;
-    --interviewer-text: #1e293b;
     display: flex;
     align-items: flex-start;
     gap: var(--space-12);

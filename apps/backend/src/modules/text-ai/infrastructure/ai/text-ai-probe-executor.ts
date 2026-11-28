@@ -1,10 +1,10 @@
 import { createCanonicalMastra } from '../../../../mastra/composition';
 import { createHash } from 'node:crypto';
 import { Agent } from '@mastra/core/agent';
-import { noopLogger } from '@mastra/core/logger';
+import { silenceStandaloneAgent } from '../../../../infrastructure/ai/standalone-agent-logger';
 import { z } from 'zod';
 import type { TextAiProbeRequest } from '@languon/contracts';
-import { parseFixed } from '../../../ai-credits/domain/accounting';
+import { parseFixed } from '../../../ai-credits';
 import {
     TextAiProbeUnavailableError,
     type TextAiProbeExecutor,
@@ -20,7 +20,7 @@ import { readNativeTextObservation } from './provider-native-observations';
 import {
     reviewedTextProviderBudget,
     providerAffordableOutputTokens,
-} from '../../../ai-credits/domain/provider-cost-admission';
+} from '../../../ai-credits';
 import { textAiProbeIdentity } from './text-ai-probe-identity';
 import { sentenceProviderFailure } from '../../../learning/infrastructure/ai/sentence-provider-failure';
 
@@ -204,7 +204,7 @@ export function createTextAiProbeExecutor(options: {
                 'administrativeProbe',
             );
 
-            agent.__registerPrimitives({ logger: noopLogger });
+            silenceStandaloneAgent(agent);
             const started = performance.now();
             let completedStepUsage: unknown;
             try {

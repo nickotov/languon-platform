@@ -51,8 +51,8 @@ export async function verifyScenarioOutput({
     }
 
     const { proposals } = await api.request(
-        `/conversations/${conversationId}/block-proposals`,
-        contracts.KnowledgeBlockProposalsResponseSchema,
+        `/conversations/${conversationId}/content-proposals`,
+        contracts.KnowledgeContentProposalsResponseSchema,
     );
     const proposal = proposals[0];
     requireSafe(
@@ -67,11 +67,12 @@ export async function verifyScenarioOutput({
             !proposal.target &&
             !proposal.targetStale &&
             !proposal.dependencies?.length &&
-            proposal.blocks.length === 1,
+            proposal.body.document.content?.length === 1 &&
+            proposal.body.document.content[0].type === 'learningBlock',
         'shopping-proposal-missing-or-mismatched',
     );
 
-    const block = proposal.blocks[0];
+    const block = proposal.body.document.content[0].attrs.block;
     requireSafe(
         block.type === 'vocabulary' &&
             block.language === 'en' &&

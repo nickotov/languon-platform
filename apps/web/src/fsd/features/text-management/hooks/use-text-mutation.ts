@@ -1,4 +1,6 @@
 'use client';
+import { textsKeys } from '@/fsd/entities/texts';
+import { knowledgeKeys } from '@/fsd/entities/knowledge';
 import { useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -35,9 +37,11 @@ export function useTextMutation(request: RequestWithTextSession) {
             }
 
             await Promise.all([
-                query.invalidateQueries({ queryKey: ['texts'] }),
-                query.invalidateQueries({ queryKey: ['text-folders'] }),
-                query.invalidateQueries({ queryKey: ['library-navigation'] }),
+                query.invalidateQueries({ queryKey: textsKeys.list() }),
+                query.invalidateQueries({ queryKey: textsKeys.folders() }),
+                query.invalidateQueries({
+                    queryKey: knowledgeKeys.navigation(),
+                }),
             ]);
 
             if (actor !== useSessionStore.getState().user?.id) {

@@ -1,13 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import { textsAiAdmissionsEnabled } from '../../../../../src/modules/text-ai/infrastructure/text-ai-composition';
+import { loadTextsAdmissionEnvironment } from '../../../../../src/config/texts-admission-environment';
 describe('Texts rollout admissions', () => {
     it('defaults closed and allows explicit local deterministic development', () => {
-        expect(textsAiAdmissionsEnabled({})).toBe(false);
+        expect(loadTextsAdmissionEnvironment({}).texts).toBe(false);
         expect(
-            textsAiAdmissionsEnabled({
+            loadTextsAdmissionEnvironment({
                 TEXTS_AI_ENABLED: 'true',
                 APP_ENV: 'development',
-            }),
+            }).texts,
         ).toBe(true);
     });
 
@@ -23,44 +23,44 @@ describe('Texts rollout admissions', () => {
                 DICTIONARY_JOB_WORKER_PROCESSABLE_FORMATS: formats,
             };
 
-            expect(textsAiAdmissionsEnabled(environment)).toBe(true);
+            expect(loadTextsAdmissionEnvironment(environment).texts).toBe(true);
             const legacyFormats =
                 'text-detection:v1,text-translation:v1,text-selection-card:v1';
 
             expect(
-                textsAiAdmissionsEnabled({
+                loadTextsAdmissionEnvironment({
                     ...environment,
                     DICTIONARY_JOB_WORKER_PROCESSABLE_FORMATS: legacyFormats,
-                }),
+                }).texts,
             ).toBe(false);
 
             expect(
-                textsAiAdmissionsEnabled({
+                loadTextsAdmissionEnvironment({
                     ...environment,
                     DICTIONARY_JOB_API_ENQUEUED_FORMATS: legacyFormats,
-                }),
+                }).texts,
             ).toBe(false);
 
             expect(
-                textsAiAdmissionsEnabled({
+                loadTextsAdmissionEnvironment({
                     ...environment,
                     TEXTS_AI_ENABLED: 'false',
-                }),
+                }).texts,
             ).toBe(false);
 
             expect(
-                textsAiAdmissionsEnabled({
+                loadTextsAdmissionEnvironment({
                     ...environment,
                     DICTIONARY_JOB_WORKER_PROCESSABLE_FORMATS:
                         'text-translation:v1',
-                }),
+                }).texts,
             ).toBe(false);
 
             expect(
-                textsAiAdmissionsEnabled({
+                loadTextsAdmissionEnvironment({
                     ...environment,
                     DICTIONARY_JOB_API_ENQUEUED_FORMATS: '',
-                }),
+                }).texts,
             ).toBe(false);
         },
     );

@@ -1,3 +1,4 @@
+import { createErrorResponseSchema, retryAfterField } from '../http-results';
 import { ActionAllowanceQuoteSchema } from '../ai-action';
 import { ActionBillingSchema } from '../ai-action';
 import { SUPPORTED_LANGUAGE_TAGS } from '@languon/languages';
@@ -549,27 +550,15 @@ export const TextErrorCodeSchema = z.enum([
     'service_unavailable',
     'internal_error',
 ]);
-export const TextErrorResponseSchema = z
-    .object({
-        error: z
-            .object({
-                code: TextErrorCodeSchema,
-                details: z
-                    .object({ quote: ActionAllowanceQuoteSchema })
-                    .strict()
-                    .optional(),
-                message: z.string().min(1).max(300),
-                correlationId: z.string().min(1).max(128),
-                retryAfterSeconds: z
-                    .number()
-                    .int()
-                    .positive()
-                    .max(86_400)
-                    .optional(),
-            })
-            .strict(),
-    })
-    .strict();
+export const TextErrorResponseSchema = createErrorResponseSchema(
+    TextErrorCodeSchema,
+    {
+        ...retryAfterField,
+        details: z
+            .strictObject({ quote: ActionAllowanceQuoteSchema })
+            .optional(),
+    },
+);
 export type TextFolder = z.infer<typeof TextFolderSchema>;
 export type TextDocument = z.infer<typeof TextSchema>;
 export type TextAlignment = z.infer<typeof TextAlignmentSchema>;

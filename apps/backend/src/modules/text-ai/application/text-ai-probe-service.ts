@@ -1,4 +1,4 @@
-import { parseFixed } from '../../ai-credits/domain/accounting';
+import { parseFixed } from '../../ai-credits';
 import { TextAiProbeUnavailableError } from './ports/text-ai-probe-store';
 import type { TextAiProbeRequest } from '@languon/contracts';
 import type {

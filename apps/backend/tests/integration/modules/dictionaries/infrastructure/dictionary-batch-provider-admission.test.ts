@@ -1,3 +1,4 @@
+import { fixtureTextAiAvailabilityPolicy } from '../../../../support/text-ai-availability';
 import { randomUUID } from 'node:crypto';
 
 import { createDrizzleDatabase, type PostgresClient } from '@languon/database';
@@ -127,6 +128,7 @@ run('accounted batch admission through the production provider router', () => {
             const store = new DrizzleDictionaryGenerationStore(
                 database,
                 { generate: randomUUID },
+                fixtureTextAiAvailabilityPolicy(process.env),
                 undefined,
                 true,
             );

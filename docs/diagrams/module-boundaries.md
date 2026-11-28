@@ -3,13 +3,13 @@ type: diagram
 title: Module and layer boundaries
 summary: Composition roots connect typed business modules and app-local frontend layers.
 source_paths:
-    - apps/backend/src/modules/conversations/infrastructure/conversations-composition.ts
-    - apps/backend/src/modules/knowledge/infrastructure/knowledge-composition.ts
+    - apps/backend/src/modules/conversations/composition.ts
+    - apps/backend/src/modules/knowledge/composition.ts
     - docs/adr/0042-knowledge-workspace-document-and-context-boundaries.md
     - apps/backend/src/index.ts
     - apps/backend/src/app.ts
-    - apps/backend/src/modules/dictionaries/infrastructure/dictionary-composition.ts
-    - apps/backend/src/modules/learning/infrastructure/learning-composition.ts
+    - apps/backend/src/modules/dictionaries/composition.ts
+    - apps/backend/src/modules/learning/composition.ts
     - apps/web/src/app/layout.tsx
     - apps/admin/src/app/admin-app.tsx
     - packages/contracts/src/index.ts
@@ -24,7 +24,7 @@ source_paths:
     - apps/backend/src/modules/ai-credits/infrastructure/persistence/drizzle/accounting-provider-expense-guards.sql
     - infra/deploy/sql/dictionary-worker-role.sql
     - infra/deploy/sql/account-purge-worker-role.sql
-    - apps/backend/src/modules/knowledge/infrastructure/knowledge-sentence-composition.ts
+    - apps/backend/src/modules/knowledge/composition/knowledge-sentence.ts
     - apps/backend/src/modules/knowledge/application/private-translation-service.ts
     - apps/backend/src/modules/knowledge/application/transcription-job-service.ts
     - apps/web/src/fsd/pages/knowledge/hooks/use-knowledge-learning-integrations.ts
@@ -47,8 +47,11 @@ source_paths:
     - docs/adr/0061-bounded-automatic-lesson-continuation.md
     - apps/backend/src/modules/conversations/infrastructure/persistence/drizzle/generation-run-automation.ts
     - apps/backend/src/modules/conversations/interface/http/conversation-generation-preview.routes.ts
-source_fingerprint: sha256:21d7a47e7bb0efb4607e0dbe52334a8758fc671144b95c6aaa1a48452a73f2dd
-reviewed: 2026-11-24
+    - scripts/eslint-backend-boundaries.mjs
+    - apps/web/src/fsd/shared/api/transport.ts
+    - apps/backend/src/modules/knowledge/composition/workspace-routes.ts
+source_fingerprint: sha256:8f1046ec17b4cff7ad70c05602d11f61b6c66834300ac81082f7dd894978b9eb
+reviewed: 2026-11-28
 ---
 
 # Module and layer boundaries
@@ -68,8 +71,10 @@ Zod wire schemas
 named activities, generation plans and mixed content"]
     AdminShared --> Contracts
     subgraph Backend["Backend process composition"]
-        Root["index.ts + createApp"] --> HTTP["Hono interface routes"]
-        Root --> Infra["Infrastructure compositions / adapters"]
+        Root["API process entry"] --> Infra["Module composition and adapters"]
+        Infra --> HTTP["Hono interface routes"]
+        Root --> Mount["createApp mounts supplied routes"]
+        Mount --> HTTP
         HTTP --> App["Application services and ports"] --> Domain["Domain rules and values"]
         Infra --> App
         Infra --> DB["Drizzle / PostgreSQL, Redis, providers"]
@@ -83,8 +88,7 @@ Text AI • AI credits and accounting"] --- App
 
 Arrows inside each app show allowed import/composition direction, not a network
 request through every layer. Existing slices can import any permitted lower layer;
-they need not create a pass-through component at each level. Root composition wires
-concrete adapters into application ports. Infrastructure transaction participants
+they need not create a pass-through component at each level. Each module composition wires concrete adapters into its application ports. The API entry creates module compositions and owns process startup and shutdown. Infrastructure transaction participants
 coordinate cross-module invariants while application/domain code stays free of SQL
 and vendor SDKs. `app.ts` mounts the modules actually supplied by `index.ts`.
 The Knowledge and Conversations compositions share a typed note transaction
@@ -143,17 +147,21 @@ cross-app source import is introduced.
 The reviewed process/composition relationships remain unchanged; the narrower
 [conversation view](conversations-and-knowledge.md) describes run transitions.
 
+Backend modules publish shared types and operations through their entry points. Module composition wires adapters and routes, including the Knowledge workspace. The backend lint records existing deep imports and rejects new unreviewed edges. At learner HTTP boundaries the route validates the request and resolves the actor before passing it to the use case. Sensitive administration writes recheck the actor and session inside the resource transaction. Web feature clients use the shared browser transport for API requests.
+
+At startup the API and worker validate the text-routing configuration and pass the resulting availability policy through the consuming module compositions. Store constructors and per-request admission paths use that injected policy, including the route credential fingerprint. [Policy composition](../../apps/backend/src/modules/text-ai/composition/availability.ts)
+
 ## Sources
 
 - [Reusable generation application port](../../apps/backend/src/modules/conversations/application/ports/generation-run.ts).
 
-- [apps/backend/src/modules/conversations/infrastructure/conversations-composition.ts](../../apps/backend/src/modules/conversations/infrastructure/conversations-composition.ts)
-- [apps/backend/src/modules/knowledge/infrastructure/knowledge-composition.ts](../../apps/backend/src/modules/knowledge/infrastructure/knowledge-composition.ts)
+- [apps/backend/src/modules/conversations/composition.ts](../../apps/backend/src/modules/conversations/composition.ts)
+- [apps/backend/src/modules/knowledge/composition.ts](../../apps/backend/src/modules/knowledge/composition.ts)
 - [docs/adr/0042-knowledge-workspace-document-and-context-boundaries.md](../adr/0042-knowledge-workspace-document-and-context-boundaries.md)
 - [apps/backend/src/index.ts](../../apps/backend/src/index.ts)
 - [apps/backend/src/app.ts](../../apps/backend/src/app.ts)
-- [apps/backend/src/modules/dictionaries/infrastructure/dictionary-composition.ts](../../apps/backend/src/modules/dictionaries/infrastructure/dictionary-composition.ts)
-- [apps/backend/src/modules/learning/infrastructure/learning-composition.ts](../../apps/backend/src/modules/learning/infrastructure/learning-composition.ts)
+- [apps/backend/src/modules/dictionaries/composition.ts](../../apps/backend/src/modules/dictionaries/composition.ts)
+- [apps/backend/src/modules/learning/composition.ts](../../apps/backend/src/modules/learning/composition.ts)
 - [apps/web/src/app/layout.tsx](../../apps/web/src/app/layout.tsx)
 - [apps/admin/src/app/admin-app.tsx](../../apps/admin/src/app/admin-app.tsx)
 - [packages/contracts/src/index.ts](../../packages/contracts/src/index.ts)
@@ -176,7 +184,7 @@ The reviewed process/composition relationships remain unchanged; the narrower
 - [infra/deploy/sql/dictionary-worker-role.sql](../../infra/deploy/sql/dictionary-worker-role.sql)
 
 - [infra/deploy/sql/account-purge-worker-role.sql](../../infra/deploy/sql/account-purge-worker-role.sql)
-- [apps/backend/src/modules/knowledge/infrastructure/knowledge-sentence-composition.ts](../../apps/backend/src/modules/knowledge/infrastructure/knowledge-sentence-composition.ts)
+- [apps/backend/src/modules/knowledge/composition/knowledge-sentence.ts](../../apps/backend/src/modules/knowledge/composition/knowledge-sentence.ts)
 - [apps/backend/src/modules/knowledge/application/private-translation-service.ts](../../apps/backend/src/modules/knowledge/application/private-translation-service.ts)
 - [apps/backend/src/modules/knowledge/application/transcription-job-service.ts](../../apps/backend/src/modules/knowledge/application/transcription-job-service.ts)
 - [apps/web/src/fsd/pages/knowledge/hooks/use-knowledge-learning-integrations.ts](../../apps/web/src/fsd/pages/knowledge/hooks/use-knowledge-learning-integrations.ts)
@@ -185,3 +193,6 @@ The reviewed process/composition relationships remain unchanged; the narrower
 - [infra/deploy/lib/deployment.mjs](../../infra/deploy/lib/deployment.mjs)
 
 - [infra/deploy/lib/worker-database-privileges.mjs](../../infra/deploy/lib/worker-database-privileges.mjs)
+- [scripts/eslint-backend-boundaries.mjs](../../scripts/eslint-backend-boundaries.mjs)
+- [apps/web/src/fsd/shared/api/transport.ts](../../apps/web/src/fsd/shared/api/transport.ts)
+- [apps/backend/src/modules/knowledge/composition/workspace-routes.ts](../../apps/backend/src/modules/knowledge/composition/workspace-routes.ts)

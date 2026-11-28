@@ -1,73 +1,46 @@
-import { z } from 'zod';
+import type { z } from 'zod';
 import { BrowserApiError } from '@languon/browser-auth';
 import * as c from '@languon/contracts';
-import { resolveApiUrl } from '@/fsd/shared/api/api-url';
+import {
+    createWebJsonClient,
+    apiDeadline,
+    shareKeyHeaders,
+} from '@/fsd/shared/api/transport';
 
 type Detail = z.infer<typeof c.KnowledgeErrorResponseSchema>['error'];
 export class WorkbookApiError extends BrowserApiError<Detail> {}
-const result = z.object({ workbook: c.WorkbookSchema });
 const base = '/knowledge/workbooks';
 function path(id: string) {
     return `${base}/${c.WorkbookIdParamsSchema.parse({ workbookId: id }).workbookId}`;
 }
 
-async function request<T>(
+const jsonRequest = createWebJsonClient<Detail>(
+    c.KnowledgeErrorResponseSchema,
+    (status, detail) => new WorkbookApiError(status, detail),
+    {
+        code: 'internal_error',
+        message: 'Workbook unavailable.',
+        correlationId: 'workbook-client',
+    },
+);
+
+function request<T>(
     route: string,
     schema: { parse(value: unknown): T },
     token?: string,
-    method = 'GET',
+    method: 'GET' | 'POST' | 'PATCH' | 'DELETE' | 'PUT' = 'GET',
     body?: unknown,
     shareKey?: string,
     signal?: AbortSignal,
 ): Promise<T> {
-    const fallback: Detail = {
-        code: 'internal_error',
-        message: 'Workbook unavailable.',
-        correlationId: 'workbook-client',
-    };
-    let response: Response;
-    try {
-        response = await fetch(
-            `${resolveApiUrl(process.env.NODE_ENV, process.env.NEXT_PUBLIC_API_URL)}${route}`,
-            {
-                method,
-                credentials: 'include',
-                cache: 'no-store',
-                signal: signal ?? AbortSignal.timeout(30_000),
-                headers: {
-                    Accept: 'application/json',
-                    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-                    ...(shareKey ? { 'X-Languon-Share-Key': shareKey } : {}),
-                    ...(body === undefined
-                        ? {}
-                        : { 'Content-Type': 'application/json' }),
-                },
-                ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-            },
-        );
-    } catch (error) {
-        if (error instanceof Error && error.name === 'AbortError') {
-            throw error;
-        }
-
-        throw new WorkbookApiError(0, fallback);
-    }
-
-    const payload: unknown = await response.json().catch(() => undefined);
-    if (!response.ok) {
-        const error = c.KnowledgeErrorResponseSchema.safeParse(payload);
-
-        throw new WorkbookApiError(
-            response.status,
-            error.success ? error.data.error : fallback,
-        );
-    }
-
-    try {
-        return schema.parse(payload);
-    } catch {
-        throw new WorkbookApiError(502, fallback);
-    }
+    return jsonRequest(route, {
+        method,
+        accessToken: token,
+        body,
+        signal: signal ?? apiDeadline(),
+        headers: shareKeyHeaders(shareKey),
+        responseSchema: schema,
+    });
 }
 
 export const workbookApi = {
@@ -82,11 +55,19 @@ export const workbookApi = {
             signal,
         ),
     get: (token: string, id: string, signal?: AbortSignal) =>
-        request(path(id), result, token, 'GET', undefined, undefined, signal),
+        request(
+            path(id),
+            c.WorkbookResponseSchema,
+            token,
+            'GET',
+            undefined,
+            undefined,
+            signal,
+        ),
     create: (token: string, input: c.CreateWorkbookRequest) =>
         request(
             base,
-            result,
+            c.WorkbookResponseSchema,
             token,
             'POST',
             c.CreateWorkbookRequestSchema.parse(input),
@@ -94,7 +75,7 @@ export const workbookApi = {
     rename: (token: string, id: string, input: c.UpdateWorkbookRequest) =>
         request(
             path(id),
-            result,
+            c.WorkbookResponseSchema,
             token,
             'PATCH',
             c.UpdateWorkbookRequestSchema.parse(input),
@@ -102,7 +83,7 @@ export const workbookApi = {
     setNotes: (token: string, id: string, input: c.SetWorkbookNotesRequest) =>
         request(
             `${path(id)}/notes`,
-            result,
+            c.WorkbookResponseSchema,
             token,
             'PUT',
             c.SetWorkbookNotesRequestSchema.parse(input),
@@ -110,7 +91,7 @@ export const workbookApi = {
     remove: (token: string, id: string, version: number) =>
         request(
             path(id),
-            z.object({ deleted: z.literal(true) }),
+            c.DeletedResponseSchema,
             token,
             'DELETE',
             c.WorkbookVersionSchema.parse({ expectedVersion: version }),
@@ -126,7 +107,7 @@ export const workbookApi = {
     revoke: (token: string, id: string, version: number) =>
         request(
             `${path(id)}/share`,
-            z.object({ disabled: z.literal(true) }),
+            c.DisabledResponseSchema,
             token,
             'DELETE',
             c.WorkbookVersionSchema.parse({ expectedVersion: version }),
@@ -134,7 +115,7 @@ export const workbookApi = {
     readShared: (locator: string, key: string, signal?: AbortSignal) =>
         request(
             `${base}/shared/${c.WorkbookShareLocatorSchema.parse(locator)}`,
-            z.object({ workbook: c.SharedWorkbookSchema }),
+            c.SharedWorkbookResponseSchema,
             undefined,
             'GET',
             undefined,
@@ -148,7 +129,7 @@ export const workbookApi = {
     ) =>
         request(
             `${path(id)}/copy`,
-            result,
+            c.WorkbookResponseSchema,
             token,
             'POST',
             c.CopyWorkbookRequestSchema.extend(
@@ -163,7 +144,7 @@ export const workbookApi = {
     ) =>
         request(
             `${base}/shared/${c.WorkbookShareLocatorSchema.parse(locator)}/copy`,
-            result,
+            c.WorkbookResponseSchema,
             token,
             'POST',
             c.CopyWorkbookRequestSchema.parse(input),

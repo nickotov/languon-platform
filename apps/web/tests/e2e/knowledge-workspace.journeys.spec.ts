@@ -2803,6 +2803,7 @@ test('a generated dialogue and its listening checks become one saved listening s
         name: 'Listening lesson',
         exact: true,
     });
+
     await expect(approval).toBeVisible();
     await approval
         .getByRole('button', { name: 'Generate recording', exact: true })
@@ -2845,27 +2846,33 @@ test('a generated dialogue and its listening checks become one saved listening s
     ]) {
         await expect(review).toContainText(format);
     }
+
     const transcriptControl = review.getByRole('button', {
         name: 'Show transcript',
         exact: true,
     });
+
     await expect(transcriptControl).toHaveAttribute('aria-expanded', 'false');
     await transcriptControl.click();
     await expect(
         review.getByRole('button', { name: 'Hide transcript', exact: true }),
     ).toHaveAttribute('aria-expanded', 'true');
+
     await expect(review).toContainText(
         'Bonjour Luc, le train arrive à huit heures.',
     );
+
     const reveals = review.getByRole('button', {
         name: 'Show answer',
         exact: true,
     });
+
     await expect(reveals).toHaveCount(3);
     await reveals.first().click();
     await expect(
         review.getByRole('button', { name: 'Hide answer', exact: true }),
     ).toHaveCount(1);
+
     await review
         .getByRole('button', { name: 'Insert remaining at end', exact: true })
         .click();
@@ -2929,10 +2936,12 @@ test('a typed dialogue request reuses an uninserted reading without enabling rec
             exact: true,
         })
         .last();
+
     await expect(firstComplete).toBeVisible();
     await expect(
         firstComplete.getByText('1 of 1 parts ready', { exact: true }),
     ).toBeVisible();
+
     await expect(editor.locator('[data-learning-block-id]')).toHaveCount(0);
 
     await expect(
@@ -2947,6 +2956,7 @@ test('a typed dialogue request reuses an uninserted reading without enabling rec
             submittedPayloads.push(request.postDataJSON());
         }
     });
+
     await question.fill(prompt);
     await tutor.getByRole('button', { name: 'Send', exact: true }).click();
     await expect.poll(() => submittedPayloads).toHaveLength(1);
@@ -2956,16 +2966,19 @@ test('a typed dialogue request reuses an uninserted reading without enabling rec
         name: 'Listening lesson',
         exact: true,
     });
+
     await expect(approval).toBeVisible();
     await expect(approval).toContainText(
         'Covers the recording and the remaining lesson content.',
     );
+
     await expect(
         approval.getByRole('button', {
             name: 'Generate recording',
             exact: true,
         }),
     ).toBeVisible();
+
     await approval
         .getByRole('button', { name: 'Generate recording', exact: true })
         .click();
@@ -2976,10 +2989,12 @@ test('a typed dialogue request reuses an uninserted reading without enabling rec
             exact: true,
         })
         .last();
+
     await expect(complete).toBeVisible();
     await expect(
         complete.getByText('2 of 2 parts ready', { exact: true }),
     ).toBeVisible();
+
     expect(submittedPayloads).toHaveLength(1);
     await expect(
         tutor.getByText(
@@ -2993,10 +3008,12 @@ test('a typed dialogue request reuses an uninserted reading without enabling rec
         name: 'Review proposed content',
         exact: true,
     });
+
     await expect(review.locator('section[data-lesson-part]')).toHaveCount(1);
     await expect(
         review.locator('audio[aria-label="Rendez-vous à la gare"]'),
     ).toHaveCount(1);
+
     await expect(review).toContainText('Listen for meaning');
     const player = review.locator('audio[aria-label="Rendez-vous à la gare"]');
     await review
@@ -3005,14 +3022,17 @@ test('a typed dialogue request reuses an uninserted reading without enabling rec
             exact: true,
         })
         .click();
+
     await expect
         .poll(() =>
             player.evaluate((audio) => (audio as HTMLAudioElement).currentTime),
         )
         .toBeGreaterThan(0);
+
     expect(
         await player.evaluate((audio) => (audio as HTMLAudioElement).duration),
     ).toBeLessThanOrEqual(60);
+
     await expect(
         review.getByRole('button', { name: 'Show answer', exact: true }),
     ).toHaveCount(1);
@@ -3020,6 +3040,7 @@ test('a typed dialogue request reuses an uninserted reading without enabling rec
     await review
         .getByRole('button', { name: 'Insert remaining at end', exact: true })
         .click();
+
     await expect(editor.locator('[data-learning-block-id]')).toHaveCount(2);
     await expect(editor.locator('[data-audio-block]')).toHaveCount(1);
     await review
@@ -3031,6 +3052,7 @@ test('a typed dialogue request reuses an uninserted reading without enabling rec
     await expect(
         page.locator('[data-workspace-topbar] [data-state="saved"]'),
     ).toBeVisible();
+
     await page.reload({ waitUntil: 'domcontentloaded' });
     await expect(editor.locator('[data-learning-block-id]')).toHaveCount(2);
     await expect(editor.locator('[data-audio-block]')).toHaveCount(1);

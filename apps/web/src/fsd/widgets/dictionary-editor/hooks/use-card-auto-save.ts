@@ -1,3 +1,4 @@
+import { dictionaryKeys } from '@/fsd/entities/dictionary';
 import { useRef } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { CardAutoSaveError, createCardAutoSaver } from '../lib/card-auto-save';
@@ -94,7 +95,7 @@ export function useCardAutoSave(
             context.queryClient.setQueriesData<
                 NonNullable<typeof context.cards.data>
             >(
-                { queryKey: ['dictionary-cards', context.dictionaryId] },
+                { queryKey: dictionaryKeys.cards(context.dictionaryId) },
                 (data) =>
                     data
                         ? {
@@ -131,13 +132,13 @@ export function useCardAutoSave(
 
             void Promise.all([
                 context.queryClient.invalidateQueries({
-                    queryKey: ['dictionary-cards', context.dictionaryId],
+                    queryKey: dictionaryKeys.cards(context.dictionaryId),
                 }),
                 context.queryClient.invalidateQueries({
-                    queryKey: ['dictionary', context.dictionaryId],
+                    queryKey: dictionaryKeys.detail(context.dictionaryId),
                 }),
                 context.queryClient.invalidateQueries({
-                    queryKey: ['dictionaries'],
+                    queryKey: dictionaryKeys.list(),
                 }),
             ]);
 

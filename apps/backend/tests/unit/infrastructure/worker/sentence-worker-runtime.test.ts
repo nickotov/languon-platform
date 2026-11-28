@@ -261,6 +261,8 @@ describe('production sentence worker execution deadline', () => {
     it('uses the validated environment override in the production runtime', async () => {
         vi.spyOn(console, 'warn').mockImplementation(() => {});
         const environment = loadDictionaryWorkerEnvironment({
+            DICTIONARY_HMAC_SECRET:
+                'synthetic-dictionary-secret-for-worker-tests',
             APP_ENV: 'test',
             DICTIONARY_WORKER_DATABASE_URL:
                 'postgres://synthetic:synthetic@localhost:55489/languon_auth_unused_test',

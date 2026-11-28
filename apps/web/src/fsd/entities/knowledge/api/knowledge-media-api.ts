@@ -1,9 +1,10 @@
+import { shareKeyHeaders } from '@/fsd/shared/api/transport';
 import { z } from 'zod';
 import {
     KnowledgeMediaAssetSchema,
     knowledgeAudioMaximumBytes,
 } from '@languon/contracts';
-import { resolveApiUrl } from '@/fsd/shared/api/api-url';
+import { requestApiResponse, apiDeadline } from '@/fsd/shared/api/transport';
 import { KnowledgeApiError } from './knowledge-api';
 import type { KnowledgeMediaAccess } from '@languon/contracts';
 
@@ -25,23 +26,15 @@ export async function readKnowledgeAudio(
         query.set('locator', options.access.locator);
     }
 
-    const origin = resolveApiUrl(
-        process.env.NODE_ENV,
-        process.env.NEXT_PUBLIC_API_URL,
-    );
-    const response = await fetch(
-        `${origin}/knowledge/notes/${noteId}/media/${assetId}?${query}`,
+    const response = await requestApiResponse(
+        `/knowledge/notes/${noteId}/media/${assetId}?${query}`,
         {
-            cache: 'no-store',
-            credentials: 'include',
             signal: options.signal,
             headers: {
                 ...(options.token
                     ? { Authorization: `Bearer ${options.token}` }
                     : {}),
-                ...(options.access
-                    ? { 'X-Languon-Share-Key': options.access.key }
-                    : {}),
+                ...shareKeyHeaders(options.access?.key),
                 Accept: 'audio/wav, audio/mpeg',
             },
         },
@@ -102,19 +95,17 @@ export async function uploadKnowledgeAudio(
         });
     }
 
-    const response = await fetch(
-        `${resolveApiUrl(process.env.NODE_ENV, process.env.NEXT_PUBLIC_API_URL)}/knowledge/notes/${noteId}/media`,
+    const response = await requestApiResponse(
+        `/knowledge/notes/${noteId}/media`,
         {
             method: 'POST',
-            credentials: 'include',
-            cache: 'no-store',
             headers: {
                 Authorization: `Bearer ${token}`,
                 'Content-Type': mime,
                 Accept: 'application/json',
             },
             body: file,
-            signal: AbortSignal.timeout(30_000),
+            signal: apiDeadline(),
         },
     );
 

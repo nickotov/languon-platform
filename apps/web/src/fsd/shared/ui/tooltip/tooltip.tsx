@@ -27,8 +27,8 @@ import { overlayContainer } from '../../lib/overlay-container';
 import styles from './tooltip.module.css';
 import { arrowStyle } from './tooltip-arrow';
 import { tooltipSize } from './tooltip-size';
-import { useTooltipTopLayer } from './use-tooltip-top-layer';
-import { useDesktopTooltip } from './use-desktop-tooltip';
+import { useTooltipTopLayer } from './hooks/use-tooltip-top-layer';
+import { useDesktopTooltip } from './hooks/use-desktop-tooltip';
 
 type TriggerProps = {
     'aria-describedby'?: string;

@@ -5,10 +5,9 @@ import { EnqueueTextSelectionRequestSchema } from '@languon/contracts';
 import { and, eq } from 'drizzle-orm';
 import { createHash } from 'node:crypto';
 import { withActionBilling } from '../../../../ai-credits/infrastructure/persistence/drizzle/action-billing';
-import { DrizzleAiCreditTransactionParticipant } from '../../../../ai-credits/infrastructure/persistence/drizzle/drizzle-ai-credit-participant';
-import { usesLegacyAction } from '../../../../ai-credits/infrastructure/persistence/drizzle/legacy-action-accounting';
+import { requireJobActionSnapshot } from '../../../../ai-credits/transactions';
 import { modelPricingTransaction } from '../../../../ai-credits/infrastructure/price-aware-transaction';
-import type { TextAiAvailabilityPolicy as TextAiSelectionRolloutPolicy } from '../../../../text-ai/infrastructure/persistence/drizzle/text-ai-catalog-query';
+import type { TextAiAvailabilityPolicy as TextAiSelectionRolloutPolicy } from '../../../../text-ai';
 import type {
     SelectionLease,
     TextSelectionStore,
@@ -234,38 +233,27 @@ export class DrizzleTextSelectionStore implements TextSelectionStore {
                 job!.confirmDuplicate,
             );
 
-            if (usesLegacyAction(job!.selectedExecutionSnapshot)) {
-                try {
-                    await recheckTextAiDispatch(tx, {
-                        actionId: job!.id,
-                        jobId: job!.id,
-                        now,
-                    });
-                } catch (error) {
-                    if (!(error instanceof TextAiSelectionUnavailableError)) {
-                        throw error;
-                    }
-
-                    await finishSelectionJob(
-                        tx,
-                        job!,
-                        'failed',
-                        'model_unavailable',
-                        now,
-                    );
-
-                    return false;
-                }
-            }
-
-            if (!usesLegacyAction(job!.selectedExecutionSnapshot)) {
-                await new DrizzleAiCreditTransactionParticipant(
-                    tx,
-                ).markProviderDispatched({
-                    dispatchedAt: now,
-                    ownerId: job!.ownerId,
-                    reservationId: job!.aiCreditReservationId!,
+            requireJobActionSnapshot(job!);
+            try {
+                await recheckTextAiDispatch(tx, {
+                    actionId: job!.id,
+                    jobId: job!.id,
+                    now,
                 });
+            } catch (error) {
+                if (!(error instanceof TextAiSelectionUnavailableError)) {
+                    throw error;
+                }
+
+                await finishSelectionJob(
+                    tx,
+                    job!,
+                    'failed',
+                    'model_unavailable',
+                    now,
+                );
+
+                return false;
             }
 
             await tx

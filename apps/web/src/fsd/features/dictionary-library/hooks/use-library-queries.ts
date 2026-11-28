@@ -1,3 +1,4 @@
+import { dictionaryKeys } from '@/fsd/entities/dictionary';
 import type { DictionaryLifecycle } from '@languon/contracts';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import {
@@ -11,12 +12,12 @@ export function useLibraryQueries(
     search: string,
 ) {
     const languages = useQuery({
-        queryKey: ['dictionary-languages'],
+        queryKey: dictionaryKeys.languages(),
         queryFn: ({ signal }) => dictionaryApi.listLanguages(signal),
         staleTime: Infinity,
     });
     const dictionaries = useInfiniteQuery({
-        queryKey: ['dictionaries', lifecycle, search],
+        queryKey: dictionaryKeys.list(lifecycle, search),
         initialPageParam: undefined as string | undefined,
         queryFn: ({ pageParam, signal }) =>
             requestWithSession((token) =>

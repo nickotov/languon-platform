@@ -11,7 +11,7 @@ import {
     emptyPortraitState,
     type PortraitStore,
 } from '../../application/ports/portrait-store';
-import { AuthHttpPolicy } from '../../../authentication/interface/http/auth-http-policy';
+import { AuthHttpPolicy } from '../../../../interface/http/auth-http-policy';
 import { createLearnerPortraitRoutes } from './learner-portrait.routes';
 const headers = {
     Authorization: 'Bearer test.test.test',

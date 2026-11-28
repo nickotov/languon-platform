@@ -126,8 +126,9 @@ export function registerAdminTextAiProbeRoutes(
 
             return context.json(
                 await service().run(
-                    principal.actor.id,
+                    principal,
                     context.req.valid('json'),
+                    context.req.raw.signal,
                 ),
                 200,
             );
@@ -181,7 +182,7 @@ export function registerAdminTextAiProbeRoutes(
 
             return context.json(
                 await service().recover(
-                    principal.actor.id,
+                    principal,
                     context.req.valid('param').probeId,
                     context.req.valid('json'),
                 ),

@@ -12,7 +12,7 @@ import {
 } from '@languon/contracts';
 import type { KnowledgeDatabase } from '../../src/modules/knowledge/infrastructure/persistence/drizzle/knowledge-transaction';
 import type { RateLimiter } from '../../src/modules/authentication/application/ports/rate-limiter';
-import type { AuthHttpPolicy } from '../../src/modules/authentication/interface/http/auth-http-policy';
+import type { AuthHttpPolicy } from '../../src/interface/http/auth-http-policy';
 import { KnowledgePrivateTranslationService } from '../../src/modules/knowledge/application/private-translation-service';
 import { DrizzleKnowledgePrivateTranslationStore } from '../../src/modules/knowledge/infrastructure/persistence/drizzle/private-translation-store';
 import { KnowledgeShareCrypto } from '../../src/modules/knowledge/infrastructure/knowledge-share-crypto';
@@ -21,7 +21,7 @@ import { RedisGenerationBurstLimiter } from '../../src/modules/text-ai/infrastru
 import {
     createTextsAiComposition,
     createTextsWorkerComposition,
-} from '../../src/modules/texts/infrastructure/texts-ai-composition';
+} from '../../src/modules/texts/composition/texts-ai';
 import { createTextsAiProvider } from '../../src/modules/texts/infrastructure/ai/texts-ai-provider';
 import { createTextAiProviderRuntime } from '../../src/infrastructure/text-ai/provider-runtime';
 import { DrizzleTextAiAdmissionParticipant } from '../../src/modules/text-ai/infrastructure/persistence/drizzle/text-ai-admission-participant';
@@ -54,7 +54,7 @@ export function createKnowledgePrivateTranslationFixture(input: {
         enabled: true,
         burstLimiter,
         fingerprintSecret: input.secret,
-        authenticate: input.authenticate,
+
         clock: input.clock,
         budget: defaultTextAiProviderBudgetPolicy,
         admissionParticipant: (tx) =>
@@ -323,29 +323,39 @@ export function createKnowledgePrivateTranslationFixture(input: {
 
     return {
         fieldRoutes: createKnowledgeBlockFieldRoutes({
+            authority: {
+                authenticate: input.authenticate,
+                rateLimiter: input.rateLimiter,
+            },
             policy: input.policy,
             service: new KnowledgeBlockFieldService({
                 store: new DrizzleKnowledgeBlockFieldStore(
                     ai.store.knowledgeActionPersistence(),
                 ),
-                authenticate: input.authenticate,
-                rateLimiter: input.rateLimiter,
+
                 burstLimiter,
             }),
         }),
         evaluationRoutes: createKnowledgeExerciseEvaluationRoutes({
+            authority: {
+                authenticate: input.authenticate,
+                rateLimiter: input.rateLimiter,
+            },
             policy: input.policy,
             service: new KnowledgeExerciseEvaluationService({
                 store: new DrizzleKnowledgeExerciseEvaluationStore(
                     ai.store.knowledgeActionPersistence(),
                     new KnowledgeShareCrypto(input.secret),
                 ),
-                authenticate: input.authenticate,
-                rateLimiter: input.rateLimiter,
+
                 burstLimiter,
             }),
         }),
         routes: createKnowledgePrivateTranslationRoutes({
+            authority: {
+                authenticate: input.authenticate,
+                rateLimiter: input.rateLimiter,
+            },
             policy: input.policy,
             service: new KnowledgePrivateTranslationService({
                 store: new DrizzleKnowledgePrivateTranslationStore({
@@ -355,8 +365,7 @@ export function createKnowledgePrivateTranslationFixture(input: {
                     enabled: true,
                     now: () => input.clock.now(),
                 }),
-                authenticate: input.authenticate,
-                rateLimiter: input.rateLimiter,
+
                 burstLimiter,
             }),
         }),

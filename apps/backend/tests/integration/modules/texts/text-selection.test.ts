@@ -3,7 +3,7 @@ import {
     seedTextAiRoutingFixture,
 } from '../../../support/text-ai-routing-fixture';
 import { aiProviderExpenseRecordsTable } from '../../../../src/modules/ai-credits/infrastructure/persistence/drizzle/accounting-schema';
-import { DrizzleTextAiRoutingStore } from '../../../../src/modules/text-ai/infrastructure/persistence/drizzle/drizzle-text-ai-routing-store';
+import { FixtureRoutingStore } from '../../../support/fixture-routing-store';
 import { textAiRoutingRevisionsTable } from '../../../../src/modules/text-ai/infrastructure/persistence/drizzle/routing-schema';
 import { cardAuthoringProviderInputTokens } from '../../../../src/modules/dictionaries/infrastructure/ai/card-authoring-input-envelope';
 import { DictionaryTextProviderRouter } from '../../../../src/modules/dictionaries/infrastructure/ai/dictionary-text-provider-router';
@@ -425,7 +425,7 @@ run('Dictionary vocabulary selection durable persistence', () => {
         async (alreadyClaimed) => {
             const job = await store.enqueue(owner, request());
             const lease = alreadyClaimed ? await claim() : null;
-            const routing = new DrizzleTextAiRoutingStore(db, () => true);
+            const routing = new FixtureRoutingStore(db, () => true);
             const current = (await routing.current())!;
             const [revision] = await db
                 .select()
@@ -751,7 +751,7 @@ run('Dictionary vocabulary selection durable persistence', () => {
             .from(textAiRoutingRevisionsTable)
             .where(eq(textAiRoutingRevisionsTable.id, revision.id));
 
-        await new DrizzleTextAiRoutingStore(db, () => true).publish(
+        await new FixtureRoutingStore(db, () => true).publish(
             {
                 expectedVersion: revision.version,
                 configuration: {

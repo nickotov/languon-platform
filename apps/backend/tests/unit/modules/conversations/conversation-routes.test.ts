@@ -1,13 +1,14 @@
 import { Hono } from 'hono';
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
-import { AuthHttpPolicy } from '../../../../src/modules/authentication/interface/http/auth-http-policy';
+import { AuthHttpPolicy } from '../../../../src/interface/http/auth-http-policy';
 import { ConversationError } from '../../../../src/modules/conversations/domain/conversation';
 import { createConversationRoutes } from '../../../../src/modules/conversations/interface/http/conversation.routes';
 
 function composedRoutes() {
     // These middleware composition cases never execute a business handler.
     const conversations = createConversationRoutes({
+        authenticate: async () => ({ userId: 'learner' }),
         service: {} as never,
         policy: new AuthHttpPolicy({
             allowedOrigins: ['http://localhost:3333'],
@@ -39,6 +40,7 @@ describe('conversation router mounting boundaries', () => {
         async (code, status) => {
             const reportRunCommandFailure = vi.fn();
             const route = createConversationRoutes({
+                authenticate: async () => ({ userId: 'learner' }),
                 service: {
                     access: async () => ({ ownerId: randomUUID() }),
                     admitSubmission: async () => ({ release: async () => {} }),
@@ -142,11 +144,9 @@ describe('conversation router mounting boundaries', () => {
 
 it('keeps live SSE private and prevents proxy compression from buffering small batches', async () => {
     const app = createConversationRoutes({
+        authenticate: async () => ({ userId: 'learner' }),
         service: {
             access: async () => ({
-                ownerId: '00000000-0000-4000-8000-000000000002',
-            }),
-            revalidate: async () => ({
                 ownerId: '00000000-0000-4000-8000-000000000002',
             }),
             admitStream: async () => ({ release: async () => {} }),
@@ -187,7 +187,7 @@ it('keeps live SSE private and prevents proxy compression from buffering small b
 it('backs off unchanged queued streams, then polls running output quickly with fresh authorization', async () => {
     vi.useFakeTimers();
     const turnId = '00000000-0000-4000-8000-000000000003';
-    const revalidate = vi.fn(async () => ({ ownerId: 'learner' }));
+    const authenticate = vi.fn(async () => ({ userId: 'learner' }));
     let eventCalls = 0;
     const events = vi.fn(async () => {
         const call = ++eventCalls;
@@ -207,9 +207,9 @@ it('backs off unchanged queued streams, then polls running output quickly with f
         return [];
     });
     const app = createConversationRoutes({
+        authenticate,
         service: {
             access: async () => ({ ownerId: 'learner' }),
-            revalidate,
             admitStream: async () => ({ release: async () => {} }),
             admitSubmission: async () => ({ release: async () => {} }),
             store: {
@@ -248,7 +248,9 @@ it('backs off unchanged queued streams, then polls running output quickly with f
         expect(events).toHaveBeenCalledTimes(6);
         await vi.advanceTimersByTimeAsync(500);
         expect(events).toHaveBeenCalledTimes(6);
-        expect(revalidate).toHaveBeenCalledTimes(events.mock.calls.length);
+        expect(authenticate).toHaveBeenCalledTimes(
+            events.mock.calls.length + 1,
+        );
     } finally {
         await reader.cancel();
         await vi.advanceTimersByTimeAsync(1000);
@@ -267,6 +269,7 @@ it('returns a typed affordable-output offer for explicit confirmation without su
         expiresAt: '2026-10-22T20:00:00.000Z',
     };
     const app = createConversationRoutes({
+        authenticate: async () => ({ userId: 'learner' }),
         service: {
             access: async () => ({
                 ownerId: '00000000-0000-4000-8000-000000000002',
@@ -335,6 +338,7 @@ it('admits one source-preparation POST at a time and releases its lease on every
         })
         .mockRejectedValueOnce(new Error('synthetic submit failure'));
     const app = createConversationRoutes({
+        authenticate: async () => ({ userId: 'learner' }),
         service: {
             access: async () => ({ ownerId: 'learner' }),
             admitSubmission,

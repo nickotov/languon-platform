@@ -5,15 +5,12 @@ import { DictionaryGenerationNotAvailableError } from '../../../../../src/module
 import { RecentAuthenticationRequiredError } from '../../../../../src/modules/authentication/application/authentication-errors';
 import { mapDictionaryHttpError } from '../../../../../src/modules/dictionaries/interface/http/dictionary-http-error-mapping';
 import { createDictionaryRoutes } from '../../../../../src/modules/dictionaries/interface/http/dictionary.routes';
-import { AuthHttpPolicy } from '../../../../../src/modules/authentication/interface/http/auth-http-policy';
+import { AuthHttpPolicy } from '../../../../../src/interface/http/auth-http-policy';
+
+const principal = { sessionId: 'session-id', userId: 'owner-id' };
 
 function application() {
     const service = new DictionaryService({
-        authentication: {
-            authenticate: async () => {
-                throw new Error('must not authenticate');
-            },
-        },
         clock: { now: () => new Date() },
         cryptography: {
             fingerprint: () => 'share-rate-key',
@@ -24,6 +21,9 @@ function application() {
     });
 
     return createDictionaryRoutes({
+        authenticate: async () => {
+            throw new Error('Public routes must not authenticate');
+        },
         policy: new AuthHttpPolicy({
             allowedOrigins: ['http://localhost:3333'],
             appEnvironment: 'test',
@@ -189,6 +189,7 @@ describe('dictionary HTTP routes', () => {
             visibility: 'private' as const,
         });
         const routes = createDictionaryRoutes({
+            authenticate: async () => principal,
             policy: new AuthHttpPolicy({
                 allowedOrigins: ['http://localhost:3333'],
                 appEnvironment: 'test',
@@ -219,6 +220,7 @@ describe('dictionary HTTP routes', () => {
             throw new Error('must not dispatch');
         };
         const routes = createDictionaryRoutes({
+            authenticate: async () => principal,
             policy: new AuthHttpPolicy({
                 allowedOrigins: ['http://localhost:3333'],
                 appEnvironment: 'test',
@@ -260,6 +262,7 @@ describe('dictionary HTTP routes', () => {
 
     it('maps unavailable AI import enrichment to a stable service response', async () => {
         const routes = createDictionaryRoutes({
+            authenticate: async () => principal,
             policy: new AuthHttpPolicy({
                 allowedOrigins: ['http://localhost:3333'],
                 appEnvironment: 'test',
@@ -324,6 +327,7 @@ describe('dictionary HTTP routes', () => {
             },
         });
         const routes = createDictionaryRoutes({
+            authenticate: async () => principal,
             policy: new AuthHttpPolicy({
                 allowedOrigins: ['http://localhost:3333'],
                 appEnvironment: 'test',

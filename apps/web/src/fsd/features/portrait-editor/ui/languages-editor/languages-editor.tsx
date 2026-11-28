@@ -5,7 +5,7 @@ import type { PortraitItems } from '@languon/contracts';
 import { Button, Checkbox, IconButton, Input, Select } from '@/fsd/shared/ui';
 import type { Locale } from '@/fsd/shared/i18n';
 import { LEVELS } from '../../lib/options';
-import { labels, copy } from '../../lib/copy';
+import { labels } from '../../lib/copy';
 import { languageLabel, resolvePortraitLanguage } from '../../lib/items';
 import { ChoiceChip, ShortTextInput } from '../editor-controls';
 import styles from '../styles/common-common.module.css';
@@ -28,13 +28,7 @@ function LanguageRow({
     const removeLabel = `${text.remove}: ${name}`;
     const options = [
         {
-            label: copy(
-                locale,
-                'No description',
-                'Без описания',
-                'Sans description',
-                'Sin descripción',
-            ),
+            label: text.noDescription,
             value: '',
         },
         ...LEVELS.map((option) => ({
@@ -103,13 +97,7 @@ function LanguageRow({
             </div>
             <ShortTextInput
                 label={text.clarification}
-                placeholder={copy(
-                    locale,
-                    'e.g., I read comfortably but struggle to speak.',
-                    'Например, читаю свободно, но говорить трудно.',
-                    'Ex. : Je lis facilement mais j’ai du mal à parler.',
-                    'P. ej., leo con facilidad pero me cuesta hablar.',
-                )}
+                placeholder={text.languageDescriptionExample}
                 value={item.clarification ?? ''}
                 locale={locale}
                 onChange={handleClarification}
@@ -130,6 +118,7 @@ export function LanguagesEditor({
     locale: Locale;
     disabled?: boolean;
 }) {
+    const text = labels[locale];
     const [custom, setCustom] = useState('');
     const atLimit = languages.length >= 30;
     const customCode = resolvePortraitLanguage(custom, locale);
@@ -178,27 +167,9 @@ export function LanguagesEditor({
         onChange(languages.filter((item) => item.language !== code));
     }
 
-    const label = copy(
-        locale,
-        'Another language',
-        'Другой язык',
-        'Une autre langue',
-        'Otro idioma',
-    );
-    const selfReported = copy(
-        locale,
-        'Levels are your own description, not an assessment. Leave any of them blank.',
-        'Уровни — ваше описание, а не оценка. Их можно не указывать.',
-        'Les niveaux sont votre description, pas une évaluation. Vous pouvez les laisser vides.',
-        'Los niveles son tu descripción, no una evaluación. Puedes dejarlos en blanco.',
-    );
-    const emptyText = copy(
-        locale,
-        'No languages yet.',
-        'Языки пока не добавлены.',
-        'Aucune langue pour le moment.',
-        'Todavía no hay idiomas.',
-    );
+    const label = text.anotherLanguage;
+    const selfReported = text.levelDescription;
+    const emptyText = text.emptyLanguages;
 
     return (
         <div className={styles.stack}>
@@ -237,13 +208,7 @@ export function LanguagesEditor({
                     <div className={styles.inline}>
                         <Input
                             label={label}
-                            placeholder={copy(
-                                locale,
-                                'e.g., Catalan',
-                                'Например, каталанский',
-                                'Ex. : catalan',
-                                'P. ej., catalán',
-                            )}
+                            placeholder={text.languageExample}
                             wrapperClassName={styles.grow}
                             value={custom}
                             onChange={handleCustomChange}
@@ -257,7 +222,7 @@ export function LanguagesEditor({
                             disabled={disabled || !valid || duplicate}
                             onClick={handleCustomAdd}
                         >
-                            {labels[locale].add}
+                            {text.add}
                         </Button>
                     </div>
                 </>

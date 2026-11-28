@@ -1,6 +1,6 @@
 import { dictionaryAiConfigurationRevisionsTable } from '../../../../text-ai/infrastructure/persistence/drizzle/configuration-schema';
 import { eq, sql } from 'drizzle-orm';
-import type { TextAiExecutionSnapshot as DictionaryAiExecutionSnapshot } from '../../../../text-ai/application/text-ai-provider-catalog';
+import type { TextAiExecutionSnapshot as DictionaryAiExecutionSnapshot } from '../../../../text-ai';
 import {
     dictionaryGenerationJobsTable,
     dictionaryGenerationProviderCircuitTable,

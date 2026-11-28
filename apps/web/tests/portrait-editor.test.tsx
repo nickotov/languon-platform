@@ -9,6 +9,7 @@ import {
 import {
     PortraitEditor,
     PortraitSummaryPanel,
+    PortraitUpdateDiff,
     emptyPortraitItems,
     hasMeaningfulPortraitItems,
 } from '@/fsd/features/portrait-editor';
@@ -137,28 +138,68 @@ describe('portrait editor confirmed preferences', () => {
         expect(screen.getByText('Nothing to save yet')).toBeInTheDocument();
     });
 
-    it.each(['en', 'ru', 'fr', 'es'] as const)(
-        'renders saved mixing notes and confirmed notes in %s',
-        (locale) => {
+    it.each([
+        {
+            locale: 'en',
+            removeNote: 'Remove note',
+            unchanged: 'No changes yet.',
+            count: '1 item',
+        },
+        {
+            locale: 'es',
+            removeNote: 'Eliminar nota',
+            unchanged: 'Todavía no hay cambios.',
+            count: '1 elemento',
+        },
+        {
+            locale: 'fr',
+            removeNote: 'Supprimer la note',
+            unchanged: 'Aucune modification pour le moment.',
+            count: '1 élément',
+        },
+        {
+            locale: 'ru',
+            removeNote: 'Удалить заметку',
+            unchanged: 'Пока нет изменений.',
+            count: 'Пунктов: 1',
+        },
+    ] as const)(
+        'renders saved notes, item counts and the empty update diff in $locale',
+        ({ locale, removeNote, unchanged, count }) => {
             const note = {
                 id: '8f86d1fe-56ba-4e86-a664-286b2bfc9912',
                 topic: 'goals' as const,
                 text: 'Travel conversations',
             };
 
+            const items = {
+                ...emptyPortraitItems(),
+                mixingNote: 'Short translations',
+                notes: [note],
+            };
+
             render(
-                <PortraitEditor
-                    items={{
-                        ...emptyPortraitItems(),
-                        mixingNote: 'Short translations',
-                        notes: [note],
-                    }}
-                    onChange={vi.fn()}
-                    locale={locale}
-                />,
+                <>
+                    <PortraitEditor
+                        items={items}
+                        onChange={vi.fn()}
+                        locale={locale}
+                    />
+                    <PortraitUpdateDiff
+                        before={items}
+                        after={items}
+                        locale={locale}
+                    />
+                </>,
                 { locale },
             );
 
+            expect(
+                screen.getByRole('button', { name: removeNote }),
+            ).toBeEnabled();
+
+            expect(screen.getAllByText(count).length).toBeGreaterThan(0);
+            expect(screen.getByText(unchanged)).toBeVisible();
             expect(
                 screen.getByDisplayValue('Short translations'),
             ).toBeInTheDocument();

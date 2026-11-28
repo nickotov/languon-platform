@@ -169,9 +169,10 @@ and authoring coverage below remains unchanged.
 
 1. Sign up with a fresh fake account and use `/dictionaries` as the return path.
    Verify the email with `0000`. Expect **My dictionaries** inside the stable
-   authenticated shell. The expanded desktop sidebar lists active dictionaries,
-   links to **All dictionaries**, and keeps Create dictionary and the pinned
-   account menu reachable independently of the page body.
+   authenticated shell. Select **Dictionaries** in the desktop sidebar to
+   open the dictionary library. The section lists active dictionaries and
+   keeps Create dictionary and the pinned account menu reachable independently
+   of the page body.
 2. Select **New dictionary**, name it `Studio Spanish`, choose English to
    Spanish, add a description, and create it. Expect a private dictionary editor.
 3. Open **Dictionary settings** from the header. Enable **Definition**,
@@ -187,7 +188,7 @@ and authoring coverage below remains unchanged.
    makes that card use the override. Turning the switch off while editing clears
    the override and resumes dictionary inheritance.
    Closing a non-empty or changed draft using **Discard draft**, Escape, or the close control
-   asks **Discard this draft?**. **Keep writing** preserves it; **Discard draft**
+   asks **Discard this draft?**. **Continue** preserves it; **Discard draft**
    closes it and queues cleanup of outstanding suggestions. Empty drafts close
    without confirmation. Expired proposals retain draft values and loaded choices
    with explicit feedback. Rate limits, connection failures and temporary provider

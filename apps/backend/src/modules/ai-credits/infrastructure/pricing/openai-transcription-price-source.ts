@@ -3,7 +3,7 @@ import type {
     ProviderPriceTarget,
     ProviderPriceFetchResult,
 } from '../../application/provider-price-source';
-import { KNOWLEDGE_TRANSCRIPTION_MODEL as model } from '../../../knowledge/domain/transcription-model';
+import { KNOWLEDGE_TRANSCRIPTION_MODEL as model } from '../../../knowledge';
 import { publishedRate, sourceFailure } from './native-price-source';
 import { readPricingText } from './pricing-http';
 

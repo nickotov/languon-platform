@@ -8,7 +8,6 @@ import type {
     AdminUsersQuery,
     AdminUsersResponse,
 } from '@languon/contracts';
-import type { AccountDeletionRecoveryJournal } from '../../../../users/application/ports/account-deletion-recovery-journal';
 import type {
     AdminAiCreditAdjustmentMutationInput,
     AdminAiCreditPolicyMutationInput,
@@ -23,7 +22,7 @@ import {
     aiCredits,
     updateAiCreditPolicy,
 } from './administration-credit-operations';
-import { type AdministrationDatabase } from './administration-persistence-support';
+import { type AdministrationStoreContext } from './administration-persistence-support';
 import {
     dashboard,
     findActiveMembership,
@@ -39,28 +38,15 @@ import {
 } from './administration-user-mutations';
 export class DrizzleAdministrationStore implements AdministrationStore {
     public constructor(
-        private readonly database: AdministrationDatabase,
-        private readonly cancellationJournal: Pick<
-            AccountDeletionRecoveryJournal,
-            'recordCancellation'
-        >,
+        private readonly persistence: AdministrationStoreContext,
     ) {}
 
     public async findActiveMembership(userId: string) {
-        return findActiveMembership(
-            {
-                database: this.database,
-                cancellationJournal: this.cancellationJournal,
-            },
-            userId,
-        );
+        return findActiveMembership(this.persistence, userId);
     }
 
     public async aiSettings(): Promise<AdminAiSettingsResponse> {
-        return aiSettings({
-            database: this.database,
-            cancellationJournal: this.cancellationJournal,
-        });
+        return aiSettings(this.persistence);
     }
 
     public async aiCredits(
@@ -68,127 +54,56 @@ export class DrizzleAdministrationStore implements AdministrationStore {
         query: AdminAiCreditsQuery,
         at: Date,
     ): Promise<AdminAiCreditsResponse> {
-        return aiCredits(
-            {
-                database: this.database,
-                cancellationJournal: this.cancellationJournal,
-            },
-            userId,
-            query,
-            at,
-        );
+        return aiCredits(this.persistence, userId, query, at);
     }
 
     public updateAiCreditPolicy(input: AdminAiCreditPolicyMutationInput) {
-        return updateAiCreditPolicy(
-            {
-                database: this.database,
-                cancellationJournal: this.cancellationJournal,
-            },
-            input,
-        );
+        return updateAiCreditPolicy(this.persistence, input);
     }
 
     public adjustAiCredits(input: AdminAiCreditAdjustmentMutationInput) {
-        return adjustAiCredits(
-            {
-                database: this.database,
-                cancellationJournal: this.cancellationJournal,
-            },
-            input,
-        );
+        return adjustAiCredits(this.persistence, input);
     }
 
     public async updateAiSettings(
         input: AdminAiSettingsMutationInput,
     ): Promise<AdminAiSettingsResponse> {
-        return updateAiSettings(
-            {
-                database: this.database,
-                cancellationJournal: this.cancellationJournal,
-            },
-            input,
-        );
+        return updateAiSettings(this.persistence, input);
     }
 
     public async dashboard(): Promise<AdminDashboardResponse> {
-        return dashboard({
-            database: this.database,
-            cancellationJournal: this.cancellationJournal,
-        });
+        return dashboard(this.persistence);
     }
 
     public async listUsers(
         input: AdminUsersQuery,
     ): Promise<AdminUsersResponse> {
-        return listUsers(
-            {
-                database: this.database,
-                cancellationJournal: this.cancellationJournal,
-            },
-            input,
-        );
+        return listUsers(this.persistence, input);
     }
 
     public findUser(userId: string): Promise<AdminUserDetail | null> {
-        return findUser(
-            {
-                database: this.database,
-                cancellationJournal: this.cancellationJournal,
-            },
-            userId,
-        );
+        return findUser(this.persistence, userId);
     }
 
     public async listAuditEvents(input: AdminAuditEventsQuery) {
-        return listAuditEvents(
-            {
-                database: this.database,
-                cancellationJournal: this.cancellationJournal,
-            },
-            input,
-        );
+        return listAuditEvents(this.persistence, input);
     }
 
     public async recordAudit(input: AdminAuditWrite): Promise<void> {
-        return recordAudit(
-            {
-                database: this.database,
-                cancellationJournal: this.cancellationJournal,
-            },
-            input,
-        );
+        return recordAudit(this.persistence, input);
     }
 
     public disableUser(input: AdminUserMutationInput) {
-        return disableUser(
-            {
-                database: this.database,
-                cancellationJournal: this.cancellationJournal,
-            },
-            input,
-        );
+        return disableUser(this.persistence, input);
     }
 
     public restoreUser(input: AdminUserMutationInput) {
-        return restoreUser(
-            {
-                database: this.database,
-                cancellationJournal: this.cancellationJournal,
-            },
-            input,
-        );
+        return restoreUser(this.persistence, input);
     }
 
     public cancelUserDeletion(
         input: AdminUserMutationInput,
     ): Promise<AdminUserDetail> {
-        return cancelUserDeletion(
-            {
-                database: this.database,
-                cancellationJournal: this.cancellationJournal,
-            },
-            input,
-        );
+        return cancelUserDeletion(this.persistence, input);
     }
 }

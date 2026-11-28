@@ -1,45 +1,33 @@
+import {
+    bearerToken,
+    assertRequestOrigin,
+} from '../../../../interface/http/module-app';
+import { createModuleApp } from '../../../../interface/http/module-app';
+import type { ChargingPolicyStore } from '../../application/charging-policy-store';
 import { randomUUID } from 'node:crypto';
-import { createRoute, OpenAPIHono } from '@hono/zod-openapi';
+import { createRoute } from '@hono/zod-openapi';
 import {
     ModelPricePublishRequestSchema,
     ModelPriceSchema,
     ModelPricesResponseSchema,
     AdminErrorResponseSchema,
 } from '@languon/contracts';
-import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { z } from 'zod';
-import type { databaseSchema } from '../../../../infrastructure/database/schema';
-import type { AdministrationService } from '../../../administration/application/administration-service';
-import type { AuthHttpPolicy } from '../../../authentication/interface/http/auth-http-policy';
-import { InvalidRequestOriginError } from '../../../authentication/interface/http/auth-http-policy';
+import type { AdministrationHttpOperations } from '../../../administration';
+import type { AuthHttpPolicy } from '../../../../interface/http/auth-http-policy';
 import { mapAdministrationHttpError } from '../../../administration/interface/http/administration-http-error-mapping';
 import {
-    DrizzleModelPriceParticipant,
     ModelPriceConflictError,
     ModelPriceUnavailableError,
-} from '../../infrastructure/persistence/drizzle/drizzle-model-price-participant';
+} from '../../domain/charging-policy-errors';
 
 export function createModelPriceRoutes(options: {
-    database: PostgresJsDatabase<typeof databaseSchema>;
-    administration: AdministrationService;
+    store: Pick<ChargingPolicyStore, 'listPrices' | 'publishPrice'>;
+    administration: AdministrationHttpOperations;
     policy: AuthHttpPolicy;
     publishingEnabled?: boolean;
 }) {
-    const app = new OpenAPIHono({
-        defaultHook: (result, c) =>
-            result.success
-                ? undefined
-                : c.json(
-                      {
-                          error: {
-                              code: 'invalid_request',
-                              message: 'The request is invalid.',
-                              correlationId: randomUUID(),
-                          },
-                      },
-                      400,
-                  ),
-    });
+    const app = createModuleApp();
 
     app.use('/admin/ai/model-prices', async (c, next) => {
         c.header('Cache-Control', 'no-store');
@@ -120,18 +108,14 @@ export function createModelPriceRoutes(options: {
             responses: { 200: response(ModelPricesResponseSchema), ...errors },
         }),
         async (c) => {
-            const token = options.policy.parseBearerAuthorization(
-                c.req.header('Authorization') ?? null,
-            );
+            const token = bearerToken(c, options.policy);
 
             await options.administration.authorizeOperation(
                 token,
                 randomUUID(),
             );
 
-            const prices = await options.database.transaction((tx) =>
-                new DrizzleModelPriceParticipant(tx).list(),
-            );
+            const prices = await options.store.listPrices();
 
             return c.json({ prices }, 200);
         },
@@ -156,12 +140,7 @@ export function createModelPriceRoutes(options: {
             responses: { 200: response(ModelPriceSchema), ...errors },
         }),
         async (c) => {
-            const origin = c.req.header('Origin');
-            if (!origin) {
-                throw new InvalidRequestOriginError();
-            }
-
-            options.policy.assertCookieRequestOrigin(origin);
+            assertRequestOrigin(c, options.policy);
             const correlation = z
                 .string()
                 .uuid()
@@ -169,9 +148,7 @@ export function createModelPriceRoutes(options: {
             const correlationId = correlation.success
                 ? correlation.data
                 : randomUUID();
-            const token = options.policy.parseBearerAuthorization(
-                c.req.header('Authorization') ?? null,
-            );
+            const token = bearerToken(c, options.policy);
             const principal =
                 await options.administration.authorizeSensitiveOperation(
                     token,
@@ -192,13 +169,10 @@ export function createModelPriceRoutes(options: {
                 );
             }
 
-            const price = await options.database.transaction((tx) =>
-                new DrizzleModelPriceParticipant(tx).publish(
-                    c.req.valid('json'),
-                    principal.actor.id,
-                    new Date(),
-                    correlationId,
-                ),
+            const price = await options.store.publishPrice(
+                c.req.valid('json'),
+                principal,
+                correlationId,
             );
 
             return c.json(price, 200);

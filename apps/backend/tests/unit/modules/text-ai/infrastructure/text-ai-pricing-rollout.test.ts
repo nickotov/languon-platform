@@ -1,5 +1,11 @@
+import { createTextAiAvailabilityPolicy } from '../../../../../src/modules/text-ai/composition/availability';
+import {
+    loadEnvironment,
+    loadDictionaryWorkerEnvironment,
+} from '../../../../../src/config/environment';
+import { fixtureTextAiAvailabilityPolicy } from '../../../../support/text-ai-availability';
 import { describe, expect, it, vi } from 'vitest';
-import { defaultTextAiAvailabilityPolicy } from '../../../../../src/modules/text-ai/infrastructure/persistence/drizzle/text-ai-catalog-query';
+
 import { DrizzleTextAiAdmissionParticipant } from '../../../../../src/modules/text-ai/infrastructure/persistence/drizzle/text-ai-admission-participant';
 import {
     textAiModelCatalog,
@@ -8,30 +14,73 @@ import {
 import { TextAiSelectionUnavailableError } from '../../../../../src/modules/text-ai/application/text-ai-admission-participant';
 
 describe('text model tariff rollout compatibility', () => {
+    it('pins matching API and worker availability and fingerprints through credential and flag rotation', () => {
+        const input = {
+            APP_ENV: 'test',
+            DICTIONARY_HMAC_SECRET:
+                'synthetic-shared-dictionary-secret-forty-bytes',
+            AUTH_JWT_SECRET:
+                'synthetic-api-jwt-secret-at-least-thirty-two-bytes',
+            AUTH_CODE_HMAC_SECRET:
+                'synthetic-api-code-secret-at-least-thirty-two-bytes',
+            DICTIONARY_WORKER_DATABASE_URL:
+                'postgres://worker@localhost/example',
+            DICTIONARY_AI_MANAGED_ROUTING_ENABLED: 'true',
+            DICTIONARY_AI_DEEPSEEK_CREDENTIAL_CONFIGURED: 'true',
+            DEEPSEEK_API_KEY: 'synthetic-initial-key',
+        };
+        const api = createTextAiAvailabilityPolicy(
+            loadEnvironment(input).textRouting,
+        );
+        const worker = createTextAiAvailabilityPolicy(
+            loadDictionaryWorkerEnvironment(input).textRouting,
+        );
+        const fingerprint = (policy: typeof api) =>
+            policy.routeFingerprint?.(
+                'deepseek/deepseek-flash',
+                'card-authoring',
+            );
+
+        expect(fingerprint(api)).toMatch(/^[a-f0-9]{64}$/u);
+        expect(fingerprint(worker)).toBe(fingerprint(api));
+        input.DEEPSEEK_API_KEY = 'synthetic-rotated-key';
+        input.DICTIONARY_AI_MANAGED_ROUTING_ENABLED = 'false';
+        input.DICTIONARY_AI_DEEPSEEK_CREDENTIAL_CONFIGURED = 'false';
+        const restarted = createTextAiAvailabilityPolicy(
+            loadEnvironment(input).textRouting,
+        );
+
+        expect(api.routingEnabled).toBe(true);
+        expect(worker.credentialConfigured('deepseek')).toBe(true);
+        expect(restarted.routingEnabled).toBe(false);
+        expect(restarted.credentialConfigured('deepseek')).toBe(false);
+        expect(fingerprint(restarted)).not.toBe(fingerprint(api));
+    });
+
     it.each(['staging', 'production'])(
         'requires both API and worker declarations in %s',
         (appEnvironment) => {
             expect(
-                defaultTextAiAvailabilityPolicy({ APP_ENV: appEnvironment })
+                fixtureTextAiAvailabilityPolicy({ APP_ENV: appEnvironment })
                     .pricingAdmissionEnabled,
             ).toBe(false);
 
             expect(
-                defaultTextAiAvailabilityPolicy({
+                fixtureTextAiAvailabilityPolicy({
                     APP_ENV: appEnvironment,
                     AI_MODEL_PRICE_API_ADMITTED_VERSIONS: '1',
                 }).pricingAdmissionEnabled,
             ).toBe(false);
 
             expect(
-                defaultTextAiAvailabilityPolicy({
+                fixtureTextAiAvailabilityPolicy({
                     APP_ENV: appEnvironment,
                     AI_MODEL_PRICE_WORKER_PROCESSABLE_VERSIONS: '1',
                 }).pricingAdmissionEnabled,
             ).toBe(false);
 
             expect(
-                defaultTextAiAvailabilityPolicy({
+                fixtureTextAiAvailabilityPolicy({
                     APP_ENV: appEnvironment,
                     AI_MODEL_PRICE_API_ADMITTED_VERSIONS: '2',
                     AI_MODEL_PRICE_WORKER_PROCESSABLE_VERSIONS: '1',
@@ -39,7 +88,7 @@ describe('text model tariff rollout compatibility', () => {
             ).toBe(false);
 
             expect(
-                defaultTextAiAvailabilityPolicy({
+                fixtureTextAiAvailabilityPolicy({
                     APP_ENV: appEnvironment,
                     AI_MODEL_PRICE_API_ADMITTED_VERSIONS: ' 1 ',
                     AI_MODEL_PRICE_WORKER_PROCESSABLE_VERSIONS: '1',
@@ -50,12 +99,12 @@ describe('text model tariff rollout compatibility', () => {
 
     it('enables local and fixture runs without deployment declarations', () => {
         expect(
-            defaultTextAiAvailabilityPolicy({ APP_ENV: 'development' })
+            fixtureTextAiAvailabilityPolicy({ APP_ENV: 'development' })
                 .pricingAdmissionEnabled,
         ).toBe(true);
 
         expect(
-            defaultTextAiAvailabilityPolicy({ APP_ENV: 'test' })
+            fixtureTextAiAvailabilityPolicy({ APP_ENV: 'test' })
                 .pricingAdmissionEnabled,
         ).toBe(true);
     });

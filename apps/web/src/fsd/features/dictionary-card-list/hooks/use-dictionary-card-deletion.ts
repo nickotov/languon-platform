@@ -1,3 +1,4 @@
+import { dictionaryKeys } from '@/fsd/entities/dictionary';
 import {
     dictionaryApi,
     toggleDeletionTarget,
@@ -126,12 +127,14 @@ export function useDictionaryCardDeletion({
 
             await Promise.all([
                 queryClient.invalidateQueries({
-                    queryKey: ['dictionary-cards', dictionaryId],
+                    queryKey: dictionaryKeys.cards(dictionaryId),
                 }),
                 queryClient.invalidateQueries({
-                    queryKey: ['dictionary', dictionaryId],
+                    queryKey: dictionaryKeys.detail(dictionaryId),
                 }),
-                queryClient.invalidateQueries({ queryKey: ['dictionaries'] }),
+                queryClient.invalidateQueries({
+                    queryKey: dictionaryKeys.list(),
+                }),
             ]);
 
             document.getElementById('archived-cards-filter')?.focus();
@@ -193,10 +196,10 @@ export function useDictionaryCardDeletion({
         setSelectionLimitReached(false);
         await Promise.all([
             queryClient.refetchQueries({
-                queryKey: ['dictionary-cards', dictionaryId],
+                queryKey: dictionaryKeys.cards(dictionaryId),
             }),
             queryClient.refetchQueries({
-                queryKey: ['dictionary', dictionaryId],
+                queryKey: dictionaryKeys.detail(dictionaryId),
             }),
         ]);
     }

@@ -50,6 +50,7 @@ export const backendExecutionGroups = Object.freeze({
         'tests/integration/modules/knowledge/knowledge-learning-purge.test.ts',
     ]),
     dictionary: Object.freeze([
+        'tests/integration/modules/dictionaries/infrastructure/dictionary-worker-version-overlap.test.ts',
         'tests/unit/modules/dictionaries/infrastructure/generation-completion-usage.test.ts',
         'tests/integration/modules/dictionaries/infrastructure/dictionary-batch-provider-admission.test.ts',
         'tests/unit/modules/text-ai/infrastructure/dictionary-router-gateway-runtime.test.ts',
@@ -83,6 +84,7 @@ export const backendExecutionGroups = Object.freeze({
         'tests/unit/modules/speech/speech-worker.test.ts',
     ]),
     'shared-invariants': Object.freeze([
+        'tests/integration/database/job-accounting-upgrade.test.ts',
         'tests/integration/database/native-provider-pricing.test.ts',
         'tests/integration/database/native-financial-admission.test.ts',
         'tests/integration/database/ai-accounting.test.ts',
@@ -329,6 +331,19 @@ export const requiredBackendScenarios = Object.freeze([
         file: 'tests/integration/modules/knowledge/knowledge-learning-purge.test.ts',
         titles: [
             'fences and refunds foreign-reader work on deleted sources, removes actor work, and preserves independent copies',
+        ],
+    },
+    {
+        file: 'tests/integration/database/job-accounting-upgrade.test.ts',
+        titles: [
+            'blocks pending historical holds and jobs, then preserves released funds and terminal receipts on upgrade',
+        ],
+    },
+    {
+        file: 'tests/integration/modules/dictionaries/infrastructure/dictionary-worker-version-overlap.test.ts',
+        titles: [
+            'requires selection-capable workers for current unbilled admissions and creates no wallet reservation',
+            'rejects attempts to convert an unaccounted job into retired per-attempt billing',
         ],
     },
     {

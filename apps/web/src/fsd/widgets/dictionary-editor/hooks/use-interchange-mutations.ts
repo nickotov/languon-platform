@@ -1,3 +1,4 @@
+import { dictionaryKeys } from '@/fsd/entities/dictionary';
 import { syncBatchGenerationUrl } from '../lib/generation-url';
 
 import { dictionaryApi } from '@/fsd/entities/dictionary';
@@ -87,12 +88,14 @@ export function useInterchangeMutations({
 
             await Promise.all([
                 queryClient.invalidateQueries({
-                    queryKey: ['dictionary-cards', dictionaryId],
+                    queryKey: dictionaryKeys.cards(dictionaryId),
                 }),
                 queryClient.invalidateQueries({
-                    queryKey: ['dictionary', dictionaryId],
+                    queryKey: dictionaryKeys.detail(dictionaryId),
                 }),
-                queryClient.invalidateQueries({ queryKey: ['dictionaries'] }),
+                queryClient.invalidateQueries({
+                    queryKey: dictionaryKeys.list(),
+                }),
             ]);
         },
     });

@@ -1,5 +1,7 @@
+import { useCapabilityScope } from '@/fsd/shared/api/use-capability-scope';
+import { knowledgeKeys } from '@/fsd/entities/knowledge';
 import { useEffect, useRef, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { workbookApi, WorkbookApiError } from '@/fsd/features/workbooks';
 import { useAuth } from '@/fsd/features/auth';
@@ -15,8 +17,6 @@ export function useSharedWorkbook(locator: string) {
     } | null>(null);
     const key = access?.locator === locator ? access.key : null;
     const storageKey = `shared-workbook-key:${locator}`;
-    const [copying, setCopying] = useState(false);
-    const [copyError, setCopyError] = useState(false);
     const operation = useRef(crypto.randomUUID());
     useEffect(() => {
         function readKey() {
@@ -49,8 +49,9 @@ export function useSharedWorkbook(locator: string) {
         return () => window.removeEventListener('hashchange', readKey);
     }, [locator, storageKey]);
 
+    const capabilityScope = useCapabilityScope(key);
     const query = useQuery({
-        queryKey: ['shared-workbook', locator, key],
+        queryKey: knowledgeKeys.sharedWorkbook(locator, capabilityScope),
         queryFn: ({ signal }) => workbookApi.readShared(locator, key!, signal),
         enabled: Boolean(key),
         retry: false,
@@ -71,14 +72,13 @@ export function useSharedWorkbook(locator: string) {
         }
     }, [query.error, storageKey]);
 
-    async function copy() {
-        if (!query.data || !key || copying) {
-            return;
-        }
+    const mutation = useMutation({
+        gcTime: 0,
+        mutationFn: async () => {
+            if (!query.data || !key) {
+                return;
+            }
 
-        setCopying(true);
-        setCopyError(false);
-        try {
             const result = await requestWithSession((token) =>
                 workbookApi.copyShared(token, locator, key, {
                     id: operation.current,
@@ -87,12 +87,20 @@ export function useSharedWorkbook(locator: string) {
             );
 
             router.push(href(`/workbooks/${result.workbook.id}`));
-        } catch {
-            setCopyError(true);
-        } finally {
-            setCopying(false);
+        },
+    });
+
+    function copy() {
+        if (!mutation.isPending) {
+            mutation.mutate();
         }
     }
 
-    return { key, query, copying, copyError, copy };
+    return {
+        key,
+        query,
+        copying: mutation.isPending,
+        copyError: mutation.isError,
+        copy,
+    };
 }

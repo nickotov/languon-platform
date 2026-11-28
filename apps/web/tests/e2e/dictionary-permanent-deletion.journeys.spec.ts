@@ -1,3 +1,4 @@
+import { createDictionaryInBrowser } from './support/create-dictionary';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 
 // @user-flow-revision dictionary-permanent-deletion sha256:79ffe4e1bfd70c3a
@@ -22,12 +23,11 @@ async function signUp(page: Page, email: string): Promise<void> {
 }
 
 async function createDictionary(page: Page, name: string): Promise<void> {
-    await page.getByRole('button', { name: 'New dictionary' }).click();
-    await page.getByLabel('Name').fill(name);
-    await page.getByLabel('Translate from').selectOption('en');
-    await page.getByLabel('Translate to').selectOption('es');
-    await page.getByRole('button', { name: 'Create dictionary' }).click();
-    await expect(page.getByRole('heading', { name })).toBeVisible();
+    await createDictionaryInBrowser(page, {
+        name,
+        sourceLanguage: 'en',
+        targetLanguage: 'es',
+    });
 }
 
 async function backToLibrary(page: Page): Promise<void> {
@@ -40,21 +40,27 @@ async function backToLibrary(page: Page): Promise<void> {
 async function dictionaryAction(page: Page, name: string, action: string) {
     const row = page.getByRole('listitem').filter({ hasText: name });
     await row.getByRole('button', { name: `Actions for ${name}` }).click();
-    await row.getByRole('menuitem', { name: action, exact: true }).click();
+    await page
+        .getByRole('menu')
+        .getByRole('menuitem', { name: action, exact: true })
+        .click();
 }
 
 async function addCard(page: Page, source: string, translation: string) {
     await page.getByRole('button', { name: 'Add card' }).click();
     await page.getByLabel(/^Source word or phrase/).fill(source);
     await page.getByLabel(/^Translation/).fill(translation);
-    await page.getByRole('button', { name: 'Save card' }).click();
+    await page.getByRole('button', { name: 'Create card' }).click();
     await expect(page.getByText(source, { exact: true })).toBeVisible();
 }
 
 async function cardAction(page: Page, source: string, action: string) {
     const row = page.getByRole('listitem').filter({ hasText: source });
     await row.getByRole('button', { name: /Card actions, card/ }).click();
-    await row.getByRole('menuitem', { name: action, exact: true }).click();
+    await page
+        .getByRole('menu')
+        .getByRole('menuitem', { name: action, exact: true })
+        .click();
 }
 
 async function selectArchivedCards(page: Page) {
@@ -70,6 +76,7 @@ test.describe('dictionary permanent deletion journeys', () => {
         page,
     }, testInfo) => {
         await signUp(page, syntheticEmail(testInfo, 'dictionaries'));
+        const library = page.getByRole('main');
         const names = ['one', 'two', 'three'].map(
             (suffix) => `Archived ${suffix} ${runId}`,
         );
@@ -97,7 +104,9 @@ test.describe('dictionary permanent deletion journeys', () => {
         ).toBeVisible();
 
         await singleDialog.getByRole('button', { name: 'Cancel' }).click();
-        await expect(page.getByText(names[0], { exact: true })).toBeVisible();
+        await expect(
+            library.getByText(names[0], { exact: true }),
+        ).toBeVisible();
 
         await page.getByLabel(`Select ${names[0]}`).check();
         await page.getByLabel(`Select ${names[1]}`).check();
@@ -118,8 +127,13 @@ test.describe('dictionary permanent deletion journeys', () => {
             page.getByText('Dictionaries permanently deleted: 2.'),
         ).toBeVisible();
 
-        await expect(page.getByText(names[0], { exact: true })).toHaveCount(0);
-        await expect(page.getByText(names[2], { exact: true })).toBeVisible();
+        await expect(library.getByText(names[0], { exact: true })).toHaveCount(
+            0,
+        );
+
+        await expect(
+            library.getByText(names[2], { exact: true }),
+        ).toBeVisible();
 
         await page.getByRole('button', { name: 'Delete all archived' }).click();
         const allDialog = page.getByRole('alertdialog', {
@@ -138,7 +152,9 @@ test.describe('dictionary permanent deletion journeys', () => {
             page.getByText('Dictionaries permanently deleted: 1.'),
         ).toBeVisible();
 
-        await expect(page.getByText(names[2], { exact: true })).toHaveCount(0);
+        await expect(library.getByText(names[2], { exact: true })).toHaveCount(
+            0,
+        );
     });
 
     // @user-flow dictionary-permanent-deletion/owner-deletes-selected-and-all-archived-cards

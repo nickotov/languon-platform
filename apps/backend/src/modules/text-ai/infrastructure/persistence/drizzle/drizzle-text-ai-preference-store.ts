@@ -9,16 +9,13 @@ import {
     TextAiUserUnavailableError,
 } from '../../../domain/text-ai-preference-store';
 import { textAiPreferencesTable } from './schema';
-import {
-    defaultTextAiAvailabilityPolicy,
-    readTextAiCatalog,
-    type TextAiAvailabilityPolicy,
-} from './text-ai-catalog-query';
+import type { TextAiAvailabilityPolicy } from '../../../application/availability-policy';
+import { readTextAiCatalog } from './text-ai-catalog-query';
 
 export class DrizzleTextAiPreferenceStore implements TextAiPreferenceStore {
     public constructor(
         private readonly database: PostgresJsDatabase<typeof databaseSchema>,
-        private readonly policy: TextAiAvailabilityPolicy = defaultTextAiAvailabilityPolicy(),
+        private readonly policy: TextAiAvailabilityPolicy,
     ) {}
 
     public run<T>(

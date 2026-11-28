@@ -1,0 +1,1332 @@
+{
+    "modules/admin-mcp/infrastructure/admin-mcp-check-budget.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-capability-policy-participant",
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-operator-budget-participant",
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/operator-budget-schema"
+    ],
+    "modules/admin-mcp/infrastructure/admin-mcp-probe-expense.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/accounting-schema"
+    ],
+    "modules/admin-mcp/infrastructure/admin-mcp-rejection-audit.ts": [
+        "internal modules/text-ai/application/text-ai-provider-catalog"
+    ],
+    "modules/admin-mcp/infrastructure/operations/admin-mcp-operations.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-ai-credit-participant",
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-capability-policy-participant",
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-model-price-participant",
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-provider-prices",
+        "internal modules/text-ai/infrastructure/persistence/drizzle/drizzle-text-ai-routing-store",
+        "internal modules/text-ai/infrastructure/persistence/drizzle/text-ai-budget-participant",
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/admin-mcp/infrastructure/operations/user-financial-report.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/accounting-persistence-support",
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/accounting-schema",
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/admin-mcp/infrastructure/persistence/drizzle/admin-mcp-persistence.ts": [
+        "internal modules/administration/infrastructure/persistence/drizzle/schema",
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/admin-mcp/infrastructure/persistence/drizzle/drizzle-admin-mcp-store.ts": [
+        "internal modules/administration/infrastructure/persistence/drizzle/schema",
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/admin-mcp/infrastructure/persistence/drizzle/schema.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/admin-mcp/interface/http/admin-mcp-check-tools.ts": [
+        "internal modules/text-ai/application/ports/text-ai-probe-store"
+    ],
+    "modules/admin-mcp/interface/http/admin-mcp-token.routes.ts": [
+        "internal modules/administration/interface/http/administration-http-error-mapping",
+        "internal modules/authentication/interface/http/auth-http-body-limit"
+    ],
+    "modules/administration/application/administration-service.ts": [
+        "internal modules/authentication/application/authentication-errors",
+        "internal modules/learning/application/ports/sentence-library-store"
+    ],
+    "modules/administration/infrastructure/ai-catalog/agent-definitions.ts": [
+        "internal modules/conversations/infrastructure/ai/contextual-tutor-configuration",
+        "internal modules/conversations/infrastructure/ai/tutor-request-agents",
+        "internal modules/development-harness/infrastructure/mastra/development-harness-primitives",
+        "internal modules/dictionaries/infrastructure/ai/dictionary-card-authoring-agent",
+        "internal modules/dictionaries/infrastructure/ai/dictionary-card-generation-agent",
+        "internal modules/dictionaries/infrastructure/ai/dictionary-import-pairs-generation-agent",
+        "internal modules/dictionaries/infrastructure/ai/dictionary-pasted-terms-generation-agent",
+        "internal modules/knowledge/infrastructure/ai/knowledge-action-agents",
+        "internal modules/learner-portraits/infrastructure/ai/learner-interviewer",
+        "internal modules/learning/infrastructure/ai/sentence-agents",
+        "internal modules/text-ai/infrastructure/ai/text-ai-probe-executor",
+        "internal modules/texts/infrastructure/ai/texts-agents"
+    ],
+    "modules/administration/infrastructure/ai-catalog/tool-definitions.ts": [
+        "internal modules/conversations/infrastructure/ai/contextual-tutor-tools",
+        "internal modules/conversations/infrastructure/ai/dictionary-snippet-tools",
+        "internal modules/conversations/infrastructure/ai/learning-content-tools",
+        "internal modules/conversations/infrastructure/ai/tutor-history-tool",
+        "internal modules/development-harness/infrastructure/mastra/development-harness-primitives",
+        "internal modules/development-harness/infrastructure/mastra/tutor-playground-primitives"
+    ],
+    "modules/administration/infrastructure/persistence/drizzle/administration-ai-settings.ts": [
+        "internal modules/text-ai/application/text-ai-provider-catalog",
+        "internal modules/text-ai/infrastructure/persistence/drizzle/configuration-schema"
+    ],
+    "modules/administration/infrastructure/persistence/drizzle/administration-credit-operations.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-ai-credit-participant",
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/administration/infrastructure/persistence/drizzle/administration-persistence-support.ts": [
+        "internal modules/authentication/application/authentication-errors",
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/administration/infrastructure/persistence/drizzle/administration-read-operations.ts": [
+        "internal modules/authentication/infrastructure/persistence/drizzle/schema",
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/administration/infrastructure/persistence/drizzle/administration-user-mutations.ts": [
+        "internal modules/authentication/application/authentication-errors",
+        "internal modules/authentication/infrastructure/persistence/drizzle/schema",
+        "internal modules/users/infrastructure/persistence/drizzle/account-deletion-schema",
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/administration/infrastructure/persistence/drizzle/drizzle-administration-operator.ts": [
+        "internal modules/admin-mcp/infrastructure/persistence/drizzle/schema",
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/administration/infrastructure/persistence/drizzle/schema.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/administration/infrastructure/sentence-library-administration-hooks.ts": [
+        "internal modules/dictionaries/infrastructure/persistence/drizzle/schema",
+        "internal modules/learning/infrastructure/persistence/drizzle/drizzle-sentence-library-store",
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/administration/interface/http/administration-http-error-mapping.ts": [
+        "internal modules/authentication/application/authentication-errors",
+        "internal modules/authentication/interface/http/auth-http-error-mapping",
+        "internal modules/learning/application/ports/sentence-library-store",
+        "internal modules/text-ai/application/ports/text-ai-probe-store"
+    ],
+    "modules/administration/interface/http/administration.routes.ts": [
+        "internal modules/authentication/interface/http/auth-http-body-limit",
+        "internal modules/authentication/interface/http/authentication-http-operations",
+        "internal modules/authentication/interface/http/passkey-http-operations"
+    ],
+    "modules/ai-credits/infrastructure/persistence/drizzle/accounting-record-operations.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/ai-credits/infrastructure/persistence/drizzle/accounting-schema.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/ai-credits/infrastructure/persistence/drizzle/action-accounting-schema.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/ai-credits/infrastructure/persistence/drizzle/capability-policy-schema.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/ai-credits/infrastructure/persistence/drizzle/drizzle-action-accounting-participant.ts": [
+        "internal modules/text-ai/application/text-ai-admission-participant"
+    ],
+    "modules/ai-credits/infrastructure/persistence/drizzle/drizzle-capability-policy-participant.ts": [
+        "internal modules/administration/application/administration-errors",
+        "internal modules/administration/infrastructure/persistence/drizzle/schema",
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/ai-credits/infrastructure/persistence/drizzle/drizzle-model-price-participant.ts": [
+        "internal modules/administration/application/administration-errors",
+        "internal modules/administration/infrastructure/persistence/drizzle/schema",
+        "internal modules/text-ai/application/text-ai-provider-catalog",
+        "internal modules/text-ai/infrastructure/persistence/drizzle/configuration-schema",
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/ai-credits/infrastructure/persistence/drizzle/job-action-accounting.ts": [
+        "internal modules/text-ai/infrastructure/ai/provider-token-usage",
+        "internal modules/text-ai/infrastructure/persistence/drizzle/action-budget-default",
+        "internal modules/text-ai/infrastructure/persistence/drizzle/route-dispatch-schema"
+    ],
+    "modules/ai-credits/infrastructure/persistence/drizzle/model-price-schema.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/ai-credits/infrastructure/persistence/drizzle/provider-price-schema.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/ai-credits/infrastructure/persistence/drizzle/schema.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/ai-credits/infrastructure/persistence/drizzle/staged-action-accounting-schema.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/ai-credits/interface/http/accounting.routes.ts": [
+        "internal modules/administration/interface/http/administration-http-error-mapping"
+    ],
+    "modules/ai-credits/interface/http/capability-policies.routes.ts": [
+        "internal modules/administration/interface/http/administration-http-error-mapping"
+    ],
+    "modules/ai-credits/interface/http/learner-ai-credit-balance.routes.ts": [
+        "internal modules/authentication/interface/http/auth-http-error",
+        "internal modules/authentication/interface/http/auth-http-error-mapping"
+    ],
+    "modules/ai-credits/interface/http/model-prices.routes.ts": [
+        "internal modules/administration/interface/http/administration-http-error-mapping"
+    ],
+    "modules/ai-credits/interface/http/provider-prices.routes.ts": [
+        "internal modules/administration/interface/http/administration-http-error-mapping"
+    ],
+    "modules/authentication/infrastructure/persistence/drizzle/auth-account-access.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/authentication/infrastructure/persistence/drizzle/auth-passkey-operations.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/authentication/infrastructure/persistence/drizzle/auth-persistence-support.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/authentication/infrastructure/persistence/drizzle/auth-session-operations.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/authentication/infrastructure/persistence/drizzle/auth-verification-operations.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/authentication/infrastructure/persistence/drizzle/schema.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/conversations/application/structured-call-input-bytes.ts": [
+        "internal modules/text-ai/application/text-call-input-bound"
+    ],
+    "modules/conversations/composition.ts": [
+        "internal modules/dictionaries/infrastructure/crypto/dictionary-cryptography",
+        "internal modules/knowledge/infrastructure/knowledge-share-crypto",
+        "internal modules/knowledge/infrastructure/persistence/drizzle/knowledge-transaction"
+    ],
+    "modules/conversations/composition/conversation-worker.ts": [
+        "internal modules/dictionaries/infrastructure/crypto/dictionary-cryptography",
+        "internal modules/knowledge/infrastructure/knowledge-share-crypto",
+        "internal modules/knowledge/infrastructure/persistence/drizzle/knowledge-transaction",
+        "internal modules/text-ai/infrastructure/ai/provider-execution-outcome",
+        "internal modules/text-ai/infrastructure/ai/run-pinned-fallback",
+        "internal modules/text-ai/infrastructure/ai/text-ai-provider-resolver"
+    ],
+    "modules/conversations/infrastructure/ai/accounted-tutor-model.ts": [
+        "internal modules/text-ai/application/text-call-input-bound",
+        "internal modules/text-ai/infrastructure/ai/provider-token-usage",
+        "internal modules/text-ai/infrastructure/ai/text-ai-provider-attempt-context.js"
+    ],
+    "modules/conversations/infrastructure/ai/contextual-tutor-runner.ts": [
+        "internal modules/text-ai/infrastructure/ai/provider-execution-outcome",
+        "internal modules/text-ai/infrastructure/ai/text-ai-provider-attempt-context.js"
+    ],
+    "modules/conversations/infrastructure/conversation-accounting.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/action-accounting-schema",
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-action-accounting-participant",
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-ai-credit-participant",
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-capability-policy-participant",
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-provider-prices",
+        "internal modules/text-ai/application/text-ai-admission-participant",
+        "internal modules/text-ai/application/text-ai-provider-catalog",
+        "internal modules/text-ai/infrastructure/persistence/drizzle/routing-admission",
+        "internal modules/text-ai/infrastructure/persistence/drizzle/schema",
+        "internal modules/text-ai/infrastructure/persistence/drizzle/text-ai-admission-participant"
+    ],
+    "modules/conversations/infrastructure/conversation-action-accounting.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/action-accounting-schema",
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-accounting-store",
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-action-accounting-participant",
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-ai-credit-participant"
+    ],
+    "modules/conversations/infrastructure/persistence/drizzle/conversation-block-target.ts": [
+        "internal modules/knowledge/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/conversations/infrastructure/persistence/drizzle/conversation-content-proposal-schema.ts": [
+        "internal modules/knowledge/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/conversations/infrastructure/persistence/drizzle/conversation-content-proposals.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-action-accounting-participant",
+        "internal modules/knowledge/infrastructure/persistence/drizzle/media-grants",
+        "internal modules/knowledge/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/conversations/infrastructure/persistence/drizzle/conversation-dictionary-material.ts": [
+        "internal modules/dictionaries/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/conversations/infrastructure/persistence/drizzle/conversation-dictionary-snippet-schema.ts": [
+        "internal modules/dictionaries/infrastructure/persistence/drizzle/schema",
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/conversations/infrastructure/persistence/drizzle/conversation-dictionary-snippets.ts": [
+        "internal modules/dictionaries/infrastructure/persistence/drizzle/dictionary-aggregate-state",
+        "internal modules/dictionaries/infrastructure/persistence/drizzle/dictionary-chat-snippet-application"
+    ],
+    "modules/conversations/infrastructure/persistence/drizzle/conversation-generation-schema.ts": [
+        "internal modules/knowledge/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/conversations/infrastructure/persistence/drizzle/conversation-knowledge-share.ts": [
+        "internal modules/knowledge/infrastructure/persistence/drizzle/schema",
+        "internal modules/knowledge/infrastructure/persistence/drizzle/workbook-schema",
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/conversations/infrastructure/persistence/drizzle/conversation-prose-note-target.ts": [
+        "internal modules/knowledge/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/conversations/infrastructure/persistence/drizzle/conversation-source-queries.ts": [
+        "internal modules/texts/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/conversations/infrastructure/persistence/drizzle/conversation-source.ts": [
+        "internal modules/dictionaries/infrastructure/persistence/drizzle/dictionary-rows",
+        "internal modules/dictionaries/infrastructure/persistence/drizzle/schema",
+        "internal modules/texts/infrastructure/persistence/drizzle/schema",
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/conversations/infrastructure/persistence/drizzle/conversation-turn-lifecycle.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/action-accounting-maintenance"
+    ],
+    "modules/conversations/infrastructure/persistence/drizzle/conversation-worker-claim.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/action-accounting-schema",
+        "internal modules/text-ai/application/text-ai-provider-catalog"
+    ],
+    "modules/conversations/infrastructure/persistence/drizzle/conversation-worker-completion.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-action-accounting-participant"
+    ],
+    "modules/conversations/infrastructure/persistence/drizzle/generation-lesson-envelope.ts": [
+        "internal modules/ai-credits/domain/action-pricing"
+    ],
+    "modules/conversations/infrastructure/persistence/drizzle/generation-run-attempts.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/action-accounting-schema",
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/staged-action-accounting-schema"
+    ],
+    "modules/conversations/infrastructure/persistence/drizzle/generation-run-authorization.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/action-accounting-schema"
+    ],
+    "modules/conversations/infrastructure/persistence/drizzle/generation-run-completion.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-action-accounting-participant"
+    ],
+    "modules/conversations/infrastructure/persistence/drizzle/generation-run-worker.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-action-accounting-participant"
+    ],
+    "modules/conversations/infrastructure/persistence/drizzle/generation-source-refresh.ts": [
+        "internal modules/knowledge/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/conversations/infrastructure/persistence/drizzle/lesson-proposal-copy.ts": [
+        "internal modules/knowledge/infrastructure/persistence/drizzle/media-grants",
+        "internal modules/knowledge/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/conversations/infrastructure/persistence/drizzle/read-content-proposals.ts": [
+        "internal modules/knowledge/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/conversations/infrastructure/persistence/drizzle/schema.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/conversations/interface/http/conversation-dictionary-snippet.routes.ts": [
+        "internal modules/dictionaries/interface/http/dictionary-http-error-mapping"
+    ],
+    "modules/conversations/interface/http/conversation.routes.ts": [
+        "internal modules/dictionaries/interface/http/dictionary-http-error-mapping"
+    ],
+    "modules/development-harness/infrastructure/development-fixture.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/drizzle-users-unit-of-work"
+    ],
+    "modules/development-harness/infrastructure/mastra/tutor-playground-diagnostics.ts": [
+        "internal modules/conversations/infrastructure/ai/contextual-tutor-configuration"
+    ],
+    "modules/development-harness/infrastructure/mastra/tutor-playground-exercise-fixture.ts": [
+        "internal modules/conversations/application/exercise-activity-allocation",
+        "internal modules/conversations/infrastructure/ai/exercise-authoring-context"
+    ],
+    "modules/development-harness/infrastructure/mastra/tutor-playground-model.ts": [
+        "internal modules/conversations/infrastructure/ai/accounted-tutor-model",
+        "internal modules/conversations/infrastructure/ai/exercise-authoring-context"
+    ],
+    "modules/development-harness/infrastructure/mastra/tutor-playground-primitives.ts": [
+        "internal modules/conversations/application/learning-content-registry",
+        "internal modules/conversations/infrastructure/ai/learning-content-tools"
+    ],
+    "modules/development-harness/infrastructure/mastra/tutor-playground-service.ts": [
+        "internal modules/conversations/application/conversation-worker-service",
+        "internal modules/conversations/application/learning-content-registry",
+        "internal modules/conversations/application/tutor-planner-prompt",
+        "internal modules/conversations/application/tutor-request-contract",
+        "internal modules/conversations/infrastructure/ai/accounted-tutor-model",
+        "internal modules/conversations/infrastructure/ai/contextual-tutor-configuration",
+        "internal modules/conversations/infrastructure/ai/contextual-tutor-runner",
+        "internal modules/conversations/infrastructure/ai/exercise-authoring-context",
+        "internal modules/conversations/infrastructure/ai/learning-content-tools",
+        "internal modules/conversations/infrastructure/ai/tutor-request-agents",
+        "internal modules/conversations/infrastructure/ai/tutor-request-proposals",
+        "internal modules/conversations/infrastructure/conversation-accounting",
+        "internal modules/conversations/infrastructure/persistence/drizzle/conversation-source",
+        "internal modules/conversations/infrastructure/persistence/drizzle/drizzle-conversation-store",
+        "internal modules/knowledge/infrastructure/persistence/drizzle/knowledge-transaction",
+        "internal modules/text-ai/infrastructure/ai/text-ai-provider-resolver"
+    ],
+    "modules/development-harness/infrastructure/mastra/tutor-playground-sessions.ts": [
+        "internal modules/conversations/infrastructure/persistence/drizzle/conversation-source",
+        "internal modules/conversations/infrastructure/persistence/drizzle/drizzle-conversation-store",
+        "internal modules/conversations/infrastructure/persistence/drizzle/schema",
+        "internal modules/knowledge/infrastructure/persistence/drizzle/knowledge-transaction",
+        "internal modules/knowledge/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/development-harness/infrastructure/persistence/drizzle-development-principal-reader.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/drizzle-user-repository"
+    ],
+    "modules/dictionaries/application/dictionary-document-generation-processor.ts": [
+        "internal modules/text-ai/application/ports/text-ai-provider-usage"
+    ],
+    "modules/dictionaries/application/dictionary-generation-worker-service.ts": [
+        "internal modules/text-ai/application/text-ai-routing-execution"
+    ],
+    "modules/dictionaries/application/text-selection-worker.ts": [
+        "internal modules/text-ai/application/text-ai-routing-execution"
+    ],
+    "modules/dictionaries/infrastructure/ai/card-authoring-proposal-generators.ts": [
+        "internal modules/text-ai/infrastructure/ai/provider-execution-outcome",
+        "internal modules/text-ai/infrastructure/ai/provider-token-usage",
+        "internal modules/text-ai/infrastructure/ai/text-ai-provider-catalog",
+        "internal modules/text-ai/infrastructure/ai/with-queued-text-ai-provider-attempt"
+    ],
+    "modules/dictionaries/infrastructure/ai/card-proposal-generators.ts": [
+        "internal modules/text-ai/infrastructure/ai/provider-execution-outcome",
+        "internal modules/text-ai/infrastructure/ai/provider-token-usage",
+        "internal modules/text-ai/infrastructure/ai/text-ai-provider-catalog",
+        "internal modules/text-ai/infrastructure/ai/with-queued-text-ai-provider-attempt"
+    ],
+    "modules/dictionaries/infrastructure/ai/dictionary-text-provider-router.ts": [
+        "internal modules/text-ai/infrastructure/ai/text-ai-provider-resolver",
+        "internal modules/text-ai/infrastructure/ai/text-ai-provider-runtime-observer"
+    ],
+    "modules/dictionaries/infrastructure/ai/import-pairs-proposal-generators.ts": [
+        "internal modules/text-ai/infrastructure/ai/provider-execution-outcome",
+        "internal modules/text-ai/infrastructure/ai/provider-token-usage",
+        "internal modules/text-ai/infrastructure/ai/text-ai-provider-catalog",
+        "internal modules/text-ai/infrastructure/ai/with-queued-text-ai-provider-attempt"
+    ],
+    "modules/dictionaries/infrastructure/ai/pasted-terms-proposal-generators.ts": [
+        "internal modules/text-ai/infrastructure/ai/provider-execution-outcome",
+        "internal modules/text-ai/infrastructure/ai/provider-token-usage",
+        "internal modules/text-ai/infrastructure/ai/text-ai-provider-catalog",
+        "internal modules/text-ai/infrastructure/ai/with-queued-text-ai-provider-attempt"
+    ],
+    "modules/dictionaries/infrastructure/navigation-reader.ts": [
+        "internal modules/navigation/infrastructure/navigation-reader",
+        "internal modules/navigation/infrastructure/persistence/drizzle/drizzle-navigation-metadata-store"
+    ],
+    "modules/dictionaries/infrastructure/persistence/drizzle/dictionary-aggregate-state.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/dictionaries/infrastructure/persistence/drizzle/dictionary-deletion-content.ts": [
+        "internal modules/conversations/infrastructure/persistence/drizzle/conversation-deletion-participant",
+        "internal modules/learning/infrastructure/persistence/drizzle/sentence-deletion-participant"
+    ],
+    "modules/dictionaries/infrastructure/persistence/drizzle/dictionary-document-accounting.ts": [
+        "internal modules/text-ai/application/text-ai-admission-participant",
+        "internal modules/text-ai/application/text-ai-provider-catalog",
+        "internal modules/text-ai/infrastructure/persistence/drizzle/text-ai-admission-participant"
+    ],
+    "modules/dictionaries/infrastructure/persistence/drizzle/dictionary-document-authorization.ts": [
+        "internal modules/ai-credits/infrastructure/price-aware-transaction",
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/dictionaries/infrastructure/persistence/drizzle/dictionary-document-upload.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/dictionaries/infrastructure/persistence/drizzle/dictionary-import.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/dictionaries/infrastructure/persistence/drizzle/dictionary-learning-participant.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/dictionaries/infrastructure/persistence/drizzle/dictionary-sharing.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/dictionaries/infrastructure/persistence/drizzle/drizzle-dictionary-deletion-store.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/dictionaries/infrastructure/persistence/drizzle/drizzle-text-selection-store.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/action-billing",
+        "internal modules/ai-credits/infrastructure/price-aware-transaction",
+        "internal modules/text-ai/application/text-ai-admission-participant",
+        "internal modules/text-ai/infrastructure/persistence/drizzle/text-ai-dispatch-guard"
+    ],
+    "modules/dictionaries/infrastructure/persistence/drizzle/generation-accept-batch.ts": [
+        "internal modules/ai-credits/infrastructure/price-aware-transaction",
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/dictionaries/infrastructure/persistence/drizzle/generation-accept-card-authoring.ts": [
+        "internal modules/ai-credits/infrastructure/price-aware-transaction",
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/dictionaries/infrastructure/persistence/drizzle/generation-accept-single-card.ts": [
+        "internal modules/ai-credits/infrastructure/price-aware-transaction",
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/dictionaries/infrastructure/persistence/drizzle/generation-admission.ts": [
+        "internal modules/text-ai/application/text-ai-admission-participant",
+        "internal modules/text-ai/application/text-ai-provider-catalog",
+        "internal modules/text-ai/infrastructure/persistence/drizzle/text-ai-admission-participant"
+    ],
+    "modules/dictionaries/infrastructure/persistence/drizzle/generation-cancellation.ts": [
+        "internal modules/ai-credits/infrastructure/price-aware-transaction"
+    ],
+    "modules/dictionaries/infrastructure/persistence/drizzle/generation-claim.ts": [
+        "internal modules/ai-credits/infrastructure/price-aware-transaction",
+        "internal modules/text-ai/application/text-ai-admission-participant",
+        "internal modules/text-ai/infrastructure/persistence/drizzle/configuration-schema"
+    ],
+    "modules/dictionaries/infrastructure/persistence/drizzle/generation-complete.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/action-accounting-schema",
+        "internal modules/ai-credits/infrastructure/price-aware-transaction",
+        "internal modules/text-ai/infrastructure/persistence/drizzle/route-dispatch-schema"
+    ],
+    "modules/dictionaries/infrastructure/persistence/drizzle/generation-enqueue-card-authoring.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/action-billing",
+        "internal modules/ai-credits/infrastructure/price-aware-transaction",
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/dictionaries/infrastructure/persistence/drizzle/generation-enqueue-import-pairs-retry.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/action-billing",
+        "internal modules/ai-credits/infrastructure/price-aware-transaction",
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/dictionaries/infrastructure/persistence/drizzle/generation-enqueue-import-pairs.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/action-billing",
+        "internal modules/ai-credits/infrastructure/price-aware-transaction",
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/dictionaries/infrastructure/persistence/drizzle/generation-enqueue-pasted-terms.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/action-billing",
+        "internal modules/ai-credits/infrastructure/price-aware-transaction",
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/dictionaries/infrastructure/persistence/drizzle/generation-enqueue.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/action-billing",
+        "internal modules/ai-credits/infrastructure/price-aware-transaction",
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/dictionaries/infrastructure/persistence/drizzle/generation-fail.ts": [
+        "internal modules/ai-credits/infrastructure/price-aware-transaction"
+    ],
+    "modules/dictionaries/infrastructure/persistence/drizzle/generation-job-access.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/action-billing",
+        "internal modules/ai-credits/infrastructure/price-aware-transaction"
+    ],
+    "modules/dictionaries/infrastructure/persistence/drizzle/generation-maintenance.ts": [
+        "internal modules/ai-credits/infrastructure/price-aware-transaction"
+    ],
+    "modules/dictionaries/infrastructure/persistence/drizzle/generation-provider-circuit.ts": [
+        "internal modules/text-ai/infrastructure/persistence/drizzle/configuration-schema"
+    ],
+    "modules/dictionaries/infrastructure/persistence/drizzle/generation-worker-leases.ts": [
+        "internal modules/ai-credits/infrastructure/price-aware-transaction",
+        "internal modules/text-ai/infrastructure/persistence/drizzle/text-ai-dispatch-guard"
+    ],
+    "modules/dictionaries/infrastructure/persistence/drizzle/schema.ts": [
+        "internal modules/text-ai/infrastructure/persistence/drizzle/configuration-schema",
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/dictionaries/infrastructure/persistence/drizzle/selection-card-schema.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/dictionaries/infrastructure/persistence/drizzle/text-selection-accounting.ts": [
+        "internal modules/text-ai/application/text-ai-provider-catalog"
+    ],
+    "modules/dictionaries/infrastructure/persistence/drizzle/text-selection-claim.ts": [
+        "internal modules/text-ai/application/text-ai-admission-participant"
+    ],
+    "modules/dictionaries/infrastructure/persistence/drizzle/text-selection-enqueue.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/action-billing",
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-ai-credit-participant",
+        "internal modules/text-ai/application/text-ai-provider-catalog",
+        "internal modules/text-ai/infrastructure/persistence/drizzle/text-ai-admission-participant"
+    ],
+    "modules/dictionaries/infrastructure/persistence/drizzle/text-selection-lifecycle.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/dictionaries/infrastructure/persistence/drizzle/text-selection-source.ts": [
+        "internal modules/texts/infrastructure/persistence/drizzle/schema",
+        "internal modules/texts/infrastructure/persistence/drizzle/text-source-resolver"
+    ],
+    "modules/dictionaries/infrastructure/rate-limit/bounded-dictionary-rate-limiter.ts": [
+        "internal modules/authentication/application/ports/rate-limiter"
+    ],
+    "modules/dictionaries/interface/http/dictionary-document.routes.ts": [
+        "internal modules/ai-credits/interface/http/action-allowance"
+    ],
+    "modules/dictionaries/interface/http/dictionary-generation.routes.ts": [
+        "internal modules/ai-credits/interface/http/action-allowance"
+    ],
+    "modules/dictionaries/interface/http/dictionary-http-error-mapping.ts": [
+        "internal modules/authentication/application/authentication-errors",
+        "internal modules/authentication/application/ports/access-token"
+    ],
+    "modules/dictionaries/interface/http/dictionary.routes.ts": [
+        "internal modules/ai-credits/interface/http/action-allowance"
+    ],
+    "modules/dictionaries/interface/http/text-selection.routes.ts": [
+        "internal modules/ai-credits/interface/http/action-allowance",
+        "internal modules/text-ai/application/text-ai-admission-participant",
+        "internal modules/texts/application/ports/texts-ai-provider"
+    ],
+    "modules/knowledge/application/transcription-admin-service.ts": [
+        "internal modules/administration/application/administration-errors"
+    ],
+    "modules/knowledge/composition/knowledge-sentence.ts": [
+        "internal modules/text-ai/application/text-ai-provider-catalog",
+        "internal modules/text-ai/infrastructure/persistence/drizzle/text-ai-admission-participant"
+    ],
+    "modules/knowledge/composition/library-copy.ts": [
+        "internal modules/dictionaries/infrastructure/crypto/dictionary-cryptography",
+        "internal modules/dictionaries/infrastructure/prepared-library-publication",
+        "internal modules/texts/infrastructure/text-library-publication"
+    ],
+    "modules/knowledge/infrastructure/ai/block-field-provider.ts": [
+        "internal modules/text-ai/infrastructure/ai/provider-execution-outcome",
+        "internal modules/text-ai/infrastructure/ai/provider-token-usage",
+        "internal modules/text-ai/infrastructure/ai/text-ai-provider-catalog",
+        "internal modules/text-ai/infrastructure/ai/text-ai-provider-resolver",
+        "internal modules/text-ai/infrastructure/ai/with-queued-text-ai-provider-attempt",
+        "internal modules/texts/application/ports/texts-ai-provider"
+    ],
+    "modules/knowledge/infrastructure/ai/exercise-evaluation-provider.ts": [
+        "internal modules/text-ai/infrastructure/ai/provider-execution-outcome",
+        "internal modules/text-ai/infrastructure/ai/provider-token-usage",
+        "internal modules/text-ai/infrastructure/ai/text-ai-provider-catalog",
+        "internal modules/text-ai/infrastructure/ai/text-ai-provider-resolver",
+        "internal modules/text-ai/infrastructure/ai/with-queued-text-ai-provider-attempt",
+        "internal modules/texts/application/ports/texts-ai-provider"
+    ],
+    "modules/knowledge/infrastructure/navigation-reader.ts": [
+        "internal modules/navigation/infrastructure/navigation-reader",
+        "internal modules/navigation/infrastructure/persistence/drizzle/drizzle-navigation-metadata-store"
+    ],
+    "modules/knowledge/infrastructure/persistence/drizzle/block-field-source-schema.ts": [
+        "internal modules/texts/infrastructure/persistence/drizzle/texts-job-schema",
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/knowledge/infrastructure/persistence/drizzle/block-field-source.ts": [
+        "internal modules/texts/application/ports/texts-ai-provider",
+        "internal modules/texts/infrastructure/persistence/drizzle/texts-job-support"
+    ],
+    "modules/knowledge/infrastructure/persistence/drizzle/block-field-store.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/action-billing",
+        "internal modules/texts/application/ports/texts-ai-provider",
+        "internal modules/texts/infrastructure/persistence/drizzle/knowledge-action-admission",
+        "internal modules/texts/infrastructure/persistence/drizzle/texts-job-admission",
+        "internal modules/texts/infrastructure/persistence/drizzle/texts-job-persistence-support",
+        "internal modules/texts/infrastructure/persistence/drizzle/texts-job-schema",
+        "internal modules/texts/infrastructure/persistence/drizzle/texts-job-support"
+    ],
+    "modules/knowledge/infrastructure/persistence/drizzle/exercise-evaluation-publication.ts": [
+        "internal modules/texts/application/ports/texts-ai-provider",
+        "internal modules/texts/infrastructure/persistence/drizzle/texts-job-support"
+    ],
+    "modules/knowledge/infrastructure/persistence/drizzle/exercise-evaluation-source-schema.ts": [
+        "internal modules/texts/infrastructure/persistence/drizzle/texts-job-schema",
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/knowledge/infrastructure/persistence/drizzle/exercise-evaluation-source.ts": [
+        "internal modules/texts/application/ports/texts-ai-provider",
+        "internal modules/texts/infrastructure/persistence/drizzle/texts-job-support"
+    ],
+    "modules/knowledge/infrastructure/persistence/drizzle/exercise-evaluation-store.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/action-billing",
+        "internal modules/texts/application/ports/texts-ai-provider",
+        "internal modules/texts/infrastructure/persistence/drizzle/knowledge-action-admission",
+        "internal modules/texts/infrastructure/persistence/drizzle/texts-job-admission",
+        "internal modules/texts/infrastructure/persistence/drizzle/texts-job-persistence-support",
+        "internal modules/texts/infrastructure/persistence/drizzle/texts-job-schema",
+        "internal modules/texts/infrastructure/persistence/drizzle/texts-job-support"
+    ],
+    "modules/knowledge/infrastructure/persistence/drizzle/knowledge-deletion-participant.ts": [
+        "internal modules/speech/infrastructure/knowledge-speech-lifecycle"
+    ],
+    "modules/knowledge/infrastructure/persistence/drizzle/knowledge-note-operations.ts": [
+        "internal modules/speech/infrastructure/knowledge-speech-lifecycle"
+    ],
+    "modules/knowledge/infrastructure/persistence/drizzle/knowledge-sentence-cleanup.ts": [
+        "internal modules/learning/infrastructure/persistence/drizzle/sentence-job-accounting",
+        "internal modules/learning/infrastructure/persistence/drizzle/sentence-schema"
+    ],
+    "modules/knowledge/infrastructure/persistence/drizzle/knowledge-sentence-free-history.ts": [
+        "internal modules/learning/infrastructure/persistence/drizzle/sentence-schema"
+    ],
+    "modules/knowledge/infrastructure/persistence/drizzle/knowledge-sentence-free-store.ts": [
+        "internal modules/ai-credits/infrastructure/price-aware-transaction",
+        "internal modules/learning/infrastructure/persistence/drizzle/sentence-schema"
+    ],
+    "modules/knowledge/infrastructure/persistence/drizzle/knowledge-sentence-job-source-schema.ts": [
+        "internal modules/learning/infrastructure/persistence/drizzle/sentence-schema",
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/knowledge/infrastructure/persistence/drizzle/knowledge-sentence-next-schema.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/knowledge/infrastructure/persistence/drizzle/knowledge-sentence-paid-presentation.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/action-billing",
+        "internal modules/learning/infrastructure/persistence/drizzle/sentence-persistence-support"
+    ],
+    "modules/knowledge/infrastructure/persistence/drizzle/knowledge-sentence-paid.ts": [
+        "internal modules/ai-credits/infrastructure/price-aware-transaction",
+        "internal modules/learning/infrastructure/persistence/drizzle/sentence-job-accounting",
+        "internal modules/learning/infrastructure/persistence/drizzle/sentence-practice-admission",
+        "internal modules/learning/infrastructure/persistence/drizzle/sentence-practice-context",
+        "internal modules/learning/infrastructure/persistence/drizzle/sentence-schema"
+    ],
+    "modules/knowledge/infrastructure/persistence/drizzle/knowledge-sentence-schema.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/knowledge/infrastructure/persistence/drizzle/knowledge-share-operations.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/knowledge/infrastructure/persistence/drizzle/knowledge-transaction.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/knowledge/infrastructure/persistence/drizzle/learner-access.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/knowledge/infrastructure/persistence/drizzle/learner-schema.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/knowledge/infrastructure/persistence/drizzle/learner-workbook-progress.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/knowledge/infrastructure/persistence/drizzle/library-copy-store.ts": [
+        "internal modules/dictionaries/infrastructure/prepared-library-publication",
+        "internal modules/texts/infrastructure/text-library-publication"
+    ],
+    "modules/knowledge/infrastructure/persistence/drizzle/library-copy-text.ts": [
+        "internal modules/texts/infrastructure/text-library-publication"
+    ],
+    "modules/knowledge/infrastructure/persistence/drizzle/library-copy-vocabulary.ts": [
+        "internal modules/dictionaries/infrastructure/prepared-library-publication"
+    ],
+    "modules/knowledge/infrastructure/persistence/drizzle/pinned-note-access.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/knowledge/infrastructure/persistence/drizzle/private-translation-lifecycle.ts": [
+        "internal modules/texts/infrastructure/persistence/drizzle/texts-job-accounting",
+        "internal modules/texts/infrastructure/persistence/drizzle/texts-job-persistence-support",
+        "internal modules/texts/infrastructure/persistence/drizzle/texts-job-schema"
+    ],
+    "modules/knowledge/infrastructure/persistence/drizzle/private-translation-schema.ts": [
+        "internal modules/texts/infrastructure/persistence/drizzle/texts-job-schema",
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/knowledge/infrastructure/persistence/drizzle/schema.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/knowledge/infrastructure/persistence/drizzle/transcription-accounting-schema.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/provider-price-schema",
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/knowledge/infrastructure/persistence/drizzle/transcription-admin-store.ts": [
+        "internal modules/administration/application/administration-errors",
+        "internal modules/administration/infrastructure/persistence/drizzle/schema",
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/provider-price-schema"
+    ],
+    "modules/knowledge/infrastructure/persistence/drizzle/transcription-admission.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-action-accounting-participant",
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-ai-credit-participant",
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-capability-policy-participant"
+    ],
+    "modules/knowledge/infrastructure/persistence/drizzle/transcription-context.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/provider-price-schema",
+        "internal modules/text-ai/infrastructure/persistence/drizzle/configuration-schema"
+    ],
+    "modules/knowledge/infrastructure/persistence/drizzle/transcription-execution.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-action-accounting-participant"
+    ],
+    "modules/knowledge/infrastructure/persistence/drizzle/transcription-terminal.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/action-accounting-schema",
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-action-accounting-participant"
+    ],
+    "modules/knowledge/infrastructure/persistence/drizzle/vocabulary-practice-schema.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/knowledge/infrastructure/persistence/drizzle/vocabulary-practice-source.ts": [
+        "internal modules/learning/domain/flashcard-projection"
+    ],
+    "modules/knowledge/infrastructure/persistence/drizzle/vocabulary-practice-store.ts": [
+        "internal modules/learning/domain/flashcard-projection"
+    ],
+    "modules/knowledge/infrastructure/persistence/drizzle/workbook-access.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/knowledge/infrastructure/persistence/drizzle/workbook-schema.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/knowledge/infrastructure/persistence/drizzle/workbook-store.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/knowledge/infrastructure/transcription-worker-readiness.ts": [
+        "internal modules/text-ai/infrastructure/persistence/drizzle/configuration-schema"
+    ],
+    "modules/knowledge/interface/http/block-copy.routes.ts": [
+        "internal modules/dictionaries/interface/http/dictionary-http-error-mapping"
+    ],
+    "modules/knowledge/interface/http/block-field-routes.ts": [
+        "internal modules/ai-credits/interface/http/action-allowance",
+        "internal modules/dictionaries/interface/http/dictionary-http-error-mapping",
+        "internal modules/texts/application/ports/texts-ai-provider"
+    ],
+    "modules/knowledge/interface/http/exercise-evaluation-routes.ts": [
+        "internal modules/ai-credits/interface/http/action-allowance",
+        "internal modules/dictionaries/interface/http/dictionary-http-error-mapping",
+        "internal modules/texts/application/ports/texts-ai-provider"
+    ],
+    "modules/knowledge/interface/http/knowledge-sentence-free-routes.ts": [
+        "internal modules/ai-credits/interface/http/action-allowance",
+        "internal modules/dictionaries/interface/http/dictionary-http-error-mapping"
+    ],
+    "modules/knowledge/interface/http/knowledge.routes.ts": [
+        "internal modules/dictionaries/interface/http/dictionary-http-error-mapping"
+    ],
+    "modules/knowledge/interface/http/learner-routes.ts": [
+        "internal modules/dictionaries/interface/http/dictionary-http-error-mapping"
+    ],
+    "modules/knowledge/interface/http/library-copy-routes.ts": [
+        "internal modules/dictionaries/interface/http/dictionary-http-error-mapping"
+    ],
+    "modules/knowledge/interface/http/media.routes.ts": [
+        "internal modules/dictionaries/interface/http/dictionary-http-error-mapping"
+    ],
+    "modules/knowledge/interface/http/private-translation-routes.ts": [
+        "internal modules/ai-credits/interface/http/action-allowance",
+        "internal modules/dictionaries/interface/http/dictionary-http-error-mapping",
+        "internal modules/texts/application/ports/texts-ai-provider"
+    ],
+    "modules/knowledge/interface/http/transcription-admin-routes.ts": [
+        "internal modules/administration/interface/http/administration-http-error-mapping"
+    ],
+    "modules/knowledge/interface/http/transcription-job-routes.ts": [
+        "internal modules/dictionaries/interface/http/dictionary-http-error-mapping"
+    ],
+    "modules/knowledge/interface/http/vocabulary-practice-routes.ts": [
+        "internal modules/dictionaries/interface/http/dictionary-http-error-mapping"
+    ],
+    "modules/knowledge/interface/http/workbook.routes.ts": [
+        "internal modules/dictionaries/interface/http/dictionary-http-error-mapping"
+    ],
+    "modules/learner-portraits/composition.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-capability-policy-participant",
+        "internal modules/text-ai/infrastructure/ai/run-pinned-fallback",
+        "internal modules/text-ai/infrastructure/ai/text-ai-provider-resolver"
+    ],
+    "modules/learner-portraits/infrastructure/ai/interview-request.ts": [
+        "internal modules/text-ai/application/text-call-input-bound"
+    ],
+    "modules/learner-portraits/infrastructure/ai/learner-interviewer.ts": [
+        "internal modules/conversations/infrastructure/ai/accounted-tutor-model",
+        "internal modules/text-ai/infrastructure/ai/provider-execution-outcome",
+        "internal modules/text-ai/infrastructure/ai/text-ai-provider-attempt-context.js"
+    ],
+    "modules/learner-portraits/infrastructure/interview-accounting.ts": [
+        "internal modules/ai-credits/infrastructure/action-allowance-consent",
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-action-accounting-participant",
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-ai-credit-participant",
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-capability-policy-participant",
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-provider-prices",
+        "internal modules/text-ai/application/text-ai-admission-participant",
+        "internal modules/text-ai/application/text-ai-provider-catalog",
+        "internal modules/text-ai/infrastructure/persistence/drizzle/action-budget-default",
+        "internal modules/text-ai/infrastructure/persistence/drizzle/text-ai-admission-participant"
+    ],
+    "modules/learner-portraits/infrastructure/interview-action-accounting.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/action-accounting-schema",
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-accounting-store",
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-action-accounting-participant",
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-ai-credit-participant"
+    ],
+    "modules/learner-portraits/infrastructure/persistence/drizzle/drizzle-portrait-store.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/learner-portraits/infrastructure/persistence/drizzle/interview-enqueue-operation.ts": [
+        "internal modules/ai-credits/infrastructure/action-allowance-consent",
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/action-billing"
+    ],
+    "modules/learner-portraits/infrastructure/persistence/drizzle/interview-persistence-support.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/learner-portraits/infrastructure/persistence/drizzle/interview-session-operations.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/action-billing"
+    ],
+    "modules/learner-portraits/infrastructure/persistence/drizzle/interview-worker-operations.ts": [
+        "internal modules/text-ai/application/text-ai-provider-catalog",
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/learner-portraits/infrastructure/persistence/drizzle/portrait-deletion-participant.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/learner-portraits/infrastructure/persistence/drizzle/schema.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/learner-portraits/interface/http/learner-portrait.routes.ts": [
+        "internal modules/ai-credits/interface/http/action-allowance",
+        "internal modules/dictionaries/interface/http/dictionary-http-error-mapping"
+    ],
+    "modules/learning/application/sentence-worker-service.ts": [
+        "internal modules/text-ai/application/text-ai-routing-execution"
+    ],
+    "modules/learning/composition.ts": [
+        "internal modules/dictionaries/infrastructure/crypto/dictionary-cryptography",
+        "internal modules/dictionaries/infrastructure/persistence/drizzle/dictionary-id-generator",
+        "internal modules/dictionaries/infrastructure/persistence/drizzle/drizzle-dictionary-store"
+    ],
+    "modules/learning/composition/sentence.ts": [
+        "internal modules/dictionaries/infrastructure/crypto/dictionary-cryptography",
+        "internal modules/dictionaries/infrastructure/persistence/drizzle/drizzle-dictionary-store",
+        "internal modules/text-ai/application/text-ai-provider-catalog",
+        "internal modules/text-ai/infrastructure/persistence/drizzle/text-ai-admission-participant"
+    ],
+    "modules/learning/infrastructure/ai/sentence-ai-provider.ts": [
+        "internal modules/text-ai/application/text-ai-provider-catalog",
+        "internal modules/text-ai/infrastructure/ai/provider-execution-outcome",
+        "internal modules/text-ai/infrastructure/ai/provider-token-usage",
+        "internal modules/text-ai/infrastructure/ai/text-ai-provider-catalog",
+        "internal modules/text-ai/infrastructure/ai/text-ai-provider-resolver",
+        "internal modules/text-ai/infrastructure/ai/text-ai-provider-runtime-observer",
+        "internal modules/text-ai/infrastructure/ai/with-queued-text-ai-provider-attempt"
+    ],
+    "modules/learning/infrastructure/persistence/drizzle/flashcard-attempt-mutations.ts": [
+        "internal modules/dictionaries/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/learning/infrastructure/persistence/drizzle/flashcard-entry-queries.ts": [
+        "internal modules/dictionaries/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/learning/infrastructure/persistence/drizzle/flashcard-persistence-context.ts": [
+        "internal modules/dictionaries/infrastructure/persistence/drizzle/dictionary-learning-participant",
+        "internal modules/dictionaries/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/learning/infrastructure/persistence/drizzle/flashcard-practice-round.ts": [
+        "internal modules/dictionaries/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/learning/infrastructure/persistence/drizzle/flashcard-transaction.ts": [
+        "internal modules/dictionaries/application/dictionary-errors",
+        "internal modules/dictionaries/infrastructure/persistence/drizzle/dictionary-learning-participant"
+    ],
+    "modules/learning/infrastructure/persistence/drizzle/schema.ts": [
+        "internal modules/dictionaries/infrastructure/persistence/drizzle/schema",
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/learning/infrastructure/persistence/drizzle/sentence-job-accounting.ts": [
+        "internal modules/text-ai/application/text-ai-provider-catalog"
+    ],
+    "modules/learning/infrastructure/persistence/drizzle/sentence-library-access.ts": [
+        "internal modules/dictionaries/infrastructure/persistence/drizzle/schema",
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/learning/infrastructure/persistence/drizzle/sentence-library-projection.ts": [
+        "internal modules/dictionaries/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/learning/infrastructure/persistence/drizzle/sentence-library-queries.ts": [
+        "internal modules/dictionaries/infrastructure/persistence/drizzle/schema",
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/learning/infrastructure/persistence/drizzle/sentence-library-schema.ts": [
+        "internal modules/dictionaries/infrastructure/persistence/drizzle/schema",
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/learning/infrastructure/persistence/drizzle/sentence-persistence-support.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/action-billing",
+        "internal modules/dictionaries/application/dictionary-errors",
+        "internal modules/dictionaries/infrastructure/persistence/drizzle/dictionary-learning-participant",
+        "internal modules/dictionaries/infrastructure/persistence/drizzle/schema",
+        "internal modules/knowledge/infrastructure/persistence/drizzle/knowledge-sentence-paid-presentation",
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/learning/infrastructure/persistence/drizzle/sentence-practice-admission.ts": [
+        "internal modules/knowledge/infrastructure/persistence/drizzle/knowledge-sentence-job-source",
+        "internal modules/text-ai/application/text-ai-admission-participant"
+    ],
+    "modules/learning/infrastructure/persistence/drizzle/sentence-practice-selection.ts": [
+        "internal modules/dictionaries/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/learning/infrastructure/persistence/drizzle/sentence-practice-transaction.ts": [
+        "internal modules/ai-credits/infrastructure/action-allowance-consent"
+    ],
+    "modules/learning/infrastructure/persistence/drizzle/sentence-preparation-accounting.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/action-accounting-schema"
+    ],
+    "modules/learning/infrastructure/persistence/drizzle/sentence-preparation-admission.ts": [
+        "internal modules/text-ai/application/text-ai-admission-participant"
+    ],
+    "modules/learning/infrastructure/persistence/drizzle/sentence-preparation-command.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/action-accounting-schema",
+        "internal modules/ai-credits/infrastructure/price-aware-transaction"
+    ],
+    "modules/learning/infrastructure/persistence/drizzle/sentence-preparation-coordinator.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/action-accounting-schema",
+        "internal modules/ai-credits/infrastructure/price-aware-transaction"
+    ],
+    "modules/learning/infrastructure/persistence/drizzle/sentence-preparation-maintenance.ts": [
+        "internal modules/ai-credits/infrastructure/price-aware-transaction"
+    ],
+    "modules/learning/infrastructure/persistence/drizzle/sentence-preparation-scheduling.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/action-accounting-schema"
+    ],
+    "modules/learning/infrastructure/persistence/drizzle/sentence-preparation-schema.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/action-accounting-schema",
+        "internal modules/dictionaries/infrastructure/persistence/drizzle/schema",
+        "internal modules/text-ai/infrastructure/persistence/drizzle/configuration-schema",
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/learning/infrastructure/persistence/drizzle/sentence-preparation-start.ts": [
+        "internal modules/ai-credits/infrastructure/price-aware-transaction"
+    ],
+    "modules/learning/infrastructure/persistence/drizzle/sentence-preparation-visibility.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/action-accounting-schema"
+    ],
+    "modules/learning/infrastructure/persistence/drizzle/sentence-prepared-batches.ts": [
+        "internal modules/ai-credits/infrastructure/price-aware-transaction"
+    ],
+    "modules/learning/infrastructure/persistence/drizzle/sentence-schema.ts": [
+        "internal modules/dictionaries/infrastructure/persistence/drizzle/schema",
+        "internal modules/text-ai/infrastructure/persistence/drizzle/configuration-schema",
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/learning/infrastructure/persistence/drizzle/sentence-worker-authority.ts": [
+        "internal modules/dictionaries/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/learning/infrastructure/persistence/drizzle/sentence-worker-claim.ts": [
+        "internal modules/ai-credits/infrastructure/price-aware-transaction",
+        "internal modules/text-ai/application/text-ai-admission-participant"
+    ],
+    "modules/learning/infrastructure/persistence/drizzle/sentence-worker-completion.ts": [
+        "internal modules/ai-credits/infrastructure/price-aware-transaction"
+    ],
+    "modules/learning/infrastructure/persistence/drizzle/sentence-worker-lifecycle.ts": [
+        "internal modules/ai-credits/infrastructure/price-aware-transaction",
+        "internal modules/text-ai/application/text-ai-admission-participant",
+        "internal modules/text-ai/infrastructure/ai/provider-token-usage",
+        "internal modules/text-ai/infrastructure/persistence/drizzle/text-ai-dispatch-guard"
+    ],
+    "modules/learning/interface/http/learning.routes.ts": [
+        "internal modules/dictionaries/interface/http/dictionary-http-error-mapping"
+    ],
+    "modules/learning/interface/http/sentence.routes.ts": [
+        "internal modules/ai-credits/interface/http/action-allowance",
+        "internal modules/dictionaries/interface/http/dictionary-http-error-mapping"
+    ],
+    "modules/navigation/composition.ts": [
+        "internal modules/dictionaries/infrastructure/navigation-reader",
+        "internal modules/knowledge/infrastructure/navigation-reader",
+        "internal modules/texts/infrastructure/navigation-reader"
+    ],
+    "modules/navigation/infrastructure/navigation-reader.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/navigation/infrastructure/persistence/drizzle/drizzle-navigation-metadata-store.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/navigation/infrastructure/persistence/drizzle/schema.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/navigation/interface/http/navigation.routes.ts": [
+        "internal modules/authentication/application/ports/rate-limiter",
+        "internal modules/dictionaries/interface/http/dictionary-http-error-mapping"
+    ],
+    "modules/speech/application/speech-service.ts": [
+        "internal modules/text-ai/application/generation-burst-limiter"
+    ],
+    "modules/speech/composition.ts": [
+        "internal modules/dictionaries/infrastructure/crypto/dictionary-cryptography",
+        "internal modules/knowledge/infrastructure/knowledge-share-crypto",
+        "internal modules/knowledge/infrastructure/persistence/drizzle/media-store"
+    ],
+    "modules/speech/domain/speech-policy.ts": [
+        "internal modules/ai-credits/domain/model-price"
+    ],
+    "modules/speech/infrastructure/audio/prepare-listening-recording.ts": [
+        "internal modules/knowledge/infrastructure/media-audio-validation",
+        "internal modules/knowledge/infrastructure/persistence/drizzle/media-store"
+    ],
+    "modules/speech/infrastructure/drizzle-speech-store.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-ai-credit-participant",
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-capability-policy-participant",
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-model-price-participant"
+    ],
+    "modules/speech/infrastructure/knowledge-audio-draft-source.ts": [
+        "internal modules/knowledge/infrastructure/persistence/drizzle/knowledge-transaction",
+        "internal modules/knowledge/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/speech/infrastructure/knowledge-snippet-source.ts": [
+        "internal modules/conversations/infrastructure/persistence/drizzle/conversation-content-proposal-schema",
+        "internal modules/conversations/infrastructure/persistence/drizzle/schema",
+        "internal modules/knowledge/infrastructure/knowledge-share-crypto",
+        "internal modules/knowledge/infrastructure/persistence/drizzle/knowledge-transaction",
+        "internal modules/knowledge/infrastructure/persistence/drizzle/schema",
+        "internal modules/knowledge/infrastructure/persistence/drizzle/workbook-schema",
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/speech/infrastructure/knowledge-speech-lifecycle.ts": [
+        "internal modules/knowledge/infrastructure/persistence/drizzle/knowledge-transaction"
+    ],
+    "modules/speech/infrastructure/knowledge-speech-schema.ts": [
+        "internal modules/knowledge/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/speech/infrastructure/knowledge-speech-source.ts": [
+        "internal modules/knowledge/infrastructure/persistence/drizzle/knowledge-transaction",
+        "internal modules/knowledge/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/speech/infrastructure/knowledge-speech-worker-authority.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-ai-credit-participant"
+    ],
+    "modules/speech/infrastructure/listening-recording-queue.ts": [
+        "internal modules/knowledge/infrastructure/persistence/drizzle/knowledge-transaction"
+    ],
+    "modules/speech/infrastructure/listening-utterance-authority.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-ai-credit-participant",
+        "internal modules/conversations/infrastructure/persistence/drizzle/conversation-generation-schema",
+        "internal modules/conversations/infrastructure/persistence/drizzle/listening-allowance-schema",
+        "internal modules/conversations/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/speech/infrastructure/persistence/drizzle/recording-deletions.ts": [
+        "internal modules/administration/infrastructure/persistence/drizzle/schema",
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-ai-credit-participant"
+    ],
+    "modules/speech/infrastructure/persistence/drizzle/speech-operation-lock.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-ai-credit-participant"
+    ],
+    "modules/speech/infrastructure/provider-observation.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-ai-credit-participant"
+    ],
+    "modules/speech/infrastructure/schema.ts": [
+        "internal modules/dictionaries/infrastructure/persistence/drizzle/schema",
+        "internal modules/learning/infrastructure/persistence/drizzle/sentence-schema",
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/speech/infrastructure/source-resolver.ts": [
+        "internal modules/dictionaries/infrastructure/persistence/drizzle/dictionary-learning-participant",
+        "internal modules/dictionaries/infrastructure/persistence/drizzle/schema",
+        "internal modules/knowledge/infrastructure/knowledge-share-crypto",
+        "internal modules/learning/infrastructure/persistence/drizzle/sentence-library-visibility",
+        "internal modules/learning/infrastructure/persistence/drizzle/sentence-persistence-support",
+        "internal modules/learning/infrastructure/persistence/drizzle/sentence-schema"
+    ],
+    "modules/speech/infrastructure/speech-accounting.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-ai-credit-participant",
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-capability-policy-participant",
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-operator-budget-participant",
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-provider-prices"
+    ],
+    "modules/speech/interface/http/speech.routes.ts": [
+        "internal modules/administration/interface/http/administration-http-error-mapping",
+        "internal modules/dictionaries/interface/http/dictionary-http-error-mapping"
+    ],
+    "modules/text-ai/infrastructure/ai/provider-execution-outcome.ts": [
+        "internal modules/learning/infrastructure/ai/sentence-provider-failure"
+    ],
+    "modules/text-ai/infrastructure/ai/text-ai-probe-executor.ts": [
+        "internal modules/learning/infrastructure/ai/sentence-provider-failure"
+    ],
+    "modules/text-ai/infrastructure/ai/text-ai-provider-catalog.ts": [
+        "internal modules/learning/infrastructure/ai/sentence-provider-failure"
+    ],
+    "modules/text-ai/infrastructure/ai/text-ai-provider-runtime-observer.ts": [
+        "internal modules/learning/infrastructure/ai/sentence-provider-failure"
+    ],
+    "modules/text-ai/infrastructure/ai/text-ai-route-health.ts": [
+        "internal modules/learning/infrastructure/ai/sentence-provider-failure"
+    ],
+    "modules/text-ai/infrastructure/generation-burst-limiter.ts": [
+        "internal modules/authentication/application/ports/rate-limiter"
+    ],
+    "modules/text-ai/infrastructure/persistence/drizzle/action-budget-default.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-capability-policy-participant"
+    ],
+    "modules/text-ai/infrastructure/persistence/drizzle/configuration-schema.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/text-ai/infrastructure/persistence/drizzle/drizzle-text-ai-preference-store.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/text-ai/infrastructure/persistence/drizzle/drizzle-text-ai-probe-store.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-provider-prices"
+    ],
+    "modules/text-ai/infrastructure/persistence/drizzle/drizzle-text-ai-routing-store.ts": [
+        "internal modules/administration/application/administration-errors",
+        "internal modules/administration/infrastructure/persistence/drizzle/schema",
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-capability-policy-participant",
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-provider-prices",
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/text-ai/infrastructure/persistence/drizzle/probe-schema.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/text-ai/infrastructure/persistence/drizzle/route-dispatch-schema.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/action-accounting-schema"
+    ],
+    "modules/text-ai/infrastructure/persistence/drizzle/routing-admission.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/admission-policy-read-cache",
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-capability-policy-participant"
+    ],
+    "modules/text-ai/infrastructure/persistence/drizzle/routing-schema.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/text-ai/infrastructure/persistence/drizzle/schema.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/text-ai/infrastructure/persistence/drizzle/text-ai-admission-participant.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-model-price-participant"
+    ],
+    "modules/text-ai/infrastructure/persistence/drizzle/text-ai-budget-participant.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-ai-credit-participant"
+    ],
+    "modules/text-ai/infrastructure/persistence/drizzle/text-ai-catalog-query.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-ai-credit-participant",
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-model-price-participant"
+    ],
+    "modules/text-ai/infrastructure/persistence/drizzle/text-ai-dispatch-guard.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/action-accounting-schema",
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-ai-credit-participant"
+    ],
+    "modules/text-ai/interface/http/text-ai-routing.routes.ts": [
+        "internal modules/administration/interface/http/administration-http-error-mapping"
+    ],
+    "modules/text-ai/interface/http/text-ai.routes.ts": [
+        "internal modules/authentication/interface/http/auth-http-error",
+        "internal modules/authentication/interface/http/auth-http-error-mapping"
+    ],
+    "modules/texts/application/texts-job-service.ts": [
+        "internal modules/text-ai/application/generation-burst-limiter"
+    ],
+    "modules/texts/application/texts-worker-service.ts": [
+        "internal modules/text-ai/application/text-ai-routing-execution"
+    ],
+    "modules/texts/composition.ts": [
+        "internal modules/dictionaries/infrastructure/crypto/dictionary-cryptography"
+    ],
+    "modules/texts/infrastructure/ai/texts-agents.ts": [
+        "internal modules/knowledge/infrastructure/ai/knowledge-action-agents"
+    ],
+    "modules/texts/infrastructure/ai/texts-ai-provider.ts": [
+        "internal modules/knowledge/infrastructure/ai/block-field-provider",
+        "internal modules/knowledge/infrastructure/ai/exercise-evaluation-provider",
+        "internal modules/text-ai/infrastructure/ai/provider-execution-outcome",
+        "internal modules/text-ai/infrastructure/ai/provider-token-usage",
+        "internal modules/text-ai/infrastructure/ai/text-ai-provider-catalog",
+        "internal modules/text-ai/infrastructure/ai/text-ai-provider-resolver",
+        "internal modules/text-ai/infrastructure/ai/text-ai-provider-runtime-observer",
+        "internal modules/text-ai/infrastructure/ai/with-queued-text-ai-provider-attempt"
+    ],
+    "modules/texts/infrastructure/navigation-reader.ts": [
+        "internal modules/navigation/infrastructure/navigation-reader",
+        "internal modules/navigation/infrastructure/persistence/drizzle/drizzle-navigation-metadata-store"
+    ],
+    "modules/texts/infrastructure/persistence/drizzle/knowledge-action-admission.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-ai-credit-participant"
+    ],
+    "modules/texts/infrastructure/persistence/drizzle/schema.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/texts/infrastructure/persistence/drizzle/text-content-access.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/texts/infrastructure/persistence/drizzle/text-content-mutations.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/action-billing"
+    ],
+    "modules/texts/infrastructure/persistence/drizzle/text-content-sharing.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/texts/infrastructure/persistence/drizzle/text-library-publication.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/texts/infrastructure/persistence/drizzle/text-source-resolver.ts": [
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/texts/infrastructure/persistence/drizzle/texts-deletion-participant.ts": [
+        "internal modules/dictionaries/infrastructure/persistence/drizzle/selection-card-schema"
+    ],
+    "modules/texts/infrastructure/persistence/drizzle/texts-job-accounting.ts": [
+        "internal modules/text-ai/application/text-ai-provider-catalog"
+    ],
+    "modules/texts/infrastructure/persistence/drizzle/texts-job-admission.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/action-billing",
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-ai-credit-participant",
+        "internal modules/knowledge/infrastructure/persistence/drizzle/private-translation-persistence"
+    ],
+    "modules/texts/infrastructure/persistence/drizzle/texts-job-claim.ts": [
+        "internal modules/knowledge/infrastructure/persistence/drizzle/private-translation-persistence",
+        "internal modules/text-ai/application/text-ai-admission-participant"
+    ],
+    "modules/texts/infrastructure/persistence/drizzle/texts-job-execution.ts": [
+        "internal modules/knowledge/infrastructure/ai/block-field-provider",
+        "internal modules/knowledge/infrastructure/ai/exercise-evaluation-provider",
+        "internal modules/knowledge/infrastructure/persistence/drizzle/exercise-evaluation-publication",
+        "internal modules/knowledge/infrastructure/persistence/drizzle/private-translation-persistence",
+        "internal modules/text-ai/application/text-ai-admission-participant",
+        "internal modules/text-ai/infrastructure/persistence/drizzle/text-ai-dispatch-guard"
+    ],
+    "modules/texts/infrastructure/persistence/drizzle/texts-job-lifecycle.ts": [
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/action-billing"
+    ],
+    "modules/texts/infrastructure/persistence/drizzle/texts-job-schema.ts": [
+        "internal modules/text-ai/infrastructure/persistence/drizzle/configuration-schema",
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/texts/infrastructure/persistence/drizzle/texts-job-support.ts": [
+        "internal modules/knowledge/infrastructure/persistence/drizzle/block-field-source",
+        "internal modules/knowledge/infrastructure/persistence/drizzle/exercise-evaluation-source",
+        "internal modules/knowledge/infrastructure/persistence/drizzle/private-translation-persistence",
+        "internal modules/users/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/texts/infrastructure/persistence/drizzle/texts-job-transaction.ts": [
+        "internal modules/ai-credits/infrastructure/price-aware-transaction"
+    ],
+    "modules/texts/infrastructure/text-library-publication.ts": [
+        "internal modules/dictionaries/infrastructure/crypto/dictionary-cryptography"
+    ],
+    "modules/texts/interface/http/text-content.routes.ts": [
+        "internal modules/dictionaries/interface/http/dictionary-http-error-mapping"
+    ],
+    "modules/texts/interface/http/texts-job.routes.ts": [
+        "internal modules/ai-credits/interface/http/action-allowance",
+        "internal modules/dictionaries/interface/http/dictionary-http-error-mapping",
+        "internal modules/text-ai/application/text-ai-admission-participant"
+    ],
+    "modules/users/infrastructure/persistence/drizzle/account-purge-completion.ts": [
+        "internal modules/admin-mcp/infrastructure/persistence/drizzle/admin-mcp-deletion-participant",
+        "internal modules/administration/infrastructure/persistence/drizzle/schema",
+        "internal modules/ai-credits/infrastructure/persistence/drizzle/drizzle-ai-credit-participant",
+        "internal modules/authentication/infrastructure/persistence/drizzle/schema",
+        "internal modules/conversations/infrastructure/persistence/drizzle/conversation-deletion-participant",
+        "internal modules/dictionaries/infrastructure/persistence/drizzle/schema",
+        "internal modules/knowledge/infrastructure/persistence/drizzle/knowledge-deletion-participant",
+        "internal modules/learner-portraits/infrastructure/persistence/drizzle/portrait-deletion-participant",
+        "internal modules/learning/infrastructure/persistence/drizzle/schema",
+        "internal modules/learning/infrastructure/persistence/drizzle/sentence-deletion-participant",
+        "internal modules/navigation/infrastructure/persistence/drizzle/navigation-deletion-participant",
+        "internal modules/speech/infrastructure/drizzle-speech-store",
+        "internal modules/text-ai/infrastructure/persistence/drizzle/schema",
+        "internal modules/texts/infrastructure/persistence/drizzle/texts-deletion-participant"
+    ],
+    "modules/users/infrastructure/persistence/drizzle/account-purge-leases.ts": [
+        "internal modules/conversations/infrastructure/persistence/drizzle/conversation-deletion-participant",
+        "internal modules/dictionaries/infrastructure/persistence/drizzle/schema",
+        "internal modules/learner-portraits/infrastructure/persistence/drizzle/portrait-deletion-participant",
+        "internal modules/learning/infrastructure/persistence/drizzle/sentence-deletion-participant",
+        "internal modules/texts/infrastructure/persistence/drizzle/texts-deletion-participant"
+    ],
+    "modules/users/infrastructure/persistence/drizzle/drizzle-account-deletion-store.ts": [
+        "internal modules/administration/infrastructure/persistence/drizzle/owner-lock",
+        "internal modules/administration/infrastructure/persistence/drizzle/schema",
+        "internal modules/authentication/application/authentication-errors",
+        "internal modules/authentication/infrastructure/persistence/drizzle/schema",
+        "internal modules/dictionaries/infrastructure/persistence/drizzle/schema",
+        "internal modules/knowledge/infrastructure/persistence/drizzle/schema",
+        "internal modules/knowledge/infrastructure/persistence/drizzle/workbook-schema"
+    ],
+    "modules/users/infrastructure/persistence/drizzle/drizzle-owner-deletion-preparation.ts": [
+        "internal modules/conversations/infrastructure/persistence/drizzle/conversation-deletion-participant",
+        "internal modules/dictionaries/infrastructure/persistence/drizzle/schema",
+        "internal modules/learner-portraits/infrastructure/persistence/drizzle/portrait-deletion-participant",
+        "internal modules/learning/infrastructure/persistence/drizzle/sentence-deletion-participant",
+        "internal modules/speech/infrastructure/drizzle-speech-store",
+        "internal modules/texts/infrastructure/persistence/drizzle/texts-deletion-participant"
+    ],
+    "modules/users/infrastructure/recovery/drizzle-account-deletion-recovery-store.ts": [
+        "internal modules/authentication/infrastructure/persistence/drizzle/schema",
+        "internal modules/dictionaries/infrastructure/persistence/drizzle/schema"
+    ],
+    "modules/users/interface/http/user-profile.routes.ts": [
+        "internal modules/authentication/interface/http/auth-http-error",
+        "internal modules/authentication/interface/http/auth-http-error-mapping"
+    ]
+}

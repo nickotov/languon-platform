@@ -1,26 +1,32 @@
 import {
     AuthenticationSuccessResponseSchema,
     type AuthenticationSuccessResponse,
-} from '@languon/contracts';
+} from '@languon/contracts/auth';
 
 export type BrowserRefreshResult = AuthenticationSuccessResponse | null;
 
 interface CoordinationMessage {
+    candidateId?: string;
     outcome?: BrowserRefreshResult;
     senderId: string;
-    type: 'outcome' | 'refreshing';
+    type:
+        'candidate' | 'candidate-reply' | 'outcome' | 'refreshing' | 'released';
+}
+
+interface MessageEventLike {
+    data: unknown;
 }
 
 interface ChannelLike {
     addEventListener(
         type: 'message',
-        listener: (event: { data: unknown }) => void,
+        listener: (event: MessageEventLike) => void,
     ): void;
     close(): void;
     postMessage(message: CoordinationMessage): void;
     removeEventListener(
         type: 'message',
-        listener: (event: { data: unknown }) => void,
+        listener: (event: MessageEventLike) => void,
     ): void;
 }
 
@@ -29,11 +35,48 @@ interface LockManagerLike {
 }
 
 export interface BrowserRefreshCoordinatorOptions {
+    namespace: string;
     channel?: ChannelLike;
+    electionDelayMs?: number;
     id?: string;
     locks?: LockManagerLike;
-    namespace: string;
     outcomeTimeoutMs?: number;
+}
+
+function isCoordinationMessage(value: unknown): value is CoordinationMessage {
+    if (typeof value !== 'object' || value === null) {
+        return false;
+    }
+
+    const message = value as Partial<CoordinationMessage>;
+
+    return (
+        typeof message.senderId === 'string' &&
+        (message.type === 'candidate' ||
+            message.type === 'candidate-reply' ||
+            message.type === 'released' ||
+            message.type === 'outcome' ||
+            message.type === 'refreshing')
+    );
+}
+
+function delay(milliseconds: number): Promise<void> {
+    return new Promise((resolve) => setTimeout(resolve, milliseconds));
+}
+
+function browserChannel(namespace: string): ChannelLike | undefined {
+    return typeof window === 'undefined' ||
+        typeof BroadcastChannel === 'undefined'
+        ? undefined
+        : new BroadcastChannel(`${namespace}-session-v1`);
+}
+
+function browserLocks(): LockManagerLike | undefined {
+    if (typeof navigator === 'undefined' || !('locks' in navigator)) {
+        return undefined;
+    }
+
+    return navigator.locks;
 }
 
 function coordinatorId(): string {
@@ -42,25 +85,10 @@ function coordinatorId(): string {
         : `tab-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
-function delay(milliseconds: number): Promise<void> {
-    return new Promise((resolve) => setTimeout(resolve, milliseconds));
-}
-
-function isMessage(value: unknown): value is CoordinationMessage {
-    if (!value || typeof value !== 'object') {
-        return false;
-    }
-
-    const candidate = value as Partial<CoordinationMessage>;
-
-    return (
-        typeof candidate.senderId === 'string' &&
-        (candidate.type === 'outcome' || candidate.type === 'refreshing')
-    );
-}
-
 export class BrowserRefreshCoordinator {
+    private readonly candidates = new Set<string>();
     private readonly channel: ChannelLike | undefined;
+    private readonly electionDelayMs: number;
     private inFlight: Promise<BrowserRefreshResult> | null = null;
     private lastOutcome: BrowserRefreshResult | undefined;
     private readonly listeners = new Set<
@@ -70,144 +98,322 @@ export class BrowserRefreshCoordinator {
     private readonly lockName: string;
     private readonly locks: LockManagerLike | undefined;
     private readonly outcomeTimeoutMs: number;
-    private readonly senderId: string;
-    private revision = 0;
+    private localTail: Promise<void> = Promise.resolve();
+    private electing = false;
+    private refreshing = false;
     private refreshingPeer = false;
+    private revision = 0;
+    private peerRelease = 0;
+    private readonly senderId: string;
 
-    public constructor(options: BrowserRefreshCoordinatorOptions) {
+    constructor(options: BrowserRefreshCoordinatorOptions) {
         if (!/^[a-z0-9][a-z0-9._-]{2,80}$/i.test(options.namespace)) {
             throw new Error('A stable browser refresh namespace is required.');
         }
 
-        this.channel =
-            options.channel ??
-            (typeof BroadcastChannel === 'undefined'
-                ? undefined
-                : new BroadcastChannel(`${options.namespace}-session-v1`));
-
-        this.locks =
-            options.locks ??
-            (typeof navigator !== 'undefined' && 'locks' in navigator
-                ? navigator.locks
-                : undefined);
-
         this.lockName = `${options.namespace}-refresh-v1`;
+        this.channel = options.channel ?? browserChannel(options.namespace);
+        this.electionDelayMs = options.electionDelayMs ?? 50;
+        this.locks = options.locks ?? browserLocks();
         this.outcomeTimeoutMs = options.outcomeTimeoutMs ?? 15_000;
         this.senderId = options.id ?? coordinatorId();
         this.channel?.addEventListener('message', this.onMessage);
     }
 
-    public refresh(
+    subscribe(listener: (outcome: BrowserRefreshResult) => void): () => void {
+        this.listeners.add(listener);
+
+        return () => this.listeners.delete(listener);
+    }
+
+    refresh(
         action: () => Promise<AuthenticationSuccessResponse>,
     ): Promise<BrowserRefreshResult> {
         if (this.inFlight) {
             return this.inFlight;
         }
 
-        this.inFlight = this.coordinateRefresh(action).finally(() => {
-            this.inFlight = null;
-        });
+        const refresh = this.enqueue(() => this.coordinate(action)).finally(
+            () => {
+                if (this.inFlight === refresh) {
+                    this.inFlight = null;
+                }
+            },
+        );
 
-        return this.inFlight;
+        this.inFlight = refresh;
+
+        return refresh;
     }
 
-    public publishAuthenticated(response: AuthenticationSuccessResponse) {
+    private enqueue<T>(action: () => Promise<T>): Promise<T> {
+        const result = this.localTail.then(action);
+        // A rejected operation still releases its turn for the next local intent.
+        this.localTail = result.then(
+            () => undefined,
+            () => undefined,
+        );
+
+        return result;
+    }
+
+    publishAuthenticated(response: AuthenticationSuccessResponse): void {
         this.publish(response);
     }
 
-    public publishSignedOut() {
+    publishSignedOut(): void {
         this.publish(null);
     }
 
-    public subscribe(
-        listener: (outcome: BrowserRefreshResult) => void,
-    ): () => void {
-        this.listeners.add(listener);
+    signOut(action: () => Promise<void>): Promise<void> {
+        this.inFlight = null;
 
-        return () => this.listeners.delete(listener);
+        return this.enqueue(() => this.coordinateSignOut(action));
     }
 
-    public async settle(): Promise<void> {
-        if (this.inFlight) {
-            await this.inFlight;
+    private async coordinateSignOut(
+        action: () => Promise<void>,
+    ): Promise<void> {
+        const execute = async () => {
+            this.refreshing = true;
+            this.channel?.postMessage({
+                senderId: this.senderId,
+                type: 'refreshing',
+            });
+
+            try {
+                await action();
+                this.publish(null);
+            } finally {
+                this.release();
+            }
+        };
+
+        if (this.locks) {
+            await this.locks.request(this.lockName, async () => {
+                // Let the previous owner's session broadcast reach the caller's principal fence.
+                await delay(0);
+                await execute();
+            });
+
+            return;
+        }
+
+        if (!this.channel) {
+            await execute();
+
+            return;
+        }
+
+        // Signed-out outcomes cannot confirm the scope of the caller's revocation.
+        await this.acquireBroadcastTurn(false);
+        await execute();
+    }
+
+    authenticate<T>(
+        action: () => Promise<T>,
+        outcome: (result: T) => AuthenticationSuccessResponse | undefined,
+    ): Promise<T> {
+        this.inFlight = null;
+
+        return this.enqueue(() =>
+            this.coordinateAuthentication(action, outcome),
+        );
+    }
+
+    private async coordinateAuthentication<T>(
+        action: () => Promise<T>,
+        outcome: (result: T) => AuthenticationSuccessResponse | undefined,
+    ): Promise<T> {
+        const execute = async () => {
+            const result = await action();
+            const authenticated = outcome(result);
+            if (authenticated) {
+                this.publish(authenticated);
+            }
+
+            return result;
+        };
+
+        if (this.locks) {
+            return this.locks.request(this.lockName, execute);
+        }
+
+        if (!this.channel) {
+            return execute();
+        }
+
+        await this.acquireBroadcastTurn(false);
+
+        this.refreshing = true;
+        this.channel.postMessage({
+            senderId: this.senderId,
+            type: 'refreshing',
+        });
+
+        try {
+            return await execute();
+        } finally {
+            // Failed login and verification challenges do not carry a session outcome.
+            this.release();
         }
     }
 
-    public async runExclusive<T>(action: () => Promise<T>): Promise<T> {
-        await this.settle();
-
-        return this.locks
-            ? this.locks.request(this.lockName, action)
-            : await action();
+    private release(): void {
+        this.refreshing = false;
+        this.channel?.postMessage({
+            senderId: this.senderId,
+            type: 'released',
+        });
     }
 
-    public destroy(): void {
+    destroy(): void {
         this.channel?.removeEventListener('message', this.onMessage);
         this.channel?.close();
         this.listeners.clear();
     }
 
-    private readonly onMessage = (event: { data: unknown }) => {
-        if (!isMessage(event.data) || event.data.senderId === this.senderId) {
+    private readonly onMessage = (event: MessageEventLike): void => {
+        if (
+            !isCoordinationMessage(event.data) ||
+            event.data.senderId === this.senderId
+        ) {
             return;
         }
 
-        if (event.data.type === 'refreshing') {
+        const message = event.data;
+        if (
+            message.type === 'candidate' ||
+            message.type === 'candidate-reply'
+        ) {
+            this.candidates.add(message.senderId);
+            if (this.electing && message.type === 'candidate') {
+                // A newly arrived contender may have missed our first announcement.
+                this.channel?.postMessage({
+                    senderId: this.senderId,
+                    type: 'candidate-reply',
+                });
+            }
+
+            if (this.refreshing) {
+                this.channel?.postMessage({
+                    senderId: this.senderId,
+                    type: 'refreshing',
+                });
+            }
+
+            return;
+        }
+
+        if (message.type === 'outcome' && 'outcome' in message) {
+            if (message.outcome === null) {
+                this.accept(null);
+
+                return;
+            }
+
+            const outcome = AuthenticationSuccessResponseSchema.safeParse(
+                message.outcome,
+            );
+
+            if (outcome.success) {
+                this.accept(outcome.data);
+            }
+
+            return;
+        }
+
+        if (message.type === 'released') {
+            this.refreshingPeer = false;
+            this.peerRelease += 1;
+        } else if (message.type === 'refreshing') {
             this.refreshingPeer = true;
-
-            return;
-        }
-
-        if (!('outcome' in event.data)) {
-            return;
-        }
-
-        if (event.data.outcome === null) {
-            this.accept(null);
-
-            return;
-        }
-
-        const parsed = AuthenticationSuccessResponseSchema.safeParse(
-            event.data.outcome,
-        );
-
-        if (parsed.success) {
-            this.accept(parsed.data);
         }
     };
 
-    private async coordinateRefresh(
+    private async electLeader(): Promise<string | undefined> {
+        this.candidates.clear();
+        this.candidates.add(this.senderId);
+        this.refreshingPeer = false;
+        this.electing = true;
+        try {
+            this.channel?.postMessage({
+                candidateId: this.senderId,
+                senderId: this.senderId,
+                type: 'candidate',
+            });
+
+            await delay(this.electionDelayMs);
+
+            return [...this.candidates].sort()[0];
+        } finally {
+            this.electing = false;
+        }
+    }
+
+    private async coordinate(
         action: () => Promise<AuthenticationSuccessResponse>,
     ): Promise<BrowserRefreshResult> {
         const revisionAtStart = this.revision;
         if (this.locks) {
             return this.locks.request(this.lockName, async () => {
-                // BroadcastChannel delivery is a separate task. Yield once after
-                // lock handoff so the previous owner's outcome is observable.
+                // BroadcastChannel delivery runs in a separate task after the previous lock owner.
                 await delay(0);
                 if (this.revision > revisionAtStart) {
                     return this.lastOutcome ?? null;
                 }
 
-                return this.performRefresh(action, revisionAtStart);
+                if (this.refreshingPeer) {
+                    const peerOutcome =
+                        await this.waitForOutcome(revisionAtStart);
+
+                    if (peerOutcome !== undefined) {
+                        return peerOutcome;
+                    }
+                }
+
+                return this.perform(action);
             });
         }
 
-        if (this.refreshingPeer) {
-            const peerOutcome = await this.waitForOutcome(revisionAtStart);
-            if (peerOutcome !== undefined) {
-                return peerOutcome;
-            }
+        if (!this.channel) {
+            return this.perform(action);
         }
 
-        return this.performRefresh(action, revisionAtStart);
+        const acquired = await this.acquireBroadcastTurn(true);
+
+        return acquired ? this.perform(action) : (this.lastOutcome ?? null);
     }
 
-    private async performRefresh(
+    private async acquireBroadcastTurn(
+        reusePeerOutcome: boolean,
+    ): Promise<boolean> {
+        const initialRevision = this.revision;
+        while (true) {
+            const revision = this.revision;
+            const leader = await this.electLeader();
+            if (reusePeerOutcome && this.revision !== initialRevision) {
+                return false;
+            }
+
+            if (leader === this.senderId && !this.refreshingPeer) {
+                return true;
+            }
+
+            // A timeout only starts another election. A live owner answers contenders
+            // while its request is outstanding. If it closed, the survivors elect one replacement.
+            await this.waitForOutcome(revision);
+            if (reusePeerOutcome && this.revision !== initialRevision) {
+                return false;
+            }
+        }
+    }
+
+    private async perform(
         action: () => Promise<AuthenticationSuccessResponse>,
-        revisionAtStart: number,
     ): Promise<BrowserRefreshResult> {
+        const revisionAtStart = this.revision;
+        this.refreshing = true;
         this.channel?.postMessage({
             senderId: this.senderId,
             type: 'refreshing',
@@ -230,6 +436,8 @@ export class BrowserRefreshCoordinator {
             this.publish(null);
 
             return null;
+        } finally {
+            this.refreshing = false;
         }
     }
 
@@ -255,9 +463,14 @@ export class BrowserRefreshCoordinator {
         revisionAtStart: number,
     ): Promise<BrowserRefreshResult | undefined> {
         const startedAt = Date.now();
+        const previousRelease = this.peerRelease;
         while (Date.now() - startedAt < this.outcomeTimeoutMs) {
             if (this.revision > revisionAtStart) {
                 return this.lastOutcome ?? null;
+            }
+
+            if (previousRelease !== this.peerRelease) {
+                return undefined;
             }
 
             await delay(20);

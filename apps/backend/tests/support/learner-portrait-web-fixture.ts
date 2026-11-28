@@ -1,5 +1,6 @@
+import { fixtureTextAiAvailabilityPolicy } from './text-ai-availability';
 import { fixtureRouteFingerprint } from './text-ai-routing-fixture';
-import { createLearnerAiCreditBalanceModule } from '../../src/modules/ai-credits/infrastructure/learner-ai-credit-balance-composition';
+import { createLearnerAiCreditBalanceModule } from '../../src/modules/ai-credits/composition';
 import { seedInterviewAccountingFixture } from './ai-accounting-fixture';
 import type { CapabilityPolicy } from '@languon/contracts';
 import { capabilityPolicyRevisionsTable } from '../../src/modules/ai-credits/infrastructure/persistence/drizzle/capability-policy-schema';
@@ -13,11 +14,11 @@ import {
 } from '@languon/contracts';
 import { createApp } from '../../src/app';
 import { loadEnvironment } from '../../src/config/environment';
-import { createAuthenticationComposition } from '../../src/modules/authentication/infrastructure/authentication-composition';
-import { createDictionaryComposition } from '../../src/modules/dictionaries/infrastructure/dictionary-composition';
-import { createTextsContentComposition } from '../../src/modules/texts/infrastructure/texts-composition';
+import { createAuthenticationComposition } from '../../src/modules/authentication/composition';
+import { createDictionaryComposition } from '../../src/modules/dictionaries/composition';
+import { createTextsContentComposition } from '../../src/modules/texts/composition';
 import { loadTextTranslationProposal } from '../../src/modules/texts/infrastructure/persistence/drizzle/texts-job-support';
-import { createConversationsComposition } from '../../src/modules/conversations/infrastructure/conversations-composition';
+import { createConversationsComposition } from '../../src/modules/conversations/composition';
 import {
     conversationAdmission,
     createConversationAccounting,
@@ -25,13 +26,13 @@ import {
 } from '../../src/modules/conversations/infrastructure/conversation-accounting';
 import { createContextualTutorRunner } from '../../src/modules/conversations/infrastructure/ai/contextual-tutor-runner';
 import type { TutorProviderModel } from '../../src/modules/conversations/infrastructure/ai/accounted-tutor-model';
-import { createKnowledgeService } from '../../src/modules/knowledge/infrastructure/knowledge-composition';
+import { createKnowledgeService } from '../../src/modules/knowledge/composition';
 import { createKnowledgeRoutes } from '../../src/modules/knowledge/interface/http/knowledge.routes';
-import { createNavigationService } from '../../src/modules/navigation/infrastructure/navigation-composition';
+import { createNavigationDependencies } from '../../src/modules/navigation/composition';
 import { createNavigationRoutes } from '../../src/modules/navigation/interface/http/navigation.routes';
 import { eraseConversationSource } from '../../src/modules/conversations/infrastructure/persistence/drizzle/conversation-deletion-participant';
-import { createTextAiModule } from '../../src/modules/text-ai/infrastructure/text-ai-composition';
-import { createLearnerPortraitModule } from '../../src/modules/learner-portraits/infrastructure/learner-portrait-composition';
+import { createTextAiModule } from '../../src/modules/text-ai/composition';
+import { createLearnerPortraitModule } from '../../src/modules/learner-portraits/composition';
 import { createLearnerPortraitRoutes } from '../../src/modules/learner-portraits/interface/http/learner-portrait.routes';
 import { InterviewWorkerService } from '../../src/modules/learner-portraits/application/interview-worker-service';
 import { createLearnerInterviewerRunner } from '../../src/modules/learner-portraits/infrastructure/ai/learner-interviewer';
@@ -423,6 +424,7 @@ export async function createLearnerPortraitWebFixture(
 
     const namespace = uniqueAuthRedisNamespace('learner-portrait-web');
     const secret = 'synthetic-assistant-dictionary-secret-at-least-forty-bytes';
+    const textAiPolicy = fixtureTextAiAvailabilityPolicy();
     const authentication = await createAuthenticationComposition(
         loadEnvironment({
             APP_ENV: 'test',
@@ -605,7 +607,6 @@ export async function createLearnerPortraitWebFixture(
             database: d.database,
             shareSecret: secret,
             limits: { referenceChars: 40_000, editorChars: 40_000 },
-            authenticate,
             rateLimiter: d.rateLimiter,
             lifecycle: {
                 beforeNoteDeletion: (tx, input) =>
@@ -620,7 +621,7 @@ export async function createLearnerPortraitWebFixture(
         const app = createApp({
             authentication: authentication.options,
             navigation: createNavigationRoutes({
-                service: createNavigationService({
+                ...createNavigationDependencies({
                     database: d.database,
                     authenticate,
                     rateLimiter: d.rateLimiter,
@@ -636,6 +637,7 @@ export async function createLearnerPortraitWebFixture(
                 policy: authentication.options.policy,
             }),
             dictionaries: createDictionaryComposition({
+                textAiPolicy,
                 ...d,
                 dictionaryHmacSecret: secret,
                 policy: authentication.options.policy,
@@ -648,6 +650,7 @@ export async function createLearnerPortraitWebFixture(
             }).routes,
             conversations: conversations.routes,
             knowledge: createKnowledgeRoutes({
+                authority: { authenticate, rateLimiter: d.rateLimiter },
                 service: knowledge,
                 policy: authentication.options.policy,
             }),
@@ -656,6 +659,7 @@ export async function createLearnerPortraitWebFixture(
                 policy: authentication.options.policy,
             }).routes,
             textAi: createTextAiModule({
+                textAiPolicy,
                 ...d,
                 policy: authentication.options.policy,
             }).routes,

@@ -1,4 +1,5 @@
 'use client';
+import { dictionaryKeys } from '@/fsd/entities/dictionary';
 import { useMemo, useRef } from 'react';
 import type {
     LearningBlock,
@@ -58,7 +59,7 @@ function Practice({
         [],
     );
     const catalog = useQuery({
-        queryKey: ['dictionary-languages'],
+        queryKey: dictionaryKeys.languages(),
         queryFn: ({ signal }) => dictionaryApi.listLanguages(signal),
     });
     const source = catalog.data?.languages.find(
@@ -107,8 +108,12 @@ function Practice({
     }
 
     if (catalog.isError) {
+        function retryCatalog() {
+            void catalog.refetch();
+        }
+
         return (
-            <Button variant='secondary' onClick={() => void catalog.refetch()}>
+            <Button variant='secondary' onClick={retryCatalog}>
                 {
                     {
                         en: 'Retry practice',

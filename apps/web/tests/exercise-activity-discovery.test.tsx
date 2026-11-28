@@ -1,3 +1,4 @@
+import { exerciseActivityCatalog } from '@languon/contracts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { FormEvent } from 'react';
 import {
@@ -26,7 +27,20 @@ describe('contextual exercise discovery', () => {
             />,
         );
 
-        expect(screen.getAllByRole('button')).toHaveLength(38);
+        for (const activity of exerciseActivityCatalog) {
+            expect(
+                screen.getByRole('button', {
+                    name: `${activity.id} ${activity.locales.en.name}`,
+                }),
+            ).toBeVisible();
+
+            expect(
+                screen.getByRole('button', {
+                    name: `Preview exercise: ${activity.locales.en.name}`,
+                }),
+            ).toBeVisible();
+        }
+
         fireEvent.click(
             screen.getByRole('button', {
                 name: 'Preview exercise: Choose the meaning',
@@ -46,7 +60,7 @@ describe('contextual exercise discovery', () => {
 
         expect(choose).toHaveBeenCalledWith('V02');
         fireEvent.change(screen.getByLabelText('Search exercises'), {
-            target: { value: 'missing' },
+            target: { value: 'no-such-exercise-zzzzzz' },
         });
 
         expect(screen.getByRole('status')).toHaveTextContent(

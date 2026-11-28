@@ -1,3 +1,4 @@
+import { fixtureTextAiAvailabilityPolicy } from '../../../../support/text-ai-availability';
 import { DictionaryGenerationWorkerService } from '../../../../../src/modules/dictionaries/application/dictionary-generation-worker-service';
 import { createDictionaryTextProviderRoutingAdapters } from '../../../../../src/modules/dictionaries/infrastructure/ai/dictionary-text-provider-router';
 import { DeterministicCardAuthoringProposalGenerator } from '../../../../../src/modules/dictionaries/infrastructure/ai/card-authoring-proposal-generators';
@@ -105,10 +106,6 @@ run('card-authoring generation persistence', () => {
         dictionaryStore = new DrizzleDictionaryStore(database, {
             generate: randomUUID,
         });
-
-        generationStore = new DrizzleDictionaryGenerationStore(database, {
-            generate: randomUUID,
-        });
     });
 
     async function readyWorker(model = dictionaryAiModelCatalog[0]!) {
@@ -166,6 +163,13 @@ run('card-authoring generation persistence', () => {
         await seedLegacyActionFixture(database);
         instantOrigin = Date.now();
         await readyWorker();
+        generationStore = new DrizzleDictionaryGenerationStore(
+            database,
+            {
+                generate: randomUUID,
+            },
+            fixtureTextAiAvailabilityPolicy(process.env),
+        );
     }, 30_000);
 
     afterEach(() => {
@@ -340,6 +344,7 @@ run('card-authoring generation persistence', () => {
         const store = new DrizzleDictionaryGenerationStore(
             database,
             { generate: randomUUID },
+            fixtureTextAiAvailabilityPolicy(process.env),
             undefined,
             true,
         );
@@ -655,6 +660,7 @@ run('card-authoring generation persistence', () => {
         const accounted = new DrizzleDictionaryGenerationStore(
             database,
             { generate: randomUUID },
+            fixtureTextAiAvailabilityPolicy(process.env),
             undefined,
             true,
         );
@@ -798,6 +804,7 @@ run('card-authoring generation persistence', () => {
         const creditedStore = new DrizzleDictionaryGenerationStore(
             database,
             { generate: randomUUID },
+            fixtureTextAiAvailabilityPolicy(process.env),
             undefined,
             true,
         );
@@ -972,7 +979,7 @@ run('card-authoring generation persistence', () => {
             creditSettlementRevision: 1,
             textAiSelectionRevision: 1,
             globalConcurrency: 2,
-            leaseDurationMs: 1_000,
+            leaseDurationMs: 60_000,
             managedRoutingRevision: 1,
             ownerConcurrency: 2,
             supportedFormats: ['single-card:v2'],
@@ -1120,6 +1127,7 @@ run('card-authoring generation persistence', () => {
         const creditedStore = new DrizzleDictionaryGenerationStore(
             database,
             { generate: randomUUID },
+            fixtureTextAiAvailabilityPolicy(process.env),
             undefined,
             true,
         );

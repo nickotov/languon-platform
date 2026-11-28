@@ -1,12 +1,12 @@
 'use client';
 import styles from './sentence-errors.module.css';
-import { useSentenceCopy } from '../sentence-copy';
+import { useSentenceCopy, type SentenceMessage } from '../sentence-copy';
 
 import { useEffect, useState } from 'react';
 import { Button, InlineAlert } from '@/fsd/shared/ui';
 import type { ApiError } from '../../lib/api-error';
 
-const messages: Record<string, string> = {
+const messages: Partial<Record<string, SentenceMessage>> = {
     authentication_required: 'Your session expired. Sign in again to continue.',
     dictionary_not_found:
         'This dictionary is no longer available. Close practice to return.',

@@ -1,149 +1,68 @@
-import {
-    KnowledgeVocabularyPracticeParamsSchema,
-    WorkbookLearningShareAccessSchema,
-    LearningEntriesQuerySchema,
-    FlashcardPreferencesPutRequestSchema,
-    FlashcardPrepareRequestSchema,
-    FlashcardItemsRequestSchema,
-    FlashcardAttemptRequestSchema,
-    FlashcardUndoRequestSchema,
-    LearningCapabilitiesResponseSchema,
+import type {
+    FlashcardAttemptRequest,
+    FlashcardItemsRequest,
+    FlashcardPreferencesPutRequest,
+    FlashcardPrepareRequest,
+    FlashcardUndoRequest,
+    LearningEntriesQuery,
 } from '@languon/contracts';
-import { z } from 'zod';
-import type { RateLimiter } from '../../authentication/application/ports/rate-limiter';
-import { KnowledgeDomainError } from '../domain/knowledge';
-import { LearningUnavailableError } from '../../learning/domain/errors';
-import type { KnowledgeRequestContext } from './knowledge-service';
-import type { VocabularyPracticeStore } from './vocabulary-practice-store';
-export interface VocabularyPracticeRequest {
-    token: string;
-    context: KnowledgeRequestContext;
-    noteId: string;
-    blockId: string;
-    access?: unknown;
-}
+import type {
+    VocabularyPracticeActor,
+    VocabularyPracticeStore,
+} from './vocabulary-practice-store';
+
 export class VocabularyPracticeService {
     constructor(
         private readonly dependencies: {
             store: VocabularyPracticeStore;
-            authenticate(token: string): Promise<{ userId: string }>;
-            rateLimiter: RateLimiter;
-            enabled: boolean;
         },
     ) {}
 
-    private async source(request: VocabularyPracticeRequest) {
-        request.context.signal.throwIfAborted();
-        if (!this.dependencies.enabled) {
-            throw new LearningUnavailableError();
-        }
+    async capabilities(actor: VocabularyPracticeActor) {
+        await this.dependencies.store.preferences(actor);
 
-        const address = await this.dependencies.rateLimiter.consume({
-            scope: 'knowledge-vocabulary-http',
-            subject: request.context.clientAddress,
-            limit: 180,
-            windowMs: 60_000,
-            signal: request.context.signal,
-        });
-
-        if (!address.allowed) {
-            throw new KnowledgeDomainError(
-                'rate_limited',
-                'Too many requests.',
-            );
-        }
-
-        const actor = await this.dependencies.authenticate(request.token);
-        const rate = await this.dependencies.rateLimiter.consume({
-            scope: 'knowledge-vocabulary-actor',
-            subject: actor.userId,
-            limit: 180,
-            windowMs: 60_000,
-            signal: request.context.signal,
-        });
-
-        if (!rate.allowed) {
-            throw new KnowledgeDomainError(
-                'rate_limited',
-                'Too many requests.',
-            );
-        }
-
-        request.context.signal.throwIfAborted();
-
-        return {
-            actorId: actor.userId,
-            ...KnowledgeVocabularyPracticeParamsSchema.parse({
-                noteId: request.noteId,
-                blockId: request.blockId,
-            }),
-            access:
-                request.access === undefined
-                    ? undefined
-                    : WorkbookLearningShareAccessSchema.parse(request.access),
-        };
+        return { flashcardsEnabled: true };
     }
 
-    async capabilities(request: VocabularyPracticeRequest) {
-        await this.dependencies.store.preferences(await this.source(request));
-
-        return LearningCapabilitiesResponseSchema.parse({
-            flashcardsEnabled: true,
-        });
+    async entries(actor: VocabularyPracticeActor, input: LearningEntriesQuery) {
+        return this.dependencies.store.entries(actor, input);
     }
 
-    async entries(request: VocabularyPracticeRequest, input: unknown) {
-        return this.dependencies.store.entries(
-            await this.source(request),
-            LearningEntriesQuerySchema.parse(input),
-        );
+    async preferences(actor: VocabularyPracticeActor) {
+        return this.dependencies.store.preferences(actor);
     }
 
-    async preferences(request: VocabularyPracticeRequest) {
-        return this.dependencies.store.preferences(await this.source(request));
+    async savePreferences(
+        actor: VocabularyPracticeActor,
+        input: FlashcardPreferencesPutRequest,
+    ) {
+        return this.dependencies.store.savePreferences(actor, input);
     }
 
-    async savePreferences(request: VocabularyPracticeRequest, input: unknown) {
-        return this.dependencies.store.savePreferences(
-            await this.source(request),
-            FlashcardPreferencesPutRequestSchema.parse(input),
-        );
+    async prepare(
+        actor: VocabularyPracticeActor,
+        input: FlashcardPrepareRequest,
+    ) {
+        return this.dependencies.store.prepare(actor, input);
     }
 
-    async prepare(request: VocabularyPracticeRequest, input: unknown) {
-        return this.dependencies.store.prepare(
-            await this.source(request),
-            FlashcardPrepareRequestSchema.parse(input),
-        );
+    async items(actor: VocabularyPracticeActor, input: FlashcardItemsRequest) {
+        return this.dependencies.store.items(actor, input);
     }
 
-    async items(request: VocabularyPracticeRequest, input: unknown) {
-        return this.dependencies.store.items(
-            await this.source(request),
-            FlashcardItemsRequestSchema.parse(input),
-        );
+    async progress(actor: VocabularyPracticeActor) {
+        return this.dependencies.store.progress(actor);
     }
 
-    async progress(request: VocabularyPracticeRequest) {
-        return this.dependencies.store.progress(await this.source(request));
-    }
-
-    async rate(request: VocabularyPracticeRequest, input: unknown) {
-        return this.dependencies.store.rate(
-            await this.source(request),
-            FlashcardAttemptRequestSchema.parse(input),
-        );
+    async rate(actor: VocabularyPracticeActor, input: FlashcardAttemptRequest) {
+        return this.dependencies.store.rate(actor, input);
     }
 
     async undo(
-        request: VocabularyPracticeRequest,
+        actor: VocabularyPracticeActor,
         attemptId: string,
-        input: unknown,
+        input: FlashcardUndoRequest,
     ) {
-        return this.dependencies.store.undo(
-            await this.source(request),
-            z.uuid().parse(attemptId),
-            FlashcardUndoRequestSchema.parse(input),
-        );
+        return this.dependencies.store.undo(actor, attemptId, input);
     }
 }

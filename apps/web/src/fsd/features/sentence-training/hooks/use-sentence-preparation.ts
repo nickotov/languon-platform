@@ -14,13 +14,14 @@ export function useSentencePreparation({
     enabled?: boolean;
 }): SentencePreparationController {
     const actionConsent = useActionConsent();
+    const { run: runWithConsent } = actionConsent;
     const accountedApi = useMemo<SentenceApi>(
         () => ({
             ...api,
             ...(api.startPreparation
                 ? {
                       startPreparation: (input) =>
-                          actionConsent.run((confirmedQuoteId) =>
+                          runWithConsent((confirmedQuoteId) =>
                               api.startPreparation!({
                                   ...input,
                                   ...(confirmedQuoteId
@@ -33,7 +34,7 @@ export function useSentencePreparation({
             ...(api.commandPreparation
                 ? {
                       commandPreparation: (id, input) =>
-                          actionConsent.run((confirmedQuoteId) =>
+                          runWithConsent((confirmedQuoteId) =>
                               api.commandPreparation!(id, {
                                   ...input,
                                   ...(confirmedQuoteId
@@ -44,7 +45,7 @@ export function useSentencePreparation({
                   }
                 : {}),
         }),
-        [api, actionConsent.run],
+        [api, runWithConsent],
     );
     const store = useMemo(
         () => new SentencePreparationStore(accountedApi, identity),

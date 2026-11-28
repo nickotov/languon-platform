@@ -200,6 +200,9 @@ export function createLearningContentAuthoring(
             const blocked = new Set<string>();
             let exhausted: GenerationFailureDiagnostic | undefined;
 
+            // Durable runs record per-unit recovery. One-shot requests share one
+            // repair across every batch to keep repeat provider work bounded.
+            let singleRequestRepairSpent = false;
             for (const [index, batch] of plan.batches.entries()) {
                 const batchKey = generationFingerprint(batch);
                 if (
@@ -232,7 +235,9 @@ export function createLearningContentAuthoring(
                 let failureDiagnostic = recovery.diagnostic;
                 const attemptLimit = options.run
                     ? maximumLearningUnitAttempts
-                    : 2;
+                    : singleRequestRepairSpent
+                      ? 1
+                      : 2;
                 const taskLocation =
                     batch.brief.tasks.length === 1
                         ? { taskId: batch.brief.tasks[0]!.id }
@@ -261,6 +266,10 @@ export function createLearningContentAuthoring(
                     }
 
                     const repairing = attemptIndex > 0;
+                    if (repairing && !options.run) {
+                        singleRequestRepairSpent = true;
+                    }
+
                     signal.throwIfAborted();
                     const remaining = budget.remaining();
                     if (

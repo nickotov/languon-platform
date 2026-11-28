@@ -15,7 +15,7 @@ import type {
     SpeechStore,
 } from '../../../../src/modules/speech/application/ports';
 import { createSpeechRoutes } from '../../../../src/modules/speech/interface/http/speech.routes';
-import { AuthHttpPolicy } from '../../../../src/modules/authentication/interface/http/auth-http-policy';
+import { AuthHttpPolicy } from '../../../../src/interface/http/auth-http-policy';
 import {
     createTestRedisClient,
     deleteNamespacedKeys,
@@ -73,11 +73,11 @@ describe.runIf(redisIntegrationEnabled)(
                 confirm,
                 text: createTextsJobRoutes({
                     policy,
+                    authenticate: async () => ({ userId: 'actor' }),
                     service: new TextsJobService({
                         burstLimiter,
                         enabled: true,
                         clock: { now: () => new Date() },
-                        authenticate: async () => ({ userId: 'actor' }),
                         store: { enqueue } as unknown as TextsJobStore,
                     }),
                 }),

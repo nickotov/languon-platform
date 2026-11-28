@@ -15,7 +15,7 @@ export function ListeningResponse({
     response: LearningAnswer;
     labels: LearningBlockLabels;
 }) {
-    const [, , missing, replace, extra, gap] = listeningCopy(labels.locale);
+    const { missing, replace, extra, gap } = listeningCopy(labels.locale);
     if (
         block.format === 'free-text' &&
         block.semantics?.activity.id === 'L02' &&

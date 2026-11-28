@@ -6,7 +6,7 @@ import type {
 import type {
     TextAiExecutionSnapshot,
     TextAiProviderBudgetPolicy,
-} from '../../../text-ai/application/text-ai-provider-catalog';
+} from '../../../text-ai';
 import type {
     TextJobInput,
     TextJobKind,

@@ -1,20 +1,25 @@
 import {
+    dictionaryActorGuard,
+    type AuthenticateDictionaryActor,
+} from './dictionary-actor';
+import { createModuleApp } from '../../../../interface/http/module-app';
+import {
     actionAllowanceRequestMiddleware,
     actionAllowanceErrorResponse,
-} from '../../../ai-credits/infrastructure/action-allowance-consent';
+} from '../../../ai-credits/interface/http/action-allowance';
 import type { MiddlewareHandler } from 'hono';
 import { TextsAiError } from '../../../texts/application/ports/texts-ai-provider';
 import { TextAiSelectionUnavailableError } from '../../../text-ai/application/text-ai-admission-participant';
 import { randomUUID } from 'node:crypto';
 import { bodyLimit } from 'hono/body-limit';
-import type { AuthHttpPolicy } from '../../../authentication/interface/http/auth-http-policy';
+import type { AuthHttpPolicy } from '../../../../interface/http/auth-http-policy';
 import {
     InvalidBearerAuthorizationError,
     InvalidRequestOriginError,
-} from '../../../authentication/interface/http/auth-http-policy';
-import { authenticationRequestMetadata } from '../../../authentication/interface/http/auth-http-request';
+} from '../../../../interface/http/auth-http-policy';
+import { requestMetadata } from '../../../../interface/http/request-metadata';
 import type { DictionaryRateLimiter } from '../../application/ports/dictionary-rate-limiter';
-import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
+import { createRoute, z } from '@hono/zod-openapi';
 import {
     EnqueueTextSelectionRequestSchema,
     TextSelectionJobResponseSchema,
@@ -22,9 +27,9 @@ import {
 import type { TextSelectionService } from '../../application/text-selection-service';
 import { TextSelectionError } from '../../domain/text-selection';
 import { mapDictionaryHttpError } from './dictionary-http-error-mapping';
-import { AiCreditInsufficientBalanceError } from '../../../ai-credits/domain/ai-credit';
+import { AiCreditInsufficientBalanceError } from '../../../ai-credits';
 import { DictionaryOwnerCapacityError } from '../../domain/limits';
-import { TextDomainError as TextContentError } from '../../../texts/domain/text';
+import { TextDomainError as TextContentError } from '../../../texts';
 const response = (schema: z.ZodType, description: string) => ({
     content: { 'application/json': { schema } },
     description,
@@ -39,23 +44,25 @@ const errorSchema = z.object({
 
 export function createTextSelectionRoutes(dependencies: {
     service: TextSelectionService;
+    authenticate: AuthenticateDictionaryActor;
     policy: AuthHttpPolicy;
     rateLimiter: DictionaryRateLimiter;
 }) {
-    const app = new OpenAPIHono({
-        defaultHook: (result, context) =>
-            !result.success
-                ? context.json(
-                      {
-                          error: {
-                              code: 'invalid_request',
-                              message: 'Invalid request',
-                          },
-                      },
-                      400,
-                  )
-                : undefined,
-    });
+    const actor = dictionaryActorGuard(
+        dependencies.policy,
+        dependencies.authenticate,
+    );
+    const app = createModuleApp((context) =>
+        context.json(
+            {
+                error: {
+                    code: 'invalid_request',
+                    message: 'Invalid request',
+                },
+            },
+            400,
+        ),
+    );
 
     app.openAPIRegistry.registerComponent('securitySchemes', 'JWT', {
         type: 'http',
@@ -129,7 +136,7 @@ export function createTextSelectionRoutes(dependencies: {
     );
 
     useOwned(async (c, next) => {
-        const metadata = authenticationRequestMetadata(c, dependencies.policy);
+        const metadata = requestMetadata(c, dependencies.policy);
         const result = await dependencies.rateLimiter.consume({
             key: `text-selection:${metadata.clientAddress}`,
             scope: c.req.method === 'POST' ? 'generation-enqueue' : 'owner',
@@ -308,9 +315,7 @@ export function createTextSelectionRoutes(dependencies: {
             c.json(
                 {
                     job: await dependencies.service.enqueue(
-                        dependencies.policy.parseBearerAuthorization(
-                            c.req.header('Authorization') ?? null,
-                        ),
+                        await actor(c),
                         c.req.valid('json') as z.infer<
                             typeof EnqueueTextSelectionRequestSchema
                         >,
@@ -346,9 +351,7 @@ export function createTextSelectionRoutes(dependencies: {
                 return c.json(
                     {
                         job: await dependencies.service[action](
-                            dependencies.policy.parseBearerAuthorization(
-                                c.req.header('Authorization') ?? null,
-                            ),
+                            await actor(c),
                             c.req.valid('param').jobId,
                         ),
                     },

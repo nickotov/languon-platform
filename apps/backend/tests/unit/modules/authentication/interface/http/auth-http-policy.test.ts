@@ -4,7 +4,7 @@ import {
     AuthHttpPolicy,
     InvalidBearerAuthorizationError,
     InvalidRequestOriginError,
-} from '../../../../../../src/modules/authentication/interface/http/auth-http-policy';
+} from '../../../../../../src/interface/http/auth-http-policy';
 
 describe('AuthHttpPolicy', () => {
     it('accepts only an exact configured request origin', () => {

@@ -15,10 +15,8 @@ import {
 } from '../support/test-database';
 import { usersTable } from '../../../src/modules/users/infrastructure/persistence/drizzle/schema';
 import { adminMembershipsTable } from '../../../src/modules/administration/infrastructure/persistence/drizzle/schema';
-import {
-    DrizzleModelPriceParticipant,
-    ModelPriceConflictError,
-} from '../../../src/modules/ai-credits/infrastructure/persistence/drizzle/drizzle-model-price-participant';
+import { DrizzleModelPriceParticipant } from '../../../src/modules/ai-credits/infrastructure/persistence/drizzle/drizzle-model-price-participant';
+import { ModelPriceConflictError } from '../../../src/modules/ai-credits/domain/charging-policy-errors';
 import { modelPriceRevisionsTable } from '../../../src/modules/ai-credits/infrastructure/persistence/drizzle/model-price-schema';
 import { eq } from 'drizzle-orm';
 describe.runIf(isDatabaseIntegrationEnabled())(

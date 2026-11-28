@@ -4,10 +4,7 @@
 }
 
 .trigger {
-    /* Preserve the caller's existing size override of the shared icon trigger. */
-    height: var(--size-40) !important;
-    width: var(--size-40) !important;
-    min-height: var(--size-40) !important;
+    --menu-trigger-size: var(--size-40);
     border: 1px solid var(--border-strong);
     background: var(--background-surface);
     color: var(--text-primary);

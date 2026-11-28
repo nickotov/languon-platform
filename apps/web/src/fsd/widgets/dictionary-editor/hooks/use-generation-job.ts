@@ -1,3 +1,4 @@
+import { dictionaryKeys } from '@/fsd/entities/dictionary';
 import { dictionaryApi } from '@/fsd/entities/dictionary';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
@@ -17,12 +18,11 @@ export function useGenerationJob({
     | 'requestWithSession'
 >) {
     const generationJob = useQuery({
-        queryKey: [
-            'dictionary-generation-job',
+        queryKey: dictionaryKeys.generationJob(
             dictionaryId,
             generationTarget?.cardId,
             generationTarget?.jobId,
-        ],
+        ),
         queryFn: async ({ signal }) => {
             if (!generationTarget) {
                 return { job: null };
@@ -60,11 +60,10 @@ export function useGenerationJob({
     });
 
     const generationCard = useQuery({
-        queryKey: [
-            'dictionary-generation-card',
+        queryKey: dictionaryKeys.generationCard(
             dictionaryId,
             generationTarget?.cardId,
-        ],
+        ),
         queryFn: ({ signal }) =>
             requestWithSession((token) =>
                 dictionaryApi.readCard(
@@ -90,7 +89,7 @@ export function useGenerationJob({
         const nextTarget = { cardId: job.cardId, jobId: job.id };
         setGenerationTarget(nextTarget);
         syncGenerationUrl(nextTarget);
-    }, [generationJob.data?.job, generationTarget?.jobId]);
+    }, [generationJob.data?.job, generationTarget?.jobId, setGenerationTarget]);
 
     return { generationJob, generationCard };
 }

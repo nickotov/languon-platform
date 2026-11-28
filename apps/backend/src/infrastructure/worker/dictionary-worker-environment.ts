@@ -1,3 +1,14 @@
+import { loadTextRoutingEnvironment } from '../../config/text-routing-environment';
+import { loadAdministrationEnvironment } from '../../config/administration-environment';
+import {
+    enabledFlag,
+    sentenceGenerationFormat,
+} from '../../config/generation-flags';
+import {
+    dictionarySecretSchema,
+    isObviousPlaceholder,
+} from '../../config/dictionary-secret';
+import { loadSpeechRolloutEnvironment } from '../../config/speech-rollout-environment';
 import { knowledgeTranscriptionEnvironmentShape } from '../../config/knowledge-transcription-environment';
 import { textAiProviderEnvironmentShape } from '../../config/text-ai-provider-environment';
 import { z } from 'zod';
@@ -48,6 +59,10 @@ const WorkerEnvironmentSchema = z.object({
     DATABASE_URL: optionalUrl,
     DATABASE_MAX_CONNECTIONS: z.coerce.number().int().min(1).max(50).default(4),
     DICTIONARY_WORKER_DATABASE_URL: optionalUrl,
+    DICTIONARY_HMAC_SECRET: dictionarySecretSchema,
+    SPEECH_GENERATION_ENABLED: enabledFlag,
+    SPEECH_PLAYBACK_ENABLED: enabledFlag,
+    LEARNING_SENTENCE_GENERATION_FORMAT: sentenceGenerationFormat,
     DICTIONARY_JOB_API_ENQUEUED_FORMATS: z.string().default(''),
     DICTIONARY_JOB_WORKER_PROCESSABLE_FORMATS: z.string().default(''),
     DICTIONARY_WORKER_CONCURRENCY: z.coerce
@@ -106,6 +121,13 @@ const WorkerEnvironmentSchema = z.object({
 });
 
 export interface DictionaryWorkerEnvironment {
+    dictionaryHmacSecret: string;
+    textRouting: ReturnType<typeof loadTextRoutingEnvironment>;
+    speechRollout: ReturnType<typeof loadSpeechRolloutEnvironment>;
+    speechGenerationEnabled: boolean;
+    speechPlaybackEnabled: boolean;
+    sentenceGenerationFormat:
+        'sentence-generation:v1' | 'sentence-generation:v2';
     transcriptionApiKey?: string;
     sentenceAiTimeoutMs: number;
     textAiTimeoutMs: number;
@@ -173,6 +195,20 @@ export function loadDictionaryWorkerEnvironment(
     }
 
     const deployed = ['staging', 'production'].includes(environment.APP_ENV);
+    if (
+        environment.APP_ENV === 'production' &&
+        isObviousPlaceholder(environment.DICTIONARY_HMAC_SECRET)
+    ) {
+        throw new Error(
+            'DICTIONARY_HMAC_SECRET cannot be a placeholder in production.',
+        );
+    }
+
+    const speechRollout = loadSpeechRolloutEnvironment(values, {
+        role: 'worker',
+        deployed,
+        generationEnabled: environment.SPEECH_GENERATION_ENABLED,
+    });
     const databaseUrl =
         environment.DICTIONARY_WORKER_DATABASE_URL ??
         (!deployed ? environment.DATABASE_URL : undefined);
@@ -410,10 +446,40 @@ export function loadDictionaryWorkerEnvironment(
         }
     }
 
+    const providerCredentials = {
+        ...(environment.EVOLINK_API_KEY
+            ? { EVOLINK_API_KEY: environment.EVOLINK_API_KEY }
+            : {}),
+        ...(environment.OPENROUTER_API_KEY
+            ? { OPENROUTER_API_KEY: environment.OPENROUTER_API_KEY }
+            : {}),
+        ...(environment.DEEPSEEK_API_KEY
+            ? { DEEPSEEK_API_KEY: environment.DEEPSEEK_API_KEY }
+            : {}),
+        ...(environment.KIE_API_KEY
+            ? { KIE_API_KEY: environment.KIE_API_KEY }
+            : {}),
+    };
+    const administration = loadAdministrationEnvironment(
+        values,
+        providerCredentials,
+    );
+
     return {
         ...(environment.OPENAI_API_KEY
             ? { transcriptionApiKey: environment.OPENAI_API_KEY }
             : {}),
+        dictionaryHmacSecret: environment.DICTIONARY_HMAC_SECRET,
+        speechRollout,
+        textRouting: loadTextRoutingEnvironment(
+            values,
+            administration,
+            providerCredentials,
+        ),
+        speechGenerationEnabled: environment.SPEECH_GENERATION_ENABLED,
+        speechPlaybackEnabled: environment.SPEECH_PLAYBACK_ENABLED,
+        sentenceGenerationFormat:
+            environment.LEARNING_SENTENCE_GENERATION_FORMAT,
         sentenceAiTimeoutMs: environment.SENTENCE_AI_TIMEOUT_MS,
         textAiTimeoutMs: environment.TEXT_AI_TIMEOUT_MS,
         appEnvironment: environment.APP_ENV,
@@ -425,20 +491,7 @@ export function loadDictionaryWorkerEnvironment(
         includeProviderReadiness: textFormats.length > 0,
         pollIntervalMs: environment.DICTIONARY_WORKER_POLL_INTERVAL_MS,
         providerFixtureMode: environment.DICTIONARY_AI_PROVIDER_FIXTURE_MODE,
-        providerCredentials: {
-            ...(environment.EVOLINK_API_KEY
-                ? { EVOLINK_API_KEY: environment.EVOLINK_API_KEY }
-                : {}),
-            ...(environment.OPENROUTER_API_KEY
-                ? { OPENROUTER_API_KEY: environment.OPENROUTER_API_KEY }
-                : {}),
-            ...(environment.DEEPSEEK_API_KEY
-                ? { DEEPSEEK_API_KEY: environment.DEEPSEEK_API_KEY }
-                : {}),
-            ...(environment.KIE_API_KEY
-                ? { KIE_API_KEY: environment.KIE_API_KEY }
-                : {}),
-        },
+        providerCredentials,
         provider,
         providerBudget,
         readinessTimeoutMs: environment.DICTIONARY_WORKER_READINESS_TIMEOUT_MS,

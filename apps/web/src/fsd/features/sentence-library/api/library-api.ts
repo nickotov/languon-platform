@@ -1,4 +1,5 @@
-import { resolveApiUrl } from '@/fsd/shared/api/api-url';
+import { shareKeyHeaders } from '@/fsd/shared/api/transport';
+import { requestApiResponse, apiDeadline } from '@/fsd/shared/api/transport';
 import {
     SentenceLibraryListResponseSchema,
     SentenceErrorResponseSchema,
@@ -10,7 +11,7 @@ import {
     SentenceLibraryMutationRequestSchema,
     DictionaryIdParamsSchema,
     SharedDictionaryParamsSchema,
-    DictionaryShareKeyHeadersSchema,
+    DictionaryShareKeySchema,
 } from '@languon/contracts';
 import type { RequestWithSession } from '@/fsd/entities/dictionary';
 import type { LibraryTarget, LibraryApi } from '../types';
@@ -26,10 +27,6 @@ export function createLibraryApi(
     target: LibraryTarget,
     requestWithSession: RequestWithSession,
 ): LibraryApi {
-    const base = resolveApiUrl(
-        process.env.NODE_ENV,
-        process.env.NEXT_PUBLIC_API_URL,
-    );
     const root =
         target.kind === 'owner'
             ? `/learning/dictionaries/${encodeURIComponent(target.dictionaryId)}/sentences/library`
@@ -46,26 +43,22 @@ export function createLibraryApi(
             });
         } else {
             SharedDictionaryParamsSchema.parse({ shareId: target.shareId });
-            DictionaryShareKeyHeadersSchema.parse({
-                'x-languon-share-key': target.shareKey,
-            });
+            DictionaryShareKeySchema.parse(target.shareKey);
         }
 
         return requestWithSession(async (token) => {
-            const response = await fetch(`${base}${root}${path}`, {
+            const response = await requestApiResponse(`${root}${path}`, {
                 method: body === undefined ? 'GET' : 'POST',
-                cache: 'no-store',
-                credentials: 'include',
-                signal: AbortSignal.timeout(30000),
+                signal: apiDeadline(),
                 headers: {
                     Accept: 'application/json',
                     Authorization: `Bearer ${token}`,
                     ...(body === undefined
                         ? {}
                         : { 'Content-Type': 'application/json' }),
-                    ...(target.kind === 'shared'
-                        ? { 'X-Languon-Share-Key': target.shareKey }
-                        : {}),
+                    ...shareKeyHeaders(
+                        target.kind === 'shared' ? target.shareKey : undefined,
+                    ),
                 },
                 ...(body === undefined ? {} : { body: JSON.stringify(body) }),
             });

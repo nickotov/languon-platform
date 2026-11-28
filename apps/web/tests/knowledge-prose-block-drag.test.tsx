@@ -93,7 +93,18 @@ it('moves complete nested blocks with the keyboard and supports undo', async () 
         <KnowledgeEditor value={body} onChange={changed} />,
     );
 
-    fireEvent.mouseMove(await screen.findByText('Nested entry'));
+    const nested = await screen.findByText('Nested entry');
+    const editor = (
+        container.querySelector('[role="textbox"]') as HTMLElement & {
+            editor: Editor;
+        }
+    ).editor;
+
+    const initialDocument = editor.getJSON();
+    const originalList = initialDocument.content?.[2];
+    expect(originalList?.type).toBe('bulletList');
+
+    fireEvent.mouseMove(nested);
     fireEvent.keyDown(
         screen.getByRole('button', {
             name: 'Select or drag block: Bullet list',
@@ -101,13 +112,7 @@ it('moves complete nested blocks with the keyboard and supports undo', async () 
         { key: 'ArrowUp', altKey: true },
     );
 
-    const editor = (
-        container.querySelector('[role="textbox"]') as HTMLElement & {
-            editor: Editor;
-        }
-    ).editor;
-
-    expect(editor.getJSON().content?.[1]).toEqual(body.document.content![2]);
+    expect(editor.getJSON().content?.[1]).toEqual(originalList);
     expect(changed).toHaveBeenCalledOnce();
     // JSDOM has no Range geometry; scrolling is verified by the real browser.
     editor.view.setProps({ handleScrollToSelection: () => true });
@@ -115,7 +120,7 @@ it('moves complete nested blocks with the keyboard and supports undo', async () 
         editor.commands.undo();
     });
 
-    expect(editor.getJSON().content?.[2]).toEqual(body.document.content![2]);
+    expect(editor.getJSON()).toEqual(initialDocument);
 });
 
 it('serializes a complete native drag slice and rejects a stale drop', async () => {

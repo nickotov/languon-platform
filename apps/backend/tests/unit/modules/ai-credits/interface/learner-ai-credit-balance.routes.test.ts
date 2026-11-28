@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { AuthenticationService } from '../../../../../src/modules/authentication/application/authentication-service';
 import { AccessTokenClaims } from '../../../../../src/modules/authentication/domain/access-token-claims';
 import { AuthenticationRequiredError } from '../../../../../src/modules/authentication/application/authentication-errors';
-import { AuthHttpPolicy } from '../../../../../src/modules/authentication/interface/http/auth-http-policy';
+import { AuthHttpPolicy } from '../../../../../src/interface/http/auth-http-policy';
 import { LearnerAiCreditBalanceService } from '../../../../../src/modules/ai-credits/application/learner-ai-credit-balance';
 import { createLearnerAiCreditBalanceRoutes } from '../../../../../src/modules/ai-credits/interface/http/learner-ai-credit-balance.routes';
 

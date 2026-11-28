@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { AdministrationService } from '../../../../../../src/modules/administration/application/administration-service';
-import type { TextAiProbeService } from '../../../../../../src/modules/text-ai/application/text-ai-probe-service';
+import type { AdministrationHttpOperations } from '../../../../../../src/modules/administration';
+import type { AdminProbeHttpOperations } from '../../../../../../src/modules/administration';
 import { TextAiProbeUnavailableError } from '../../../../../../src/modules/text-ai/application/ports/text-ai-probe-store';
 import { createAdministrationRoutes } from '../../../../../../src/modules/administration/interface/http/administration.routes';
 import { AdministrationHttpError } from '../../../../../../src/modules/administration/interface/http/administration-http-error';
-import { AuthHttpPolicy } from '../../../../../../src/modules/authentication/interface/http/auth-http-policy';
+import { AuthHttpPolicy } from '../../../../../../src/interface/http/auth-http-policy';
 import type { AuthenticationHttpOperations } from '../../../../../../src/modules/authentication/interface/http/authentication-http-operations';
 import type { PasskeyHttpOperations } from '../../../../../../src/modules/authentication/interface/http/passkey-http-operations';
 const origin = 'http://localhost:3001';
@@ -43,7 +43,7 @@ function setup() {
         administration: {
             authorizeOperation,
             authorizeSensitiveOperation,
-        } as unknown as AdministrationService,
+        } as unknown as AdministrationHttpOperations,
         authentication: {} as AuthenticationHttpOperations,
         passkeys: {} as PasskeyHttpOperations,
         policy: new AuthHttpPolicy({
@@ -52,7 +52,11 @@ function setup() {
             refreshCookieNamespace: 'admin',
             refreshTokenTtlSeconds: 86400,
         }),
-        textAiProbes: { run, list, recover } as unknown as TextAiProbeService,
+        textAiProbes: {
+            run,
+            list,
+            recover,
+        } as unknown as AdminProbeHttpOperations,
     });
     const post = (
         body: unknown,
@@ -110,6 +114,7 @@ describe('admin synthetic model checks HTTP boundary', () => {
                 403,
             ),
         );
+
         const response = await fixture.post({
             routeId: 'deepseek/deepseek-flash',
             approvedMaximumCostUsd: '0.01',
@@ -133,12 +138,16 @@ describe('admin synthetic model checks HTTP boundary', () => {
             ).status,
         ).toBe(200);
 
-        expect(fixture.run).toHaveBeenCalledWith(actor.id, {
-            routeId: 'deepseek/deepseek-flash',
-            approvedMaximumCostUsd: '0.01',
-            kind: 'flow',
-            flowId: 'sentence-check',
-        });
+        expect(fixture.run).toHaveBeenCalledWith(
+            { actor, sessionId: 'session' },
+            {
+                routeId: 'deepseek/deepseek-flash',
+                approvedMaximumCostUsd: '0.01',
+                kind: 'flow',
+                flowId: 'sentence-check',
+            },
+            expect.any(AbortSignal),
+        );
 
         expect(
             (
@@ -273,7 +282,7 @@ describe('admin synthetic model checks HTTP boundary', () => {
         ).toBe(200);
 
         expect(fixture.recover).toHaveBeenCalledWith(
-            actor.id,
+            { actor, sessionId: 'session' },
             '0198c400-655c-7b8a-aa46-29a1e2652e62',
             {
                 reason: 'Confirmed provider has stopped.',

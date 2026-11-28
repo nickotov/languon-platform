@@ -4,7 +4,7 @@ import { Plus, X } from 'lucide-react';
 import { portraitCharacterCount } from '@languon/contracts';
 import { Button } from '@/fsd/shared/ui';
 import type { Locale } from '@/fsd/shared/i18n';
-import { labels, copy } from '../../../lib/copy';
+import { labels } from '../../../lib/copy';
 import styles from '../../styles/common-common.module.css';
 import { ShortTextInput } from '../../short-text-input/short-text-input';
 
@@ -84,13 +84,7 @@ export function CustomEntryList({
         onChange(entries.filter((entry) => entry !== value));
     }
 
-    const limitText = copy(
-        locale,
-        'Remove an item to add another.',
-        'Удалите пункт, чтобы добавить новый.',
-        'Supprimez un élément pour en ajouter un autre.',
-        'Elimina un elemento para añadir otro.',
-    );
+    const limitText = labels[locale].itemLimit;
 
     return (
         <div className={styles.stack}>

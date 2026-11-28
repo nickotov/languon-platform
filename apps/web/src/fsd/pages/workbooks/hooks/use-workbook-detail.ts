@@ -1,5 +1,6 @@
+import { knowledgeKeys } from '@/fsd/entities/knowledge';
 import { useRef, useState } from 'react';
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { knowledgeApi } from '@/fsd/entities/knowledge';
 import { useSessionStore } from '@/fsd/entities/session';
@@ -12,8 +13,6 @@ export function useWorkbookDetail(id: string) {
     const actorId = useSessionStore((state) => state.user?.id);
     const { href } = useI18n();
     const router = useRouter();
-    const [busy, setBusy] = useState(false);
-    const [error, setError] = useState(false);
     const [shareLink, setShareLink] = useState('');
     const copyInput = useRef<{
         id: string;
@@ -21,14 +20,14 @@ export function useWorkbookDetail(id: string) {
         expectedVersion: number;
     } | null>(null);
     const query = useQuery({
-        queryKey: ['workbook', actorId, id],
+        queryKey: knowledgeKeys.workbook(actorId, id),
         queryFn: ({ signal }) =>
             requestWithSession((token) => workbookApi.get(token, id, signal)),
         retry: false,
         gcTime: 0,
     });
     const library = useInfiniteQuery({
-        queryKey: ['workbook-available-notes', actorId],
+        queryKey: knowledgeKeys.availableNotes(actorId),
         initialPageParam: 0,
         queryFn: ({ signal, pageParam }) =>
             requestWithSession((token) =>
@@ -46,25 +45,26 @@ export function useWorkbookDetail(id: string) {
         gcTime: 0,
     });
     const workbook = query.data?.workbook;
+    const operation = useMutation({
+        mutationFn: (action: (token: string) => Promise<unknown>) =>
+            requestWithSession(action),
+        onSettled: async () => {
+            await query.refetch();
+        },
+        retry: false,
+    });
+
     async function mutate(action: (token: string) => Promise<unknown>) {
-        if (busy) {
+        if (operation.isPending) {
             return false;
         }
 
-        setBusy(true);
-        setError(false);
         try {
-            await requestWithSession(action);
-            await query.refetch();
+            await operation.mutateAsync(action);
 
             return true;
         } catch {
-            setError(true);
-            await query.refetch();
-
             return false;
-        } finally {
-            setBusy(false);
         }
     }
 
@@ -126,7 +126,7 @@ export function useWorkbookDetail(id: string) {
     async function copy() {
         if (
             !workbook ||
-            busy ||
+            operation.isPending ||
             workbook.notes.some((note) => note.status !== 'saved')
         ) {
             return;
@@ -163,8 +163,8 @@ export function useWorkbookDetail(id: string) {
         query,
         library,
         workbook,
-        busy,
-        error,
+        busy: operation.isPending,
+        error: operation.isError,
         shareLink,
         rename,
         setNotes,

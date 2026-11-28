@@ -1,3 +1,6 @@
+import { storedSpeechSource } from './stored-speech-source';
+import { speechTransactionTime } from './persistence/drizzle/speech-transaction-clock';
+import type { AdminMutationPrincipal } from '../../administration';
 import type { ListeningUtteranceAdmission } from './audio/prepare-listening-recording';
 import { lockListeningSpeechAuthority } from './listening-utterance-authority';
 import {
@@ -12,7 +15,7 @@ import {
     settleSpeechProviderExpense,
     lockSpeechWalletOwner,
 } from './speech-accounting';
-import { formatCreditMilli } from '../../ai-credits/domain/exact-credit-amount';
+import { formatCreditMilli } from '../../ai-credits';
 import {
     retainSpeechProviderObservation,
     retainLiveSpeechProviderObservation,
@@ -103,6 +106,10 @@ const emptyResponse = (): SpeechResponse => ({
 });
 
 export interface DrizzleSpeechStoreOptions {
+    authorizeAdminMutation: (
+        transaction: AiCreditTransaction,
+        principal: AdminMutationPrincipal,
+    ) => Promise<Date>;
     database: Database;
     fingerprintSecret: string;
     retainedFingerprintSecrets?: readonly string[];
@@ -129,17 +136,6 @@ export interface DrizzleSpeechStoreOptions {
 export class DrizzleSpeechStore implements SpeechStore {
     private deletionCursor: string | null = null;
     public constructor(private readonly options: DrizzleSpeechStoreOptions) {}
-
-    private async databaseNow(tx: AiCreditTransaction): Promise<Date> {
-        const rows = await tx.execute(sql`select clock_timestamp() as now`);
-        const value = rows[0]?.now;
-        const now = value instanceof Date ? value : new Date(String(value));
-        if (!Number.isFinite(now.getTime())) {
-            throw new SpeechError('speech_clock_unavailable');
-        }
-
-        return now;
-    }
 
     private workerTransaction<T>(
         callback: (
@@ -171,41 +167,8 @@ export class DrizzleSpeechStore implements SpeechStore {
                 await lockSpeechWalletOwner(tx, job?.ownerId ?? null);
             }
 
-            return callback(tx, await this.databaseNow(tx), sourceState);
+            return callback(tx, await speechTransactionTime(tx), sourceState);
         });
-    }
-
-    private authority(
-        source: SpeechSource | StoredSpeechSource,
-        resolved: ResolvedSpeechSource,
-    ): StoredSpeechSource {
-        if (
-            source.kind === 'knowledge-block' ||
-            source.kind === 'knowledge-audio-draft'
-        ) {
-            return source;
-        }
-
-        if (source.kind === 'knowledge-snippet') {
-            if (!resolved.authority) {
-                throw new SpeechError('speech_source_forbidden');
-            }
-
-            return resolved.authority;
-        }
-
-        if (resolved.authority) {
-            return resolved.authority;
-        }
-
-        if (
-            source.access.kind === 'shared' &&
-            !('keyDigest' in source.access)
-        ) {
-            throw new SpeechError('speech_source_forbidden');
-        }
-
-        return source as StoredSpeechSource;
     }
 
     private identity(resolved: ResolvedSpeechSource) {
@@ -574,7 +537,7 @@ export class DrizzleSpeechStore implements SpeechStore {
                 input.source,
                 tx,
             );
-            const source = this.authority(input.source, resolved);
+            const source = storedSpeechSource(input.source, resolved);
             const admittedInput = { ...input, source };
             const identity = this.identity(resolved);
             // Source aggregate locks precede canonical/actor admission locks, then wallet locks.
@@ -1044,7 +1007,7 @@ export class DrizzleSpeechStore implements SpeechStore {
             );
         }
 
-        input = { ...input, now: await this.databaseNow(tx) };
+        input = { ...input, now: await speechTransactionTime(tx) };
         const jobId = randomUUID();
         const actionPolicy = await new DrizzleCapabilityPolicyParticipant(
             tx,
@@ -1692,7 +1655,7 @@ export class DrizzleSpeechStore implements SpeechStore {
                     );
                 }
 
-                const publicationNow = await this.databaseNow(tx);
+                const publicationNow = await speechTransactionTime(tx);
                 if (
                     !row.leaseExpiresAt ||
                     row.leaseExpiresAt <= publicationNow
@@ -1712,7 +1675,7 @@ export class DrizzleSpeechStore implements SpeechStore {
                     })
                     .where(eq(recordings.id, row.recordingId))
                     .returning({ readyAt: recordings.readyAt });
-                const settlementNow = await this.databaseNow(tx);
+                const settlementNow = await speechTransactionTime(tx);
                 let billingState = row.billingState;
                 if (
                     row.reservationId &&
@@ -2154,9 +2117,14 @@ export class DrizzleSpeechStore implements SpeechStore {
     }
 
     public markDeleting(input: Parameters<SpeechStore['markDeleting']>[0]) {
-        return this.options.database.transaction((tx) =>
-            markRecordingsDeleting(tx, input),
-        );
+        return this.options.database.transaction(async (tx) => {
+            const at = await this.options.authorizeAdminMutation(
+                tx,
+                input.principal,
+            );
+
+            return markRecordingsDeleting(tx, input, at);
+        });
     }
 
     public deleted(recordingId: string, _now = new Date()) {

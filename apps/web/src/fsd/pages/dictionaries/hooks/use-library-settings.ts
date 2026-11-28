@@ -1,3 +1,4 @@
+import { dictionaryKeys } from '@/fsd/entities/dictionary';
 import type { DictionarySummary } from '@languon/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -13,12 +14,12 @@ export function useLibrarySettings(requestWithSession: RequestWithSession) {
     const [selected, setSelected] = useState<DictionarySummary | null>(null);
     const dictionaryId = selected?.id ?? '';
     const languages = useQuery({
-        queryKey: ['dictionary-languages'],
+        queryKey: dictionaryKeys.languages(),
         queryFn: ({ signal }) => dictionaryApi.listLanguages(signal),
         staleTime: Infinity,
     });
     const dictionary = useQuery({
-        queryKey: ['dictionary', dictionaryId],
+        queryKey: dictionaryKeys.detail(dictionaryId),
         queryFn: ({ signal }) =>
             requestWithSession((token) =>
                 dictionaryApi.readDictionary(token, dictionaryId, signal),
@@ -46,9 +47,12 @@ export function useLibrarySettings(requestWithSession: RequestWithSession) {
                 response,
             );
 
-            void queryClient.invalidateQueries({ queryKey: ['dictionaries'] });
             void queryClient.invalidateQueries({
-                queryKey: ['dictionaries-navigation'],
+                queryKey: dictionaryKeys.list(),
+            });
+
+            void queryClient.invalidateQueries({
+                queryKey: dictionaryKeys.navigation(),
             });
         },
     });

@@ -23,11 +23,12 @@ export function WorkspaceCompose({ ws }: { ws: TextWorkspace }) {
             : {};
     const hasText = Boolean(ws.input.sourceText.trim());
     const [tab, setTab] = useState('source');
+    const translationActive = ws.aiActive ?? ws.translation.active;
     useEffect(() => {
-        if (ws.aiActive ?? ws.translation.active) {
+        if (translationActive) {
             setTab('translation');
         }
-    }, [ws.aiActive ?? ws.translation.active]);
+    }, [translationActive]);
 
     const tabItems = [
         { value: 'source', label: copy('source') },

@@ -1,7 +1,7 @@
 import type {
     PasskeyAuthenticationCredential,
     PasskeyAuthenticationPublicKeyOptions,
-} from '@languon/contracts';
+} from '@languon/contracts/auth';
 
 export function supportsPasskeys(): boolean {
     return (

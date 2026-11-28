@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { AdminAiCatalogEntry } from '@languon/contracts';
 
-import type { AdministrationService } from '../../../../../../src/modules/administration/application/administration-service';
+import type { AdministrationHttpOperations } from '../../../../../../src/modules/administration';
 import { AdminAccessDeniedError } from '../../../../../../src/modules/administration/application/administration-errors';
 import { createAdministrationRoutes } from '../../../../../../src/modules/administration/interface/http/administration.routes';
-import { AuthHttpPolicy } from '../../../../../../src/modules/authentication/interface/http/auth-http-policy';
+import { AuthHttpPolicy } from '../../../../../../src/interface/http/auth-http-policy';
 import type { AuthenticationHttpOperations } from '../../../../../../src/modules/authentication/interface/http/authentication-http-operations';
 import type { PasskeyHttpOperations } from '../../../../../../src/modules/authentication/interface/http/passkey-http-operations';
 
@@ -42,7 +42,7 @@ function setup() {
     const app = createAdministrationRoutes({
         administration: {
             authorizeOperation,
-        } as unknown as AdministrationService,
+        } as unknown as AdministrationHttpOperations,
         authentication: {} as AuthenticationHttpOperations,
         passkeys: {} as PasskeyHttpOperations,
         policy: new AuthHttpPolicy({

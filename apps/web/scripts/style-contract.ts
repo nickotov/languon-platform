@@ -1,10 +1,20 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { dirname, extname, join, resolve } from 'node:path';
+import { dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import postcss from 'postcss';
 import ts from 'typescript';
 
+import storyCoverageBaseline from './story-coverage-baseline.json';
+import componentSizeBaseline from './component-size-baseline.json';
+import { checkComponentSize } from './component-size';
+import {
+    checkSliceEntries,
+    checkSliceStructure,
+    checkStoryCoverage,
+    componentRevision,
+    missingComponentStories,
+} from './web-ui-contract';
 import { inspectComponentStructure } from './component-structure';
 import { findUtilityClasses } from './style-utilities';
 
@@ -357,6 +367,36 @@ export function inspectCss(
     }
 
     root.walkDecls((declaration) => {
+        if (filename.endsWith('.module.css')) {
+            if (declaration.important) {
+                errors.push(
+                    `Component styles must use the primitive variant or slot: ${declaration.prop} !important`,
+                );
+            }
+
+            if (
+                declaration.prop === 'color' &&
+                declaration.value.trim() === 'var(--neutral-500)'
+            ) {
+                errors.push(
+                    'Use a semantic text token for secondary labels so they stay legible in both themes.',
+                );
+            }
+
+            const value = declaration.value.replace(
+                /url\([^)]*\)|"[^"]*"|'[^']*'/gi,
+                '',
+            );
+
+            if (
+                /(?:^|[\s,(])#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})\b/i.test(
+                    value,
+                )
+            ) {
+                errors.push(`Use a theme token for ${declaration.prop}`);
+            }
+        }
+
         if (
             declaration.prop.startsWith('--tw-') ||
             declaration.value.includes('--tw-')
@@ -475,7 +515,15 @@ export function checkStyles(rootPath = webRoot): string[] {
         });
     }
 
+    const inventory = new Set(files);
+
     return [
+        ...checkSliceStructure(inventory, rootPath),
+        ...checkStoryCoverage(
+            missingComponentStories(inventory, rootPath),
+            rootPath === webRoot ? storyCoverageBaseline : {},
+            (path) => componentRevision(path, rootPath),
+        ),
         ...inspectWorkspaceArtifacts(rootPath),
         ...inspectComponentStructure(
             new Map(
@@ -500,6 +548,26 @@ export function checkStyles(rootPath = webRoot): string[] {
                 extension === '.css'
                     ? inspectCss(source, path, declaredTokens)
                     : inspectMarkup(source, path);
+
+            if (
+                /\.[jt]sx?$/.test(path) &&
+                path.startsWith(join(rootPath, 'src') + sep)
+            ) {
+                const relativePath = path
+                    .slice(rootPath.length + 1)
+                    .split(sep)
+                    .join('/');
+
+                errors.push(
+                    ...checkComponentSize(
+                        relativePath,
+                        source,
+                        rootPath === webRoot ? componentSizeBaseline : {},
+                    ),
+                );
+
+                errors.push(...checkSliceEntries(path, source, rootPath));
+            }
 
             return errors.map(
                 (error) => `${path.replace(`${rootPath}/`, '')}: ${error}`,

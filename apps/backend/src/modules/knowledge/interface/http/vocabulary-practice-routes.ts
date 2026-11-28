@@ -1,10 +1,19 @@
-import { randomUUID } from 'node:crypto';
-import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi';
+import { practiceRoute, practiceBody } from './practice-route';
+import { workbookShareAccess } from './workbook-share-access';
+import {
+    knowledgeActorGuard,
+    type KnowledgeHttpAuthority,
+} from './knowledge-actor';
+import {
+    httpError,
+    createModuleApp,
+    bearerToken,
+} from '../../../../interface/http/module-app';
+import { z } from '@hono/zod-openapi';
 import type { Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import {
     KnowledgeVocabularyPracticeParamsSchema,
-    WorkbookLearningShareAccessSchema,
     LearningErrorResponseSchema,
     LearningErrorCodeSchema,
     LearningCapabilitiesResponseSchema,
@@ -22,19 +31,16 @@ import {
     FlashcardUndoRequestSchema,
     FlashcardUndoResponseSchema,
 } from '@languon/contracts';
-import type {
-    VocabularyPracticeService,
-    VocabularyPracticeRequest,
-} from '../../application/vocabulary-practice-service';
+import type { VocabularyPracticeService } from '../../application/vocabulary-practice-service';
+import type { VocabularyPracticeActor } from '../../application/vocabulary-practice-store';
 import { KnowledgeDomainError } from '../../domain/knowledge';
 import {
     LearningConflictError,
     LearningEntryUnavailableError,
     LearningInvalidRequestError,
     LearningUnavailableError,
-} from '../../../learning/domain/errors';
-import type { AuthHttpPolicy } from '../../../authentication/interface/http/auth-http-policy';
-import { authenticationRequestMetadata } from '../../../authentication/interface/http/auth-http-request';
+} from '../../../learning';
+import type { AuthHttpPolicy } from '../../../../interface/http/auth-http-policy';
 import { mapDictionaryHttpError } from '../../../dictionaries/interface/http/dictionary-http-error-mapping';
 const json = (schema: z.ZodType) => ({
     content: { 'application/json': { schema } },
@@ -63,27 +69,25 @@ const headers = z.object({
         .regex(/^[A-Za-z0-9_-]{43}$/u)
         .optional(),
 });
-const envelope = (code: string, message: string) => ({
-    error: { code, message, correlationId: randomUUID() },
-});
+const envelope = httpError;
 
 export function createVocabularyPracticeRoutes({
     service,
+    authority,
+    enabled,
     policy,
 }: {
     service: VocabularyPracticeService;
+    enabled: boolean;
+    authority: KnowledgeHttpAuthority;
     policy: AuthHttpPolicy;
 }) {
-    const app = new OpenAPIHono({
-        defaultHook: (result, c) => {
-            if (!result.success) {
-                return c.json(
-                    envelope('invalid_request', 'The request is invalid.'),
-                    400,
-                );
-            }
-        },
+    const auth = knowledgeActorGuard(policy, authority, {
+        address: { scope: 'knowledge-vocabulary-http', limit: 180 },
+        actor: { scope: 'knowledge-vocabulary-actor', limit: 180 },
+        message: 'Too many requests.',
     });
+    const app = createModuleApp();
 
     app.use('/knowledge/:noteId/vocabulary/:blockId/*', async (c, next) => {
         c.header('Cache-Control', 'private, no-store');
@@ -207,133 +211,194 @@ export function createVocabularyPracticeRoutes({
         );
     });
 
-    const request = (c: Context): VocabularyPracticeRequest => {
-        const metadata = authenticationRequestMetadata(c, policy);
-        const kind = c.req.header('X-Languon-Share-Kind');
-        const locator = c.req.header('X-Languon-Share-Locator');
-        const key = c.req.header('X-Languon-Share-Key');
+    const request = async (
+        c: Context,
+        params: z.output<typeof KnowledgeVocabularyPracticeParamsSchema>,
+    ): Promise<VocabularyPracticeActor> => {
+        const token = bearerToken(c, policy);
+        const access = workbookShareAccess(c);
+
+        c.req.raw.signal.throwIfAborted();
+        if (!enabled) {
+            throw new LearningUnavailableError();
+        }
 
         return {
-            token: policy.parseBearerAuthorization(
-                c.req.header('Authorization') ?? null,
-            ),
-            context: {
-                signal: metadata.signal,
-                clientAddress: metadata.clientAddress,
-            },
-            noteId: c.req.param('noteId') ?? '',
-            blockId: c.req.param('blockId') ?? '',
-            access:
-                kind || locator || key
-                    ? WorkbookLearningShareAccessSchema.parse({
-                          kind,
-                          locator,
-                          key,
-                      })
-                    : undefined,
+            actorId: (await auth(c, token)).actorId,
+            noteId: params.noteId,
+            blockId: params.blockId,
+            access,
         };
     };
     const prefix = '/knowledge/{noteId}/vocabulary/{blockId}/learning';
-    const register = (
-        method: 'get' | 'post' | 'put',
-        suffix: string,
-        response: z.ZodObject,
-        handler: (c: Context) => Promise<unknown>,
-        input?: z.ZodObject,
-    ) => {
-        app.openapi(
-            createRoute({
-                method,
-                path: prefix + suffix,
-                request: {
-                    params: suffix.includes('{attemptId}')
-                        ? KnowledgeVocabularyPracticeParamsSchema.extend({
-                              attemptId: z.uuid(),
-                          })
-                        : KnowledgeVocabularyPracticeParamsSchema,
-                    headers,
-                    ...(input
-                        ? method === 'get'
-                            ? { query: input }
-                            : {
-                                  body: {
-                                      content: {
-                                          'application/json': { schema: input },
-                                      },
-                                      required: true,
-                                  },
-                              }
-                        : {}),
-                },
-                responses: { 200: json(response), ...errors },
-            }),
-            async (c) => c.json(response.parse(await handler(c)), 200),
-        );
+    const base = { params: KnowledgeVocabularyPracticeParamsSchema, headers };
+    const attempt = {
+        ...base,
+        params: KnowledgeVocabularyPracticeParamsSchema.extend({
+            attemptId: z.uuid(),
+        }),
     };
 
-    register('get', '/capabilities', LearningCapabilitiesResponseSchema, (c) =>
-        service.capabilities(request(c)),
-    );
+    const route = practiceRoute(prefix, (schema) => ({
+        200: json(schema),
+        ...errors,
+    }));
 
-    register(
-        'get',
-        '/entries',
-        LearningEntriesResponseSchema,
-        (c) => service.entries(request(c), c.req.query()),
-        LearningEntriesQuerySchema,
-    );
-
-    register('get', '/preferences', FlashcardPreferencesSchema, (c) =>
-        service.preferences(request(c)),
-    );
-
-    register(
-        'put',
-        '/preferences',
-        FlashcardPreferencesSchema,
-        async (c) => service.savePreferences(request(c), await c.req.json()),
-        FlashcardPreferencesPutRequestSchema,
-    );
-
-    register(
-        'post',
-        '/prepare',
-        FlashcardPrepareResponseSchema,
-        async (c) => service.prepare(request(c), await c.req.json()),
-        FlashcardPrepareRequestSchema,
-    );
-
-    register(
-        'post',
-        '/items',
-        FlashcardItemsResponseSchema,
-        async (c) => service.items(request(c), await c.req.json()),
-        FlashcardItemsRequestSchema,
-    );
-
-    register('get', '/progress', FlashcardProgressResponseSchema, (c) =>
-        service.progress(request(c)),
-    );
-
-    register(
-        'post',
-        '/attempts',
-        FlashcardAttemptResponseSchema,
-        async (c) => service.rate(request(c), await c.req.json()),
-        FlashcardAttemptRequestSchema,
-    );
-
-    register(
-        'post',
-        '/attempts/{attemptId}/undo',
-        FlashcardUndoResponseSchema,
+    app.openapi(
+        route('get', '/capabilities', base, LearningCapabilitiesResponseSchema),
         async (c) =>
-            service.undo(
-                request(c),
-                c.req.param('attemptId') ?? '',
-                await c.req.json(),
+            c.json(
+                LearningCapabilitiesResponseSchema.parse(
+                    await service.capabilities(
+                        await request(c, c.req.valid('param')),
+                    ),
+                ),
+                200,
             ),
-        FlashcardUndoRequestSchema,
+    );
+
+    app.openapi(
+        route(
+            'get',
+            '/entries',
+            { ...base, query: LearningEntriesQuerySchema },
+            LearningEntriesResponseSchema,
+        ),
+        async (c) =>
+            c.json(
+                LearningEntriesResponseSchema.parse(
+                    await service.entries(
+                        await request(c, c.req.valid('param')),
+                        c.req.valid('query'),
+                    ),
+                ),
+                200,
+            ),
+    );
+
+    app.openapi(
+        route('get', '/preferences', base, FlashcardPreferencesSchema),
+        async (c) =>
+            c.json(
+                FlashcardPreferencesSchema.parse(
+                    await service.preferences(
+                        await request(c, c.req.valid('param')),
+                    ),
+                ),
+                200,
+            ),
+    );
+
+    app.openapi(
+        route(
+            'put',
+            '/preferences',
+            {
+                ...base,
+                body: practiceBody(FlashcardPreferencesPutRequestSchema),
+            },
+            FlashcardPreferencesSchema,
+        ),
+        async (c) =>
+            c.json(
+                FlashcardPreferencesSchema.parse(
+                    await service.savePreferences(
+                        await request(c, c.req.valid('param')),
+                        c.req.valid('json'),
+                    ),
+                ),
+                200,
+            ),
+    );
+
+    app.openapi(
+        route(
+            'post',
+            '/prepare',
+            { ...base, body: practiceBody(FlashcardPrepareRequestSchema) },
+            FlashcardPrepareResponseSchema,
+        ),
+        async (c) =>
+            c.json(
+                FlashcardPrepareResponseSchema.parse(
+                    await service.prepare(
+                        await request(c, c.req.valid('param')),
+                        c.req.valid('json'),
+                    ),
+                ),
+                200,
+            ),
+    );
+
+    app.openapi(
+        route(
+            'post',
+            '/items',
+            { ...base, body: practiceBody(FlashcardItemsRequestSchema) },
+            FlashcardItemsResponseSchema,
+        ),
+        async (c) =>
+            c.json(
+                FlashcardItemsResponseSchema.parse(
+                    await service.items(
+                        await request(c, c.req.valid('param')),
+                        c.req.valid('json'),
+                    ),
+                ),
+                200,
+            ),
+    );
+
+    app.openapi(
+        route('get', '/progress', base, FlashcardProgressResponseSchema),
+        async (c) =>
+            c.json(
+                FlashcardProgressResponseSchema.parse(
+                    await service.progress(
+                        await request(c, c.req.valid('param')),
+                    ),
+                ),
+                200,
+            ),
+    );
+
+    app.openapi(
+        route(
+            'post',
+            '/attempts',
+            { ...base, body: practiceBody(FlashcardAttemptRequestSchema) },
+            FlashcardAttemptResponseSchema,
+        ),
+        async (c) =>
+            c.json(
+                FlashcardAttemptResponseSchema.parse(
+                    await service.rate(
+                        await request(c, c.req.valid('param')),
+                        c.req.valid('json'),
+                    ),
+                ),
+                200,
+            ),
+    );
+
+    app.openapi(
+        route(
+            'post',
+            '/attempts/{attemptId}/undo',
+            { ...attempt, body: practiceBody(FlashcardUndoRequestSchema) },
+            FlashcardUndoResponseSchema,
+        ),
+        async (c) =>
+            c.json(
+                FlashcardUndoResponseSchema.parse(
+                    await service.undo(
+                        await request(c, c.req.valid('param')),
+                        c.req.valid('param').attemptId,
+                        c.req.valid('json'),
+                    ),
+                ),
+                200,
+            ),
     );
 
     return app;

@@ -13,7 +13,7 @@
 }
 
 .groupDescription {
-    color: var(--neutral-500);
+    color: var(--text-tertiary);
     font-size: var(--size-14);
     margin: 0 0 var(--space-12);
 }
@@ -140,7 +140,7 @@
 }
 
 .description {
-    color: var(--neutral-500);
+    color: var(--text-tertiary);
     display: block;
     font-size: var(--size-14);
     margin-top: var(--space-2);
@@ -148,7 +148,7 @@
 
 .addon {
     align-self: center;
-    color: var(--neutral-500);
+    color: var(--text-tertiary);
     flex: none;
     font-size: var(--size-14);
     margin-left: auto;

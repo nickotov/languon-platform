@@ -293,6 +293,7 @@ export const GenerationPlanSchema = z
                 );
             }
         }
+
         if (blockCount > 25) {
             issue(['tasks'], 'A plan may produce at most 25 custom blocks.');
         }

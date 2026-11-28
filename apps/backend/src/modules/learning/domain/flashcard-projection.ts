@@ -5,7 +5,7 @@ import type {
     FlashcardPresentationField,
 } from '@languon/contracts';
 import { getLanguage, type LanguageTag } from '@languon/languages';
-import type { EffectiveCardSettings } from '../../dictionaries/domain/settings';
+import type { EffectiveCardSettings } from '../../dictionaries';
 
 export const flashcardFieldOrder: readonly FlashcardField[] = [
     'source',

@@ -1,3 +1,4 @@
+import { setAdminTestToken } from './support/admin-session';
 import {
     cleanup,
     fireEvent,
@@ -16,7 +17,7 @@ vi.mock('@refinedev/core', () => ({
 
 const paymentId = '00000000-0000-4000-8000-000000000042';
 beforeEach(() => {
-    accessTokenStore.set('admin-token');
+    setAdminTestToken('admin-token');
     vi.stubGlobal(
         'matchMedia',
         vi.fn().mockReturnValue({

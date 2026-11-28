@@ -1,5 +1,13 @@
-import { randomUUID } from 'node:crypto';
-import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
+import { workbookShareAccess } from './workbook-share-access';
+import {
+    knowledgeActorGuard,
+    type KnowledgeHttpAuthority,
+} from './knowledge-actor';
+import {
+    httpError,
+    createModuleApp,
+} from '../../../../interface/http/module-app';
+import { createRoute, z } from '@hono/zod-openapi';
 import { bodyLimit } from 'hono/body-limit';
 import {
     KnowledgeErrorResponseSchema,
@@ -12,27 +20,24 @@ import {
     type KnowledgeErrorCode,
 } from '@languon/contracts';
 import type { KnowledgeLibraryCopyService } from '../../application/library-copy-service';
-import { TextDomainError } from '../../../texts/domain/text';
+import { TextDomainError } from '../../../texts';
 import { KnowledgeDomainError } from '../../domain/knowledge';
 import {
     InvalidBearerAuthorizationError,
     InvalidRequestOriginError,
     type AuthHttpPolicy,
-} from '../../../authentication/interface/http/auth-http-policy';
-import { authenticationRequestMetadata } from '../../../authentication/interface/http/auth-http-request';
+} from '../../../../interface/http/auth-http-policy';
 import { mapDictionaryHttpError } from '../../../dictionaries/interface/http/dictionary-http-error-mapping';
 
 const json = (schema: z.ZodType, description = 'Success') => ({
     content: { 'application/json': { schema } },
     description,
 });
-const body = (schema: z.ZodType) => ({
+const body = <Schema extends z.ZodType>(schema: Schema) => ({
     content: { 'application/json': { schema } },
     required: true as const,
 });
-const envelope = (code: KnowledgeErrorCode, message: string) => ({
-    error: { code, message, correlationId: randomUUID() },
-});
+const envelope = httpError<KnowledgeErrorCode>;
 const failure = json(KnowledgeErrorResponseSchema, 'Request failed');
 const errors = {
     400: failure,
@@ -61,20 +66,13 @@ const headers = z.object({
 export function createKnowledgeLibraryCopyRoutes({
     service,
     policy,
+    authority,
 }: {
     service: KnowledgeLibraryCopyService;
     policy: AuthHttpPolicy;
+    authority: KnowledgeHttpAuthority;
 }) {
-    const app = new OpenAPIHono({
-        defaultHook: (result, c) => {
-            if (!result.success) {
-                return c.json(
-                    envelope('invalid_request', 'The request is invalid.'),
-                    400,
-                );
-            }
-        },
-    });
+    const app = createModuleApp();
 
     app.openAPIRegistry.registerComponent('securitySchemes', 'bearerAuth', {
         type: 'http',
@@ -188,31 +186,11 @@ export function createKnowledgeLibraryCopyRoutes({
         return c.json(envelope(code, message), status);
     });
 
-    const auth = (c: Parameters<typeof authenticationRequestMetadata>[0]) => {
-        const metadata = authenticationRequestMetadata(c, policy);
-
-        return [
-            policy.parseBearerAuthorization(
-                c.req.header('Authorization') ?? null,
-            ),
-            { signal: metadata.signal, clientAddress: metadata.clientAddress },
-        ] as const;
-    };
-    const access = (input: z.infer<typeof headers>) => {
-        if (
-            !input['x-languon-share-kind'] &&
-            !input['x-languon-share-locator'] &&
-            !input['x-languon-share-key']
-        ) {
-            return undefined;
-        }
-
-        return {
-            kind: input['x-languon-share-kind'],
-            locator: input['x-languon-share-locator'],
-            key: input['x-languon-share-key'],
-        };
-    };
+    const auth = knowledgeActorGuard(policy, authority, {
+        address: { scope: 'knowledge-library-http', limit: 60 },
+        actor: { scope: 'knowledge-library-owner', limit: 60 },
+        message: 'Too many requests. Please try again shortly.',
+    });
 
     app.openapi(
         createRoute({
@@ -229,13 +207,12 @@ export function createKnowledgeLibraryCopyRoutes({
             },
         }),
         async (c) => {
-            const [token, context] = auth(c);
+            const context = await auth(c);
             const result = await service.vocabulary(
-                token,
                 context,
                 c.req.valid('json'),
                 true,
-                access(c.req.valid('header')),
+                workbookShareAccess(c),
             );
 
             return c.json(KnowledgeVocabularyPreviewSchema.parse(result), 200);
@@ -257,13 +234,12 @@ export function createKnowledgeLibraryCopyRoutes({
             },
         }),
         async (c) => {
-            const [token, context] = auth(c);
+            const context = await auth(c);
             const result = await service.vocabulary(
-                token,
                 context,
                 c.req.valid('json'),
                 false,
-                access(c.req.valid('header')),
+                workbookShareAccess(c),
             );
 
             return c.json(
@@ -285,13 +261,12 @@ export function createKnowledgeLibraryCopyRoutes({
             },
         }),
         async (c) => {
-            const [token, context] = auth(c);
+            const context = await auth(c);
             const result = await service.text(
-                token,
                 context,
                 c.req.valid('json'),
                 true,
-                access(c.req.valid('header')),
+                workbookShareAccess(c),
             );
 
             return c.json(KnowledgeTextLibraryPreviewSchema.parse(result), 200);
@@ -310,13 +285,12 @@ export function createKnowledgeLibraryCopyRoutes({
             },
         }),
         async (c) => {
-            const [token, context] = auth(c);
+            const context = await auth(c);
             const result = await service.text(
-                token,
                 context,
                 c.req.valid('json'),
                 false,
-                access(c.req.valid('header')),
+                workbookShareAccess(c),
             );
 
             return c.json(

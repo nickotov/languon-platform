@@ -93,20 +93,20 @@ export function SentenceSessionResults({
                 </h2>
             </div>
             <dl className={styles.metrics}>
-                {[
-                    ['Examples presented', c.counts.presented],
+                {(
                     [
-                        'Selected words seen',
-                        `${c.roundEntryCount} / ${c.roundEligibleCount ?? c.roundEntryCount}`,
-                    ],
-                    ['AI checked', c.counts.checked],
-                    ['Manually reviewed', c.counts.manuallyReviewed],
-                    ['Skipped', c.counts.skipped],
-                ].map(([label, value]) => (
+                        ['Examples presented', c.counts.presented],
+                        [
+                            'Selected words seen',
+                            `${c.roundEntryCount} / ${c.roundEligibleCount ?? c.roundEntryCount}`,
+                        ],
+                        ['AI checked', c.counts.checked],
+                        ['Manually reviewed', c.counts.manuallyReviewed],
+                        ['Skipped', c.counts.skipped],
+                    ] as const
+                ).map(([label, value]) => (
                     <div key={label} className={styles.metric}>
-                        <dt className={styles.metricLabel}>
-                            {t(String(label))}
-                        </dt>
+                        <dt className={styles.metricLabel}>{t(label)}</dt>
                         <dd className={styles.metricValue}>{value}</dd>
                     </div>
                 ))}
@@ -122,13 +122,15 @@ export function SentenceSessionResults({
                                 <li key={rating} className={styles.ratingItem}>
                                     <span>
                                         {t(
-                                            {
-                                                perfect: 'Perfect',
-                                                good: 'Good',
-                                                notBad: 'Not bad',
-                                                practiseAgainLater:
-                                                    'Practise again later',
-                                            }[
+                                            (
+                                                {
+                                                    perfect: 'Perfect',
+                                                    good: 'Good',
+                                                    notBad: 'Not bad',
+                                                    practiseAgainLater:
+                                                        'Practise again later',
+                                                } as const
+                                            )[
                                                 rating as keyof typeof c.counts.ratings
                                             ],
                                         )}

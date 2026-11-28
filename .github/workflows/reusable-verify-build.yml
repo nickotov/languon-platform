@@ -54,19 +54,41 @@ jobs:
             - name: Check formatting
               run: pnpm format:check
             - name: Check agent and user-flow contracts
-              run: pnpm agent-skills:check && pnpm docs:user-flows:check && pnpm critical-flows:check && pnpm check:setup-docs
+              run: pnpm records:check && pnpm agent-skills:check && pnpm docs:user-flows:check && pnpm critical-flows:check && pnpm check:setup-docs
+            - name: Check web transport, state and UI conventions
+              run: pnpm web:data:check && pnpm styles:check
             - name: Lint
               run: pnpm lint
+            - name: Verify workspace packages and dependency cycles
+              run: pnpm packages:check
+            - name: Build the web component catalog
+              run: pnpm --filter @languon/web storybook:build --output-dir "$RUNNER_TEMP/languon-storybook"
             - name: Typecheck
               run: pnpm typecheck
             - name: Test
               run: pnpm test
+            - name: Report public API changes
+              run: |
+                  set -euo pipefail
+                  snapshot=apps/backend/tests/contracts/openapi.json.gz
+                  base=$(git describe --tags --abbrev=0 --match 'v[0-9]*.[0-9]*.[0-9]*' HEAD^ 2>/dev/null || git rev-parse HEAD^)
+                  if ! git cat-file -e "${base}:${snapshot}"; then
+                      echo "Initial public API snapshot." >> "$GITHUB_STEP_SUMMARY"
+                      exit 0
+                  fi
+                  git show "${base}:${snapshot}" | gzip -dc > "$RUNNER_TEMP/base.json"
+                  gzip -dc "$snapshot" > "$RUNNER_TEMP/current.json"
+                  go run github.com/oasdiff/oasdiff@v1.41.0 changelog \
+                      --allow-external-refs=false --format markdown \
+                      "$RUNNER_TEMP/base.json" "$RUNNER_TEMP/current.json" >> "$GITHUB_STEP_SUMMARY"
             - name: Test release workflow contracts
               run: node --test scripts/release-manifest.test.mjs scripts/release-workflow-contract.test.mjs
             - name: Test critical workflow runner contracts
               run: node --test scripts/critical-flows/*.test.mjs
             - name: Install critical-flow browser
               run: pnpm --filter @languon/web exec playwright install --with-deps chromium
+            - name: Exercise component interactions and accessibility in Chromium
+              run: node apps/web/scripts/verify-catalog.mjs "$RUNNER_TEMP/languon-storybook"
             - name: Verify critical application workflows
               run: pnpm test:e2e:critical
             - name: Preserve critical-flow evidence

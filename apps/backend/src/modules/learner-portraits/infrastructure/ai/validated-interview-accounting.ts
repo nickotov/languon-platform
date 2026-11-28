@@ -2,7 +2,7 @@ import type {
     TutorAccountingPort,
     TutorCallAdmission,
     TutorCallUsage,
-} from '../../../conversations/application/ports/tutor-runner';
+} from '../../../conversations';
 
 /** Provider completion is not portrait success. Keep the attempt dispatched
  * during bounded local validation; settlement remains under the normal fences. */

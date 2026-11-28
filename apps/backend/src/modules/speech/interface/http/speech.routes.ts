@@ -1,6 +1,8 @@
+import { createModuleApp } from '../../../../interface/http/module-app';
 import { speechErrorStatus } from './speech-error-status';
 import { randomUUID } from 'node:crypto';
-import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
+import type { OpenAPIHono } from '@hono/zod-openapi';
+import { createRoute, z } from '@hono/zod-openapi';
 import { bodyLimit } from 'hono/body-limit';
 import {
     SpeechAvailabilityRequestSchema,
@@ -13,11 +15,11 @@ import {
     AdminSpeechDeleteRequestSchema,
     AdminSpeechDeleteResponseSchema,
 } from '@languon/contracts';
-import type { AuthHttpPolicy } from '../../../authentication/interface/http/auth-http-policy';
-import type { AdministrationService } from '../../../administration/application/administration-service';
+import type { AuthHttpPolicy } from '../../../../interface/http/auth-http-policy';
+import type { AdministrationHttpOperations } from '../../../administration';
 import { mapAdministrationHttpError } from '../../../administration/interface/http/administration-http-error-mapping';
 import { mapDictionaryHttpError } from '../../../dictionaries/interface/http/dictionary-http-error-mapping';
-import { AiCreditInsufficientBalanceError } from '../../../ai-credits/domain/ai-credit';
+import { AiCreditInsufficientBalanceError } from '../../../ai-credits';
 import { SpeechError } from '../../domain/speech-policy';
 import type { SpeechService } from '../../application/speech-service';
 import type { SpeechStore, AudioObjectStorage } from '../../application/ports';
@@ -62,22 +64,7 @@ export function createSpeechRoutes(options: {
     policy: AuthHttpPolicy;
     authenticate: (accessToken: string) => Promise<string>;
 }): OpenAPIHono {
-    const app = new OpenAPIHono({
-        defaultHook: (result, c) => {
-            if (!result.success) {
-                return c.json(
-                    {
-                        error: {
-                            code: 'invalid_request',
-                            message: 'The request is invalid.',
-                            correlationId: randomUUID(),
-                        },
-                    },
-                    400,
-                );
-            }
-        },
-    });
+    const app = createModuleApp();
 
     app.use(
         '*',
@@ -322,27 +309,12 @@ export function createSpeechRoutes(options: {
 export function createAdminSpeechRoutes(options: {
     store: SpeechStore;
     storage: AudioObjectStorage;
-    administration: AdministrationService;
+    administration: AdministrationHttpOperations;
     policy: AuthHttpPolicy;
     now?: () => Date;
 }): OpenAPIHono {
     const now = options.now ?? (() => new Date());
-    const app = new OpenAPIHono({
-        defaultHook: (result, c) => {
-            if (!result.success) {
-                return c.json(
-                    {
-                        error: {
-                            code: 'invalid_request',
-                            message: 'The request is invalid.',
-                            correlationId: randomUUID(),
-                        },
-                    },
-                    400,
-                );
-            }
-        },
-    });
+    const app = createModuleApp();
 
     app.use('*', bodyLimit({ maxSize: 64 * 1024 }));
     app.use('*', async (c, next) => {
@@ -490,7 +462,7 @@ export function createAdminSpeechRoutes(options: {
             );
 
             const correlationId = randomUUID();
-            const { actor } =
+            const principal =
                 await options.administration.authorizeSensitiveOperation(
                     token(c.req.header('Authorization')),
                     correlationId,
@@ -498,11 +470,10 @@ export function createAdminSpeechRoutes(options: {
             const input = c.req.valid('json');
             const selected = await options.store.markDeleting({
                 recordings: input.recordings,
+                principal,
                 audit: {
-                    actorId: actor.id,
                     correlationId,
                     reason: input.reason,
-                    occurredAt: now(),
                 },
             });
 

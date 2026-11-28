@@ -1,6 +1,6 @@
 import { Button } from '@/fsd/shared/ui';
 import type { SentenceSessionController } from '../../types';
-import { useSentenceCopy } from '../sentence-copy';
+import { useSentenceCopy, type SentenceMessage } from '../sentence-copy';
 import styles from './sentence-job-status.module.css';
 
 type Props = {
@@ -17,7 +17,7 @@ export function SentenceJobStatus({ job, onCancel }: Props) {
 
     const checking = job.kind === 'sentence-check';
     const stopping = job.cancellationRequested;
-    let titleKey = 'Preparing a sentence';
+    let titleKey: SentenceMessage = 'Preparing a sentence';
     if (stopping) {
         titleKey = 'Stopping…';
     } else if (checking) {

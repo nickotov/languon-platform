@@ -12,7 +12,7 @@ import type {
     SentenceProgressQuery,
     SentenceProgressResponse,
 } from '@languon/contracts';
-import type { SentenceContext } from '../../learning/application/ports/sentence-practice-store';
+import type { SentenceContext } from '../../learning';
 import type { VocabularyPracticeActor } from './vocabulary-practice-store';
 export interface KnowledgeSentenceFreeStore {
     authorize(source: VocabularyPracticeActor): Promise<void>;

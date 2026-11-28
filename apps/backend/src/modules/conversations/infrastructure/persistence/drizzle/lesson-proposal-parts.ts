@@ -89,6 +89,7 @@ export async function loadLessonPartLayouts(
                 previous.nodeCount += nodeCount;
                 continue;
             }
+
             parts.push({
                 taskId,
                 kind: task.kind,

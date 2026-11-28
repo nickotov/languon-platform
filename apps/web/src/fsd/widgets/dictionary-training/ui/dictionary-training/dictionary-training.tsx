@@ -433,6 +433,47 @@ function TrainingComposition(props: TrainingLauncherProps) {
         );
     }
 
+    function showPreparation() {
+        setPreparationOpen(true);
+    }
+
+    function closeSetup() {
+        setSetupOpen(false);
+        setRestartPreparation(false);
+        restoreFocus();
+    }
+
+    function hidePreparation() {
+        setPreparationOpen(false);
+    }
+
+    function restartSetup() {
+        setPreparationOpen(false);
+        setRestartPreparation(true);
+        setSetupOpen(true);
+    }
+
+    function startPreparedSession(configuration: Configuration) {
+        setPreparationOpen(false);
+        start(configuration);
+    }
+
+    function openAiSettings() {
+        router.push(href('/profile?tab=account'));
+    }
+
+    function showPreferences() {
+        setPreferencesOpen(true);
+    }
+
+    function hidePracticeHistory() {
+        setHistoryOpen(false);
+    }
+
+    function hideSignin() {
+        setSigninOpen(false);
+    }
+
     return (
         <div ref={root}>
             {preparedLaunchError ? (
@@ -442,7 +483,7 @@ function TrainingComposition(props: TrainingLauncherProps) {
             ) : null}
             <SentencePreparationChip
                 controller={preparation}
-                onOpen={() => setPreparationOpen(true)}
+                onOpen={showPreparation}
             />
             <div className={componentStyles.actions}>
                 <TrainingLauncher
@@ -462,11 +503,7 @@ function TrainingComposition(props: TrainingLauncherProps) {
             <SentenceSetup
                 controller={setup}
                 open={setupOpen}
-                onClose={() => {
-                    setSetupOpen(false);
-                    setRestartPreparation(false);
-                    restoreFocus();
-                }}
+                onClose={closeSetup}
                 onStart={start}
                 sourceLanguage={props.sourceLanguage.code}
                 targetLanguage={props.targetLanguage.code}
@@ -475,29 +512,20 @@ function TrainingComposition(props: TrainingLauncherProps) {
                 initialPreparationEnabled={
                     restartPreparation || search.get('prep') === '1'
                 }
-                onViewPreparation={() => setPreparationOpen(true)}
+                onViewPreparation={showPreparation}
                 onOpenLibrary={openLibrary}
             />
             <SentencePreparationSheet
                 controller={preparation}
                 open={preparationOpen}
-                onClose={() => setPreparationOpen(false)}
-                onRestartSetup={() => {
-                    setPreparationOpen(false);
-                    setRestartPreparation(true);
-                    setSetupOpen(true);
-                }}
-                onStart={(configuration) => {
-                    setPreparationOpen(false);
-                    start(configuration);
-                }}
+                onClose={hidePreparation}
+                onRestartSetup={restartSetup}
+                onStart={startPreparedSession}
                 dictionaryTitle={props.dictionaryTitle}
                 sourceLanguage={props.sourceLanguage.code}
                 targetLanguage={props.targetLanguage.code}
                 onOpenLibrary={openLibrary}
-                onOpenAiSettings={() =>
-                    router.push(href('/profile?tab=account'))
-                }
+                onOpenAiSettings={openAiSettings}
             />
             {running && (
                 <SentencePracticeSession
@@ -507,20 +535,20 @@ function TrainingComposition(props: TrainingLauncherProps) {
                     dictionaryTitle={props.dictionaryTitle}
                     {...(fullscreen ? { initialFullscreen: fullscreen } : {})}
                     onClose={closePractice}
-                    onOpenPreferences={() => setPreferencesOpen(true)}
+                    onOpenPreferences={showPreferences}
                     preferencesContent={preferencesContent}
                     preferencesOpen={preferencesOpen}
                     onPreferencesClose={closePreferences}
-                    onOpenHistory={() => setHistoryOpen(true)}
+                    onOpenHistory={openHistory}
                     historyOpen={historyOpen}
-                    onHistoryClose={() => setHistoryOpen(false)}
+                    onHistoryClose={hidePracticeHistory}
                     historyContent={
                         <PracticeHistory
                             renderAnswerAudio={renderAnswerAudio}
                             inline
                             initialTab='sentences'
                             open={historyOpen}
-                            onClose={() => setHistoryOpen(false)}
+                            onClose={hidePracticeHistory}
                             onAccessLoss={loseHistoryAccess}
                             learningApi={learningApi}
                             sentenceApi={api}
@@ -543,9 +571,7 @@ function TrainingComposition(props: TrainingLauncherProps) {
                 <PracticeHistory
                     renderAnswerAudio={renderAnswerAudio}
                     open={historyOpen}
-                    onClose={() => {
-                        setHistoryOpen(false);
-                    }}
+                    onClose={hidePracticeHistory}
                     onAccessLoss={loseHistoryAccess}
                     learningApi={learningApi}
                     sentenceApi={api}
@@ -558,14 +584,11 @@ function TrainingComposition(props: TrainingLauncherProps) {
             )}
             <Dialog
                 open={signinOpen}
-                onClose={() => setSigninOpen(false)}
+                onClose={hideSignin}
                 title={copy.signin}
                 footer={
                     <>
-                        <Button
-                            variant='secondary'
-                            onClick={() => setSigninOpen(false)}
-                        >
+                        <Button variant='secondary' onClick={hideSignin}>
                             {copy.back}
                         </Button>
                         <ButtonLink href={signInHref}>{copy.signIn}</ButtonLink>

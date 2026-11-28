@@ -2,7 +2,7 @@ import { automaticRequestId } from './generation-request-id';
 import { and, asc, eq, notInArray, sql } from 'drizzle-orm';
 import { generationAdmissionOutcome } from '../../../application/generation-admission-outcome';
 import { ConversationError } from '../../../domain/conversation';
-import { KnowledgeDomainError } from '../../../../knowledge/domain/knowledge';
+import { KnowledgeDomainError } from '../../../../knowledge';
 import { generationRunsTable as runs } from './conversation-generation-schema';
 import { conversationSubmit } from './conversation-turn-admission';
 import { conversationTransaction } from './conversation-persistence-authority';

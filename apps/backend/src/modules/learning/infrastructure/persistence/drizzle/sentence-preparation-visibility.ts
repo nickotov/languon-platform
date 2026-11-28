@@ -1,6 +1,6 @@
 import { type SentencePreparation } from '@languon/contracts';
 import { and, asc, eq, sql } from 'drizzle-orm';
-import { formatCreditMilli } from '../../../../ai-credits/domain/exact-credit-amount';
+import { formatCreditMilli } from '../../../../ai-credits';
 import {
     aiCreditActionsTable as accountingActions,
     aiCreditActionAttemptsTable as accountingAttempts,

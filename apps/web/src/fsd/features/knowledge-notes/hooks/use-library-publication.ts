@@ -1,3 +1,6 @@
+import { dictionaryKeys } from '@/fsd/entities/dictionary';
+import { knowledgeKeys } from '@/fsd/entities/knowledge';
+import { textsKeys } from '@/fsd/entities/texts';
 import { useQueryClient } from '@tanstack/react-query';
 import {
     libraryCopyApi,
@@ -20,16 +23,18 @@ export function useLibraryPublication() {
 
             await Promise.all([
                 client.invalidateQueries({
-                    queryKey: ['dictionary-cards', result.dictionary.id],
+                    queryKey: dictionaryKeys.cards(result.dictionary.id),
                 }),
                 client.invalidateQueries({
-                    queryKey: ['dictionary', result.dictionary.id],
+                    queryKey: dictionaryKeys.detail(result.dictionary.id),
                 }),
-                client.invalidateQueries({ queryKey: ['dictionaries'] }),
+                client.invalidateQueries({ queryKey: dictionaryKeys.list() }),
                 client.invalidateQueries({
-                    queryKey: ['dictionaries-navigation'],
+                    queryKey: dictionaryKeys.navigation(),
                 }),
-                client.invalidateQueries({ queryKey: ['library-navigation'] }),
+                client.invalidateQueries({
+                    queryKey: knowledgeKeys.navigation(),
+                }),
             ]);
         } else {
             const result = await libraryCopyApi.copyText(
@@ -39,12 +44,14 @@ export function useLibraryPublication() {
 
             await Promise.all([
                 client.invalidateQueries({
-                    queryKey: ['text'],
+                    queryKey: textsKeys.document(),
                     predicate: (query) => query.queryKey[2] === result.text.id,
                 }),
-                client.invalidateQueries({ queryKey: ['texts'] }),
-                client.invalidateQueries({ queryKey: ['text-folders'] }),
-                client.invalidateQueries({ queryKey: ['library-navigation'] }),
+                client.invalidateQueries({ queryKey: textsKeys.list() }),
+                client.invalidateQueries({ queryKey: textsKeys.folders() }),
+                client.invalidateQueries({
+                    queryKey: knowledgeKeys.navigation(),
+                }),
             ]);
         }
     };

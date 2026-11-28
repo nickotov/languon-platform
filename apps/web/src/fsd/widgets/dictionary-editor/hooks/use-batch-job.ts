@@ -1,3 +1,4 @@
+import { dictionaryKeys } from '@/fsd/entities/dictionary';
 import { dictionaryApi } from '@/fsd/entities/dictionary';
 import { batchGenerationJobForDictionary } from '@/fsd/features/dictionary-batch-generation';
 import { useQuery } from '@tanstack/react-query';
@@ -20,7 +21,7 @@ export function useBatchJob({
     | 'requestWithSession'
 >) {
     const batchGenerationJob = useQuery({
-        queryKey: ['dictionary-batch-generation-job', batchGenerationJobId],
+        queryKey: dictionaryKeys.batchJob(batchGenerationJobId),
         queryFn: async ({ signal }) => {
             const response = await requestWithSession((token) =>
                 dictionaryApi.readGenerationJob(
@@ -58,6 +59,7 @@ export function useBatchJob({
         batchGenerationJob.data?.job,
         batchGenerationJob.isSuccess,
         batchGenerationJobId,
+        setBatchGenerationJobId,
     ]);
 
     return { batchGenerationJob };

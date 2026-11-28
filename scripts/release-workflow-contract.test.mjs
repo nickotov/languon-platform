@@ -92,12 +92,35 @@ test('untrusted event and dispatch values enter shell only through environment v
     }
 });
 
+test('the web catalog consumes verified workspace builds on a fresh checkout', () => {
+    const steps = runBodies(workflow('reusable-verify-build.yml'));
+    const packages = steps.findIndex(
+        (body) => body.trim() === 'pnpm packages:check',
+    );
+    const catalog = steps.findIndex((body) =>
+        body.includes('@languon/web storybook:build'),
+    );
+
+    const browser = steps.findIndex((body) =>
+        body.includes('playwright install'),
+    );
+    const verify = steps.findIndex((body) =>
+        body.includes('apps/web/scripts/verify-catalog.mjs'),
+    );
+
+    assert.ok(packages >= 0 && catalog > packages);
+    assert.ok(browser >= 0 && verify > Math.max(browser, catalog));
+});
+
 test('reusable verification builds all images and emits exact digests after checks', () => {
     const source = workflow('reusable-verify-build.yml');
     for (const check of [
         'pnpm install --frozen-lockfile',
         'pnpm format:check',
         'pnpm lint',
+        'pnpm packages:check',
+        'github.com/oasdiff/oasdiff@v1.41.0 changelog',
+        '--allow-external-refs=false',
         'pnpm typecheck',
         'pnpm test',
         'pnpm db:check',

@@ -1,15 +1,11 @@
-import { z } from 'zod';
-import {
-    RequestKnowledgeExerciseEvaluationSchema,
-    type KnowledgeExerciseEvaluationJob,
-    WorkbookLearningShareAccessSchema,
-    type WorkbookLearningShareAccess,
+import type {
+    RequestKnowledgeExerciseEvaluation,
+    WorkbookLearningShareAccess,
+    KnowledgeExerciseEvaluationJob,
 } from '@languon/contracts';
-import type { RateLimiter } from '../../authentication/application/ports/rate-limiter';
-import type { GenerationBurstLimiter } from '../../text-ai/application/generation-burst-limiter';
+import type { GenerationBurstLimiter } from '../../text-ai';
 import { KnowledgeDomainError } from '../domain/knowledge';
-import type { KnowledgeRequestContext } from './knowledge-service';
-import type { RequestKnowledgeExerciseEvaluation } from '@languon/contracts';
+import type { KnowledgeActorContext } from './actor-context';
 
 interface EvaluationStore {
     request(
@@ -38,58 +34,18 @@ export class KnowledgeExerciseEvaluationService {
     constructor(
         private readonly dependencies: {
             store: EvaluationStore;
-            authenticate(token: string): Promise<{ userId: string }>;
-            rateLimiter: RateLimiter;
             burstLimiter: GenerationBurstLimiter;
             clock?: { now(): Date };
         },
     ) {}
 
-    private async actor(token: string, context: KnowledgeRequestContext) {
-        context.signal.throwIfAborted();
-        const ip = await this.dependencies.rateLimiter.consume({
-            scope: 'knowledge-exercise-evaluation-http',
-            subject: context.clientAddress,
-            limit: 180,
-            windowMs: 60_000,
-            signal: context.signal,
-        });
-
-        if (!ip.allowed) {
-            throw new KnowledgeDomainError(
-                'rate_limited',
-                'Too many requests. Try again shortly.',
-            );
-        }
-
-        const actor = await this.dependencies.authenticate(token);
-        const limit = await this.dependencies.rateLimiter.consume({
-            scope: 'knowledge-exercise-evaluation-actor',
-            subject: actor.userId,
-            limit: 120,
-            windowMs: 60_000,
-            signal: context.signal,
-        });
-
-        if (!limit.allowed) {
-            throw new KnowledgeDomainError(
-                'rate_limited',
-                'Too many requests. Try again shortly.',
-            );
-        }
-
-        return actor.userId;
-    }
-
     async request(
-        token: string,
-        context: KnowledgeRequestContext,
+        context: KnowledgeActorContext,
         noteId: string,
-        raw: unknown,
-        access?: unknown,
+        input: RequestKnowledgeExerciseEvaluation,
+        access?: WorkbookLearningShareAccess,
     ) {
-        const ownerId = await this.actor(token, context);
-        const input = RequestKnowledgeExerciseEvaluationSchema.parse(raw);
+        const ownerId = context.actorId;
         const burst = await this.dependencies.burstLimiter.consume({
             actorId: ownerId,
             capability: 'text-translation',
@@ -106,61 +62,53 @@ export class KnowledgeExerciseEvaluationService {
         return {
             job: await this.dependencies.store.request(
                 ownerId,
-                z.uuid().parse(noteId),
+                noteId,
                 input,
                 {
                     signal: context.signal,
                     now: this.dependencies.clock?.now() ?? new Date(),
                 },
-                access === undefined
-                    ? undefined
-                    : WorkbookLearningShareAccessSchema.parse(access),
+                access,
             ),
         };
     }
 
     async get(
-        token: string,
-        context: KnowledgeRequestContext,
+        context: KnowledgeActorContext,
         noteId: string,
         jobId: string,
-        access?: unknown,
+        access?: WorkbookLearningShareAccess,
     ) {
         return {
             job: await this.dependencies.store.get(
-                await this.actor(token, context),
-                z.uuid().parse(noteId),
-                z.uuid().parse(jobId),
+                context.actorId,
+                noteId,
+                jobId,
                 {
                     signal: context.signal,
                     now: this.dependencies.clock?.now() ?? new Date(),
                 },
-                access === undefined
-                    ? undefined
-                    : WorkbookLearningShareAccessSchema.parse(access),
+                access,
             ),
         };
     }
 
     async cancel(
-        token: string,
-        context: KnowledgeRequestContext,
+        context: KnowledgeActorContext,
         noteId: string,
         jobId: string,
-        access?: unknown,
+        access?: WorkbookLearningShareAccess,
     ) {
         return {
             job: await this.dependencies.store.cancel(
-                await this.actor(token, context),
-                z.uuid().parse(noteId),
-                z.uuid().parse(jobId),
+                context.actorId,
+                noteId,
+                jobId,
                 {
                     signal: context.signal,
                     now: this.dependencies.clock?.now() ?? new Date(),
                 },
-                access === undefined
-                    ? undefined
-                    : WorkbookLearningShareAccessSchema.parse(access),
+                access,
             ),
         };
     }

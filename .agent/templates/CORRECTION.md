@@ -7,7 +7,7 @@ Created: {{DATE}}
 ## Outcome and scope
 
 Describe current and expected behavior, the routing decision, affected surfaces
-and relevant constraints. If scope grows, mark this record Escalated and link its successor under root routing.
+and relevant constraints.
 
 ## Acceptance and plan
 
@@ -22,4 +22,4 @@ triggers for journey analysis, supplied designs and specialist review.
 Map each acceptance ID to changes and evidence. Record material commands, tested
 patch/environment, results, reused evidence and limitations together. Include the
 review decision, guide status and remaining risks. Set status to Complete when
-root Definition of Done is met.
+the [Definition of Done](../DELIVERY.md#definition-of-done) is met.

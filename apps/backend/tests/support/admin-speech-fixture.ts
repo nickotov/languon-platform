@@ -1,3 +1,4 @@
+import { authorizeAdminHttpMutation } from '../../src/modules/administration/composition';
 /** Synthetic tone fixture using real saved-source admission, storage and worker.
  * Guarded to disposable local administration E2E databases; never calls Kie. */
 import { randomUUID, randomBytes } from 'node:crypto';
@@ -57,6 +58,7 @@ const resolver = new DrizzleSpeechSourceResolver(
     new HmacDictionaryCryptography({ secret, entropy: { randomBytes } }),
 );
 const store = new DrizzleSpeechStore({
+    authorizeAdminMutation: authorizeAdminHttpMutation,
     database,
     fingerprintSecret: secret,
     profileResolver: provider,

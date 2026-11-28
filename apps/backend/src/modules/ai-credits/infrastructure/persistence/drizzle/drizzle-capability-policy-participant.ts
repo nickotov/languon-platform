@@ -1,3 +1,4 @@
+import { CapabilityPolicyConflictError } from '../../../domain/charging-policy-errors';
 import { admissionPolicyReads } from './admission-policy-read-cache';
 import { randomUUID } from 'node:crypto';
 import { and, desc, eq, isNull, sql } from 'drizzle-orm';
@@ -17,7 +18,6 @@ import { initialCapabilityPolicy } from '../../../domain/capability-policy';
 import type { AiCreditTransaction } from './drizzle-ai-credit-participant';
 import { capabilityPolicyRevisionsTable as policies } from './capability-policy-schema';
 
-export class CapabilityPolicyConflictError extends Error {}
 export class DrizzleCapabilityPolicyParticipant {
     constructor(private readonly tx: AiCreditTransaction) {}
     async current(
@@ -156,7 +156,7 @@ export class DrizzleCapabilityPolicyParticipant {
         raw: z.input<typeof AiAccountingSettingsPublishSchema>,
         actorId: string,
         at: Date,
-        correlationId = randomUUID(),
+        correlationId: string = randomUUID(),
     ) {
         const input = AiAccountingSettingsPublishSchema.parse(raw);
         const [membership] = await this.tx
@@ -242,7 +242,7 @@ export class DrizzleCapabilityPolicyParticipant {
         raw: z.infer<typeof CapabilityPolicyPublishSchema>,
         actorId: string,
         at: Date,
-        correlationId = randomUUID(),
+        correlationId: string = randomUUID(),
     ) {
         const input = CapabilityPolicyPublishSchema.parse(raw);
         const [membership] = await this.tx

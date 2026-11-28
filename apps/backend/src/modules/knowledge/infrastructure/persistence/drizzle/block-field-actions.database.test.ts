@@ -42,10 +42,8 @@ import {
     aiCreditActionAttemptsTable as attempts,
 } from '../../../../ai-credits/infrastructure/persistence/drizzle/action-accounting-schema';
 import { capabilityPolicyRevisionsTable } from '../../../../ai-credits/infrastructure/persistence/drizzle/capability-policy-schema';
-import {
-    ActionAllowanceConfirmationRequired,
-    withActionAllowanceConsent,
-} from '../../../../ai-credits/infrastructure/action-allowance-consent';
+import { ActionAllowanceConfirmationRequired } from '../../../../ai-credits/domain/action-allowance';
+import { withActionAllowanceConsent } from '../../../../ai-credits/application/action-allowance-context';
 import { DrizzleAiCreditTransactionParticipant } from '../../../../ai-credits/infrastructure/persistence/drizzle/drizzle-ai-credit-participant';
 import { DrizzleTextAiAdmissionParticipant } from '../../../../text-ai/infrastructure/persistence/drizzle/text-ai-admission-participant';
 import {

@@ -1,5 +1,9 @@
+import {
+    createModuleApp,
+    bearerToken,
+} from '../../../../interface/http/module-app';
 import { randomUUID } from 'node:crypto';
-import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
+import { createRoute, z } from '@hono/zod-openapi';
 import { bodyLimit } from 'hono/body-limit';
 import { HTTPException } from 'hono/http-exception';
 import { RateLimitUnavailableError } from '../../../authentication/application/ports/rate-limiter';
@@ -12,13 +16,17 @@ import {
     NavigationResourceResponseSchema,
     NavigationErrorResponseSchema,
 } from '@languon/contracts';
-import type { NavigationService } from '../../application/navigation-service';
+import type {
+    NavigationActor,
+    NavigationRequestContext,
+    NavigationService,
+} from '../../application/navigation-service';
 import { NavigationError } from '../../application/navigation-ports';
 import {
     InvalidRequestOriginError,
     type AuthHttpPolicy,
-} from '../../../authentication/interface/http/auth-http-policy';
-import { authenticationRequestMetadata } from '../../../authentication/interface/http/auth-http-request';
+} from '../../../../interface/http/auth-http-policy';
+import { requestMetadata } from '../../../../interface/http/request-metadata';
 import { mapDictionaryHttpError } from '../../../dictionaries/interface/http/dictionary-http-error-mapping';
 const json = (schema: z.ZodType, description = 'Success') => ({
     content: { 'application/json': { schema } },
@@ -43,21 +51,17 @@ const envelope = (
 
 export function createNavigationRoutes({
     service,
+    resolveSession,
     policy,
 }: {
     service: NavigationService;
+    resolveSession(
+        token: string,
+        context: NavigationRequestContext,
+    ): Promise<NavigationActor>;
     policy: AuthHttpPolicy;
 }) {
-    const app = new OpenAPIHono({
-        defaultHook: (result, c) => {
-            if (!result.success) {
-                return c.json(
-                    envelope('invalid_request', 'The request is invalid.'),
-                    400,
-                );
-            }
-        },
-    });
+    const app = createModuleApp();
 
     app.openAPIRegistry.registerComponent('securitySchemes', 'bearerAuth', {
         type: 'http',
@@ -180,15 +184,16 @@ export function createNavigationRoutes({
         );
     });
 
-    const auth = (c: Parameters<typeof authenticationRequestMetadata>[0]) => {
-        const metadata = authenticationRequestMetadata(c, policy);
+    const auth = async (c: Parameters<typeof requestMetadata>[0]) => {
+        const metadata = requestMetadata(c, policy);
 
-        return [
-            policy.parseBearerAuthorization(
-                c.req.header('Authorization') ?? null,
-            ),
-            { signal: metadata.signal, clientAddress: metadata.clientAddress },
-        ] as const;
+        const request = {
+            signal: metadata.signal,
+            clientAddress: metadata.clientAddress,
+        };
+        const actor = await resolveSession(bearerToken(c, policy), request);
+
+        return [actor, request] as const;
     };
 
     app.openapi(
@@ -203,7 +208,10 @@ export function createNavigationRoutes({
             },
         }),
         async (c) =>
-            c.json(await service.list(...auth(c), c.req.valid('query')), 200),
+            c.json(
+                await service.list(...(await auth(c)), c.req.valid('query')),
+                200,
+            ),
     );
 
     app.openapi(
@@ -219,7 +227,11 @@ export function createNavigationRoutes({
         }),
         async (c) =>
             c.json(
-                await service.list(...auth(c), c.req.valid('query'), true),
+                await service.list(
+                    ...(await auth(c)),
+                    c.req.valid('query'),
+                    true,
+                ),
                 200,
             ),
     );
@@ -239,7 +251,9 @@ export function createNavigationRoutes({
             const { kind, id } = c.req.valid('param');
 
             return c.json(
-                await service.mutate(...auth(c), kind, id, { opened: true }),
+                await service.mutate(...(await auth(c)), kind, id, {
+                    opened: true,
+                }),
                 200,
             );
         },
@@ -270,7 +284,12 @@ export function createNavigationRoutes({
             const { kind, id } = c.req.valid('param');
 
             return c.json(
-                await service.mutate(...auth(c), kind, id, c.req.valid('json')),
+                await service.mutate(
+                    ...(await auth(c)),
+                    kind,
+                    id,
+                    c.req.valid('json'),
+                ),
                 200,
             );
         },

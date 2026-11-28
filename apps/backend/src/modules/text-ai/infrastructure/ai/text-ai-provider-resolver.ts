@@ -1,6 +1,6 @@
 import type { TextAiProviderRuntimeOptions } from './text-ai-provider-runtime-observer';
 import { nativeTextPolicyFingerprint } from './native-text-policy-identity';
-import { parseCreditMilli } from '../../../ai-credits/domain/exact-credit-amount';
+import { parseCreditMilli } from '../../../ai-credits';
 import {
     createTextAiMastraGeneratorOptions,
     findTextAiModel as findTextAiProviderModel,

@@ -1,14 +1,9 @@
 'use client';
 
-import {
-    UpdateHandleRequestSchema,
-    type UpdateHandleResponse,
-} from '@languon/contracts';
-import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useHandleSettings } from '../../hooks/use-handle-settings';
+
 import { AtSign, CheckCircle2 } from 'lucide-react';
 
-import { useSessionStore } from '@/fsd/entities/session';
-import { AuthApiError, authApi } from '@/fsd/shared/api/auth-api';
 import { useI18n } from '@/fsd/shared/i18n';
 import { Button, Input } from '@/fsd/shared/ui';
 
@@ -25,63 +20,8 @@ export function AccountHandleSettings({
 }) {
     const { t } = useI18n();
 
-    const handle = useSessionStore((state) => state.user?.handle ?? null);
-
-    const updateUserHandle = useSessionStore((state) => state.updateUserHandle);
-
-    const [draft, setDraft] = useState(handle ?? '');
-
-    const [state, setState] = useState<'idle' | 'saving' | 'saved'>('idle');
-
-    const [error, setError] = useState<string | null>(null);
-
-    useEffect(() => {
-        setDraft(handle ?? '');
-    }, [handle]);
-
-    async function save(event: FormEvent<HTMLFormElement>) {
-        event.preventDefault();
-
-        if (state === 'saving') {
-            return;
-        }
-
-        const parsed = UpdateHandleRequestSchema.safeParse({ handle: draft });
-
-        if (!parsed.success) {
-            setError(t('profile.handleInvalid'));
-
-            return;
-        }
-
-        setError(null);
-
-        setState('saving');
-
-        try {
-            const response: UpdateHandleResponse = await requestWithSession(
-                (token) => authApi.updateHandle(parsed.data, token),
-            );
-
-            updateUserHandle(response.handle);
-
-            setState('saved');
-        } catch (caught) {
-            setState('idle');
-
-            setError(
-                caught instanceof AuthApiError && caught.status === 409
-                    ? t('profile.handleConflict')
-                    : t('profile.handleError'),
-            );
-        }
-    }
-
-    function changeDraft(event: ChangeEvent<HTMLInputElement>) {
-        setDraft(event.target.value);
-        setError(null);
-        setState('idle');
-    }
+    const { handle, draft, state, error, save, changeDraft } =
+        useHandleSettings(requestWithSession);
 
     let fieldFeedback: { error: string } | { hint: string };
     if (error) {

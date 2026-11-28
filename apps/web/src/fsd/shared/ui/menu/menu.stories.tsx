@@ -15,6 +15,11 @@ const meta = { component: Menu, title: 'UI/Menu' } satisfies Meta<typeof Menu>;
 export default meta;
 
 export const Default: StoryObj<typeof meta> = {
+    play: async ({ canvas, userEvent }) => {
+        await userEvent.click(
+            canvas.getByRole('button', { name: 'Passkey actions' }),
+        );
+    },
     args: {
         items: [
             { label: 'Rename', onSelect() {} },

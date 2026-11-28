@@ -1,0 +1,4 @@
+interface:
+    display_name: 'Backend Module Change'
+    short_description: 'Change a backend module through its public seams'
+    default_prompt: 'Use $backend-module-change to change a backend module through its public seams.'

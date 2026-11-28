@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
-import type { AccountingStore } from '../../../ai-credits/application/accounting-store';
+import type { AccountingStore } from '../../../ai-credits';
 import { DrizzleAiCreditTransactionParticipant } from '../../../ai-credits/infrastructure/persistence/drizzle/drizzle-ai-credit-participant';
 import { DrizzleCapabilityPolicyParticipant } from '../../../ai-credits/infrastructure/persistence/drizzle/drizzle-capability-policy-participant';
 import { DrizzleModelPriceParticipant } from '../../../ai-credits/infrastructure/persistence/drizzle/drizzle-model-price-participant';
 import type { DrizzleProviderPriceStore } from '../../../ai-credits/infrastructure/persistence/drizzle/drizzle-provider-prices';
-import { formatFixed, parseFixed } from '../../../ai-credits/domain/accounting';
+import { formatFixed, parseFixed } from '../../../ai-credits';
 import {
     userEmailsTable,
     usersTable,
@@ -50,7 +50,7 @@ import {
 export interface AdminMcpOperationDependencies {
     routing: DrizzleTextAiRoutingStore;
     providerPrices: DrizzleProviderPriceStore;
-    accounting: AccountingStore;
+    accounting: Pick<AccountingStore, 'report'>;
 }
 
 /** Typed business adapters; the transport owns credential verification and preview receipts. */

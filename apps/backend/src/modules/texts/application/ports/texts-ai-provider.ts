@@ -1,10 +1,10 @@
-import type { KnowledgeExerciseEvaluationInput } from '../../../knowledge/application/ports/exercise-evaluation-store';
+import type { KnowledgeExerciseEvaluationInput } from '../../../knowledge';
 import type { KnowledgeExerciseEvaluationResult } from '@languon/contracts';
 import type { KnowledgeBlockFieldResult } from '@languon/contracts';
-import type { KnowledgeFieldActionInput } from '../../../knowledge/application/ports/block-field-action-store';
-import type { KnowledgeLearningSourceBinding } from '../../../knowledge/application/learning-source-binding';
-import type { TextAiProviderUsage } from '../../../text-ai/application/ports/text-ai-provider-usage';
-import type { TextAiProviderLeaseContext } from '../../../text-ai/application/ports/text-ai-provider-lease-context';
+import type { KnowledgeFieldActionInput } from '../../../knowledge';
+import type { KnowledgeLearningSourceBinding } from '../../../knowledge';
+import type { TextAiProviderUsage } from '../../../text-ai';
+import type { TextAiProviderLeaseContext } from '../../../text-ai';
 import type {
     EnqueueTextDetectionRequest,
     EnqueueTextTranslationRequest,
@@ -16,7 +16,7 @@ import type {
 import type {
     TextAiExecutionSnapshot,
     TextAiProviderBudgetPolicy,
-} from '../../../text-ai/application/text-ai-provider-catalog';
+} from '../../../text-ai';
 export type TextJobKind = 'text-detection' | 'text-translation';
 export type TextJobInput =
     | ({ kind: 'text-detection' } & EnqueueTextDetectionRequest)

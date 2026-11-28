@@ -14,7 +14,7 @@
     color: currentColor;
     cursor: pointer;
     font: inherit;
-    min-height: var(--size-44);
+    min-height: var(--menu-trigger-size, var(--size-44));
 }
 
 .menu {
@@ -54,11 +54,11 @@
     border-radius: var(--radius-9999);
     color: var(--text-secondary);
     display: inline-flex;
-    height: var(--size-36);
+    height: var(--menu-trigger-size, var(--size-36));
     justify-content: center;
-    min-height: var(--size-36);
+    min-height: var(--menu-trigger-size, var(--size-36));
     padding: 0;
-    width: var(--size-36);
+    width: var(--menu-trigger-size, var(--size-36));
 }
 
 .iconOnly:hover:not(:disabled) {
@@ -91,7 +91,7 @@
     font-size: var(--size-14);
     font-weight: 500;
     gap: var(--space-8);
-    min-height: var(--size-44);
+    min-height: var(--menu-trigger-size, var(--size-44));
     padding-inline: var(--space-16);
 }
 

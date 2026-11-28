@@ -1,3 +1,4 @@
+import { textsKeys } from '@/fsd/entities/texts';
 import { useEffect, useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { TextShareKeySchema } from '@languon/contracts';
@@ -34,7 +35,7 @@ export function useSharedText(kind: 'text' | 'folder', shareId: string) {
 
     const key = capability?.locator === locator ? capability.key : '';
     const query = useInfiniteQuery({
-        queryKey: ['shared-texts', kind, shareId, capability?.epoch, userId],
+        queryKey: textsKeys.shared(kind, shareId, capability?.epoch, userId),
         initialPageParam: undefined as string | undefined,
         queryFn: ({ pageParam, signal }) => {
             const options = {

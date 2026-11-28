@@ -39,6 +39,26 @@ The migration deployment classification must remain `contract` for the reviewed
 cutover. The normal blue/green release gate rejects this classification. That is
 intentional; this development authorization is not production rollout approval.
 
+## Migration 0188 and existing wallets
+
+Migration 0188 retires per-attempt billing for dictionary generation, text selection, Texts generation, sentence practice, conversation turns and portrait interviews. The original 0089 fresh-ledger cutover above applies at its historical boundary. An existing 0187 database can upgrade with settled grants, reservations, job receipts and history intact.
+
+1. Pause new admissions and stop incompatible workers from acquiring fresh work. Let in-flight jobs finish or cancel them through the owning release. Check outstanding wallet reservations by job kind before upgrading.
+
+    ```sql
+    SELECT job_kind, count(*) AS active_reservations
+    FROM ai_credit_reservations
+    WHERE state = 'active' AND job_kind IN
+      ('dictionary-generation', 'text-selection-card', 'text-detection', 'text-translation',
+       'sentence-generation', 'sentence-check', 'conversation-turn', 'portrait-interview')
+    GROUP BY job_kind;
+    ```
+
+2. Apply the migration. It takes writer locks before checking the reservations and committed queued/running jobs. It reports the affected table or accounting family and rolls back if it finds an outstanding obligation. Inspect the owning job and its original provider and wallet receipts. Finish or cancel it with the release that admitted it, then retry. Preserve the data and pause the upgrade if the original records disagree.
+3. Start compatible binaries after the migration commits. Active Texts, selection and sentence jobs require funded version-1 action snapshots. Dictionary jobs admitted with credit enforcement disabled retain their provider-budget accounting and carry no wallet reservation or job credit revision. The bounded drain of unbilled pre-selection jobs may use their original configuration revision or job format. Remove that worker overlap after the queue and rollout inventory confirm its last consumer has drained. Paid speech retains its independent reservation protocol.
+
+The migration rewrites zero ledger, grant, history or job rows. It rejects new per-attempt reservations for the retired families and validates the four active job tables on writes. Rollback requires binaries compatible with those constraints. The release classification remains `contract` and production blue/green qualification remains blocked pending human review of the full migration set.
+
 ## Administrative calibration
 
 In Accounting, set the application credit maximum per action and provider USD

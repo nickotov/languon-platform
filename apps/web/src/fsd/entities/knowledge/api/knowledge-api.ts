@@ -1,6 +1,10 @@
 import { BrowserApiError } from '@languon/browser-auth';
 import * as c from '@languon/contracts';
-import { resolveApiUrl } from '@/fsd/shared/api/api-url';
+import {
+    createWebJsonClient,
+    apiDeadline,
+    shareKeyHeaders,
+} from '@/fsd/shared/api/transport';
 
 type ErrorDetail = ReturnType<
     typeof c.KnowledgeErrorResponseSchema.parse
@@ -9,76 +13,35 @@ export class KnowledgeApiError extends BrowserApiError<ErrorDetail> {
     override name = 'KnowledgeApiError';
 }
 
-async function request<T>(
+const jsonRequest = createWebJsonClient<ErrorDetail>(
+    c.KnowledgeErrorResponseSchema,
+    (status, detail) => new KnowledgeApiError(status, detail),
+    {
+        code: 'internal_error',
+        message: 'Knowledge is unavailable.',
+        correlationId: 'knowledge-client-request',
+    },
+);
+
+function request<T>(
     token: string | undefined,
     path: string,
     schema: { parse(value: unknown): T },
     options: {
-        method?: string;
+        method?: 'GET' | 'POST' | 'PATCH' | 'DELETE' | 'PUT';
         body?: unknown;
         signal?: AbortSignal | undefined;
         shareKey?: string | undefined;
     } = {},
 ): Promise<T> {
-    const fallback: ErrorDetail = {
-        code: 'internal_error',
-        message: 'Knowledge is unavailable.',
-        correlationId: 'knowledge-client-request',
-    };
-    let response: Response;
-    try {
-        response = await fetch(
-            `${resolveApiUrl(process.env.NODE_ENV, process.env.NEXT_PUBLIC_API_URL)}${path}`,
-            {
-                method: options.method ?? 'GET',
-                headers: {
-                    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-                    ...(options.shareKey
-                        ? { 'X-Languon-Share-Key': options.shareKey }
-                        : {}),
-                    Accept: 'application/json',
-                    ...(options.body === undefined
-                        ? {}
-                        : { 'Content-Type': 'application/json' }),
-                },
-                credentials: 'include',
-                cache: 'no-store',
-                signal: options.signal ?? AbortSignal.timeout(30_000),
-                ...(options.body === undefined
-                    ? {}
-                    : { body: JSON.stringify(options.body) }),
-            },
-        );
-    } catch (error) {
-        if (error instanceof Error && error.name === 'AbortError') {
-            throw error;
-        }
-
-        throw new KnowledgeApiError(0, fallback);
-    }
-
-    const payload: unknown = await response.json().catch((error: unknown) => {
-        if (error instanceof Error && error.name === 'AbortError') {
-            throw error;
-        }
-
-        return undefined;
+    return jsonRequest(path, {
+        method: options.method,
+        accessToken: token,
+        body: options.body,
+        signal: options.signal ?? apiDeadline(),
+        headers: shareKeyHeaders(options.shareKey),
+        responseSchema: schema,
     });
-
-    if (!response.ok) {
-        const error = c.KnowledgeErrorResponseSchema.safeParse(payload);
-
-        throw new KnowledgeApiError(
-            response.status,
-            error.success ? error.data.error : fallback,
-        );
-    }
-
-    try {
-        return schema.parse(payload);
-    } catch {
-        throw new KnowledgeApiError(502, fallback);
-    }
 }
 
 function notePath(noteId: string) {
@@ -216,7 +179,7 @@ export const knowledgeApi = {
         return request(
             token,
             `${notePath(noteId)}/share`,
-            c.KnowledgeShareDisabledResponseSchema,
+            c.DisabledResponseSchema,
             { method: 'DELETE' },
         );
     },
@@ -321,16 +284,11 @@ export const knowledgeApi = {
         input: c.DeleteKnowledgeNoteRequest,
         signal?: AbortSignal,
     ) {
-        return request(
-            token,
-            notePath(noteId),
-            c.KnowledgeDeletedResponseSchema,
-            {
-                method: 'DELETE',
-                body: c.DeleteKnowledgeNoteRequestSchema.parse(input),
-                signal,
-            },
-        );
+        return request(token, notePath(noteId), c.DeletedResponseSchema, {
+            method: 'DELETE',
+            body: c.DeleteKnowledgeNoteRequestSchema.parse(input),
+            signal,
+        });
     },
     async revisions(token: string, noteId: string, signal?: AbortSignal) {
         return (

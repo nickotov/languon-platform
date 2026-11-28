@@ -1,4 +1,4 @@
-import { resolveApiUrl } from '@/fsd/shared/api/api-url';
+import { requestApiResponse } from '@/fsd/shared/api/transport';
 import { BrowserApiError } from '@languon/browser-auth';
 import {
     SpeechAvailabilityRequestSchema,
@@ -10,11 +10,6 @@ import {
 } from '@languon/contracts';
 import type { RequestWithSession } from '@/fsd/entities/dictionary';
 
-const apiUrl = resolveApiUrl(
-    process.env.NODE_ENV,
-    process.env.NEXT_PUBLIC_API_URL,
-);
-
 async function response(
     requestWithSession: RequestWithSession,
     path: string,
@@ -22,10 +17,8 @@ async function response(
     body?: unknown,
 ) {
     return requestWithSession(async (token) => {
-        const result = await fetch(`${apiUrl}/speech${path}`, {
+        const result = await requestApiResponse(`/speech${path}`, {
             method: body === undefined ? 'GET' : 'POST',
-            credentials: 'include',
-            cache: 'no-store',
             signal,
             headers: {
                 Authorization: `Bearer ${token}`,

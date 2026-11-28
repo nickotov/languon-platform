@@ -14,7 +14,7 @@
 }
 
 .value {
-    color: var(--neutral-500);
+    color: var(--text-tertiary);
     font-variant-numeric: tabular-nums;
 }
 

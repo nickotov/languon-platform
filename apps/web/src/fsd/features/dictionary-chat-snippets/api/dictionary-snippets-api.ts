@@ -9,7 +9,7 @@ import {
 } from '@languon/contracts';
 import { ConversationApiError } from '@/fsd/entities/conversation';
 import { DictionaryApiError } from '@/fsd/entities/dictionary';
-import { resolveApiUrl } from '@/fsd/shared/api/api-url';
+import { requestApiResponse, apiDeadline } from '@/fsd/shared/api/transport';
 import type { DictionarySnippetContext } from '../types';
 
 async function request<T>(
@@ -25,17 +25,11 @@ async function request<T>(
         );
 
     return context.requestWithSession(async (token) => {
-        const base = resolveApiUrl(
-            process.env.NODE_ENV,
-            process.env.NEXT_PUBLIC_API_URL,
-        );
-        const response = await fetch(
-            `${base}/conversations/${conversationId}/dictionary-snippets${suffix}`,
+        const response = await requestApiResponse(
+            `/conversations/${conversationId}/dictionary-snippets${suffix}`,
             {
                 method: body ? 'POST' : 'GET',
-                credentials: 'include',
-                cache: 'no-store',
-                signal: signal ?? AbortSignal.timeout(30_000),
+                signal: signal ?? apiDeadline(),
                 headers: {
                     Authorization: `Bearer ${token}`,
                     Accept: 'application/json',

@@ -55,7 +55,8 @@ export function useTrainingDisplay(fullscreenRequest: Promise<boolean>) {
     }, [fullscreenRequest]);
 
     useEffect(() => {
-        const generation = ++lifecycle.current;
+        lifecycle.current += 1;
+        const generation = lifecycle.current;
         mounted.current = true;
         function handleChange() {
             if (!document.fullscreenElement) {

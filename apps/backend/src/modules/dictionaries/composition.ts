@@ -1,0 +1,175 @@
+import type { TextAiAvailabilityPolicy } from '../text-ai';
+import { createSessionAuthenticator } from '../authentication';
+import type { PostgresJsDatabase } from '@languon/database';
+import type { OpenAPIHono } from '@hono/zod-openapi';
+
+import type { databaseSchema } from '../../infrastructure/database/schema';
+import type { AccessTokenSigner } from '../authentication';
+import type { AuthenticationService } from '../authentication';
+import type { AuthHttpPolicy } from '../../interface/http/auth-http-policy';
+import type { DictionaryClock } from './application/dictionary-service';
+import type { DictionaryGenerationProviderBudgetPolicy } from './application/ports/dictionary-generation-provider-policy';
+import type { DictionaryDocumentUploadStorage } from './application/ports/dictionary-document-upload-storage';
+import { DictionaryDocumentService } from './application/dictionary-document-service';
+import { DictionaryService } from './application/dictionary-service';
+import {
+    DictionaryGenerationService,
+    type DictionaryGenerationApiCapabilities,
+} from './application/dictionary-generation-service';
+import type { RateLimiter } from '../authentication';
+import { createDictionaryRoutes } from './interface/http/dictionary.routes';
+import { createDictionaryGenerationRoutes } from './interface/http/dictionary-generation.routes';
+import { createDictionaryDocumentRoutes } from './interface/http/dictionary-document.routes';
+import { DrizzleDictionaryGenerationStore } from './infrastructure/persistence/drizzle/drizzle-dictionary-generation-store';
+import { DrizzleDictionaryDocumentStore } from './infrastructure/persistence/drizzle/drizzle-dictionary-document-store';
+import {
+    HmacDictionaryCryptography,
+    type DictionaryEntropySource,
+} from './infrastructure/crypto/dictionary-cryptography';
+import { DrizzleDictionaryStore } from './infrastructure/persistence/drizzle/drizzle-dictionary-store';
+import type { DictionaryIdGenerator } from './infrastructure/persistence/drizzle/dictionary-id-generator';
+import { BoundedDictionaryRateLimiter } from './infrastructure/rate-limit/bounded-dictionary-rate-limiter';
+import { dictionaryImportPairsGenerationFormat } from './domain/generation';
+
+export interface DictionaryCompositionDependencies {
+    accessTokens: AccessTokenSigner;
+    authentication: Pick<
+        AuthenticationService,
+        'requireActiveSession' | 'requireRecentlyAuthenticatedSession'
+    >;
+    clock: DictionaryClock;
+    database: PostgresJsDatabase<typeof databaseSchema>;
+    entropy: DictionaryEntropySource;
+    dictionaryHmacSecret: string | Uint8Array;
+    ids: DictionaryIdGenerator;
+    generation?: DictionaryGenerationApiCapabilities;
+    textAiPolicy: TextAiAvailabilityPolicy;
+    generationProviderBudget?: DictionaryGenerationProviderBudgetPolicy;
+    aiCreditEnforcementEnabled?: boolean;
+    documentUploadStorage?: DictionaryDocumentUploadStorage;
+    documentUploadAuthorizationEnabled?: boolean;
+    rateLimiter: RateLimiter;
+    policy: AuthHttpPolicy;
+}
+
+export interface DictionaryComposition {
+    routes: OpenAPIHono;
+    generationService: DictionaryGenerationService;
+    documentService: DictionaryDocumentService | undefined;
+    service: DictionaryService;
+}
+
+export function createDictionaryComposition(
+    dependencies: DictionaryCompositionDependencies,
+): DictionaryComposition {
+    const authenticate = createSessionAuthenticator(dependencies);
+    const cryptography = new HmacDictionaryCryptography({
+        entropy: dependencies.entropy,
+        secret: dependencies.dictionaryHmacSecret,
+    });
+    const dictionaryRateLimiter = new BoundedDictionaryRateLimiter(
+        dependencies.rateLimiter,
+    );
+    // Disabling accounting is an admission rollback, not permission for live unaccounted work.
+    // Read, acceptance, cancellation and worker drain capabilities remain available.
+    const generation = dependencies.generation && {
+        ...dependencies.generation,
+        enqueuedFormats: dependencies.aiCreditEnforcementEnabled
+            ? dependencies.generation.enqueuedFormats
+            : [],
+        documentOcrAvailable:
+            !!dependencies.aiCreditEnforcementEnabled &&
+            (dependencies.generation.documentOcrAvailable ?? false),
+    };
+    const generationStore = new DrizzleDictionaryGenerationStore(
+        dependencies.database,
+        dependencies.ids,
+        dependencies.textAiPolicy,
+        dependencies.generationProviderBudget,
+        dependencies.aiCreditEnforcementEnabled ?? false,
+    );
+    const dictionaryStore = new DrizzleDictionaryStore(
+        dependencies.database,
+        dependencies.ids,
+    );
+    const service = new DictionaryService({
+        requireRecentlyAuthenticatedSession: (principal) =>
+            dependencies.authentication.requireRecentlyAuthenticatedSession(
+                principal,
+            ),
+        clock: dependencies.clock,
+        cryptography,
+        ...(generation?.enqueuedFormats.includes(
+            dictionaryImportPairsGenerationFormat,
+        )
+            ? { generationStore }
+            : {}),
+        rateLimiter: dictionaryRateLimiter,
+        store: dictionaryStore,
+    });
+    const generationService = new DictionaryGenerationService({
+        capabilities: generation ?? {
+            acceptableFormats: [],
+            cancellableFormats: [],
+            discardableFormats: [],
+            enqueuedFormats: [],
+            readableFormats: [],
+        },
+        clock: dependencies.clock,
+        cryptography,
+        rateLimiter: dictionaryRateLimiter,
+        store: generationStore,
+    });
+    const documentService = dependencies.documentUploadStorage
+        ? new DictionaryDocumentService({
+              authorizationEnabled:
+                  !!dependencies.aiCreditEnforcementEnabled &&
+                  (dependencies.documentUploadAuthorizationEnabled ?? false),
+              clock: dependencies.clock,
+              cryptography,
+              ocrAvailable: generation?.documentOcrAvailable ?? false,
+              rateLimiter: dictionaryRateLimiter,
+              storage: dependencies.documentUploadStorage,
+              store: new DrizzleDictionaryDocumentStore(
+                  dependencies.database,
+                  dependencies.ids,
+                  generationStore,
+                  dependencies.textAiPolicy,
+                  dependencies.generationProviderBudget,
+                  dependencies.aiCreditEnforcementEnabled ?? false,
+              ),
+          })
+        : undefined;
+    const routes = createDictionaryRoutes({
+        authenticate,
+        policy: dependencies.policy,
+        service,
+    });
+
+    routes.route(
+        '/',
+        createDictionaryGenerationRoutes({
+            authenticate,
+            policy: dependencies.policy,
+            service: generationService,
+        }),
+    );
+
+    if (documentService) {
+        routes.route(
+            '/',
+            createDictionaryDocumentRoutes({
+                authenticate,
+                policy: dependencies.policy,
+                service: documentService,
+            }),
+        );
+    }
+
+    return {
+        documentService,
+        generationService,
+        routes,
+        service,
+    };
+}

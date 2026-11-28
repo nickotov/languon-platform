@@ -1,4 +1,9 @@
-import { createRoute, OpenAPIHono } from '@hono/zod-openapi';
+import {
+    createModuleApp,
+    bearerToken,
+} from '../../../../interface/http/module-app';
+import type { OpenAPIHono } from '@hono/zod-openapi';
+import { createRoute } from '@hono/zod-openapi';
 import {
     AccountDeletionScheduleRequestSchema,
     AccountDeletionScheduleResponseSchema,
@@ -8,11 +13,11 @@ import {
 } from '@languon/contracts';
 import { bodyLimit } from 'hono/body-limit';
 
-import type { AuthenticationService } from '../../../authentication/application/authentication-service';
-import type { AccessTokenSigner } from '../../../authentication/application/ports/access-token';
+import type { AuthenticationService } from '../../../authentication';
+import type { AccessTokenSigner } from '../../../authentication';
 import { AuthHttpError } from '../../../authentication/interface/http/auth-http-error';
 import { mapAuthenticationHttpError } from '../../../authentication/interface/http/auth-http-error-mapping';
-import type { AuthHttpPolicy } from '../../../authentication/interface/http/auth-http-policy';
+import type { AuthHttpPolicy } from '../../../../interface/http/auth-http-policy';
 import {
     UserProfileConflictError,
     type UserProfileService,
@@ -37,20 +42,16 @@ export interface UserProfileRouteDependencies {
 export function createUserProfileRoutes(
     dependencies: UserProfileRouteDependencies,
 ): OpenAPIHono {
-    const app = new OpenAPIHono({
-        defaultHook: (result, context) => {
-            if (!result.success) {
-                return context.json(
-                    new AuthHttpError(
-                        'invalid_request',
-                        'The request is invalid.',
-                        400,
-                    ).response(),
-                    400,
-                );
-            }
-        },
-    });
+    const app = createModuleApp((context) =>
+        context.json(
+            new AuthHttpError(
+                'invalid_request',
+                'The request is invalid.',
+                400,
+            ).response(),
+            400,
+        ),
+    );
 
     app.openAPIRegistry.registerComponent('securitySchemes', 'bearerAuth', {
         bearerFormat: 'JWT',
@@ -180,9 +181,7 @@ export function createUserProfileRoutes(
             tags: ['Users'],
         }),
         async (context) => {
-            const token = dependencies.policy.parseBearerAuthorization(
-                context.req.header('Authorization') ?? null,
-            );
+            const token = bearerToken(context, dependencies.policy);
             const claims = await dependencies.accessTokens.verify(token);
             await dependencies.authentication.requireActiveSession({
                 sessionId: claims.sessionId,
@@ -271,9 +270,7 @@ export function createUserProfileRoutes(
                 tags: ['Users'],
             }),
             async (context) => {
-                const token = dependencies.policy.parseBearerAuthorization(
-                    context.req.header('Authorization') ?? null,
-                );
+                const token = bearerToken(context, dependencies.policy);
                 const claims = await dependencies.accessTokens.verify(token);
                 const scheduled = await deletions.schedule({
                     sessionId: claims.sessionId,

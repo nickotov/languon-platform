@@ -8,7 +8,6 @@ import { learnerInterviewerPrompt } from './local/learner-interviewer';
 import { textTranslationPrompt, textDetectionPrompt } from './local/texts';
 import { sentenceGenerationPrompt } from './local/sentence-generation';
 import { sentenceCheckPrompt } from './local/sentence-check';
-export { LangfuseClient } from '@langfuse/client';
 
 import { courseBuilderPrompt } from './local/course-builder';
 import { developmentHarnessPrompt } from './local/development-harness';

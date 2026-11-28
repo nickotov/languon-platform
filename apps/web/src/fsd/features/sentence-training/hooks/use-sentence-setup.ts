@@ -19,6 +19,8 @@ export function useSentenceSetup({
 }): SentenceSetupController {
     const store = useMemo(
         () => new SentenceSetup(api, initialExplanationLanguage),
+        // A different session identity must never reuse the previous account's store.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
         [api, identity, initialExplanationLanguage],
     );
 

@@ -8,12 +8,9 @@ import type {
 import {
     LearningEntryUnavailableError,
     LearningInvalidRequestError,
-} from '../../../../learning/domain/errors';
-import { sentenceLanguageMatches } from '../../../../learning/domain/sentence-language';
-import type {
-    SentenceCandidate,
-    SentenceEntry,
-} from '../../../../learning/domain/sentence-types';
+} from '../../../../learning';
+import { sentenceLanguageMatches } from '../../../../learning';
+import type { SentenceCandidate, SentenceEntry } from '../../../../learning';
 import type { VocabularyPracticeContent } from './vocabulary-practice-source';
 import type { knowledgeSentenceExercisesTable } from './knowledge-sentence-schema';
 

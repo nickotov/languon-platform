@@ -267,10 +267,7 @@ missing evidence, even if other layers pass.
    failures/remediation and limits in the active delivery record. Skipped or
    unavailable required flows remain missing evidence.
 
-For additional visual/manual observations, use
-[`critical-browser-verification`](../../.agents/skills/critical-browser-verification/SKILL.md)
-with Luna where available. It uses the existing safe browser wrapper. This is
-exploratory evidence, not a substitute for the registered regression gate.
+Use [critical-flow observations](../../.agents/skills/browser-verification/references/critical-flow.md) for additional manual evidence from the local browser. The authorized runner uses the safe wrapper and reports its model, inspected states and gaps alongside the registered regression result.
 
 ## Manual development readiness
 

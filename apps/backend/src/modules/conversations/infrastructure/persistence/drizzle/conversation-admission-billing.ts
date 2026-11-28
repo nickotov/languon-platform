@@ -1,5 +1,5 @@
 import type { ConversationBilling } from '@languon/contracts';
-import { formatCreditMilli } from '../../../../ai-credits/domain/exact-credit-amount';
+import { formatCreditMilli } from '../../../../ai-credits';
 
 /** Admission pins the visible hold; only canonical settlement can replace it. */
 export function conversationAdmissionBilling(

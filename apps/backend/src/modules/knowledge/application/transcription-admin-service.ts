@@ -1,6 +1,6 @@
-import {
-    KnowledgeTranscriptionAdminApplyRequestSchema,
-    KnowledgeTranscriptionAdminPreviewRequestSchema,
+import type {
+    KnowledgeTranscriptionAdminPreviewRequest,
+    KnowledgeTranscriptionAdminApplyRequest,
 } from '@languon/contracts';
 import { AdminAiSettingsConflictError } from '../../administration/application/administration-errors';
 import type {
@@ -21,9 +21,10 @@ export class TranscriptionAdminService {
         return this.store.read();
     }
 
-    async preview(actor: TranscriptionAdminActor, candidate: unknown) {
-        const request =
-            KnowledgeTranscriptionAdminPreviewRequestSchema.parse(candidate);
+    async preview(
+        actor: TranscriptionAdminActor,
+        request: KnowledgeTranscriptionAdminPreviewRequest,
+    ) {
         const readiness = await this.store.preview(request);
         const expiresAt = new Date(
             this.now().getTime() + 5 * 60_000,
@@ -39,10 +40,10 @@ export class TranscriptionAdminService {
         };
     }
 
-    async apply(actor: TranscriptionAdminActor, candidate: unknown) {
-        const input =
-            KnowledgeTranscriptionAdminApplyRequestSchema.parse(candidate);
-
+    async apply(
+        actor: TranscriptionAdminActor,
+        input: KnowledgeTranscriptionAdminApplyRequest,
+    ) {
         if (
             !this.signer.verify(
                 actor,

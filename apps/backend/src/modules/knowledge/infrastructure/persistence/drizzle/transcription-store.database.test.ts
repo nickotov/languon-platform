@@ -45,7 +45,7 @@ import {
     knowledgeTranscriptionStateTable as state,
 } from './transcription-accounting-schema';
 import { transcriptionCredentialFingerprint } from '../../transcription-credential-fingerprint';
-import { createKnowledgeTranscriptionWorker } from '../../transcription-job-composition';
+import { createKnowledgeTranscriptionWorker } from '../../../composition/transcription-job';
 import { knowledgeNotesTable } from './schema';
 import type { KnowledgeDatabase } from './knowledge-transaction';
 import { evaluateNativeProviderCost } from '../../../../ai-credits/domain/native-provider-pricing';

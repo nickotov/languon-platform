@@ -10,9 +10,7 @@ import {
     exerciseActivityExamples,
     exerciseExampleLabels,
 } from '@/fsd/entities/learning-blocks';
-import { I18nProvider, useI18n } from '@/fsd/shared/i18n';
-import { en } from '@/fsd/shared/i18n/messages/en';
-import { ru } from '@/fsd/shared/i18n/messages/ru';
+import { useI18n } from '@/fsd/shared/i18n';
 import { LessonRunPreview } from './lesson-run-preview';
 
 const examples = exerciseActivityExamples('en').filter((item) =>
@@ -164,23 +162,6 @@ function noAction() {}
 const meta = {
     title: 'Features/Lesson generation/Prepared content',
     component: LessonRunPreview,
-    decorators: [
-        (Story, context) => {
-            const locale =
-                (context.parameters.locale ?? context.globals.locale) === 'ru'
-                    ? 'ru'
-                    : 'en';
-
-            return (
-                <I18nProvider
-                    locale={locale}
-                    messages={locale === 'ru' ? ru : en}
-                >
-                    <Story />
-                </I18nProvider>
-            );
-        },
-    ],
     args: {
         run,
         preview,

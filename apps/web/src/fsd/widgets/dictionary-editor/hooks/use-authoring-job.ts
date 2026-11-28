@@ -1,3 +1,4 @@
+import { dictionaryKeys } from '@/fsd/entities/dictionary';
 import { dictionaryApi } from '@/fsd/entities/dictionary';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
@@ -17,7 +18,7 @@ export function useAuthoringJob({
     | 'requestWithSession'
 >) {
     const authoringJob = useQuery({
-        queryKey: ['dictionary-card-authoring-job', authoringJobId],
+        queryKey: dictionaryKeys.authoringJob(authoringJobId),
         queryFn: async ({ signal }) => {
             const response = await requestWithSession((token) =>
                 dictionaryApi.readGenerationJob(token, authoringJobId!, signal),
@@ -37,7 +38,7 @@ export function useAuthoringJob({
         if (authoringJob.data?.state === 'review') {
             setAuthoringReviewJob(authoringJob.data);
         }
-    }, [authoringJob.data]);
+    }, [authoringJob.data, setAuthoringReviewJob]);
 
     return { authoringJob };
 }

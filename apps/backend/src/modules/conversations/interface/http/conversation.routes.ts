@@ -1,10 +1,15 @@
+import { DeletedResponseSchema } from '@languon/contracts';
+import {
+    createModuleApp,
+    bearerToken,
+} from '../../../../interface/http/module-app';
 import { registerConversationGenerationPreviewRoute } from './conversation-generation-preview.routes';
 import { registerConversationGenerationRoutes } from './conversation-generation.routes';
 import { registerConversationDictionarySnippetRoutes } from './conversation-dictionary-snippet.routes';
 import { registerConversationContentProposalRoutes } from './conversation-content-proposal.routes';
 import { randomUUID } from 'node:crypto';
 import type { Context } from 'hono';
-import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi';
+import { createRoute, z } from '@hono/zod-openapi';
 import { bodyLimit } from 'hono/body-limit';
 import { streamSSE } from 'hono/streaming';
 import {
@@ -34,9 +39,9 @@ import {
     type AuthHttpPolicy,
     InvalidBearerAuthorizationError,
     InvalidRequestOriginError,
-} from '../../../authentication/interface/http/auth-http-policy';
+} from '../../../../interface/http/auth-http-policy';
 import { mapDictionaryHttpError } from '../../../dictionaries/interface/http/dictionary-http-error-mapping';
-import { KnowledgeDomainError } from '../../../knowledge/domain/knowledge';
+import { KnowledgeDomainError } from '../../../knowledge';
 
 const json = (schema: z.ZodType, description = 'Success') => ({
     description,
@@ -76,10 +81,12 @@ const referenceId = id.extend({ textId: z.uuid() });
 const security = [{ bearerAuth: [] as string[] }];
 export function createConversationRoutes({
     service,
+    authenticate,
     policy,
     reportRunCommandFailure,
 }: {
     service: ConversationService;
+    authenticate: (token: string) => Promise<{ userId: string }>;
     policy: AuthHttpPolicy;
     reportRunCommandFailure?: (event: {
         command: string;
@@ -109,26 +116,18 @@ export function createConversationRoutes({
         return requestId;
     }
 
-    const app = new OpenAPIHono({
-        defaultHook: (result, c) => {
-            if (!result.success) {
-                return c.json(
-                    {
-                        error: {
-                            code: 'invalid_request',
-                            message: 'The request is invalid.',
-                            requestId: errorReference(
-                                c,
-                                'invalid_request',
-                                400,
-                            ),
-                        },
-                    },
-                    400,
-                );
-            }
-        },
-    });
+    const app = createModuleApp((c) =>
+        c.json(
+            {
+                error: {
+                    code: 'invalid_request',
+                    message: 'The request is invalid.',
+                    requestId: errorReference(c, 'invalid_request', 400),
+                },
+            },
+            400,
+        ),
+    );
 
     app.openAPIRegistry.registerComponent('securitySchemes', 'bearerAuth', {
         type: 'http',
@@ -256,22 +255,18 @@ export function createConversationRoutes({
         );
     });
 
-    const access = (c: Context) =>
-        service.access(
-            policy.parseBearerAuthorization(
-                c.req.header('Authorization') ?? null,
-            ),
-            c.req.raw.signal,
-            c.req.header('X-Languon-Share-Key'),
-        );
-    const revalidate = (c: Context) =>
-        service.revalidate(
-            policy.parseBearerAuthorization(
-                c.req.header('Authorization') ?? null,
-            ),
-            c.req.raw.signal,
-            c.req.header('X-Languon-Share-Key'),
-        );
+    // Streams check the live session at each poll without charging request admission again.
+    const revalidate = async (c: Context) => {
+        const token = bearerToken(c, policy);
+        c.req.raw.signal.throwIfAborted();
+        const { userId } = await authenticate(token);
+        c.req.raw.signal.throwIfAborted();
+        const shareKey = c.req.header('X-Languon-Share-Key');
+
+        return { ownerId: userId, ...(shareKey ? { shareKey } : {}) };
+    };
+    const access = async (c: Context) =>
+        service.access(await revalidate(c), c.req.raw.signal);
 
     app.openapi(
         createRoute({
@@ -391,7 +386,7 @@ export function createConversationRoutes({
             security,
             request: { params: id },
             responses: {
-                200: json(z.object({ deleted: z.literal(true) })),
+                200: json(DeletedResponseSchema),
                 ...errors,
             },
         }),
@@ -644,7 +639,7 @@ export function createConversationRoutes({
             security,
             request: { params: draftId },
             responses: {
-                200: json(z.object({ deleted: z.literal(true) })),
+                200: json(DeletedResponseSchema),
                 ...errors,
             },
         }),

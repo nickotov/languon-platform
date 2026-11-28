@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { Editor } from '@tiptap/react';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import {
@@ -23,12 +23,15 @@ export function useEditorInsertPicker(editor: Editor, disabled: boolean) {
         setOpen(true);
     }
 
+    const closePicker = useEffectEvent(close);
+    const captureInsertion = useEffectEvent(capture);
+
     useEffect(() => {
         function key(event: KeyboardEvent) {
             if (isOpen.current) {
                 if (event.key === 'Escape') {
                     event.preventDefault();
-                    close();
+                    closePicker();
 
                     return;
                 }
@@ -91,7 +94,7 @@ export function useEditorInsertPicker(editor: Editor, disabled: boolean) {
             event.stopPropagation();
             const from = selection.from;
             editor.chain().focus().insertContent('/').run();
-            capture(from, from + 1, true);
+            captureInsertion(from, from + 1, true);
         }
 
         const pluginKey = new PluginKey('knowledgeInsertPicker');

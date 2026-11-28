@@ -1,3 +1,4 @@
+import type { HttpRequestMetadata } from '../../../../interface/http/request-metadata';
 import type {
     AuthCapabilitiesResponse,
     AuthenticationSuccessResponse,
@@ -28,58 +29,52 @@ export interface PasswordLoginHttpResult {
     response: PasswordLoginResponse;
 }
 
-export interface AuthHttpRequestMetadata {
-    clientAddress: string;
-    correlationId: string;
-    signal: AbortSignal;
-}
-
 export interface AuthenticationHttpOperations {
     capabilities(): Promise<AuthCapabilitiesResponse>;
     changePassword(
         accessToken: string,
         input: ChangePasswordRequest,
-        metadata: AuthHttpRequestMetadata,
+        metadata: HttpRequestMetadata,
     ): Promise<AuthenticationHttpResult>;
     currentUser(
         accessToken: string,
-        metadata: AuthHttpRequestMetadata,
+        metadata: HttpRequestMetadata,
     ): Promise<CurrentUserResponse>;
     forgotPassword(
         input: ForgotPasswordRequest,
-        metadata: AuthHttpRequestMetadata,
+        metadata: HttpRequestMetadata,
     ): Promise<ForgotPasswordResponse>;
     logout(
         refreshCredential: string | null,
-        metadata: AuthHttpRequestMetadata,
+        metadata: HttpRequestMetadata,
     ): Promise<LogoutResponse>;
     logoutAll(
         accessToken: string,
         refreshCredential: string | null,
-        metadata: AuthHttpRequestMetadata,
+        metadata: HttpRequestMetadata,
     ): Promise<LogoutAllResponse>;
     loginWithPassword(
         input: PasswordLoginRequest,
-        metadata: AuthHttpRequestMetadata,
+        metadata: HttpRequestMetadata,
     ): Promise<PasswordLoginHttpResult>;
     refresh(
         refreshCredential: string,
-        metadata: AuthHttpRequestMetadata,
+        metadata: HttpRequestMetadata,
     ): Promise<AuthenticationHttpResult>;
     resendEmailVerification(
         input: EmailVerificationResendRequest,
-        metadata: AuthHttpRequestMetadata,
+        metadata: HttpRequestMetadata,
     ): Promise<EmailVerificationResendResponse>;
     resetPassword(
         input: ResetPasswordRequest,
-        metadata: AuthHttpRequestMetadata,
+        metadata: HttpRequestMetadata,
     ): Promise<ResetPasswordResponse>;
     signUp(
         input: SignUpRequest,
-        metadata: AuthHttpRequestMetadata,
+        metadata: HttpRequestMetadata,
     ): Promise<SignUpResponse>;
     verifyEmail(
         input: EmailVerificationVerifyRequest,
-        metadata: AuthHttpRequestMetadata,
+        metadata: HttpRequestMetadata,
     ): Promise<AuthenticationHttpResult>;
 }

@@ -1,3 +1,4 @@
+import { fixtureTextAiAvailabilityPolicy } from '../../../support/text-ai-availability';
 import { seedDictionaryAccountingFixture } from '../../../support/dictionary-accounting-fixture';
 import { conversationCapacityObservationId } from '../../../../src/modules/text-ai/infrastructure/persistence/drizzle/text-ai-worker-readiness';
 import {
@@ -95,6 +96,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                 'DEEPSEEK_API_KEY',
                 textAiFixtureCredentials.DEEPSEEK_API_KEY,
             );
+
             client = createTestPostgresClient();
             other = createTestPostgresClient();
             database = createDrizzleDatabase(client, databaseSchema);
@@ -105,9 +107,13 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                 generate: randomUUID,
             });
 
-            generationStore = new DrizzleDictionaryGenerationStore(database, {
-                generate: randomUUID,
-            });
+            generationStore = new DrizzleDictionaryGenerationStore(
+                database,
+                {
+                    generate: randomUUID,
+                },
+                fixtureTextAiAvailabilityPolicy(process.env),
+            );
         });
 
         beforeEach(async () => {

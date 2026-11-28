@@ -1,5 +1,11 @@
 'use client';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+    useEffect,
+    useEffectEvent,
+    useRef,
+    useState,
+    type ReactNode,
+} from 'react';
 import type { Editor } from '@tiptap/react';
 import { EditorContent } from '@tiptap/react';
 import {
@@ -159,6 +165,7 @@ export function WorkspacePromptInput(props: {
         overlay.setPreview(null);
     }
 
+    const insertRequestedActivity = useEffectEvent(insertActivity);
     useEffect(() => {
         if (!editor) {
             return;
@@ -174,7 +181,7 @@ export function WorkspacePromptInput(props: {
             const activityId = request.exerciseActivityId;
             const frame = requestAnimationFrame(() => {
                 lastRequest.current = request.id;
-                insertActivity(activityId, true);
+                insertRequestedActivity(activityId, true);
             });
 
             return () => cancelAnimationFrame(frame);

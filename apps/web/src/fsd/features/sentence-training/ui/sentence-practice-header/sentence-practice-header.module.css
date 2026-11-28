@@ -3,45 +3,13 @@
     width: var(--size-16);
 }
 
-.iconAction {
-    position: relative;
-    border-radius: var(--radius-9999) !important;
-    border-width: 1px !important;
-    border-color: var(--border-strong) !important;
-    background-color: var(--background-surface) !important;
-    color: var(--text-primary) !important;
-}
-
-.iconAction::before {
-    position: absolute;
-    inset: calc(var(--size-8) * -1);
-    content: '';
-}
-
-.iconAction:hover {
-    background-color: var(--background-subtle) !important;
-}
-
-.iconAction:focus-visible {
-    outline: 2px solid transparent !important;
-    outline-offset: var(--size-2) !important;
-    box-shadow:
-        0 0 0 var(--size-2) var(--background-surface),
-        0 0 0 var(--size-4) var(--border-focus);
-}
-
-.smallIconAction {
-    height: var(--size-32) !important;
-    width: var(--size-32) !important;
-}
-
 .presentationAction {
-    display: none;
+    --icon-button-display: none;
 }
 
 @media (min-width: 768px) {
     .presentationAction {
-        display: inline-flex;
+        --icon-button-display: inline-flex;
     }
 }
 

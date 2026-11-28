@@ -8,8 +8,8 @@ import { and, eq } from 'drizzle-orm';
 import type { PostgresJsDatabase } from '@languon/database';
 import type { SpeechSource } from '@languon/contracts';
 import type { databaseSchema } from '../../../infrastructure/database/schema';
-import type { DictionaryCryptography } from '../../dictionaries/application/ports/dictionary-cryptography';
-import type { LearningAccess } from '../../learning/application/ports/learning-store';
+import type { DictionaryCryptography } from '../../dictionaries';
+import type { LearningAccess } from '../../learning';
 import {
     authorizeLearningDictionary,
     learningCardSettings,

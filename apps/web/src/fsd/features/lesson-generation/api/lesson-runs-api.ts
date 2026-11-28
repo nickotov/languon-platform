@@ -3,7 +3,7 @@ import {
     ConversationApiError,
     type ConversationSessionRequest,
 } from '@/fsd/entities/conversation';
-import { resolveApiUrl } from '@/fsd/shared/api/api-url';
+import { requestApiResponse, apiDeadline } from '@/fsd/shared/api/transport';
 
 async function request<T>(
     session: ConversationSessionRequest,
@@ -16,15 +16,11 @@ async function request<T>(
     const id = c.ConversationSchema.shape.id.parse(conversationId);
 
     return session(async (token) => {
-        const response = await fetch(
-            `${resolveApiUrl(process.env.NODE_ENV, process.env.NEXT_PUBLIC_API_URL)}/conversations/${encodeURIComponent(id)}/generation-runs${suffix}`,
+        const response = await requestApiResponse(
+            `/conversations/${encodeURIComponent(id)}/generation-runs${suffix}`,
             {
                 method: body === undefined ? 'GET' : 'POST',
-                credentials: 'include',
-                cache: 'no-store',
-                signal: signal
-                    ? AbortSignal.any([signal, AbortSignal.timeout(30_000)])
-                    : AbortSignal.timeout(30_000),
+                signal: apiDeadline(signal),
                 headers: {
                     Authorization: `Bearer ${token}`,
                     Accept: 'application/json',

@@ -14,7 +14,7 @@ import {
 import type {
     TextAiExecutionSnapshot,
     TextAiProviderBudgetPolicy,
-} from '../../../text-ai/application/text-ai-provider-catalog';
+} from '../../../text-ai';
 import { resolveTextAiProviderOptions } from '../../../text-ai/infrastructure/ai/text-ai-provider-resolver';
 import { textAiRequestLimits } from '../../../text-ai/infrastructure/ai/text-ai-provider-catalog';
 import { withQueuedTextAiProviderAttempt } from '../../../text-ai/infrastructure/ai/with-queued-text-ai-provider-attempt';

@@ -1,23 +1,18 @@
-import {
-    CreateKnowledgeNoteRequestSchema,
-    DeleteKnowledgeNoteRequestSchema,
-    KnowledgeNoteIdParamsSchema,
-    ListKnowledgeQuerySchema,
-    RestoreKnowledgeNoteRequestSchema,
-    UpdateKnowledgeNoteRequestSchema,
-    CreateKnowledgeWorkspaceDraftRequestSchema,
-    UpdateKnowledgeWorkingRequestSchema,
-    SaveKnowledgeWorkspaceRequestSchema,
-    SaveKnowledgeCopyRequestSchema,
-    CopySharedKnowledgeRequestSchema,
-    ResolveKnowledgeWorkingRequestSchema,
-    type CreateKnowledgeNoteRequest,
-    type DeleteKnowledgeNoteRequest,
-    type ListKnowledgeQuery,
-    type RestoreKnowledgeNoteRequest,
-    type UpdateKnowledgeNoteRequest,
+import type {
+    ListKnowledgeQuery,
+    CreateKnowledgeNoteRequest,
+    UpdateKnowledgeNoteRequest,
+    DeleteKnowledgeNoteRequest,
+    RestoreKnowledgeNoteRequest,
+    CreateKnowledgeWorkspaceDraftRequest,
+    UpdateKnowledgeWorkingRequest,
+    ResolveKnowledgeWorkingRequest,
+    SaveKnowledgeWorkspaceRequest,
+    SaveKnowledgeCopyRequest,
+    CopySharedKnowledgeRequest,
 } from '@languon/contracts';
-import type { RateLimiter } from '../../authentication/application/ports/rate-limiter';
+import type { KnowledgeActorContext } from './actor-context';
+import type { RateLimiter } from '../../authentication';
 import { KnowledgeDomainError } from '../domain/knowledge';
 import type { KnowledgeStore } from './knowledge-store';
 export interface KnowledgeRequestContext {
@@ -26,249 +21,130 @@ export interface KnowledgeRequestContext {
 }
 export interface KnowledgeDependencies {
     store: KnowledgeStore;
-    authenticate: (token: string) => Promise<{ userId: string }>;
     rateLimiter: RateLimiter;
 }
 export class KnowledgeService {
     constructor(private readonly dependencies: KnowledgeDependencies) {}
-    private async owner(
-        token: string,
-        context: KnowledgeRequestContext,
-    ): Promise<string> {
-        context.signal.throwIfAborted();
-        const addressDecision = await this.dependencies.rateLimiter.consume({
-            scope: 'knowledge-http',
-            subject: context.clientAddress,
-            limit: 180,
-            windowMs: 60_000,
-            signal: context.signal,
-        });
 
-        if (!addressDecision.allowed) {
-            throw new KnowledgeDomainError(
-                'rate_limited',
-                'Too many requests. Please try again shortly.',
-            );
-        }
-
-        const principal = await this.dependencies.authenticate(token);
-        const ownerDecision = await this.dependencies.rateLimiter.consume({
-            scope: 'knowledge-owner',
-            subject: principal.userId,
-            limit: 180,
-            windowMs: 60_000,
-            signal: context.signal,
-        });
-
-        if (!ownerDecision.allowed) {
-            throw new KnowledgeDomainError(
-                'rate_limited',
-                'Too many requests. Please try again shortly.',
-            );
-        }
-
-        return principal.userId;
+    async list(context: KnowledgeActorContext, query: ListKnowledgeQuery) {
+        return this.dependencies.store.list(context.actorId, query);
     }
 
-    async list(
-        token: string,
-        context: KnowledgeRequestContext,
-        query: ListKnowledgeQuery,
-    ) {
-        return this.dependencies.store.list(
-            await this.owner(token, context),
-            ListKnowledgeQuerySchema.parse(query),
-        );
-    }
-
-    async get(token: string, context: KnowledgeRequestContext, noteId: string) {
-        return this.dependencies.store.get(
-            await this.owner(token, context),
-            this.noteId(noteId),
-        );
+    async get(context: KnowledgeActorContext, noteId: string) {
+        return this.dependencies.store.get(context.actorId, noteId);
     }
 
     async create(
-        token: string,
-        context: KnowledgeRequestContext,
+        context: KnowledgeActorContext,
         input: CreateKnowledgeNoteRequest,
     ) {
-        return this.dependencies.store.create(
-            await this.owner(token, context),
-            CreateKnowledgeNoteRequestSchema.parse(input),
-        );
+        return this.dependencies.store.create(context.actorId, input);
     }
 
     async update(
-        token: string,
-        context: KnowledgeRequestContext,
+        context: KnowledgeActorContext,
         noteId: string,
         input: UpdateKnowledgeNoteRequest,
     ) {
-        return this.dependencies.store.update(
-            await this.owner(token, context),
-            this.noteId(noteId),
-            UpdateKnowledgeNoteRequestSchema.parse(input),
-        );
+        return this.dependencies.store.update(context.actorId, noteId, input);
     }
 
     async delete(
-        token: string,
-        context: KnowledgeRequestContext,
+        context: KnowledgeActorContext,
         noteId: string,
         input: DeleteKnowledgeNoteRequest,
     ) {
-        return this.dependencies.store.delete(
-            await this.owner(token, context),
-            this.noteId(noteId),
-            DeleteKnowledgeNoteRequestSchema.parse(input),
-        );
+        return this.dependencies.store.delete(context.actorId, noteId, input);
     }
 
-    async revisions(
-        token: string,
-        context: KnowledgeRequestContext,
-        noteId: string,
-    ) {
-        return this.dependencies.store.revisions(
-            await this.owner(token, context),
-            this.noteId(noteId),
-        );
+    async revisions(context: KnowledgeActorContext, noteId: string) {
+        return this.dependencies.store.revisions(context.actorId, noteId);
     }
 
     async restore(
-        token: string,
-        context: KnowledgeRequestContext,
+        context: KnowledgeActorContext,
         noteId: string,
         input: RestoreKnowledgeNoteRequest,
     ) {
-        return this.dependencies.store.restore(
-            await this.owner(token, context),
-            this.noteId(noteId),
-            RestoreKnowledgeNoteRequestSchema.parse(input),
-        );
-    }
-
-    private noteId(noteId: string) {
-        return KnowledgeNoteIdParamsSchema.parse({ noteId }).noteId;
+        return this.dependencies.store.restore(context.actorId, noteId, input);
     }
 
     async listWorkspaces(
-        token: string,
-        context: KnowledgeRequestContext,
+        context: KnowledgeActorContext,
         query: ListKnowledgeQuery,
     ) {
-        return this.dependencies.store.listWorkspaces(
-            await this.owner(token, context),
-            ListKnowledgeQuerySchema.parse(query),
-        );
+        return this.dependencies.store.listWorkspaces(context.actorId, query);
     }
 
-    async getWorkspace(
-        token: string,
-        context: KnowledgeRequestContext,
-        noteId: string,
-    ) {
-        return this.dependencies.store.getWorkspace(
-            await this.owner(token, context),
-            this.noteId(noteId),
-        );
+    async getWorkspace(context: KnowledgeActorContext, noteId: string) {
+        return this.dependencies.store.getWorkspace(context.actorId, noteId);
     }
 
     async createDraft(
-        token: string,
-        context: KnowledgeRequestContext,
-        input: unknown,
+        context: KnowledgeActorContext,
+        input: CreateKnowledgeWorkspaceDraftRequest,
     ) {
-        return this.dependencies.store.createDraft(
-            await this.owner(token, context),
-            CreateKnowledgeWorkspaceDraftRequestSchema.parse(input),
-        );
+        return this.dependencies.store.createDraft(context.actorId, input);
     }
 
     async updateWorking(
-        token: string,
-        context: KnowledgeRequestContext,
+        context: KnowledgeActorContext,
         noteId: string,
-        input: unknown,
+        input: UpdateKnowledgeWorkingRequest,
     ) {
         return this.dependencies.store.updateWorking(
-            await this.owner(token, context),
-            this.noteId(noteId),
-            UpdateKnowledgeWorkingRequestSchema.parse(input),
+            context.actorId,
+            noteId,
+            input,
         );
     }
 
     async resolveWorking(
-        token: string,
-        context: KnowledgeRequestContext,
+        context: KnowledgeActorContext,
         noteId: string,
-        input: unknown,
+        input: ResolveKnowledgeWorkingRequest,
     ) {
         return this.dependencies.store.resolveWorking(
-            await this.owner(token, context),
-            this.noteId(noteId),
-            ResolveKnowledgeWorkingRequestSchema.parse(input),
+            context.actorId,
+            noteId,
+            input,
         );
     }
 
     async saveWorkspace(
-        token: string,
-        context: KnowledgeRequestContext,
+        context: KnowledgeActorContext,
         noteId: string,
-        input: unknown,
+        input: SaveKnowledgeWorkspaceRequest,
     ) {
         return this.dependencies.store.saveWorkspace(
-            await this.owner(token, context),
-            this.noteId(noteId),
-            SaveKnowledgeWorkspaceRequestSchema.parse(input),
+            context.actorId,
+            noteId,
+            input,
         );
     }
 
     async saveWorkspaceCopy(
-        token: string,
-        context: KnowledgeRequestContext,
+        context: KnowledgeActorContext,
         noteId: string,
-        input: unknown,
+        input: SaveKnowledgeCopyRequest,
     ) {
         return this.dependencies.store.saveWorkspaceCopy(
-            await this.owner(token, context),
-            this.noteId(noteId),
-            SaveKnowledgeCopyRequestSchema.parse(input),
+            context.actorId,
+            noteId,
+            input,
         );
     }
 
-    async getShare(
-        token: string,
-        context: KnowledgeRequestContext,
-        noteId: string,
-    ) {
-        return this.dependencies.store.getShare(
-            await this.owner(token, context),
-            this.noteId(noteId),
-        );
+    async getShare(context: KnowledgeActorContext, noteId: string) {
+        return this.dependencies.store.getShare(context.actorId, noteId);
     }
 
-    async issueShare(
-        token: string,
-        context: KnowledgeRequestContext,
-        noteId: string,
-    ) {
-        return this.dependencies.store.issueShare(
-            await this.owner(token, context),
-            this.noteId(noteId),
-        );
+    async issueShare(context: KnowledgeActorContext, noteId: string) {
+        return this.dependencies.store.issueShare(context.actorId, noteId);
     }
 
-    async revokeShare(
-        token: string,
-        context: KnowledgeRequestContext,
-        noteId: string,
-    ) {
-        return this.dependencies.store.revokeShare(
-            await this.owner(token, context),
-            this.noteId(noteId),
-        );
+    async revokeShare(context: KnowledgeActorContext, noteId: string) {
+        return this.dependencies.store.revokeShare(context.actorId, noteId);
     }
 
     async readShared(
@@ -296,17 +172,16 @@ export class KnowledgeService {
     }
 
     async copyShared(
-        token: string,
-        context: KnowledgeRequestContext,
+        context: KnowledgeActorContext,
         locator: string,
         key: string,
-        input: unknown,
+        input: CopySharedKnowledgeRequest,
     ) {
         return this.dependencies.store.copyShared(
-            await this.owner(token, context),
+            context.actorId,
             locator,
             key,
-            CopySharedKnowledgeRequestSchema.parse(input),
+            input,
         );
     }
 }

@@ -1,7 +1,4 @@
-import {
-    formatCreditMilli,
-    parseCreditMilli,
-} from '../../../../ai-credits/domain/exact-credit-amount';
+import { formatCreditMilli, parseCreditMilli } from '../../../../ai-credits';
 
 /** Numeric admin transport is decimal credits; storage and all arithmetic are milli-credits. */
 export function adminCreditsToMilli(amount: number): bigint {

@@ -9,7 +9,7 @@ import { beforeAll, beforeEach, afterAll, describe, it, expect } from 'vitest';
 import { databaseSchema } from '../../../../../src/infrastructure/database/schema';
 import { usersTable } from '../../../../../src/modules/users/infrastructure/persistence/drizzle/schema';
 import { DrizzleTextContentStore } from '../../../../../src/modules/texts/infrastructure/persistence/drizzle/drizzle-text-content-store';
-import { createTextsCryptography } from '../../../../../src/modules/texts/infrastructure/texts-composition';
+import { createTextsCryptography } from '../../../../../src/modules/texts/composition';
 import {
     textFoldersTable,
     textsTable,

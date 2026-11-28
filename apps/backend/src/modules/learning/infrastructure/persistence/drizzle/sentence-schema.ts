@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import type { KnowledgeLearningSourceBinding } from '../../../../knowledge/application/learning-source-binding';
+import type { KnowledgeLearningSourceBinding } from '../../../../knowledge';
 import {
     pgTable,
     uuid,
@@ -26,7 +26,7 @@ import type {
     SentenceGenerationInput,
     SentenceCheckInput,
 } from '../../../domain/sentence-types';
-import type { TextAiExecutionSnapshot } from '../../../../text-ai/application/text-ai-provider-catalog';
+import type { TextAiExecutionSnapshot } from '../../../../text-ai';
 import { usersTable } from '../../../../users/infrastructure/persistence/drizzle/schema';
 import {
     dictionariesTable,
@@ -373,6 +373,10 @@ export const sentenceAiJobsTable = pgTable(
         providerActualOutputTokens: integer('provider_actual_output_tokens'),
     },
     (t) => [
+        check(
+            'sentence_ai_jobs_active_accounting',
+            sql`${t.executionState} not in ('queued','running') or public.languon_job_accounting_supported(${t.selectedExecutionSnapshot}, ${t.aiCreditAccounted}, ${t.aiCreditReservationId}, ${t.aiCreditPricingRevision}, false)`,
+        ),
         unique('sentence_ai_jobs_operation_unique').on(
             t.learnerId,
             t.operationId,

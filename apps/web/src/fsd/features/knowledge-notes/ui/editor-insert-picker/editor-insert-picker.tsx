@@ -102,18 +102,20 @@ export function EditorInsertPicker({
         </CommandMenu>
     );
 
+    function handlePickerEscape(event: React.KeyboardEvent<HTMLButtonElement>) {
+        if (picker.open && event.key === 'Escape') {
+            event.preventDefault();
+            picker.close();
+        }
+    }
+
     return (
         <>
             <Popover open={picker.open} onOpenChange={changeOpen}>
                 <PopoverTrigger
                     ref={picker.triggerRef}
                     disabled={disabled}
-                    onKeyDown={(event) => {
-                        if (picker.open && event.key === 'Escape') {
-                            event.preventDefault();
-                            picker.close();
-                        }
-                    }}
+                    onKeyDown={handlePickerEscape}
                 >
                     {labels.add}
                 </PopoverTrigger>

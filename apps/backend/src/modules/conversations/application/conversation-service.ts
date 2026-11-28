@@ -3,7 +3,7 @@ import {
     type RateLimiter,
     type ConcurrentRequestLimiter,
     type ConcurrentRequestLease,
-} from '../../authentication/application/ports/rate-limiter';
+} from '../../authentication';
 import { ConversationError } from '../domain/conversation';
 import type {
     ConversationAccess,
@@ -12,9 +12,6 @@ import type {
 export class ConversationService {
     constructor(
         public readonly store: ConversationStore,
-        private readonly authenticate: (
-            token: string,
-        ) => Promise<{ userId: string }>,
         private readonly rateLimiter: RateLimiter,
         private readonly streamLimiter: ConcurrentRequestLimiter,
     ) {}
@@ -158,11 +155,10 @@ export class ConversationService {
     }
 
     async access(
-        token: string,
+        actor: ConversationAccess,
         signal: AbortSignal,
-        shareKey?: string,
     ): Promise<ConversationAccess> {
-        const actor = await this.revalidate(token, signal, shareKey);
+        signal.throwIfAborted();
         const decision = await this.rateLimiter
             .consume({
                 scope: 'contextual-assistant',
@@ -190,18 +186,5 @@ export class ConversationService {
         }
 
         return actor;
-    }
-
-    /** An existing stream rechecks the session without admitting another HTTP action. */
-    async revalidate(
-        token: string,
-        signal: AbortSignal,
-        shareKey?: string,
-    ): Promise<ConversationAccess> {
-        signal.throwIfAborted();
-        const actor = await this.authenticate(token);
-        signal.throwIfAborted();
-
-        return { ownerId: actor.userId, ...(shareKey ? { shareKey } : {}) };
     }
 }

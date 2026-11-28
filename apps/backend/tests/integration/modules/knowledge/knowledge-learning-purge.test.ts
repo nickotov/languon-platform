@@ -14,10 +14,8 @@ import { pinKnowledgeLearningSource } from '../../../../src/modules/knowledge/in
 import { DrizzleTextsJobStore } from '../../../../src/modules/texts/infrastructure/persistence/drizzle/drizzle-texts-job-store';
 import { DrizzleTextAiAdmissionParticipant } from '../../../../src/modules/text-ai/infrastructure/persistence/drizzle/text-ai-admission-participant';
 import { DrizzleAiCreditTransactionParticipant } from '../../../../src/modules/ai-credits/infrastructure/persistence/drizzle/drizzle-ai-credit-participant';
-import {
-    ActionAllowanceConfirmationRequired,
-    withActionAllowanceConsent,
-} from '../../../../src/modules/ai-credits/infrastructure/action-allowance-consent';
+import { ActionAllowanceConfirmationRequired } from '../../../../src/modules/ai-credits/domain/action-allowance';
+import { withActionAllowanceConsent } from '../../../../src/modules/ai-credits/application/action-allowance-context';
 import {
     aiCreditActionsTable,
     aiCreditActionAttemptsTable,

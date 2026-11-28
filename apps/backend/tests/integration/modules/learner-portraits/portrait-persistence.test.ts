@@ -1,3 +1,4 @@
+import { fixtureRouteFingerprint } from '../../../support/text-ai-routing-fixture';
 import { DrizzleActionAccountingParticipant } from '../../../../src/modules/ai-credits/infrastructure/persistence/drizzle/drizzle-action-accounting-participant';
 import { DrizzleAiCreditTransactionParticipant } from '../../../../src/modules/ai-credits/infrastructure/persistence/drizzle/drizzle-ai-credit-participant';
 import { aiCreditActionsTable } from '../../../../src/modules/ai-credits/infrastructure/persistence/drizzle/action-accounting-schema';
@@ -200,50 +201,7 @@ run('learner portrait durable persistence', () => {
     it.each(['success', 'failure', 'stopped'] as const)(
         'settles a new paid interview action atomically for %s',
         async (outcome) => {
-            await seedPortraitAdmissionFixture(database, now());
-            const policies = await database
-                .select({ version: capabilityPolicyRevisionsTable.version })
-                .from(capabilityPolicyRevisionsTable)
-                .where(
-                    eq(
-                        capabilityPolicyRevisionsTable.capability,
-                        'portrait-interview',
-                    ),
-                );
-
-            await database.insert(capabilityPolicyRevisionsTable).values({
-                id: randomUUID(),
-                capability: 'portrait-interview',
-                funding: 'customer',
-                version:
-                    Math.max(0, ...policies.map((policy) => policy.version)) +
-                    1,
-                createdAt: now(),
-                reason: 'Synthetic paid portrait persistence fixture policy',
-            });
-
-            await database.transaction((tx) =>
-                new DrizzleAiCreditTransactionParticipant(tx).issueGrant({
-                    amount: 100_000n,
-                    createdAt: now(),
-                    expiresAt: null,
-                    ownerId,
-                    source: 'purchase',
-                    sourceReference: `interview-action-${randomUUID()}`,
-                }),
-            );
-
-            store = new DrizzleInterviewStore(
-                database,
-                createInterviewAdmission({
-                    selectionPolicy: {
-                        routingEnabled: true,
-                        credentialConfigured: () => true,
-                        pricingAdmissionEnabled: true,
-                    },
-                }),
-            );
-
+            await usePaidInterviewStore();
             const queued = await enqueue(true);
             const claim = await store.claim();
             expect(claim?.id).toBe(queued.id);
@@ -353,6 +311,52 @@ run('learner portrait durable persistence', () => {
             }
         },
     );
+
+    async function usePaidInterviewStore() {
+        await seedPortraitAdmissionFixture(database, now());
+        const policies = await database
+            .select({ version: capabilityPolicyRevisionsTable.version })
+            .from(capabilityPolicyRevisionsTable)
+            .where(
+                eq(
+                    capabilityPolicyRevisionsTable.capability,
+                    'portrait-interview',
+                ),
+            );
+
+        await database.insert(capabilityPolicyRevisionsTable).values({
+            id: randomUUID(),
+            capability: 'portrait-interview',
+            funding: 'customer',
+            version:
+                Math.max(0, ...policies.map((policy) => policy.version)) + 1,
+            createdAt: now(),
+            reason: 'Synthetic paid portrait persistence fixture policy',
+        });
+
+        await database.transaction((tx) =>
+            new DrizzleAiCreditTransactionParticipant(tx).issueGrant({
+                amount: 100_000n,
+                createdAt: now(),
+                expiresAt: null,
+                ownerId,
+                source: 'purchase',
+                sourceReference: `interview-action-${randomUUID()}`,
+            }),
+        );
+
+        store = new DrizzleInterviewStore(
+            database,
+            createInterviewAdmission({
+                selectionPolicy: {
+                    routingEnabled: true,
+                    credentialConfigured: () => true,
+                    routeFingerprint: fixtureRouteFingerprint,
+                    pricingAdmissionEnabled: true,
+                },
+            }),
+        );
+    }
 
     async function draft() {
         return service.saveDraft(ownerId, {
@@ -743,7 +747,8 @@ run('learner portrait durable persistence', () => {
     });
 
     it('account purge recovers expired running work without an interview worker and respects live leases', async () => {
-        const admitted = await enqueue();
+        await usePaidInterviewStore();
+        const admitted = await enqueue(true);
         const claim = await store.claim();
         expect(claim?.id).toBe(admitted.id);
         await database
@@ -787,8 +792,9 @@ run('learner portrait durable persistence', () => {
     });
 
     it('recovers and erases under the deployment purge role without reading private payloads', async () => {
+        await usePaidInterviewStore();
         await draft();
-        const admitted = await enqueue();
+        const admitted = await enqueue(true);
         expect((await store.claim())?.id).toBe(admitted.id);
         await database
             .update(operations)

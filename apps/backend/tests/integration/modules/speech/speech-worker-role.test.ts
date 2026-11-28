@@ -1,3 +1,4 @@
+import { authorizeAdminHttpMutation } from '../../../../src/modules/administration/composition';
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import {
@@ -117,6 +118,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                     database: PostgresJsDatabase<typeof databaseSchema>,
                 ) =>
                     new DrizzleSpeechStore({
+                        authorizeAdminMutation: authorizeAdminHttpMutation,
                         database,
                         fingerprintSecret:
                             'synthetic-speech-worker-role-secret',

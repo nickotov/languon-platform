@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import { KnowledgeNoteContentSchema } from '@languon/contracts';
-import { AuthHttpPolicy } from '../../../authentication/interface/http/auth-http-policy';
+import { AuthHttpPolicy } from '../../../../interface/http/auth-http-policy';
 import { KnowledgeService } from '../../application/knowledge-service';
 import type { KnowledgeStore } from '../../application/knowledge-store';
 import { KnowledgeDomainError } from '../../domain/knowledge';
@@ -95,8 +95,7 @@ function fixture() {
         restore: vi.fn(async () => note),
     } satisfies KnowledgeStore;
     const authenticate = vi.fn(async () => ({ userId: owner }));
-    const service = new KnowledgeService({
-        store,
+    const ownerAuthority = {
         authenticate,
         rateLimiter: {
             linkSubject: vi.fn(async () => {}),
@@ -107,6 +106,11 @@ function fixture() {
                 retryAfterSeconds: 0,
             })),
         },
+    };
+    const service = new KnowledgeService({
+        store,
+
+        rateLimiter: ownerAuthority.rateLimiter,
     });
     const policy = new AuthHttpPolicy({
         allowedOrigins: ['http://localhost:3000'],
@@ -115,7 +119,11 @@ function fixture() {
     });
 
     return {
-        app: createKnowledgeRoutes({ service, policy }),
+        app: createKnowledgeRoutes({
+            authority: ownerAuthority,
+            service,
+            policy,
+        }),
         store,
         authenticate,
         owner,

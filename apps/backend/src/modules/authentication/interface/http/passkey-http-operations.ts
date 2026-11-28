@@ -1,3 +1,4 @@
+import type { HttpRequestMetadata } from '../../../../interface/http/request-metadata';
 import type {
     AuthenticationSuccessResponse,
     PasskeyAuthenticationOptionsResponse,
@@ -11,8 +12,6 @@ import type {
     RevokePasskeyResponse,
 } from '@languon/contracts';
 
-import type { AuthHttpRequestMetadata } from './authentication-http-operations';
-
 export interface PasskeyAuthenticationHttpResult {
     refreshCredential: string;
     response: AuthenticationSuccessResponse;
@@ -20,34 +19,34 @@ export interface PasskeyAuthenticationHttpResult {
 
 export interface PasskeyHttpOperations {
     authenticationOptions(
-        metadata: AuthHttpRequestMetadata,
+        metadata: HttpRequestMetadata,
     ): Promise<PasskeyAuthenticationOptionsResponse>;
     list(
         accessToken: string,
-        metadata: AuthHttpRequestMetadata,
+        metadata: HttpRequestMetadata,
     ): Promise<PasskeyListResponse>;
     registrationOptions(
         accessToken: string,
-        metadata: AuthHttpRequestMetadata,
+        metadata: HttpRequestMetadata,
     ): Promise<PasskeyRegistrationOptionsResponse>;
     rename(
         accessToken: string,
         passkeyId: string,
         input: RenamePasskeyRequest,
-        metadata: AuthHttpRequestMetadata,
+        metadata: HttpRequestMetadata,
     ): Promise<RenamePasskeyResponse>;
     revoke(
         accessToken: string,
         passkeyId: string,
-        metadata: AuthHttpRequestMetadata,
+        metadata: HttpRequestMetadata,
     ): Promise<RevokePasskeyResponse>;
     verifyAuthentication(
         input: PasskeyAuthenticationVerifyRequest,
-        metadata: AuthHttpRequestMetadata,
+        metadata: HttpRequestMetadata,
     ): Promise<PasskeyAuthenticationHttpResult>;
     verifyRegistration(
         accessToken: string,
         input: PasskeyRegistrationVerifyRequest,
-        metadata: AuthHttpRequestMetadata,
+        metadata: HttpRequestMetadata,
     ): Promise<PasskeyRegistrationVerifyResponse>;
 }

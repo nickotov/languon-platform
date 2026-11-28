@@ -1,3 +1,4 @@
+import type { AdminMutationPrincipal } from '../../administration';
 import type {
     SpeechResponse,
     SpeechSource,
@@ -193,11 +194,10 @@ export interface SpeechStore extends SpeechWorkerStore {
     }): Promise<{ recordings: AdminSpeechRecording[]; total: number }>;
     adminPlayback(recordingId: string): Promise<AudioObjectReference>;
     markDeleting(input: {
+        principal: AdminMutationPrincipal;
         audit: {
-            actorId: string;
             correlationId: string;
             reason: string;
-            occurredAt: Date;
         };
         recordings: {
             id: string;

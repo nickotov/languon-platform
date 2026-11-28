@@ -1,3 +1,4 @@
+import { textsKeys } from '@/fsd/entities/texts';
 import { useQuery } from '@tanstack/react-query';
 import type { TextFolder } from '@languon/contracts';
 import { textsApi, type RequestWithTextSession } from '@/fsd/entities/texts';
@@ -7,7 +8,7 @@ export function useTextDestinations(request: RequestWithTextSession) {
     const actorId = useSessionStore((state) => state.user?.id);
 
     return useQuery({
-        queryKey: ['texts', actorId, 'destinations'],
+        queryKey: textsKeys.list(actorId, 'destinations'),
         queryFn: async ({ signal }) => {
             const folders: TextFolder[] = [];
             let cursor: string | undefined;

@@ -87,7 +87,7 @@ export function PaletteRow({
 
     return (
         <>
-            <li
+            <div
                 aria-description={meta}
                 aria-label={item.label}
                 aria-selected={active}
@@ -129,9 +129,9 @@ export function PaletteRow({
                         />
                     </div>
                 ) : null}
-            </li>
+            </div>
             {pin.isError ? (
-                <li role='row'>
+                <div role='row'>
                     <div
                         aria-colspan={2}
                         className={styles.message}
@@ -144,7 +144,7 @@ export function PaletteRow({
                             </button>
                         </p>
                     </div>
-                </li>
+                </div>
             ) : null}
         </>
     );

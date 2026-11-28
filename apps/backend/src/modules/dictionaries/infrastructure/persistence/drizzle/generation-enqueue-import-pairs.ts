@@ -35,7 +35,7 @@ import { wireEffectiveSettings } from './generation-card-snapshots';
 import { assertGenerationAdmission } from './generation-admission';
 import {
     aiCreditJobValues,
-    reserveInitialAiCreditAttempt,
+    reserveDictionaryAction,
 } from './generation-accounting';
 import { mapOwnedDictionary, mapJob } from './generation-job-mapping';
 
@@ -381,12 +381,7 @@ export async function enqueueImportPairs(
             throw new DictionaryVersionConflictError();
         }
 
-        await reserveInitialAiCreditAttempt(
-            context,
-            tx,
-            job,
-            input.context.now,
-        );
+        await reserveDictionaryAction(context, tx, job, input.context.now);
 
         const [counts] = await tx
             .select({

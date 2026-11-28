@@ -15,7 +15,7 @@ Expose an `index.ts` when a slice has several modules. Keep references within
 the owning app and import across FSD layers only in the permitted direction.
 
 For visual work, inspect the runtime kit, stories and comparable screens.
-Apply `$ui-ux-composition` for hierarchy and supplied-design fidelity. For
+Apply `$ui-composition` for hierarchy and `$design-fidelity` for a supplied design. For
 Magic Patterns web sources, use `$magic-patterns-css-integration`. Root design
 handoff rules govern approval, external writes and untrusted design input.
 

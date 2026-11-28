@@ -1,3 +1,4 @@
+import { readPortraitState } from './read-portrait-state';
 import { clearLearnerPortraitInterview } from './portrait-deletion-participant';
 import { PortraitStateSchema, type PortraitState } from '@languon/contracts';
 import { eq } from 'drizzle-orm';
@@ -5,7 +6,6 @@ import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type { databaseSchema } from '../../../../../infrastructure/database/schema';
 import { usersTable } from '../../../../users/infrastructure/persistence/drizzle/schema';
 import {
-    emptyPortraitState,
     PortraitUserUnavailableError,
     type PortraitStore,
     type PortraitStoreSession,
@@ -34,18 +34,6 @@ export async function lockPortraitOwner(
     if (owner?.status !== 'active') {
         throw new PortraitUserUnavailableError();
     }
-}
-
-export async function readPortraitState(
-    tx: PortraitTransaction,
-    userId: string,
-): Promise<PortraitState> {
-    const [row] = await tx
-        .select({ state: learnerPortraitsTable.state })
-        .from(learnerPortraitsTable)
-        .where(eq(learnerPortraitsTable.ownerId, userId));
-
-    return row ? PortraitStateSchema.parse(row.state) : emptyPortraitState();
 }
 
 export async function savePortraitState(

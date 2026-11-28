@@ -1,27 +1,16 @@
 .practiceDialog {
-    background-color: var(--background-canvas) !important;
-}
-
-.practiceBody {
-    padding: 0px !important;
-    color: var(--text-primary) !important;
-}
-
-.practiceFooter {
-    background-color: var(--background-surface) !important;
-    padding-left: var(--space-16) !important;
-    padding-right: var(--space-16) !important;
-    padding-top: var(--space-12) !important;
-    padding-bottom: max(
-        var(--space-12),
-        env(safe-area-inset-bottom)
-    ) !important;
+    --dialog-background: var(--background-canvas);
+    --dialog-body-color: var(--text-primary);
+    --dialog-body-padding: 0;
+    --dialog-footer-background: var(--background-surface);
+    --dialog-footer-inline: var(--space-16);
+    --dialog-footer-padding: var(--space-12) var(--dialog-footer-inline)
+        max(var(--space-12), env(safe-area-inset-bottom));
 }
 
 @media (min-width: 640px) {
-    .practiceFooter {
-        padding-left: var(--space-24) !important;
-        padding-right: var(--space-24) !important;
+    .practiceDialog {
+        --dialog-footer-inline: var(--space-24);
     }
 }
 

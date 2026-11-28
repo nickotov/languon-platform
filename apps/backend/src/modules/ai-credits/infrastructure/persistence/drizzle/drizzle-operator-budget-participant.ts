@@ -1,3 +1,4 @@
+import { OperatorBudgetUnavailableError } from '../../../domain/operator-budget-errors';
 import { and, eq, sql } from 'drizzle-orm';
 import type { AiCreditTransaction } from './drizzle-ai-credit-participant';
 import { parseFixed } from '../../../domain/accounting';
@@ -6,8 +7,6 @@ import {
     aiOperatorAttemptCostsTable as attempts,
 } from './operator-budget-schema';
 
-export class OperatorBudgetUnavailableError extends Error {}
-export class ProviderCapacityUnavailableError extends OperatorBudgetUnavailableError {}
 export interface OperatorBudgetSettings {
     maxProviderCostUsdPerAction: string | null;
     maxProviderCostUsdPerAccountDay: string | null;

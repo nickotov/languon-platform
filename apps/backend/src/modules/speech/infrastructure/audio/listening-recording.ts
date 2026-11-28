@@ -1,3 +1,4 @@
+import type { ListeningDecoderEnvironment } from '../../../../config/listening-decoder-environment';
 import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
 import { SpeechError } from '../../domain/speech-policy';
@@ -15,17 +16,14 @@ const maximumDurationSeconds = 120;
 const maximumTempo = 1.15;
 const turnPause = Buffer.alloc(bytesPerSecond / 4);
 
-let decoderChecked = false;
-
-// The media decoder only consumes pipes and never needs API or database credentials.
-const decoderProcess = {
-    cwd: '/',
-    env: { PATH: process.env.PATH, LANG: 'C' },
-};
+const checkedDecoders = new WeakSet<ListeningDecoderEnvironment>();
 
 // Production uses exactly the same confinement for readiness and for actual decoding.
-function decoderCommand(args: string[]) {
-    if (process.env.NODE_ENV !== 'production') {
+function decoderCommand(
+    environment: ListeningDecoderEnvironment,
+    args: string[],
+) {
+    if (!environment.confined) {
         return { executable: 'ffmpeg', args };
     }
 
@@ -63,21 +61,24 @@ function decoderCommand(args: string[]) {
     };
 }
 
-export async function checkListeningDecoder(signal?: AbortSignal) {
+export async function checkListeningDecoder(
+    environment: ListeningDecoderEnvironment,
+    signal?: AbortSignal,
+) {
     signal?.throwIfAborted();
-    if (decoderChecked) {
+    if (checkedDecoders.has(environment)) {
         return;
     }
 
     try {
-        const command = decoderCommand(['-version']);
+        const command = decoderCommand(environment, ['-version']);
         await promisify(execFile)(command.executable, command.args, {
-            ...decoderProcess,
+            ...environment.child,
             timeout: 5000,
             signal,
         });
 
-        decoderChecked = true;
+        checkedDecoders.add(environment);
     } catch {
         signal?.throwIfAborted();
 
@@ -86,6 +87,7 @@ export async function checkListeningDecoder(signal?: AbortSignal) {
 }
 
 async function decode(
+    environment: ListeningDecoderEnvironment,
     audio: AudioBytes,
     limit: number,
     signal?: AbortSignal,
@@ -94,7 +96,7 @@ async function decode(
     assertAudioIntegrity(audio);
     signal?.throwIfAborted();
     // Fix the demuxer and protocol. Provider bytes can never select a path, URL or playlist.
-    const command = decoderCommand([
+    const command = decoderCommand(environment, [
         '-nostdin',
         '-max_alloc',
         '33554432',
@@ -121,7 +123,7 @@ async function decode(
         'pipe:1',
     ]);
     const child = spawn(command.executable, command.args, {
-        ...decoderProcess,
+        ...environment.child,
         stdio: ['pipe', 'pipe', 'ignore'],
         timeout: 15_000,
         killSignal: 'SIGKILL',
@@ -189,6 +191,7 @@ interface ListeningClip {
 }
 
 async function decodeClips(
+    environment: ListeningDecoderEnvironment,
     utterances: readonly ListeningClip[],
     byteLimit: number,
     tempo: number,
@@ -198,6 +201,7 @@ async function decodeClips(
     let length = 0;
     for (const utterance of utterances) {
         const clip = await decode(
+            environment,
             utterance.audio,
             byteLimit - length,
             signal,
@@ -211,12 +215,15 @@ async function decodeClips(
     return { clips, length };
 }
 
-export async function assembleListeningRecording(input: {
-    language: string;
-    utterances: readonly ListeningClip[];
-    maxDurationSeconds?: number;
-    signal?: AbortSignal;
-}) {
+export async function assembleListeningRecording(
+    input: {
+        language: string;
+        utterances: readonly ListeningClip[];
+        maxDurationSeconds?: number;
+        signal?: AbortSignal;
+    },
+    environment: ListeningDecoderEnvironment,
+) {
     const seconds = input.maxDurationSeconds ?? maximumDurationSeconds;
     if (
         !Number.isInteger(seconds) ||
@@ -235,6 +242,7 @@ export async function assembleListeningRecording(input: {
 
     // Count actual samples including the pauses. Provider-reported durations are estimates.
     const natural = await decodeClips(
+        environment,
         input.utterances,
         input.maxDurationSeconds === undefined
             ? voicedLimit
@@ -252,6 +260,7 @@ export async function assembleListeningRecording(input: {
 
         clips = (
             await decodeClips(
+                environment,
                 input.utterances,
                 voicedLimit,
                 tempo,

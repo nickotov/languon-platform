@@ -1,3 +1,9 @@
+import { sentenceLibraryAuditAction } from './sentence-library-audit-action';
+import type {
+    AdminPrincipal,
+    AdminSessionIdentity,
+} from './admin-mutation-principal';
+import { mutateCreditAccount } from './use-cases/mutate-credit-account';
 import type {
     AdminActor,
     AdminAuditAction,
@@ -16,24 +22,19 @@ import type {
     AdminUserStatus,
 } from '@languon/contracts';
 
-import type { AuthenticationService } from '../../authentication/application/authentication-service';
+import type { AuthenticationService } from '../../authentication';
 import { RecentAuthenticationRequiredError } from '../../authentication/application/authentication-errors';
-import type { AccessTokenSigner } from '../../authentication/application/ports/access-token';
 import type { AdminSentenceLibrary } from './ports/admin-sentence-library';
 import { SentenceLibraryDeletionBusyError } from '../../learning/application/ports/sentence-library-store';
 import {
     SentenceConflictError,
     SentenceUnavailableError,
-} from '../../learning/domain/sentence-errors';
+} from '../../learning';
 import { AdminSentenceLibraryUnavailableError } from './administration-errors';
-import type { Clock } from '../../authentication/application/ports/clock';
-import type { IdGenerator } from '../../authentication/application/ports/id-generator';
+import type { Clock } from '../../authentication';
+import type { IdGenerator } from '../../authentication';
 import {
     AdminAccessDeniedError,
-    AdminAiCreditAccountConflictError,
-    AdminAiCreditAdjustmentExceedsAvailableError,
-    AdminAiCreditInvalidRequestError,
-    AdminAiCreditTargetUnavailableError,
     AdminAiSettingsConflictError,
     AdminAiSettingsUnavailableError,
     AdminDeletionCancellationUnavailableError,
@@ -44,25 +45,18 @@ import {
 } from './administration-errors';
 import type {
     AdministrationStore,
-    AdminAiCreditMutationRejection,
     AdminAiSettingsMutationInput,
     AdminUserMutationInput,
 } from './ports/administration-store';
 
-const auditRetentionMilliseconds = 365 * 24 * 60 * 60 * 1_000;
+import { auditRetentionMilliseconds } from './administration-audit-retention';
 
 export interface AdministrationServiceDependencies {
-    accessTokens: AccessTokenSigner;
     authentication: AuthenticationService;
     clock: Clock;
     ids: IdGenerator;
     store: AdministrationStore;
     sentenceLibrary?: AdminSentenceLibrary;
-}
-
-interface AdminPrincipal {
-    actor: AdminActor;
-    sessionId: string;
 }
 
 export class AdministrationService {
@@ -71,10 +65,10 @@ export class AdministrationService {
     ) {}
 
     public async authorizeOperation(
-        accessToken: string,
+        identity: AdminSessionIdentity,
         correlationId: string,
     ) {
-        const principal = await this.authorize(accessToken, correlationId);
+        const principal = await this.authorize(identity, correlationId);
         if (principal.actor.role !== 'owner') {
             throw new AdminAccessDeniedError();
         }
@@ -83,11 +77,11 @@ export class AdministrationService {
     }
 
     public async authorizeSensitiveOperation(
-        accessToken: string,
+        identity: AdminSessionIdentity,
         correlationId: string,
     ) {
         const principal = await this.authorizeOperation(
-            accessToken,
+            identity,
             correlationId,
         );
 
@@ -96,8 +90,10 @@ export class AdministrationService {
         return principal;
     }
 
-    public async currentActor(accessToken: string): Promise<AdminActor> {
-        return (await this.authorize(accessToken)).actor;
+    public async currentActor(
+        identity: AdminSessionIdentity,
+    ): Promise<AdminActor> {
+        return (await this.authorize(identity)).actor;
     }
 
     public async assertActiveMembership(userId: string, correlationId: string) {
@@ -118,45 +114,48 @@ export class AdministrationService {
         throw new AdminAccessDeniedError();
     }
 
-    public async dashboard(accessToken: string) {
-        await this.authorize(accessToken);
+    public async dashboard(identity: AdminSessionIdentity) {
+        await this.authorize(identity);
 
         return this.dependencies.store.dashboard();
     }
 
-    public async listUsers(accessToken: string, query: AdminUsersQuery) {
-        await this.authorize(accessToken);
+    public async listUsers(
+        identity: AdminSessionIdentity,
+        query: AdminUsersQuery,
+    ) {
+        await this.authorize(identity);
 
         return this.dependencies.store.listUsers(query);
     }
 
-    public async user(accessToken: string, userId: string) {
-        await this.authorize(accessToken);
+    public async user(identity: AdminSessionIdentity, userId: string) {
+        await this.authorize(identity);
 
         return this.dependencies.store.findUser(userId);
     }
 
     public async listAuditEvents(
-        accessToken: string,
+        identity: AdminSessionIdentity,
         query: AdminAuditEventsQuery,
     ) {
-        await this.authorize(accessToken);
+        await this.authorize(identity);
 
         return this.dependencies.store.listAuditEvents(query);
     }
 
-    public async aiSettings(accessToken: string) {
-        await this.authorize(accessToken);
+    public async aiSettings(identity: AdminSessionIdentity) {
+        await this.authorize(identity);
 
         return this.dependencies.store.aiSettings();
     }
 
     public async aiCredits(
-        accessToken: string,
+        identity: AdminSessionIdentity,
         targetUserId: string,
         query: AdminAiCreditsQuery,
     ) {
-        await this.authorize(accessToken);
+        await this.authorize(identity);
 
         return this.dependencies.store.aiCredits(
             targetUserId,
@@ -166,14 +165,14 @@ export class AdministrationService {
     }
 
     public async updateAiCreditPolicy(
-        accessToken: string,
+        identity: AdminSessionIdentity,
         targetUserId: string,
         input: AdminAiCreditPolicyMutationRequest,
         correlationId: string,
     ) {
         return this.mutateAiCredits(
             'ai_credit_policy_updated',
-            accessToken,
+            identity,
             targetUserId,
             input,
             correlationId,
@@ -181,14 +180,14 @@ export class AdministrationService {
     }
 
     public async adjustAiCredits(
-        accessToken: string,
+        identity: AdminSessionIdentity,
         targetUserId: string,
         input: AdminAiCreditAdjustmentRequest,
         correlationId: string,
     ) {
         return this.mutateAiCredits(
             'ai_credits_adjusted',
-            accessToken,
+            identity,
             targetUserId,
             input,
             correlationId,
@@ -196,11 +195,11 @@ export class AdministrationService {
     }
 
     public async updateAiSettings(
-        accessToken: string,
+        identity: AdminSessionIdentity,
         input: AdminAiSettingsMutationRequest,
         correlationId: string,
     ) {
-        const principal = await this.authorize(accessToken, correlationId);
+        const principal = await this.authorize(identity, correlationId);
         try {
             await this.requireRecent(principal);
             const occurredAt = this.dependencies.clock.now();
@@ -260,12 +259,12 @@ export class AdministrationService {
     }
 
     public async disableUser(
-        accessToken: string,
+        identity: AdminSessionIdentity,
         targetUserId: string,
         input: AdminUserStatusMutationRequest,
         correlationId: string,
     ) {
-        const principal = await this.authorize(accessToken, correlationId);
+        const principal = await this.authorize(identity, correlationId);
         if (principal.actor.id === targetUserId) {
             const current =
                 await this.dependencies.store.findUser(targetUserId);
@@ -302,12 +301,12 @@ export class AdministrationService {
     }
 
     public async restoreUser(
-        accessToken: string,
+        identity: AdminSessionIdentity,
         targetUserId: string,
         input: AdminUserStatusMutationRequest,
         correlationId: string,
     ) {
-        const principal = await this.authorize(accessToken, correlationId);
+        const principal = await this.authorize(identity, correlationId);
 
         return this.mutateUser(
             'user_restored',
@@ -319,12 +318,12 @@ export class AdministrationService {
     }
 
     public async cancelUserDeletion(
-        accessToken: string,
+        identity: AdminSessionIdentity,
         targetUserId: string,
         input: AdminUserStatusMutationRequest,
         correlationId: string,
     ) {
-        const principal = await this.authorize(accessToken, correlationId);
+        const principal = await this.authorize(identity, correlationId);
 
         return this.mutateUser(
             'user_deletion_cancelled',
@@ -336,27 +335,26 @@ export class AdministrationService {
     }
 
     private async authorize(
-        accessToken: string,
+        identity: AdminSessionIdentity,
         correlationId = this.dependencies.ids.generate(),
     ): Promise<AdminPrincipal> {
-        const claims = await this.dependencies.accessTokens.verify(accessToken);
         const { account } =
             await this.dependencies.authentication.requireActiveSession({
-                sessionId: claims.sessionId,
-                userId: claims.userId,
+                sessionId: identity.sessionId,
+                userId: identity.userId,
             });
         const membership = await this.assertActiveMembership(
-            claims.userId,
+            identity.userId,
             correlationId,
         );
 
         return {
             actor: {
-                id: claims.userId,
+                id: identity.userId,
                 primaryEmail: account.email.toLowerCase(),
                 role: membership.role,
             },
-            sessionId: claims.sessionId,
+            sessionId: identity.sessionId,
         };
     }
 
@@ -418,13 +416,13 @@ export class AdministrationService {
 
     private async mutateAiCredits(
         action: 'ai_credit_policy_updated' | 'ai_credits_adjusted',
-        accessToken: string,
+        identity: AdminSessionIdentity,
         targetUserId: string,
         input:
             AdminAiCreditPolicyMutationRequest | AdminAiCreditAdjustmentRequest,
         correlationId: string,
     ) {
-        const principal = await this.authorize(accessToken, correlationId);
+        const principal = await this.authorize(identity, correlationId);
         try {
             await this.requireRecent(principal);
         } catch (error) {
@@ -451,45 +449,23 @@ export class AdministrationService {
             throw error;
         }
 
-        const occurredAt = this.dependencies.clock.now();
-        const common = {
-            actorSessionId: principal.sessionId,
-            actorUserId: principal.actor.id,
-            audit: {
-                correlationId,
-                expiresAt: new Date(
-                    occurredAt.getTime() + auditRetentionMilliseconds,
-                ),
-                id: this.dependencies.ids.generate(),
-                occurredAt,
-            },
+        return mutateCreditAccount(
+            this.dependencies,
+            principal,
+            action,
             targetUserId,
-        };
-        const result =
-            action === 'ai_credit_policy_updated'
-                ? await this.dependencies.store.updateAiCreditPolicy({
-                      ...common,
-                      ...(input as AdminAiCreditPolicyMutationRequest),
-                  })
-                : await this.dependencies.store.adjustAiCredits({
-                      ...common,
-                      ...(input as AdminAiCreditAdjustmentRequest),
-                  });
-
-        if (result.ok) {
-            return result.response;
-        }
-
-        throw creditMutationError(result.rejection);
+            input,
+            correlationId,
+        );
     }
 
     async sentenceDictionaries(
-        accessToken: string,
+        identity: AdminSessionIdentity,
         targetUserId: string,
         query: AdminSentenceDictionaryQuery,
         correlationId: string,
     ) {
-        const principal = await this.authorize(accessToken);
+        const principal = await this.authorize(identity);
         const scope = {
             actorId: principal.actor.id,
             actorSessionId: principal.sessionId,
@@ -512,13 +488,13 @@ export class AdministrationService {
     }
 
     async sentenceLibraryList(
-        accessToken: string,
+        identity: AdminSessionIdentity,
         targetUserId: string,
         dictionaryId: string,
         query: AdminSentenceLibraryQuery,
         correlationId: string,
     ) {
-        const principal = await this.authorize(accessToken);
+        const principal = await this.authorize(identity);
         const library = this.requireSentenceLibrary();
 
         return library.adminList(
@@ -534,13 +510,13 @@ export class AdministrationService {
     }
 
     async sentenceLibraryDetail(
-        accessToken: string,
+        identity: AdminSessionIdentity,
         targetUserId: string,
         dictionaryId: string,
         exerciseId: string,
         correlationId: string,
     ) {
-        const principal = await this.authorize(accessToken);
+        const principal = await this.authorize(identity);
         const library = this.requireSentenceLibrary();
 
         return library.adminDetail(
@@ -556,13 +532,13 @@ export class AdministrationService {
     }
 
     async sentenceLibrarySnapshot(
-        accessToken: string,
+        identity: AdminSessionIdentity,
         targetUserId: string,
         dictionaryId: string,
         input: AdminSentenceLibrarySnapshotRequest,
         correlationId: string,
     ) {
-        const principal = await this.authorize(accessToken);
+        const principal = await this.authorize(identity);
         await this.requireRecent(principal);
 
         return this.requireSentenceLibrary().adminSnapshot(
@@ -578,13 +554,13 @@ export class AdministrationService {
     }
 
     async mutateSentenceLibrary(
-        accessToken: string,
+        identity: AdminSessionIdentity,
         targetUserId: string,
         dictionaryId: string,
         input: AdminSentenceLibraryMutationRequest,
         correlationId: string,
     ) {
-        const principal = await this.authorize(accessToken);
+        const principal = await this.authorize(identity);
         try {
             await this.requireRecent(principal);
 
@@ -739,32 +715,6 @@ export class AdministrationService {
     }
 }
 
-function creditMutationError(rejection: AdminAiCreditMutationRejection): Error {
-    if (rejection === 'account_conflict') {
-        return new AdminAiCreditAccountConflictError();
-    }
-
-    if (rejection === 'adjustment_exceeds_available') {
-        return new AdminAiCreditAdjustmentExceedsAvailableError();
-    }
-
-    if (rejection === 'target_unavailable') {
-        return new AdminAiCreditTargetUnavailableError();
-    }
-
-    if (rejection === 'invalid_request') {
-        return new AdminAiCreditInvalidRequestError(
-            'The AI credit mutation is invalid.',
-        );
-    }
-
-    if (rejection === 'recent_authentication_required') {
-        return new RecentAuthenticationRequiredError();
-    }
-
-    return new AdminAccessDeniedError();
-}
-
 function isAuditableMutationRejection(error: unknown): error is Error {
     return (
         error instanceof AdminAccessDeniedError ||
@@ -798,21 +748,4 @@ function rejectionCode(error: Error): string {
     }
 
     return 'recent_authentication_required';
-}
-
-export function sentenceLibraryAuditAction(
-    operation: AdminSentenceLibraryMutationRequest['operation'],
-): AdminAuditAction {
-    switch (operation) {
-        case 'archive':
-            return 'sentence_personally_archived';
-        case 'restore':
-            return 'sentence_personally_restored';
-        case 'global-archive':
-            return 'sentence_globally_archived';
-        case 'global-restore':
-            return 'sentence_globally_restored';
-        case 'delete':
-            return 'sentence_permanently_deleted';
-    }
 }

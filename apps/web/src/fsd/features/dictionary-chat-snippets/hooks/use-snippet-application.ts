@@ -1,3 +1,5 @@
+import { dictionaryKeys } from '@/fsd/entities/dictionary';
+import { knowledgeKeys } from '@/fsd/entities/knowledge';
 import { useRef, useState } from 'react';
 import { BrowserApiError } from '@languon/browser-auth';
 import { useQueryClient } from '@tanstack/react-query';
@@ -115,13 +117,15 @@ export function useSnippetApplication(
         showToast({ content, dismissLabel: copy.dismiss, tone: 'success' });
         await Promise.all([
             queryClient.invalidateQueries({
-                queryKey: ['dictionary', context.dictionaryId],
+                queryKey: dictionaryKeys.detail(context.dictionaryId),
             }),
             queryClient.invalidateQueries({
-                queryKey: ['dictionary-cards', context.dictionaryId],
+                queryKey: dictionaryKeys.cards(context.dictionaryId),
             }),
-            queryClient.invalidateQueries({ queryKey: ['dictionaries'] }),
-            queryClient.invalidateQueries({ queryKey: ['library'] }),
+            queryClient.invalidateQueries({ queryKey: dictionaryKeys.list() }),
+            queryClient.invalidateQueries({
+                queryKey: knowledgeKeys.resources(),
+            }),
         ]);
     }
 

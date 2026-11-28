@@ -2,7 +2,7 @@ import type { SentenceFeedback, SentenceJobFailure } from '@languon/contracts';
 import type {
     TextAiExecutionSnapshot,
     TextAiProviderBudgetPolicy,
-} from '../../../text-ai/application/text-ai-provider-catalog';
+} from '../../../text-ai';
 import type {
     SentenceCheckInput,
     SentenceGenerationInput,

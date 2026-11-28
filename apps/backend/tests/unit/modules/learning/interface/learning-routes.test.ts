@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fixture } from '../learning-test-fixture';
 import { createLearningRoutes } from '../../../../../src/modules/learning/interface/http/learning.routes';
-import { AuthHttpPolicy } from '../../../../../src/modules/authentication/interface/http/auth-http-policy';
+import { AuthHttpPolicy } from '../../../../../src/interface/http/auth-http-policy';
 import {
     LearningConflictError,
     LearningEntryUnavailableError,
@@ -22,7 +22,14 @@ const policy = new AuthHttpPolicy({
 const application = (enabled = true) => {
     const f = fixture(enabled);
 
-    return { ...f, app: createLearningRoutes({ policy, service: f.service }) };
+    return {
+        ...f,
+        app: createLearningRoutes({
+            authenticate: f.authenticate,
+            policy,
+            service: f.service,
+        }),
+    };
 };
 const jsonHeaders = {
     Authorization: authorization,
@@ -121,10 +128,8 @@ describe('learning HTTP routes', () => {
     );
 
     it('keeps invalid bearer failures as authentication errors, not entry or dictionary absence', async () => {
-        const { app, dependencies, store } = application();
-        dependencies.authentication.authenticate.mockRejectedValueOnce(
-            new InvalidAccessTokenError(),
-        );
+        const { app, authenticate, dependencies, store } = application();
+        authenticate.mockRejectedValueOnce(new InvalidAccessTokenError());
 
         const response = await app.request(
             `${sharedPrefix}/flashcards/progress`,
@@ -140,6 +145,17 @@ describe('learning HTTP routes', () => {
         expect(await response.json()).toMatchObject({
             error: { code: 'authentication_required' },
         });
+
+        expect(authenticate).toHaveBeenCalledWith('valid.token.value');
+        expect(
+            dependencies.rateLimiter.consume.mock.calls.map(
+                ([limit]) => limit.scope,
+            ),
+        ).toEqual(['learning.public']);
+
+        expect(
+            dependencies.dictionaries.findSharedCandidate,
+        ).not.toHaveBeenCalled();
 
         expect(store.progress).not.toHaveBeenCalled();
     });

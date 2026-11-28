@@ -1,5 +1,9 @@
-import { getLocalPrompt } from '@languon/prompts';
+import {
+    contextualTutorBaseInstructions,
+    contextualTutorInstructions,
+} from '../../application/tutor-context-budget';
 import { Agent, type ToolsInput } from '@mastra/core/agent';
+import { silenceStandaloneAgent } from '../../../../infrastructure/ai/standalone-agent-logger';
 import { noopLogger } from '@mastra/core/logger';
 import type {
     resolveModelConfig,
@@ -152,7 +156,7 @@ export function tutorMemoryThresholds(
 export const ContextualLanguageTutorDefinition = {
     id: 'contextual-language-tutor',
     name: 'Contextual language tutor',
-    instructions: getLocalPrompt('contextual-language-tutor'),
+    instructions: contextualTutorBaseInstructions,
 };
 
 /** Registry factory; executable instances receive only operation-bound models, memory and tools. */
@@ -165,7 +169,9 @@ export function createContextualTutorAgent(options: {
 }) {
     const agent = new Agent({
         ...ContextualLanguageTutorDefinition,
-        instructions: `${ContextualLanguageTutorDefinition.instructions}\n${options.contextInstructions ?? ''}`,
+        instructions: contextualTutorInstructions(
+            options.contextInstructions ?? '',
+        ),
         model: options.model,
         ...(options.persistenceStorage
             ? {
@@ -186,7 +192,7 @@ export function createContextualTutorAgent(options: {
         defaultStreamOptionsLegacy: { maxRetries: 0, maxSteps: 1 },
     });
 
-    agent.__registerPrimitives({ logger: noopLogger });
+    silenceStandaloneAgent(agent);
 
     return agent;
 }

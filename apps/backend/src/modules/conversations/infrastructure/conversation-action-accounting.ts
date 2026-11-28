@@ -1,21 +1,24 @@
-import { ProviderCapacityUnavailableError } from '../../ai-credits/infrastructure/persistence/drizzle/drizzle-operator-budget-participant';
+import { hasActionAccountingVersion } from '../../ai-credits';
+import { ProviderCapacityUnavailableError } from '../../ai-credits';
 import { ConversationError } from '../domain/conversation';
 import type { ProviderPrice } from '@languon/contracts';
-import { providerTextExpenseMicros } from '../../ai-credits/domain/provider-expense';
+import {
+    recordActionAttemptUsage,
+    settleTextAction,
+} from '../../ai-credits/transactions';
 import { eq, sql } from 'drizzle-orm';
 import type { AiCreditTransaction } from '../../ai-credits/infrastructure/persistence/drizzle/drizzle-ai-credit-participant';
 import { DrizzleActionAccountingParticipant } from '../../ai-credits/infrastructure/persistence/drizzle/drizzle-action-accounting-participant';
 import { aiCreditActionAttemptsTable as attempts } from '../../ai-credits/infrastructure/persistence/drizzle/action-accounting-schema';
 import { recordProviderExpense } from '../../ai-credits/infrastructure/persistence/drizzle/drizzle-accounting-store';
-import { formatCreditMilli } from '../../ai-credits/domain/exact-credit-amount';
-import type { TextAiExecutionSnapshot } from '../../text-ai/application/text-ai-provider-catalog';
+import { formatCreditMilli } from '../../ai-credits';
 import type {
     TutorAccountingPort,
     TutorCallAdmission,
     TutorCallUsage,
 } from '../application/ports/tutor-runner';
 import { conversationTurnsTable as turns } from './persistence/drizzle/schema';
-import type { TextAiAdmissionExecution } from '../../text-ai/application/text-ai-admission-participant';
+import type { TextAiAdmissionExecution } from '../../text-ai';
 
 export type ActionConversationExecution = TextAiAdmissionExecution & {
     actionAccountingVersion: 1;
@@ -25,12 +28,7 @@ export type ActionConversationExecution = TextAiAdmissionExecution & {
 export function usesActionAccounting(
     execution: unknown,
 ): execution is ActionConversationExecution {
-    return (
-        typeof execution === 'object' &&
-        execution !== null &&
-        'actionAccountingVersion' in execution &&
-        execution.actionAccountingVersion === 1
-    );
+    return hasActionAccountingVersion(execution);
 }
 
 export function createConversationActionAccounting(input: {
@@ -62,43 +60,16 @@ export function createConversationActionAccounting(input: {
                 stopCandidate &&
                 feature?.cancelRequested &&
                 feature.failureCode === 'explicit_stop';
-            const participant = new DrizzleActionAccountingParticipant(tx);
-            await participant.recordAttempt({
+            const expense = await recordActionAttemptUsage(tx, {
                 actionId: input.turnId,
                 ownerId: input.ownerId,
                 callId: call.callId,
+                attemptReference: `conversation:${call.callId}`,
                 successful: successful || Boolean(measuredStop),
-                ...(usage ? { usage } : {}),
-                operatorCostMicros: usage
-                    ? providerTextExpenseMicros(
-                          input.execution.providerPrice,
-                          usage,
-                      )
-                    : null,
-                at: new Date(),
+                usage,
+                snapshot: input.execution.snapshot,
+                providerPrice: input.execution.providerPrice,
             });
-
-            const snapshot = input.execution.snapshot;
-            if (!snapshot) {
-                throw new Error('Action provider snapshot is missing.');
-            }
-
-            const [attempt] = await tx
-                .select()
-                .from(attempts)
-                .where(eq(attempts.id, call.callId));
-            const measured = Boolean(
-                attempt &&
-                attempt.inputTokens !== null &&
-                attempt.outputTokens !== null,
-            );
-            const expense =
-                measured && usage
-                    ? providerTextExpenseMicros(
-                          input.execution.providerPrice,
-                          usage,
-                      )
-                    : null;
 
             if (
                 (call.purpose === 'answer' ||
@@ -114,21 +85,9 @@ export function createConversationActionAccounting(input: {
                     .where(eq(turns.id, input.turnId));
             }
 
-            await recordProviderExpense(
-                tx,
-                {
-                    attemptReference: `conversation:${call.callId}`,
-                    attemptId: call.callId,
-                    actionId: input.turnId,
-                    providerId: snapshot.providerId,
-                    modelId: snapshot.modelId,
-                    measurement: measured ? 'measured' : 'unknown',
-                    costSource: expense !== null ? 'calculated' : 'unknown',
-                    amountUsdMicros: expense,
-                    occurredAt: attempt?.createdAt ?? new Date(),
-                },
-                { nativePrice: input.execution.providerPrice },
-            );
+            await recordProviderExpense(tx, expense, {
+                nativePrice: input.execution.providerPrice,
+            });
         });
     }
 
@@ -182,6 +141,7 @@ export function createConversationActionAccounting(input: {
                                 'The remaining provider capacity cannot cover this call.',
                             );
                         }
+
                         throw error;
                     });
 
@@ -251,54 +211,13 @@ export async function settleConversationAction(
             : explicitStop
               ? 'stopped'
               : 'failure';
-    const participant = new DrizzleActionAccountingParticipant(tx);
-    const pending = await tx
-        .select()
-        .from(attempts)
-        .where(eq(attempts.actionId, turn.id));
-
-    for (const attempt of pending) {
-        if (attempt.state !== 'dispatched') {
-            continue;
-        }
-
-        await participant.recordAttempt({
-            actionId: turn.id,
-            ownerId: turn.ownerId,
-            callId: attempt.id,
-            successful: false,
-            at: new Date(),
-        });
-
-        const snapshot = turn.execution.snapshot as
-            TextAiExecutionSnapshot | undefined;
-
-        if (!snapshot) {
-            throw new Error('Pinned provider execution is missing.');
-        }
-
-        await recordProviderExpense(
-            tx,
-            {
-                attemptReference: `conversation:${attempt.id}`,
-                attemptId: attempt.id,
-                actionId: turn.id,
-                providerId: snapshot.providerId,
-                modelId: snapshot.modelId,
-                measurement: 'unknown',
-                costSource: 'unknown',
-                amountUsdMicros: null,
-                occurredAt: attempt.createdAt,
-            },
-            { nativePrice: turn.execution.providerPrice },
-        );
-    }
-
-    const action = await new DrizzleActionAccountingParticipant(tx).settle({
+    const action = await settleTextAction(tx, {
+        source: 'conversation',
         actionId: turn.id,
         ownerId: turn.ownerId,
         outcome,
-        at: new Date(),
+        snapshot: turn.execution.snapshot,
+        providerPrice: turn.execution.providerPrice,
     });
     const [usage] = await tx
         .select({

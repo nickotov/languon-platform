@@ -6,7 +6,7 @@ import type { SentenceExercise } from '@languon/contracts';
 import { Button } from '@/fsd/shared/ui';
 import type { ReferenceComparison } from '../../types';
 import { languageDirection } from '../sentence-content';
-import { useSentenceCopy } from '../sentence-copy';
+import { useSentenceCopy, type SentenceMessage } from '../sentence-copy';
 
 export function SentenceReferenceComparison({
     comparison,
@@ -28,7 +28,7 @@ export function SentenceReferenceComparison({
         setOpen((value) => !value);
     }
 
-    let status = 'Reference read without an answer.';
+    let status: SentenceMessage = 'Reference read without an answer.';
     if (comparison.kind === 'match') {
         status = 'Matches the saved example after normalization.';
     } else if (comparison.kind === 'different') {
@@ -77,13 +77,15 @@ export function SentenceReferenceComparison({
                                 className={styles.normalizationItem}
                             >
                                 {t(
-                                    {
-                                        unicode: 'Unicode form',
-                                        apostrophes: 'Apostrophe style',
-                                        case: 'Case',
-                                        punctuation: 'Punctuation',
-                                        spaces: 'Spacing',
-                                    }[difference],
+                                    (
+                                        {
+                                            unicode: 'Unicode form',
+                                            apostrophes: 'Apostrophe style',
+                                            case: 'Case',
+                                            punctuation: 'Punctuation',
+                                            spaces: 'Spacing',
+                                        } as const
+                                    )[difference],
                                 )}
                             </li>
                         ))}

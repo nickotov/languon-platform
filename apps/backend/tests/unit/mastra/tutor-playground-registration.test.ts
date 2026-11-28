@@ -38,12 +38,12 @@ describe('canonical tutor playground registration', () => {
             ]),
         );
 
-        expect(namedExerciseToolDefinitions).toHaveLength(19);
+        expect(namedExerciseToolDefinitions).toHaveLength(22);
         expect(
             Object.keys(tutorPlayground.tools).filter((id) =>
                 id.startsWith('generate_exercise_'),
             ),
-        ).toHaveLength(19);
+        ).toHaveLength(22);
 
         for (const definition of namedExerciseToolDefinitions) {
             expect(tutorPlayground.toolInputs[definition.id]).toBe(

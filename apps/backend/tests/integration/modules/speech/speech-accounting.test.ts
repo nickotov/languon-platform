@@ -1,3 +1,4 @@
+import { authorizeAdminHttpMutation } from '../../../../src/modules/administration/composition';
 import { randomUUID } from 'node:crypto';
 import {
     createDrizzleDatabase,
@@ -128,6 +129,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
             await price('0.01', 0);
             storage = new PostgresAudioObjectStorage(db);
             store = new DrizzleSpeechStore({
+                authorizeAdminMutation: authorizeAdminHttpMutation,
                 database: db,
                 fingerprintSecret: 'synthetic-speech-accounting-secret',
                 profileResolver: provider,
@@ -176,6 +178,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
 
         it('requires reviewed pricing and configured shared USD limits before any fresh free generation', async () => {
             const unavailable = new DrizzleSpeechStore({
+                authorizeAdminMutation: authorizeAdminHttpMutation,
                 database: db,
                 fingerprintSecret: 'synthetic-speech-accounting-secret',
                 profileResolver: {

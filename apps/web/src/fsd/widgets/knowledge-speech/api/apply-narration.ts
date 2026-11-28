@@ -4,7 +4,7 @@ import {
     KnowledgeMediaAssetSchema,
 } from '@languon/contracts';
 import type { RequestWithSession } from '@/fsd/entities/dictionary';
-import { resolveApiUrl } from '@/fsd/shared/api/api-url';
+import { requestApiResponse } from '@/fsd/shared/api/transport';
 
 const appliedSchema = z
     .object({
@@ -21,12 +21,10 @@ export async function applyNarration(
     signal: AbortSignal,
 ) {
     return request(async (token) => {
-        const response = await fetch(
-            `${resolveApiUrl(process.env.NODE_ENV, process.env.NEXT_PUBLIC_API_URL)}/knowledge/notes/${encodeURIComponent(noteId)}/media/from-speech`,
+        const response = await requestApiResponse(
+            `/knowledge/notes/${encodeURIComponent(noteId)}/media/from-speech`,
             {
                 method: 'POST',
-                credentials: 'include',
-                cache: 'no-store',
                 signal,
                 headers: {
                     Authorization: `Bearer ${token}`,

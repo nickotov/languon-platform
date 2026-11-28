@@ -14,7 +14,7 @@ import {
     seedTextAiRoutingFixture,
     textAiFixtureCredentials,
 } from '../../../support/text-ai-routing-fixture';
-import { DrizzleTextAiRoutingStore } from '../../../../src/modules/text-ai/infrastructure/persistence/drizzle/drizzle-text-ai-routing-store';
+import { FixtureRoutingStore } from '../../../support/fixture-routing-store';
 import { textAiRoutingRevisionsTable } from '../../../../src/modules/text-ai/infrastructure/persistence/drizzle/routing-schema';
 import { textAiRouteDispatchesTable } from '../../../../src/modules/text-ai/infrastructure/persistence/drizzle/route-dispatch-schema';
 import { KnowledgeNoteContentSchema } from '@languon/contracts';
@@ -23,10 +23,8 @@ import { KnowledgeShareCrypto } from '../../../../src/modules/knowledge/infrastr
 import { DrizzleKnowledgePrivateTranslationStore } from '../../../../src/modules/knowledge/infrastructure/persistence/drizzle/private-translation-store';
 import { createTextsAiProvider } from '../../../../src/modules/texts/infrastructure/ai/texts-ai-provider';
 import { createTextAiProviderRuntime } from '../../../../src/infrastructure/text-ai/provider-runtime';
-import {
-    ActionAllowanceConfirmationRequired,
-    withActionAllowanceConsent,
-} from '../../../../src/modules/ai-credits/infrastructure/action-allowance-consent';
+import { ActionAllowanceConfirmationRequired } from '../../../../src/modules/ai-credits/domain/action-allowance';
+import { withActionAllowanceConsent } from '../../../../src/modules/ai-credits/application/action-allowance-context';
 import { seedLegacyActionFixture } from '../../../support/legacy-action-fixture';
 import {
     aiCreditActionsTable as actions,
@@ -55,7 +53,7 @@ import {
 import { textsAiJobsTable as jobs } from '../../../../src/modules/texts/infrastructure/persistence/drizzle/texts-job-schema';
 import { DrizzleTextsJobStore } from '../../../../src/modules/texts/infrastructure/persistence/drizzle/drizzle-texts-job-store';
 import { DrizzleTextContentStore } from '../../../../src/modules/texts/infrastructure/persistence/drizzle/drizzle-text-content-store';
-import { createTextsCryptography } from '../../../../src/modules/texts/infrastructure/texts-composition';
+import { createTextsCryptography } from '../../../../src/modules/texts/composition';
 import { TextsWorkerService } from '../../../../src/modules/texts/application/texts-worker-service';
 import { DrizzleAiCreditTransactionParticipant } from '../../../../src/modules/ai-credits/infrastructure/persistence/drizzle/drizzle-ai-credit-participant';
 import { aiCreditReservationsTable } from '../../../../src/modules/ai-credits/infrastructure/persistence/drizzle/schema';
@@ -1217,7 +1215,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
             });
         });
 
-        it('preserves legacy translation replay and claims while rejecting unsupported kind formats', async () => {
+        it('replays historical translation receipts and excludes jobs without action admission from claims', async () => {
             const request = {
                 folderId: folder,
                 operationId: randomUUID(),
@@ -1283,7 +1281,22 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                     await tx.insert(jobs).values(row);
                 });
 
-            await insertFixture(legacy);
+            await expect(insertFixture(legacy)).rejects.toMatchObject({
+                cause: {
+                    code: '23514',
+                    constraint_name: 'texts_ai_jobs_active_accounting',
+                },
+            });
+
+            await insertFixture({
+                ...legacy,
+                executionState: 'failed',
+                failureCategory: 'provider_unavailable',
+                completedAt: now,
+                providerReservationState: 'released',
+                providerReservationSettledAt: now,
+            });
+
             const replay = await enqueueWithConsent(
                 owner,
                 'text-translation',
@@ -1303,12 +1316,14 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                 context(),
             );
 
-            expect(claimed?.lease.jobId).toBe(legacyId);
+            expect(claimed).toBeNull();
             await expect(
                 insertFixture({
                     ...legacy,
                     id: randomUUID(),
                     operationId: randomUUID(),
+                    selectedExecutionSnapshot:
+                        template!.selectedExecutionSnapshot,
                     jobKind: 'text-detection',
                     format: 'text-detection:v999',
                 }),
@@ -1326,38 +1341,29 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                 .select()
                 .from(jobs)
                 .where(eq(jobs.id, first.id));
-            const execution = Object.fromEntries(
-                Object.entries(template!.selectedExecutionSnapshot).filter(
-                    ([key]) => !key.startsWith('action'),
-                ),
-            ) as NonNullable<typeof template>['selectedExecutionSnapshot'];
-            // Model queued peers waiting for fresh provider reservations. Only the
-            // first blocked job and the healthy job need active financial holds.
-            const peers = Array.from({ length: 24 }, (_, index) => ({
-                ...template!,
-                id: randomUUID(),
-                operationId: randomUUID(),
-                selectedExecutionSnapshot: execution,
-                aiCreditAccounted: false,
-                aiCreditReservationId: null,
-                providerReservationState: 'released',
-                providerReservedAttempts: 0,
-                providerReservedCostMicros: 0,
-                providerReservedInputTokens: 0,
-                providerReservedOutputTokens: 0,
-                createdAt: new Date(now.getTime() + index + 1),
-                nextAttemptAt: new Date(now.getTime() + index + 1),
-            }));
 
-            await db.transaction(async (tx) => {
-                await tx.execute(
-                    sql`select set_config('languon.texts_execution_revision','1',true),set_config('languon.texts_capacity_revision','1',true),set_config('languon.text_ai_selection_revision','1',true),set_config('languon.ai_credit_settlement_revision','1',true)`,
-                );
+            // Each circuit-blocked peer owns the same kind of funded action as real queued work.
+            for (let index = 0; index < 24; index++) {
+                now = new Date(now.getTime() + 1);
+                const peer = await enqueue();
+                await db.transaction(async (tx) => {
+                    await tx.execute(
+                        sql`select set_config('languon.texts_execution_revision','1',true),set_config('languon.texts_capacity_revision','1',true),set_config('languon.text_ai_selection_revision','1',true),set_config('languon.ai_credit_settlement_revision','1',true)`,
+                    );
 
-                await tx.insert(jobs).values(peers);
-            });
+                    await tx
+                        .update(jobs)
+                        .set({
+                            providerReservationState: 'released',
+                            providerReservedCostMicros: 0,
+                            providerReservedInputTokens: 0,
+                            providerReservedOutputTokens: 0,
+                        })
+                        .where(eq(jobs.id, peer.id));
+                });
+            }
 
-            now = new Date(now.getTime() + peers.length + 1);
+            now = new Date(now.getTime() + 1);
             const healthy = await enqueueWithConsent(
                 owner,
                 'text-translation',
@@ -1374,6 +1380,8 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                 template!.selectedExecutionSnapshot,
                 template!.format,
             );
+
+            now = new Date(Math.max(Date.now(), now.getTime()));
             const recoveryAt = new Date(now.getTime() + 60_000);
             await db.insert(dictionaryGenerationProviderCircuitTable).values({
                 id: circuit,
@@ -1573,7 +1581,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                 .from(textAiRoutingRevisionsTable)
                 .where(eq(textAiRoutingRevisionsTable.id, revision.id));
 
-            await new DrizzleTextAiRoutingStore(db, () => true).publish(
+            await new FixtureRoutingStore(db, () => true).publish(
                 {
                     expectedVersion: revision.version,
                     configuration: {

@@ -1,3 +1,4 @@
+import { setAdminTestToken } from './support/admin-session';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -28,7 +29,7 @@ beforeAll(() => {
 beforeEach(() => {
     cleanup();
     accessTokenStore.clear();
-    accessTokenStore.set('admin-access-token');
+    setAdminTestToken('admin-access-token');
     logout.mockClear();
     vi.unstubAllGlobals();
     vi.stubGlobal(

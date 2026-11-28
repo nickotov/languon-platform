@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { and, desc, eq, gt, isNull, lte, sql } from 'drizzle-orm';
+import { and, desc, eq, lte } from 'drizzle-orm';
 import {
     KnowledgeTranscriptionAdminConfigSchema,
     KnowledgeTranscriptionAdminRevisionSchema,
@@ -8,21 +8,11 @@ import {
     type KnowledgeTranscriptionAdminPreviewRequest,
 } from '@languon/contracts';
 import {
-    AdminAccessDeniedError,
     AdminAiSettingsConflictError,
     AdminAiSettingsUnavailableError,
 } from '../../../../administration/application/administration-errors';
-import { RecentAuthenticationRequiredError } from '../../../../authentication/application/authentication-errors';
-import {
-    usersTable,
-    userEmailsTable,
-} from '../../../../users/infrastructure/persistence/drizzle/schema';
-import { authSessionsTable } from '../../../../authentication/infrastructure/persistence/drizzle/schema';
-import {
-    adminMembershipsTable,
-    adminAuditEventsTable,
-} from '../../../../administration/infrastructure/persistence/drizzle/schema';
-import { activeOwnerMutationLock } from '../../../../administration/infrastructure/persistence/drizzle/owner-lock';
+import type { AdminMutationPrincipal } from '../../../../administration';
+import { adminAuditEventsTable } from '../../../../administration/infrastructure/persistence/drizzle/schema';
 import { aiProviderPriceRevisionsTable as prices } from '../../../../ai-credits/infrastructure/persistence/drizzle/provider-price-schema';
 import type {
     TranscriptionAdminActor,
@@ -107,68 +97,13 @@ async function providerPrices(tx: KnowledgeTransaction) {
     );
 }
 
-async function assertActor(
-    tx: KnowledgeTransaction,
-    actor: TranscriptionAdminActor,
-    now: Date,
-) {
-    const [user] = await tx
-        .select({ id: usersTable.id })
-        .from(usersTable)
-        .where(
-            and(
-                eq(usersTable.id, actor.userId),
-                eq(usersTable.status, 'active'),
-            ),
-        )
-        .for('update');
-
-    if (!user) {
-        throw new AdminAccessDeniedError();
-    }
-
-    const [principal] = await tx
-        .select({ authenticatedAt: authSessionsTable.authenticatedAt })
-        .from(authSessionsTable)
-        .innerJoin(
-            adminMembershipsTable,
-            and(
-                eq(adminMembershipsTable.userId, authSessionsTable.userId),
-                eq(adminMembershipsTable.role, 'owner'),
-                isNull(adminMembershipsTable.revokedAt),
-            ),
-        )
-        .innerJoin(
-            userEmailsTable,
-            and(
-                eq(userEmailsTable.userId, authSessionsTable.userId),
-                eq(userEmailsTable.isPrimary, true),
-                sql`${userEmailsTable.verifiedAt} is not null`,
-            ),
-        )
-        .where(
-            and(
-                eq(authSessionsTable.id, actor.sessionId),
-                eq(authSessionsTable.userId, actor.userId),
-                isNull(authSessionsTable.revokedAt),
-                isNull(authSessionsTable.rotatedAt),
-                gt(authSessionsTable.absoluteExpiresAt, now),
-            ),
-        )
-        .for('update', { of: authSessionsTable });
-
-    if (!principal) {
-        throw new AdminAccessDeniedError();
-    }
-
-    if (principal.authenticatedAt.getTime() + 300_000 <= now.getTime()) {
-        throw new RecentAuthenticationRequiredError();
-    }
-}
-
 export class DrizzleTranscriptionAdminStore implements TranscriptionAdminStore {
     constructor(
         private readonly database: KnowledgeDatabase,
+        private readonly authorizeMutation: (
+            tx: KnowledgeTransaction,
+            principal: AdminMutationPrincipal,
+        ) => Promise<Date>,
         private readonly readiness:
             | TranscriptionReadinessOptions
             | (() => Promise<TranscriptionReadinessOptions>),
@@ -226,12 +161,10 @@ export class DrizzleTranscriptionAdminStore implements TranscriptionAdminStore {
         expiresAt: Date,
     ) {
         await this.database.transaction(async (tx) => {
-            await tx.execute(
-                sql`select pg_advisory_xact_lock(${activeOwnerMutationLock})`,
-            );
-
-            const now = new Date();
-            await assertActor(tx, actor, now);
+            const now = await this.authorizeMutation(tx, {
+                actor: { id: actor.userId },
+                sessionId: actor.sessionId,
+            });
             const [existing] = await tx
                 .select()
                 .from(revisions)

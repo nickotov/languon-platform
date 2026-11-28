@@ -1,3 +1,4 @@
+import { loadListeningDecoderEnvironment } from '../../../../config/listening-decoder-environment';
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { verifyKnowledgeAudio } from '../../../knowledge/infrastructure/media-audio-validation';
@@ -61,16 +62,24 @@ function frequencyAt(bytes: Uint8Array, start: number) {
 }
 
 describe('listening assembly', () => {
+    const decoder = loadListeningDecoderEnvironment({
+        NODE_ENV: 'test',
+        PATH: process.env.PATH,
+    });
+
     it('measures sample boundaries and keeps speaker names out of dictation text', async () => {
         const audio = { ...createFixtureAudio(), durationMs: 500 };
         const utterances = [
             { id: randomUUID(), speaker: 'Anne', text: 'Bonjour.', audio },
             { id: randomUUID(), speaker: 'Luc', text: 'Salut !', audio },
         ];
-        const result = await assembleListeningRecording({
-            language: 'fr',
-            utterances,
-        });
+        const result = await assembleListeningRecording(
+            {
+                language: 'fr',
+                utterances,
+            },
+            decoder,
+        );
 
         expect(result.audio.durationMs).toBe(2250);
         expect(result.transcript.segments).toMatchObject([
@@ -89,11 +98,14 @@ describe('listening assembly', () => {
 
     it('fits a 64-second dialogue into one minute using measured samples, preserving both voices and recomputing cue boundaries', async () => {
         const utterances = dialogue(32);
-        const result = await assembleListeningRecording({
-            language: 'fr',
-            maxDurationSeconds: 60,
-            utterances,
-        });
+        const result = await assembleListeningRecording(
+            {
+                language: 'fr',
+                maxDurationSeconds: 60,
+                utterances,
+            },
+            decoder,
+        );
         const { durationMs } = verifyKnowledgeAudio(
             result.audio.bytes,
             result.audio.mimeType,
@@ -124,11 +136,14 @@ describe('listening assembly', () => {
 
     it('declines an oversized dialogue without clipping utterances or returning audio', async () => {
         await expect(
-            assembleListeningRecording({
-                language: 'fr',
-                maxDurationSeconds: 60,
-                utterances: dialogue(37),
-            }),
+            assembleListeningRecording(
+                {
+                    language: 'fr',
+                    maxDurationSeconds: 60,
+                    utterances: dialogue(37),
+                },
+                decoder,
+            ),
         ).rejects.toMatchObject({ code: 'speech_duration_exceeded' });
     });
 });

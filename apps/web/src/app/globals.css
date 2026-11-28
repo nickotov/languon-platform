@@ -3,6 +3,20 @@
 
 :root {
     color-scheme: light;
+    --interviewer-avatar-background: light-dark(#ccfbf1, #134e4a);
+    --interviewer-avatar-ring: light-dark(#99f6e4, #115e59);
+    --interviewer-accent: light-dark(#0f766e, #5eead4);
+    --interviewer-bubble-background: light-dark(#f0fdfa, #042f2e);
+    --interviewer-bubble-border: light-dark(#ccfbf1, #115e59);
+    --interviewer-text: light-dark(#1e293b, #e2e8f0);
+    --tutor-control-primary: light-dark(#0f172a, #e2e8f0);
+    --tutor-control-primary-hover: light-dark(#1e293b, #cbd5e1);
+    --tutor-control-primary-active: light-dark(#020617, #f8fafc);
+    --tutor-control-on-primary: light-dark(#ffffff, #0f172a);
+    --tutor-input-border: light-dark(#cbd5e1, #64748b);
+    --tutor-input-background: light-dark(#ffffff, #1e293b);
+    --tutor-input-foreground: light-dark(#0f172a, #f1f5f9);
+
     --neutral-50: #f8f9fb;
     --neutral-100: #f1f3f6;
     --neutral-200: #e4e7ec;
@@ -80,7 +94,7 @@
     --background-elevated-dark: #23262d;
     --text-primary: #1b1e24;
     --text-secondary: #5b6472;
-    --text-tertiary: #7c8797;
+    --text-tertiary: #626c7b;
     --text-disabled: #a6aebb;
     --text-on-primary: #ffffff;
     --text-on-danger: #ffffff;
@@ -575,6 +589,7 @@ a {
         --background-assistant: Canvas;
         --text-primary: CanvasText;
         --text-secondary: CanvasText;
+        --text-tertiary: CanvasText;
         --border-default: CanvasText;
         --border-strong: CanvasText;
         --border-focus: Highlight;

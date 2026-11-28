@@ -6,20 +6,20 @@ import {
     readTextAiCapacity,
     textAiProviderBudgetAllows,
 } from '../../../../../infrastructure/text-ai/text-ai-capacity';
-import { ProviderCostAdmissionUnavailableError } from '../../../../ai-credits/domain/provider-cost-admission';
+import { ProviderCostAdmissionUnavailableError } from '../../../../ai-credits';
 import { withActionBilling } from '../../../../ai-credits/infrastructure/persistence/drizzle/action-billing';
 import { DrizzleAiCreditTransactionParticipant } from '../../../../ai-credits/infrastructure/persistence/drizzle/drizzle-ai-credit-participant';
-import { OperatorBudgetUnavailableError } from '../../../../ai-credits/infrastructure/persistence/drizzle/drizzle-operator-budget-participant';
-import { prepareLegacyAction } from '../../../../ai-credits/infrastructure/persistence/drizzle/legacy-action-accounting';
+import { OperatorBudgetUnavailableError } from '../../../../ai-credits';
+import { prepareJobAction } from '../../../../ai-credits/transactions';
 import { defaultTextAiProviderBudgetPolicy } from '../../../../text-ai/application/text-ai-provider-catalog';
 import { DrizzleTextAiAdmissionParticipant } from '../../../../text-ai/infrastructure/persistence/drizzle/text-ai-admission-participant';
-import { resolveTextSelection } from '../../../../texts/domain/text';
+import { resolveTextSelection } from '../../../../texts';
 import {
     selectionProviderInput,
     TextSelectionError,
 } from '../../../domain/text-selection';
 import { dictionaryTextSelectionJobsTable as jobs } from './selection-card-schema';
-import { reserveSelectionAttempt } from './text-selection-accounting';
+import { reserveSelectionAction } from './text-selection-accounting';
 import { resolveSelectionSource } from './text-selection-source';
 import {
     selectionTarget,
@@ -117,7 +117,7 @@ export async function enqueueSelectionJob(
     }
 
     try {
-        selected.snapshot = await prepareLegacyAction(
+        selected.snapshot = await prepareJobAction(
             tx,
             ownerId,
             'text-selection-card',
@@ -216,7 +216,7 @@ export async function enqueueSelectionJob(
         })
         .returning();
 
-    await reserveSelectionAttempt(tx, job!, 1, now);
+    await reserveSelectionAction(tx, job!, now);
 
     return withActionBilling(tx, selectionJobView(job!), job!.id, job!.ownerId);
 }

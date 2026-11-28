@@ -2,7 +2,7 @@
 import type { PortraitItems } from '@languon/contracts';
 import type { Locale } from '@/fsd/shared/i18n';
 import { RadioGroup } from '@/fsd/shared/ui';
-import { labels, copy } from '../../lib/copy';
+import { labels } from '../../lib/copy';
 import { MIXING } from '../../lib/options';
 import { ShortTextInput } from '../short-text-input/short-text-input';
 import { languageLabel, toggleItem } from '../../lib/items';
@@ -44,34 +44,10 @@ export function ExplanationSection({
         mixedValue = items.mixedLanguage ? 'helpful' : 'avoid';
     }
 
-    const question = copy(
-        locale,
-        'Are mixed-language explanations helpful?',
-        'Полезны ли объяснения на нескольких языках?',
-        'Les explications multilingues vous aident-elles ?',
-        '¿Te ayudan las explicaciones multilingües?',
-    );
-    const legend = copy(
-        locale,
-        'Comfortable for explanations',
-        'Удобны для объяснений',
-        'À l’aise pour les explications',
-        'Cómodos para explicaciones',
-    );
-    const placeholder = copy(
-        locale,
-        'e.g., Mostly English, with short Spanish examples.',
-        'Например, в основном по-английски, с короткими примерами на испанском.',
-        'Ex. : surtout en anglais, avec de courts exemples en espagnol.',
-        'P. ej., principalmente en inglés, con ejemplos breves en español.',
-    );
-    const noteLabel = copy(
-        locale,
-        'In your words (optional)',
-        'Своими словами (необязательно)',
-        'Avec vos mots (facultatif)',
-        'Con tus palabras (opcional)',
-    );
+    const question = text.mixingPrompt;
+    const legend = text.comfortableLanguages;
+    const placeholder = text.mixingExample;
+    const noteLabel = text.optionalFreeText;
 
     function handleExplanation(value: string) {
         const next = toggleItem(items.explanationLanguages, value);

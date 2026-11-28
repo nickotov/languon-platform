@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fixture } from '../learning-test-fixture';
 import { LearningAuthenticationRequiredError } from '../../../../../src/modules/learning/domain/errors';
-import { InvalidAccessTokenError } from '../../../../../src/modules/authentication/application/ports/access-token';
 import {
     DictionaryRateLimitError,
     DictionaryServiceUnavailableError,
@@ -23,7 +22,7 @@ const shared = {
 const owner = {
     kind: 'owner' as const,
     dictionaryId: 'dictionary',
-    accessToken: 'token',
+    actor: { userId: 'learner' },
 };
 const configuration = {
     front: ['targetExample' as const],
@@ -33,6 +32,7 @@ const configuration = {
 describe('learning service admission and identity', () => {
     it('emits scopes accepted by the production Redis limiter validator', async () => {
         const f = fixture();
+        await f.service.admission.admitAddress(context());
         await f.service.prepare(
             shared,
             { configuration, scope: { type: 'all' } },
@@ -83,7 +83,7 @@ describe('learning service admission and identity', () => {
         }
     });
 
-    it('exposes disabled capabilities and does not touch auth or storage when disabled', async () => {
+    it('exposes disabled capabilities and stops before rate limiting or storage when disabled', async () => {
         const f = fixture(false);
         expect(f.service.capabilities()).toEqual({ flashcardsEnabled: false });
         await expect(
@@ -94,9 +94,7 @@ describe('learning service admission and identity', () => {
             ),
         ).rejects.toBeInstanceOf(DictionaryServiceUnavailableError);
 
-        expect(
-            f.dependencies.authentication.authenticate,
-        ).not.toHaveBeenCalled();
+        expect(f.dependencies.rateLimiter.consume).not.toHaveBeenCalled();
 
         expect(f.store.prepare).not.toHaveBeenCalled();
     });
@@ -117,31 +115,6 @@ describe('learning service admission and identity', () => {
             input,
             c,
         );
-
-        expect(
-            f.dependencies.authentication.authenticate,
-        ).not.toHaveBeenCalled();
-    });
-
-    it('never degrades a supplied invalid bearer to anonymous', async () => {
-        const f = fixture();
-        f.dependencies.authentication.authenticate.mockRejectedValue(
-            new InvalidAccessTokenError(),
-        );
-
-        await expect(
-            f.service.listEntries(
-                { ...shared, accessToken: 'invalid' },
-                { limit: 25 },
-                context(),
-            ),
-        ).rejects.toBeInstanceOf(InvalidAccessTokenError);
-
-        expect(
-            f.dependencies.dictionaries.findSharedCandidate,
-        ).not.toHaveBeenCalled();
-
-        expect(f.store.listEntries).not.toHaveBeenCalled();
     });
 
     it('requires identity for private and personal operations', async () => {
@@ -188,7 +161,7 @@ describe('learning service admission and identity', () => {
         };
 
         await f.service.recordAttempt(
-            { ...shared, accessToken: 'token' },
+            { ...shared, actor: { userId: 'learner' } },
             input,
             context(),
         );
@@ -204,7 +177,7 @@ describe('learning service admission and identity', () => {
             f.dependencies.rateLimiter.consume.mock.calls.map(
                 ([call]) => call.scope,
             ),
-        ).toEqual(['learning.public', 'learning.write.learner']);
+        ).toEqual(['learning.write.learner']);
     });
 
     it('fails closed when rate limiting is unavailable or denied', async () => {

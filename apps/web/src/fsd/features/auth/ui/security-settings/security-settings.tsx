@@ -1,5 +1,6 @@
 'use client';
 
+import { sessionKeys } from '@/fsd/entities/session';
 import {
     ChangePasswordRequestSchema,
     PasskeyNameSchema,
@@ -12,12 +13,13 @@ import { useRouter } from 'next/navigation';
 import { type ChangeEvent, type FormEvent, useEffect, useState } from 'react';
 
 import { useSessionStore } from '@/fsd/entities/session';
-import { authApi, AuthApiError } from '@/fsd/shared/api/auth-api';
+import { AuthApiError } from '@/fsd/shared/api/auth-api';
 import { useI18n, useLocaleSensitiveState } from '@/fsd/shared/i18n';
 import { Card, LoadingState } from '@/fsd/shared/ui';
 
 import { localizedAuthError } from '../../lib/auth-error-message';
-import { createPasskey, supportsPasskeys } from '../../lib/webauthn';
+import { supportsPasskeys } from '../../lib/webauthn';
+import { createSecurityOperations } from '../../api/security-operations';
 import { useAuth } from '../../model/auth-provider';
 import { FormMessage } from '../auth-shell';
 import styles from '../styles/auth-ui-common.module.css';
@@ -54,6 +56,8 @@ export function SecuritySettings({
         signOutEverywhere,
         signOutHere,
     } = useAuth();
+
+    const operations = createSecurityOperations(requestWithSession);
 
     const [error, setError] = useLocaleSensitiveState<string | null>(null);
 
@@ -106,12 +110,11 @@ export function SecuritySettings({
         }
     }, [href, router, status]);
 
-    const passkeyQueryKey = ['auth', 'passkeys', user?.id] as const;
+    const passkeyQueryKey = sessionKeys.passkeys(user?.id);
 
     const passkeyQuery = useQuery({
         enabled: status === 'authenticated' && Boolean(user),
-        queryFn: () =>
-            requestWithSession((token) => authApi.listPasskeys(token)),
+        queryFn: () => operations.listPasskeys(),
         queryKey: passkeyQueryKey,
     });
 
@@ -162,9 +165,7 @@ export function SecuritySettings({
         setPasswordPending(true);
 
         try {
-            const response = await requestWithSession((token) =>
-                authApi.changePassword(parsed.data, token),
-            );
+            const response = await operations.changePassword(parsed.data);
 
             acceptAuthentication(response);
 
@@ -217,18 +218,7 @@ export function SecuritySettings({
         setCeremonyPending(true);
 
         try {
-            const ceremony = await requestWithSession((token) =>
-                authApi.passkeyRegistrationOptions(token),
-            );
-
-            const credential = await createPasskey(ceremony.options);
-
-            const response = await requestWithSession((token) =>
-                authApi.verifyPasskeyRegistration(
-                    { credential, flowId: ceremony.flowId, name },
-                    token,
-                ),
-            );
+            const response = await operations.registerPasskey(name);
 
             updatePasskeys((current) => [...current, response.passkey]);
 
@@ -269,12 +259,9 @@ export function SecuritySettings({
         setRenamePending(true);
 
         try {
-            const response = await requestWithSession((token) =>
-                authApi.renamePasskey(
-                    renameTarget.id,
-                    { name: parsed.data },
-                    token,
-                ),
+            const response = await operations.renamePasskey(
+                renameTarget.id,
+                parsed.data,
             );
 
             updatePasskeys((current) =>
@@ -312,9 +299,7 @@ export function SecuritySettings({
         setRevokePending(true);
 
         try {
-            await requestWithSession((token) =>
-                authApi.revokePasskey(passkeyId, token),
-            );
+            await operations.revokePasskey(passkeyId);
 
             updatePasskeys((current) =>
                 current.filter((passkey) => passkey.id !== passkeyId),

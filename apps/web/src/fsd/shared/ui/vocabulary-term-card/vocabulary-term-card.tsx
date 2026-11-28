@@ -53,6 +53,18 @@ export function VocabularyTermCard({
     onClick,
     className,
 }: VocabularyTermCardProps) {
+    function playTermAudio(event: React.MouseEvent<HTMLButtonElement>) {
+        event.stopPropagation();
+
+        onPlayAudio?.();
+    }
+
+    function toggleSavedTerm(event: React.MouseEvent<HTMLButtonElement>) {
+        event.stopPropagation();
+
+        onToggleSave?.();
+    }
+
     const content = (
         <>
             <div className={styles.top}>
@@ -88,11 +100,7 @@ export function VocabularyTermCard({
                             <button
                                 className={styles.actionButton}
                                 type='button'
-                                onClick={(event) => {
-                                    event.stopPropagation();
-
-                                    onPlayAudio();
-                                }}
+                                onClick={playTermAudio}
                                 aria-label={`Play pronunciation of ${term}`}
                             >
                                 <Volume2Icon
@@ -105,11 +113,7 @@ export function VocabularyTermCard({
                             <button
                                 className={styles.actionButton}
                                 type='button'
-                                onClick={(event) => {
-                                    event.stopPropagation();
-
-                                    onToggleSave();
-                                }}
+                                onClick={toggleSavedTerm}
                                 aria-pressed={saved}
                                 aria-label={
                                     saved

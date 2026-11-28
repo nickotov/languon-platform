@@ -1,10 +1,19 @@
-import { randomUUID } from 'node:crypto';
-import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
+import { mapDictionaryHttpError } from '../../../dictionaries/interface/http/dictionary-http-error-mapping';
+import { workspaceHttpError } from './workspace-http-error';
+import {
+    knowledgeActorGuard,
+    type KnowledgeHttpAuthority,
+} from './knowledge-actor';
+import {
+    httpError,
+    createModuleApp,
+} from '../../../../interface/http/module-app';
+import { createRoute, z } from '@hono/zod-openapi';
 import { bodyLimit } from 'hono/body-limit';
 import {
     CreateKnowledgeNoteRequestSchema,
     DeleteKnowledgeNoteRequestSchema,
-    KnowledgeDeletedResponseSchema,
+    DeletedResponseSchema,
     KnowledgeErrorResponseSchema,
     KnowledgeNoteIdParamsSchema,
     KnowledgeNoteResponseSchema,
@@ -23,24 +32,18 @@ import {
     ListKnowledgeWorkspacesResponseSchema,
     UpdateKnowledgeWorkingResponseSchema,
     KnowledgeShareResponseSchema,
-    KnowledgeShareDisabledResponseSchema,
+    DisabledResponseSchema,
     type KnowledgeErrorCode,
 } from '@languon/contracts';
 import type { KnowledgeService } from '../../application/knowledge-service';
-import { KnowledgeDomainError } from '../../domain/knowledge';
-import {
-    InvalidBearerAuthorizationError,
-    InvalidRequestOriginError,
-    type AuthHttpPolicy,
-} from '../../../authentication/interface/http/auth-http-policy';
-import { authenticationRequestMetadata } from '../../../authentication/interface/http/auth-http-request';
-import { mapDictionaryHttpError } from '../../../dictionaries/interface/http/dictionary-http-error-mapping';
+import { type AuthHttpPolicy } from '../../../../interface/http/auth-http-policy';
+import { requestMetadata } from '../../../../interface/http/request-metadata';
 
 const json = (schema: z.ZodType, description = 'Success') => ({
     content: { 'application/json': { schema } },
     description,
 });
-const body = (schema: z.ZodType) => ({
+const body = <Schema extends z.ZodType>(schema: Schema) => ({
     content: { 'application/json': { schema } },
     required: true,
 });
@@ -57,9 +60,7 @@ const errors = {
     503: failure,
 };
 const security = [{ bearerAuth: [] as string[] }];
-const envelope = (code: KnowledgeErrorCode, message: string) => ({
-    error: { code, message, correlationId: randomUUID() },
-});
+const envelope = httpError<KnowledgeErrorCode>;
 const SharedLocatorParamsSchema = z.object({
     locator: z.string().regex(/^[A-Za-z0-9_-]{32}$/),
 });
@@ -68,20 +69,13 @@ const SharedKeySchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 export function createKnowledgeRoutes({
     service,
     policy,
+    authority,
 }: {
     service: KnowledgeService;
     policy: AuthHttpPolicy;
+    authority: KnowledgeHttpAuthority;
 }) {
-    const app = new OpenAPIHono({
-        defaultHook: (result, c) => {
-            if (!result.success) {
-                return c.json(
-                    envelope('invalid_request', 'The request is invalid.'),
-                    400,
-                );
-            }
-        },
-    });
+    const app = createModuleApp();
 
     app.openAPIRegistry.registerComponent('securitySchemes', 'bearerAuth', {
         type: 'http',
@@ -143,77 +137,28 @@ export function createKnowledgeRoutes({
         });
     }
 
-    app.onError((error, c) => {
-        let code: KnowledgeErrorCode = 'internal_error';
-        let message = 'The request could not be completed.';
-        let status: 400 | 401 | 403 | 404 | 409 | 429 | 500 | 503 = 500;
-        if (error instanceof KnowledgeDomainError) {
-            code = error.code;
-            message = error.message;
-            if (code === 'knowledge_not_found') {
-                status = 404;
-            } else if (
-                [
-                    'version_conflict',
-                    'idempotency_conflict',
-                    'deletion_busy',
-                ].includes(code)
-            ) {
-                status = 409;
-            } else if (code === 'rate_limited') {
-                status = 429;
-            } else {
-                status = 400;
-            }
-        } else if (error instanceof InvalidBearerAuthorizationError) {
-            code = 'authentication_required';
-            message = 'Sign in to continue.';
-            status = 401;
-        } else if (error instanceof InvalidRequestOriginError) {
-            code = 'invalid_origin';
-            message = 'The request origin is not allowed.';
-            status = 403;
-        } else if (error instanceof z.ZodError) {
-            code = 'invalid_request';
-            message = 'The request is invalid.';
-            status = 400;
-        } else {
-            const mapped = mapDictionaryHttpError(error);
-            if (mapped.status === 401) {
-                code = 'authentication_required';
-                message = 'Sign in to continue.';
-                status = 401;
-            } else if (mapped.status === 503) {
-                code = 'service_unavailable';
-                message = 'The service is temporarily unavailable.';
-                status = 503;
-            }
-        }
+    app.onError((error, context) =>
+        workspaceHttpError(
+            error,
+            context,
+            (cause) => mapDictionaryHttpError(cause).status,
+        ),
+    );
 
-        return c.json(envelope(code, message), status);
+    const auth = knowledgeActorGuard(policy, authority, {
+        address: { scope: 'knowledge-http', limit: 180 },
+        actor: { scope: 'knowledge-owner', limit: 180 },
+        message: 'Too many requests. Please try again shortly.',
     });
-
-    const auth = (c: Parameters<typeof authenticationRequestMetadata>[0]) => {
-        const metadata = authenticationRequestMetadata(c, policy);
-
-        return [
-            policy.parseBearerAuthorization(
-                c.req.header('Authorization') ?? null,
-            ),
-            { signal: metadata.signal, clientAddress: metadata.clientAddress },
-        ] as const;
-    };
-    const requestContext = (
-        c: Parameters<typeof authenticationRequestMetadata>[0],
-    ) => {
-        const metadata = authenticationRequestMetadata(c, policy);
+    const requestContext = (c: Parameters<typeof requestMetadata>[0]) => {
+        const metadata = requestMetadata(c, policy);
 
         return {
             signal: metadata.signal,
             clientAddress: metadata.clientAddress,
         };
     };
-    const shareKey = (c: Parameters<typeof authenticationRequestMetadata>[0]) =>
+    const shareKey = (c: Parameters<typeof requestMetadata>[0]) =>
         SharedKeySchema.parse(c.req.header('X-Languon-Share-Key'));
 
     app.openapi(
@@ -229,7 +174,10 @@ export function createKnowledgeRoutes({
         }),
         async (c) =>
             c.json(
-                await service.listWorkspaces(...auth(c), c.req.valid('query')),
+                await service.listWorkspaces(
+                    await auth(c),
+                    c.req.valid('query'),
+                ),
                 200,
             ),
     );
@@ -249,7 +197,7 @@ export function createKnowledgeRoutes({
             c.json(
                 {
                     workspace: await service.createDraft(
-                        ...auth(c),
+                        await auth(c),
                         c.req.valid('json'),
                     ),
                 },
@@ -292,7 +240,7 @@ export function createKnowledgeRoutes({
             c.json(
                 {
                     note: await service.copyShared(
-                        ...auth(c),
+                        await auth(c),
                         c.req.valid('param').locator,
                         shareKey(c),
                         c.req.valid('json'),
@@ -311,7 +259,10 @@ export function createKnowledgeRoutes({
             responses: { 200: json(ListKnowledgeResponseSchema), ...errors },
         }),
         async (c) =>
-            c.json(await service.list(...auth(c), c.req.valid('query')), 200),
+            c.json(
+                await service.list(await auth(c), c.req.valid('query')),
+                200,
+            ),
     );
 
     app.openapi(
@@ -326,7 +277,7 @@ export function createKnowledgeRoutes({
             c.json(
                 {
                     note: await service.create(
-                        ...auth(c),
+                        await auth(c),
                         CreateKnowledgeNoteRequestSchema.parse(
                             c.req.valid('json'),
                         ),
@@ -348,7 +299,7 @@ export function createKnowledgeRoutes({
             c.json(
                 {
                     note: await service.get(
-                        ...auth(c),
+                        await auth(c),
                         c.req.valid('param').noteId,
                     ),
                 },
@@ -371,7 +322,7 @@ export function createKnowledgeRoutes({
             c.json(
                 {
                     workspace: await service.getWorkspace(
-                        ...auth(c),
+                        await auth(c),
                         c.req.valid('param').noteId,
                     ),
                 },
@@ -396,7 +347,7 @@ export function createKnowledgeRoutes({
         async (c) =>
             c.json(
                 await service.updateWorking(
-                    ...auth(c),
+                    await auth(c),
                     c.req.valid('param').noteId,
                     c.req.valid('json'),
                 ),
@@ -422,7 +373,7 @@ export function createKnowledgeRoutes({
             c.json(
                 {
                     workspace: await service.resolveWorking(
-                        ...auth(c),
+                        await auth(c),
                         c.req.valid('param').noteId,
                         c.req.valid('json'),
                     ),
@@ -446,7 +397,7 @@ export function createKnowledgeRoutes({
             c.json(
                 {
                     note: await service.saveWorkspace(
-                        ...auth(c),
+                        await auth(c),
                         c.req.valid('param').noteId,
                         c.req.valid('json'),
                     ),
@@ -470,7 +421,7 @@ export function createKnowledgeRoutes({
             c.json(
                 {
                     note: await service.saveWorkspaceCopy(
-                        ...auth(c),
+                        await auth(c),
                         c.req.valid('param').noteId,
                         c.req.valid('json'),
                     ),
@@ -489,7 +440,10 @@ export function createKnowledgeRoutes({
         }),
         async (c) =>
             c.json(
-                await service.getShare(...auth(c), c.req.valid('param').noteId),
+                await service.getShare(
+                    await auth(c),
+                    c.req.valid('param').noteId,
+                ),
                 200,
             ),
     );
@@ -505,7 +459,7 @@ export function createKnowledgeRoutes({
         async (c) =>
             c.json(
                 await service.issueShare(
-                    ...auth(c),
+                    await auth(c),
                     c.req.valid('param').noteId,
                 ),
                 200,
@@ -519,14 +473,14 @@ export function createKnowledgeRoutes({
             security,
             request: { params: KnowledgeNoteIdParamsSchema },
             responses: {
-                200: json(KnowledgeShareDisabledResponseSchema),
+                200: json(DisabledResponseSchema),
                 ...errors,
             },
         }),
         async (c) =>
             c.json(
                 await service.revokeShare(
-                    ...auth(c),
+                    await auth(c),
                     c.req.valid('param').noteId,
                 ),
                 200,
@@ -548,7 +502,7 @@ export function createKnowledgeRoutes({
             c.json(
                 {
                     note: await service.update(
-                        ...auth(c),
+                        await auth(c),
                         c.req.valid('param').noteId,
                         UpdateKnowledgeNoteRequestSchema.parse(
                             c.req.valid('json'),
@@ -568,11 +522,11 @@ export function createKnowledgeRoutes({
                 params: KnowledgeNoteIdParamsSchema,
                 body: body(DeleteKnowledgeNoteRequestSchema),
             },
-            responses: { 200: json(KnowledgeDeletedResponseSchema), ...errors },
+            responses: { 200: json(DeletedResponseSchema), ...errors },
         }),
         async (c) => {
             await service.delete(
-                ...auth(c),
+                await auth(c),
                 c.req.valid('param').noteId,
                 DeleteKnowledgeNoteRequestSchema.parse(c.req.valid('json')),
             );
@@ -596,7 +550,7 @@ export function createKnowledgeRoutes({
             c.json(
                 {
                     revisions: await service.revisions(
-                        ...auth(c),
+                        await auth(c),
                         c.req.valid('param').noteId,
                     ),
                 },
@@ -619,7 +573,7 @@ export function createKnowledgeRoutes({
             c.json(
                 {
                     note: await service.restore(
-                        ...auth(c),
+                        await auth(c),
                         c.req.valid('param').noteId,
                         RestoreKnowledgeNoteRequestSchema.parse(
                             c.req.valid('json'),

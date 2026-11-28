@@ -4,8 +4,8 @@ import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type { TextAiProbe } from '@languon/contracts';
 import type { databaseSchema } from '../../../../../infrastructure/database/schema';
 import { pinProviderPrice } from '../../../../ai-credits/infrastructure/persistence/drizzle/drizzle-provider-prices';
-import { parseFixed } from '../../../../ai-credits/domain/accounting';
-import { evaluateNativeProviderCost } from '../../../../ai-credits/domain/native-provider-pricing';
+import { parseFixed } from '../../../../ai-credits';
+import { evaluateNativeProviderCost } from '../../../../ai-credits';
 import { nativeTextPolicyFingerprint } from '../../ai/native-text-policy-identity';
 import {
     TextAiProbeUnavailableError,
@@ -46,7 +46,12 @@ const dto = (
 });
 
 export class DrizzleTextAiProbeStore implements TextAiProbeStore {
-    constructor(private readonly database: Database) {}
+    constructor(
+        private readonly database: Database,
+        private readonly authorizeWrite?: (
+            tx: Parameters<Parameters<Database['transaction']>[0]>[0],
+        ) => Promise<Date>,
+    ) {}
 
     async reserve(
         input: Parameters<TextAiProbeStore['reserve']>[0],
@@ -54,8 +59,9 @@ export class DrizzleTextAiProbeStore implements TextAiProbeStore {
         return this.database.transaction(async (tx) => {
             // Deliberately one small admin-only critical section; never on learner admission.
             await tx.execute(sql`select pg_advisory_xact_lock(1920424418)`);
+            const at = (await this.authorizeWrite?.(tx)) ?? input.at;
 
-            const day = input.at.toISOString().slice(0, 10);
+            const day = at.toISOString().slice(0, 10);
             const [total] = await tx
                 .select({
                     used: sql<string>`coalesce(sum(coalesce(${probes.costMicros},${probes.maximumMicros})),0)::text`,
@@ -115,7 +121,7 @@ export class DrizzleTextAiProbeStore implements TextAiProbeStore {
                         gt(
                             probes.startedAt,
                             new Date(
-                                input.at.getTime() -
+                                at.getTime() -
                                     input.limits.cooldownSeconds * 1000,
                             ),
                         ),
@@ -131,7 +137,7 @@ export class DrizzleTextAiProbeStore implements TextAiProbeStore {
                 providerId: input.identity.providerId,
                 modelId: input.identity.modelId,
                 meter: 'text-tokens',
-                at: input.at,
+                at,
             });
 
             if (
@@ -174,7 +180,7 @@ export class DrizzleTextAiProbeStore implements TextAiProbeStore {
                 maximumMicros: input.limits.maximumCostMicros,
                 evidenceHours: input.limits.evidenceHours,
                 price,
-                startedAt: input.at,
+                startedAt: at,
             });
 
             return {
@@ -183,7 +189,7 @@ export class DrizzleTextAiProbeStore implements TextAiProbeStore {
                 request: input.request,
                 price,
                 maximumCostMicros: input.limits.maximumCostMicros,
-                startedAt: input.at,
+                startedAt: at,
             };
         });
     }
@@ -285,6 +291,7 @@ export class DrizzleTextAiProbeStore implements TextAiProbeStore {
     }): Promise<TextAiProbe> {
         return this.database.transaction(async (tx) => {
             await tx.execute(sql`select pg_advisory_xact_lock(1920424418)`);
+            const at = (await this.authorizeWrite?.(tx)) ?? input.at;
             const [previous] = await tx
                 .select()
                 .from(probes)
@@ -327,10 +334,10 @@ export class DrizzleTextAiProbeStore implements TextAiProbeStore {
                         failure: 'execution_unknown',
                         measurement: 'unknown',
                         costMicros: null,
-                        completedAt: input.at,
+                        completedAt: at,
                         elapsedMs: Math.max(
                             0,
-                            input.at.getTime() - previous.startedAt.getTime(),
+                            at.getTime() - previous.startedAt.getTime(),
                         ),
                     })
                     .where(eq(probes.id, input.probeId))
@@ -345,11 +352,11 @@ export class DrizzleTextAiProbeStore implements TextAiProbeStore {
             await tx.insert(recoveries).values({
                 probeId: input.probeId,
                 actorId: input.actorId,
-                recoveredAt: input.at,
+                recoveredAt: at,
                 reason: input.reason,
             });
 
-            return dto(saved, input.at);
+            return dto(saved, at);
         });
     }
 

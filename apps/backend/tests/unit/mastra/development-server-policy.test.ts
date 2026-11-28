@@ -1,10 +1,10 @@
+import { enforceDevelopmentHarnessProcessPolicy } from '../../../src/config/mastra-harness-environment';
 import { Hono, type MiddlewareHandler } from 'hono';
 import { describe, expect, it } from 'vitest';
 
 import {
     createDevelopmentServerMiddleware,
     developmentServerBodySizeLimit,
-    enforceDevelopmentHarnessProcessPolicy,
     validateAgentRequestBody,
     validateLocalRequestAuthority,
 } from '../../../src/mastra/development-server-policy';

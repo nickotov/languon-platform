@@ -1,9 +1,5 @@
-import { OperatorBudgetUnavailableError } from './persistence/drizzle/drizzle-operator-budget-participant';
-import { AsyncLocalStorage } from 'node:async_hooks';
+import { OperatorBudgetUnavailableError } from '../domain/operator-budget-errors';
 import { createHash, randomUUID } from 'node:crypto';
-import { z } from 'zod';
-import type { Context, MiddlewareHandler } from 'hono';
-import type { ActionAllowanceQuote } from '@languon/contracts';
 import { and, eq, sql } from 'drizzle-orm';
 import type { PostgresJsDatabase } from '@languon/database';
 import type { databaseSchema } from '../../../infrastructure/database/schema';
@@ -14,112 +10,14 @@ import {
     affordableActionOutput,
     type ActionTariff,
 } from '../domain/action-pricing';
-import { formatCreditMilli } from '../domain/exact-credit-amount';
 import { AiCreditInsufficientBalanceError } from '../domain/ai-credit';
 import { providerAffordableOutputTokens } from '../domain/provider-cost-admission';
-import type { TextAiProviderBudgetPolicy } from '../../text-ai/application/text-ai-provider-catalog';
-const consent = new AsyncLocalStorage<{ confirmedQuoteId?: string }>();
-export function withActionAllowanceConsent<T>(
-    confirmedQuoteId: string | undefined,
-    work: () => T,
-): T {
-    return consent.run(confirmedQuoteId ? { confirmedQuoteId } : {}, work);
-}
-
-/** Confirmation is transport metadata: domain fingerprints remain those of the original request. */
-export const actionAllowanceRequestMiddleware: MiddlewareHandler = async (
-    c,
-    next,
-) => {
-    if (
-        c.req.method !== 'POST' ||
-        !c.req.header('Content-Type')?.includes('application/json')
-    ) {
-        return next();
-    }
-
-    // Mounted modules can run another streaming body guard after this middleware.
-    // Inspect a clone so that guard can still read the original request stream.
-    const body: unknown = await c.req.raw
-        .clone()
-        .json()
-        .catch(() => null);
-
-    if (!body || typeof body !== 'object' || !('confirmedQuoteId' in body)) {
-        return next();
-    }
-
-    const parsed = z.uuid().safeParse(body.confirmedQuoteId);
-    if (!parsed.success) {
-        return c.json(
-            {
-                error: {
-                    code: 'invalid_request',
-                    message: 'Invalid action confirmation.',
-                    correlationId: randomUUID(),
-                },
-            },
-            400,
-        );
-    }
-
-    delete (body as Record<string, unknown>).confirmedQuoteId;
-    // Hono reparses cached text for each json() read; replace that public cache too.
-    // Hono4.13 stores Promises here although its public declaration exposes resolved Body values.
-    (c.req.bodyCache as unknown as { text: Promise<string> }).text =
-        Promise.resolve(JSON.stringify(body));
-
-    return withActionAllowanceConsent(parsed.data, next);
-};
-
-type QuoteDraft = typeof quotes.$inferInsert;
-export class ActionAllowanceConfirmationRequired extends Error {
-    readonly code = 'action_confirmation_required';
-    constructor(public readonly draft: QuoteDraft) {
-        super('Confirm the available output allowance before sending.');
-    }
-
-    get quote(): ActionAllowanceQuote {
-        return {
-            id: this.draft.id,
-            maximumCredits: formatCreditMilli(this.draft.heldMilli),
-            approximateOutputTokens: this.draft.outputAllowance,
-            expiresAt: this.draft.expiresAt.toISOString(),
-        };
-    }
-}
-export class ActionAllowanceRequestConflict extends Error {}
-export function actionAllowanceErrorResponse(error: unknown, c: Context) {
-    if (error instanceof ActionAllowanceRequestConflict) {
-        return c.json(
-            {
-                error: {
-                    code: 'idempotency_conflict',
-                    message:
-                        'This request identifier was already used for another action.',
-                    correlationId: randomUUID(),
-                },
-            },
-            409,
-        );
-    }
-
-    if (!(error instanceof ActionAllowanceConfirmationRequired)) {
-        return undefined;
-    }
-
-    return c.json(
-        {
-            error: {
-                code: error.code,
-                message: error.message,
-                details: { quote: error.quote },
-                correlationId: randomUUID(),
-            },
-        },
-        409,
-    );
-}
+import type { TextAiProviderBudgetPolicy } from '../../text-ai';
+import { confirmedActionQuoteId } from '../application/action-allowance-context';
+import {
+    ActionAllowanceConfirmationRequired,
+    ActionAllowanceRequestConflict,
+} from '../domain/action-allowance';
 
 /** The failed feature transaction is rolled back; only the non-spending offer is then retained. */
 export async function withActionQuotePersistence<T>(
@@ -298,7 +196,7 @@ export async function authorizeActionAllowance(
         );
     }
 
-    const confirmedId = consent.getStore()?.confirmedQuoteId;
+    const confirmedId = confirmedActionQuoteId();
     const valid =
         offered &&
         offered.id === confirmedId &&

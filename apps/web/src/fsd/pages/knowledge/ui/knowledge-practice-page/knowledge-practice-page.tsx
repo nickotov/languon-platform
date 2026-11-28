@@ -1,13 +1,13 @@
 'use client';
+import { useSavedNote } from '../../hooks/use-saved-note';
 
-import { useQuery } from '@tanstack/react-query';
 import { useState, type ComponentProps } from 'react';
 import { ContextualAssistant } from '@/fsd/widgets/contextual-assistant';
 import type { KnowledgeNote, LearningBlock } from '@languon/contracts';
 import { useKnowledgeBlockPlayback } from '@/fsd/widgets/knowledge-speech';
 import { KnowledgeBilingualStudy } from '@/fsd/widgets/knowledge-private-translation';
 import { KnowledgeVocabularyPractice } from '@/fsd/widgets/knowledge-vocabulary';
-import { knowledgeApi } from '@/fsd/entities/knowledge';
+
 import { useSessionStore } from '@/fsd/entities/session';
 import { useAuth } from '@/fsd/features/auth';
 import {
@@ -37,23 +37,8 @@ export function KnowledgePracticePage({ noteId }: { noteId: string }) {
 }
 
 function SavedNote({ noteId }: { noteId: string }) {
-    const { requestWithSession } = useAuth();
-    const actor = useSessionStore((state) => state.user?.id);
     const { t, href } = useI18n();
-    const query = useQuery({
-        queryKey: ['knowledge-practice', actor, noteId],
-        queryFn: ({ signal }) =>
-            requestWithSession((token) =>
-                knowledgeApi.read(token, noteId, signal),
-            ),
-        enabled: Boolean(actor),
-        retry: false,
-        gcTime: 0,
-    });
-
-    function retry() {
-        void query.refetch();
-    }
+    const { actor, query, retry } = useSavedNote(noteId);
 
     let content;
     if (query.isPending) {

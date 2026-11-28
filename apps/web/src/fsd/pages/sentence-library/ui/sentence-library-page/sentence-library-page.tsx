@@ -1,10 +1,12 @@
 'use client';
+import { useSentenceDictionary } from '../../hooks/use-sentence-dictionary';
+
 import { useEffect, useMemo, useState } from 'react';
 import { SpeechControl } from '@/fsd/features/speech-playback';
 import componentStyles from './sentence-library-page.module.css';
-import { useQuery } from '@tanstack/react-query';
+
 import { useRouter } from 'next/navigation';
-import { dictionaryApi } from '@/fsd/entities/dictionary';
+
 import { useSessionStore } from '@/fsd/entities/session';
 import { useAuth } from '@/fsd/features/auth';
 import {
@@ -115,39 +117,11 @@ export function SentenceLibraryPage({
         );
     }
 
-    const query = useQuery({
-        queryKey: [
-            'sentence-library-dictionary',
-            userId,
-            dictionaryId,
-            shareId,
-            shareKey,
-        ],
-        queryFn: async () => {
-            if (shareId) {
-                const response = await dictionaryApi.readSharedDictionary(
-                    shareId,
-                    shareKey!,
-                    { limit: 1 },
-                );
-
-                return response.dictionary;
-            }
-
-            const response = await requestWithSession((token) =>
-                dictionaryApi.readDictionary(token, dictionaryId!),
-            );
-
-            return response.dictionary;
-        },
-        enabled: status === 'authenticated' && (!shareId || Boolean(shareKey)),
-        retry: false,
-        gcTime: 0,
-    });
-
-    function retry() {
-        void query.refetch();
-    }
+    const { query, retry } = useSentenceDictionary(
+        dictionaryId,
+        shareId,
+        shareKey,
+    );
 
     if (status !== 'authenticated' || query.isPending) {
         return (
@@ -188,6 +162,25 @@ export function SentenceLibraryPage({
 
     const identity = `${userId}:${dictionaryHref}:${capability?.revision ?? 0}`;
 
+    function showPreparation() {
+        setPreparationOpen(true);
+    }
+
+    function hidePreparation() {
+        setPreparationOpen(false);
+    }
+
+    function openAiSettings() {
+        router.push('/profile?tab=account');
+    }
+
+    function restartSetup() {
+        setPreparationOpen(false);
+        router.push(
+            `${dictionaryHref.split('#')[0]}?practice=setup&prep=1${shareId ? window.location.hash : ''}`,
+        );
+    }
+
     return (
         <main className={componentStyles.page}>
             <SentenceLibrary
@@ -202,7 +195,7 @@ export function SentenceLibraryPage({
                 preparationChip={
                     <SentencePreparationChip
                         controller={preparation}
-                        onOpen={() => setPreparationOpen(true)}
+                        onOpen={showPreparation}
                     />
                 }
                 {...(preparation.preparation
@@ -212,14 +205,9 @@ export function SentenceLibraryPage({
             <SentencePreparationSheet
                 controller={preparation}
                 open={preparationOpen}
-                onClose={() => setPreparationOpen(false)}
-                onOpenAiSettings={() => router.push('/profile?tab=account')}
-                onRestartSetup={() => {
-                    setPreparationOpen(false);
-                    router.push(
-                        `${dictionaryHref.split('#')[0]}?practice=setup&prep=1${shareId ? window.location.hash : ''}`,
-                    );
-                }}
+                onClose={hidePreparation}
+                onOpenAiSettings={openAiSettings}
+                onRestartSetup={restartSetup}
                 onStart={startPrepared}
                 dictionaryTitle={query.data.name}
                 sourceLanguage={query.data.sourceLanguage}

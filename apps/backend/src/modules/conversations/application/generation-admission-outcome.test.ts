@@ -63,6 +63,7 @@ describe('automatic stage admission outcomes', () => {
             code: 'admission-blocked',
             admissionReason: 'provider-capacity',
         });
+
         expect(
             dispatchCapacityFailure('generation_transport_failure'),
         ).toBeUndefined();

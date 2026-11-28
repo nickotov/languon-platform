@@ -2,12 +2,22 @@ import type { Preview } from '@storybook/nextjs-vite';
 import { useEffect, type ReactNode } from 'react';
 
 import '@fontsource-variable/manrope';
-import { I18nProvider } from '../src/fsd/shared/i18n';
+import {
+    I18nProvider,
+    defaultLocale,
+    isLocale,
+    type LocalizedValue,
+    type Messages,
+} from '../src/fsd/shared/i18n';
 import { en } from '../src/fsd/shared/i18n/messages/en';
+import { es } from '../src/fsd/shared/i18n/messages/es';
+import { fr } from '../src/fsd/shared/i18n/messages/fr';
 import { ru } from '../src/fsd/shared/i18n/messages/ru';
 
 import '../src/app/globals.css';
 import styles from './preview.module.css';
+
+const messages = { en, es, fr, ru } satisfies LocalizedValue<Messages>;
 
 function ThemeCanvas({
     children,
@@ -26,14 +36,16 @@ function ThemeCanvas({
 const preview: Preview = {
     decorators: [
         (Story, context) => {
-            const locale = context.globals.locale === 'ru' ? 'ru' : 'en';
+            const requested =
+                context.parameters.locale ?? context.globals.locale;
+            const locale =
+                typeof requested === 'string' && isLocale(requested)
+                    ? requested
+                    : defaultLocale;
             const theme = context.globals.theme ?? 'light';
 
             return (
-                <I18nProvider
-                    locale={locale}
-                    messages={locale === 'ru' ? ru : en}
-                >
+                <I18nProvider locale={locale} messages={messages[locale]}>
                     <ThemeCanvas theme={theme}>
                         <Story />
                     </ThemeCanvas>
@@ -47,6 +59,8 @@ const preview: Preview = {
             toolbar: {
                 items: [
                     { value: 'en', title: 'English' },
+                    { value: 'es', title: 'Español' },
+                    { value: 'fr', title: 'Français' },
                     { value: 'ru', title: 'Русский' },
                 ],
             },

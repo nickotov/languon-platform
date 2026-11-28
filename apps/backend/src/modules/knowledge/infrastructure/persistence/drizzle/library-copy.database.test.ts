@@ -1,4 +1,4 @@
-import { AuthHttpPolicy } from '../../../../authentication/interface/http/auth-http-policy';
+import { AuthHttpPolicy } from '../../../../../interface/http/auth-http-policy';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { createDrizzleDatabase, type PostgresClient } from '@languon/database';
 import {
@@ -28,7 +28,7 @@ import {
 } from '../../../../../../tests/integration/support/test-database';
 import { DrizzleKnowledgeStore } from './drizzle-knowledge-store';
 import { KnowledgeShareCrypto } from '../../knowledge-share-crypto';
-import { createKnowledgeLibraryCopyComposition } from '../../library-copy-composition';
+import { createKnowledgeLibraryCopyComposition } from '../../../composition/library-copy';
 import type { KnowledgeLibraryCopyStore } from '../../../application/library-copy-store';
 import type { KnowledgeDatabase } from './knowledge-transaction';
 import { knowledgeNotesTable } from './schema';

@@ -1,4 +1,4 @@
-import type { TextAiProviderBudgetPolicy } from '../../../text-ai/application/text-ai-provider-catalog';
+import type { TextAiProviderBudgetPolicy } from '../../../text-ai';
 
 export type DictionaryGenerationProviderBudgetPolicy =
     TextAiProviderBudgetPolicy;

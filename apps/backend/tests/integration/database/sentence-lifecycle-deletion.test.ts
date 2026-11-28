@@ -1,3 +1,12 @@
+import {
+    reserveJobAction,
+    settleJobAction,
+} from '../../../src/modules/ai-credits/transactions';
+import {
+    fundPurgeJobs,
+    preparePurgeJob,
+    purgeExecutionSnapshot,
+} from '../support/purge-job-accounting';
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import {
@@ -28,10 +37,7 @@ import { DrizzleDictionaryDeletionStore } from '../../../src/modules/dictionarie
 import { DictionaryDeletionBusyError } from '../../../src/modules/dictionaries/application/dictionary-errors';
 import { DrizzleSentencePracticeStore } from '../../../src/modules/learning/infrastructure/persistence/drizzle/drizzle-sentence-practice-store';
 import { dictionaryAiConfigurationRevisionsTable } from '../../../src/modules/text-ai/infrastructure/persistence/drizzle/configuration-schema';
-import {
-    textAiModelCatalog,
-    type TextAiExecutionSnapshot,
-} from '../../../src/modules/text-ai/application/text-ai-provider-catalog';
+import { type TextAiExecutionSnapshot } from '../../../src/modules/text-ai/application/text-ai-provider-catalog';
 import {
     sentenceAiJobsTable,
     sentenceExercisesTable,
@@ -86,7 +92,6 @@ describe.runIf(isDatabaseIntegrationEnabled())(
             a = randomUUID();
             b = randomUUID();
             foreignEntry = randomUUID();
-            revisionId = randomUUID();
             await db.insert(usersTable).values([
                 { id: owner, status: 'active' },
                 { id: reader, status: 'active' },
@@ -145,29 +150,18 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                 },
             ]);
 
-            const model = textAiModelCatalog[0]!;
-            snapshot = {
-                adapterRevision: model.adapterRevision,
-                aggregateBudget: model.aggregateBudget,
-                credentialReference: model.credentialReference,
-                creditPricing: model.creditPricing,
-                enabledModelIds: [model.id],
-                modelId: model.id,
-                perCallMaxInputTokens: model.perCallMaxInputTokens,
-                perCallMaxOutputTokens: model.perCallMaxOutputTokens,
-                providerId: model.providerId,
-                supportedFormats: [
-                    'sentence-generation:v1',
-                    'sentence-check:v1',
-                ],
-            };
+            await fundPurgeJobs(db, [owner, reader], now);
+            snapshot = purgeExecutionSnapshot([
+                'sentence-generation:v1',
+                'sentence-check:v1',
+            ]);
 
-            await db.insert(dictionaryAiConfigurationRevisionsTable).values({
-                id: revisionId,
-                version: 1,
-                createdByUserId: reader,
-                catalogSnapshot: snapshot,
-            });
+            const [revision] = await db
+                .select({ id: dictionaryAiConfigurationRevisionsTable.id })
+                .from(dictionaryAiConfigurationRevisionsTable)
+                .limit(1);
+
+            revisionId = revision!.id;
         });
 
         async function exercise(
@@ -321,56 +315,85 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                     sql`select set_config('languon.learning_execution_revision','1',true),set_config('languon.text_ai_selection_revision','1',true),set_config('languon.ai_credit_settlement_revision','1',true)`,
                 );
 
-                await tx.insert(sentenceAiJobsTable).values({
-                    id,
-                    learnerId,
-                    dictionaryId: dictionary,
-                    jobKind: check ? 'sentence-check' : 'sentence-generation',
-                    format: check
-                        ? 'sentence-check:v1'
-                        : 'sentence-generation:v1',
-                    direction: 'source-to-target',
-                    authority: { kind: 'owner' },
-                    operationId: randomUUID(),
-                    sessionId: randomUUID(),
-                    requestFingerprint: 'synthetic-job',
-                    inputPayload: check
-                        ? {
-                              schemaVersion: 1,
-                              exerciseId,
-                              sourceText: 'hello',
-                              referenceTranslation: 'private reference',
-                              sourceLanguage: 'en',
-                              targetLanguage: 'es',
-                              targets,
-                              answer: 'private answer',
-                              explanationLanguage: 'en',
-                              revealedHintIds: [],
-                          }
-                        : {
-                              schemaVersion: 1,
-                              generationPolicyVersion: 1,
-                              dictionaryId: dictionary,
-                              direction: 'source-to-target',
-                              sourceLanguage: 'en',
-                              targetLanguage: 'es',
-                              priorityEntryId: entries[0]!,
-                              candidates: targets,
-                          },
-                    selectedExecutionSnapshot: snapshot,
-                    executionRevisionId: revisionId,
-                    executionState: active ? 'queued' : 'completed',
-                    completedAt: active ? null : now,
-                    resultExerciseId: check ? null : exerciseId,
-                    providerMaxCostMicrosPerAttempt: 1,
-                    providerMaxInputTokensPerAttempt: 100,
-                    providerMaxOutputTokensPerAttempt: 100,
-                    providerReservationState: active ? 'released' : 'settled',
-                    providerReservationSettledAt: active ? null : now,
-                    providerActualCostMicros: active ? null : 1,
-                    providerActualInputTokens: active ? null : 10,
-                    providerActualOutputTokens: active ? null : 5,
-                });
+                const kind = check ? 'sentence-check' : 'sentence-generation';
+                const prepared = active
+                    ? await preparePurgeJob(
+                          tx,
+                          learnerId,
+                          kind,
+                          check
+                              ? 'sentence-check:v1'
+                              : 'sentence-generation:v1',
+                          now,
+                      )
+                    : undefined;
+                const [row] = await tx
+                    .insert(sentenceAiJobsTable)
+                    .values({
+                        id,
+                        learnerId,
+                        dictionaryId: dictionary,
+                        jobKind: kind,
+                        format: check
+                            ? 'sentence-check:v1'
+                            : 'sentence-generation:v1',
+                        direction: 'source-to-target',
+                        authority: { kind: 'owner' },
+                        operationId: randomUUID(),
+                        sessionId: randomUUID(),
+                        requestFingerprint: 'synthetic-job',
+                        inputPayload: check
+                            ? {
+                                  schemaVersion: 1,
+                                  exerciseId,
+                                  sourceText: 'hello',
+                                  referenceTranslation: 'private reference',
+                                  sourceLanguage: 'en',
+                                  targetLanguage: 'es',
+                                  targets,
+                                  answer: 'private answer',
+                                  explanationLanguage: 'en',
+                                  revealedHintIds: [],
+                              }
+                            : {
+                                  schemaVersion: 1,
+                                  generationPolicyVersion: 1,
+                                  dictionaryId: dictionary,
+                                  direction: 'source-to-target',
+                                  sourceLanguage: 'en',
+                                  targetLanguage: 'es',
+                                  priorityEntryId: entries[0]!,
+                                  candidates: targets,
+                              },
+                        selectedExecutionSnapshot: prepared ?? snapshot,
+                        executionRevisionId: revisionId,
+                        maxAttempts: 2,
+                        executionState: active ? 'queued' : 'completed',
+                        completedAt: active ? null : now,
+                        resultExerciseId: check ? null : exerciseId,
+                        providerMaxCostMicrosPerAttempt: 1,
+                        providerMaxInputTokensPerAttempt: 100,
+                        providerMaxOutputTokensPerAttempt: 100,
+                        providerReservationState: active ? 'active' : 'settled',
+                        providerReservationSettledAt: active ? null : now,
+                        providerActualCostMicros: active ? null : 1,
+                        providerActualInputTokens: active ? null : 10,
+                        providerActualOutputTokens: active ? null : 5,
+                    })
+                    .returning();
+
+                if (prepared) {
+                    await reserveJobAction(tx, {
+                        id,
+                        ownerId: learnerId,
+                        kind,
+                        snapshot: prepared,
+                        requestKey: row!.operationId,
+                        fingerprint: row!.requestFingerprint,
+                        inputPayload: row!.inputPayload,
+                        at: now,
+                    });
+                }
 
                 await tx.insert(sentenceJobEntriesTable).values(
                     entries.map((entryId) => ({
@@ -429,10 +452,24 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                 1,
             );
 
-            await db
-                .update(sentenceAiJobsTable)
-                .set({ executionState: 'cancelled', completedAt: now })
-                .where(eq(sentenceAiJobsTable.id, checkId));
+            await db.transaction(async (tx) => {
+                await tx
+                    .update(sentenceAiJobsTable)
+                    .set({
+                        executionState: 'cancelled',
+                        failureCategory: 'access_revoked',
+                        completedAt: now,
+                        providerReservationState: 'released',
+                    })
+                    .where(eq(sentenceAiJobsTable.id, checkId));
+
+                await settleJobAction(tx, {
+                    id: checkId,
+                    ownerId: reader,
+                    outcome: 'failure',
+                    at: now,
+                });
+            });
 
             await expect(deleteB()).resolves.toMatchObject({ deletedCount: 1 });
             expect(await db.select().from(sentenceExercisesTable)).toHaveLength(
@@ -578,6 +615,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                 foreignEntry,
                 false,
             );
+
             const ownedJob = await job(owned, reader, dictionaryId, [a], true);
             const foreignJob = await job(
                 foreign,

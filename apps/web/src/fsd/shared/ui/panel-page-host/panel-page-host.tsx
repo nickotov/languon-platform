@@ -33,17 +33,19 @@ export function PanelPageHost({ children }: { children: ReactNode }) {
         [outlet],
     );
 
+    function rememberControl(event: React.FocusEvent<HTMLDivElement>) {
+        if (event.currentTarget.contains(event.target)) {
+            lastControl.current = event.target;
+        }
+    }
+
     return (
         <Outlet.Provider value={target}>
             <div className={styles.outlet} ref={setOutlet} />
             <div
                 data-panel-overlay-root
                 className={styles.primary}
-                onFocusCapture={(event) => {
-                    if (event.currentTarget.contains(event.target)) {
-                        lastControl.current = event.target;
-                    }
-                }}
+                onFocusCapture={rememberControl}
             >
                 {children}
             </div>

@@ -1,0 +1,6 @@
+.main {
+    display: grid;
+    min-height: 50dvh;
+    padding: var(--space-16);
+    place-items: center;
+}

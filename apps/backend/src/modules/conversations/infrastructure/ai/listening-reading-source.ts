@@ -86,6 +86,7 @@ export async function resolveListeningReading(input: {
         : undefined;
     const titleMatches = readings.filter((reading) => {
         const title = normalized(reading.title);
+
         return (
             message === title ||
             (matchedTitle === title && message.includes(title))

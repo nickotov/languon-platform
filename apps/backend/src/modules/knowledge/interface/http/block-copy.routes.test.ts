@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, it, vi } from 'vitest';
 import { KnowledgeBlockCopyService } from '../../application/block-copy-service';
-import { AuthHttpPolicy } from '../../../authentication/interface/http/auth-http-policy';
+import { AuthHttpPolicy } from '../../../../interface/http/auth-http-policy';
 import { createKnowledgeBlockCopyRoutes } from './block-copy.routes';
 
 it('requires authenticated, strict reference-only copy requests and returns a dependency preview', async () => {
@@ -15,18 +15,20 @@ it('requires authenticated, strict reference-only copy requests and returns a de
     }));
     const service = new KnowledgeBlockCopyService({
         store: { copy },
-        authenticate: async () => ({ userId: randomUUID() }),
-        rateLimiter: {
-            consume: async () => ({
-                allowed: true,
-                limit: 60,
-                remaining: 59,
-                retryAfterSeconds: 0,
-            }),
-            linkSubject: async () => {},
-        },
     });
     const app = createKnowledgeBlockCopyRoutes({
+        authority: {
+            authenticate: async () => ({ userId: randomUUID() }),
+            rateLimiter: {
+                consume: async () => ({
+                    allowed: true,
+                    limit: 60,
+                    remaining: 59,
+                    retryAfterSeconds: 0,
+                }),
+                linkSubject: async () => {},
+            },
+        },
         service,
         policy: new AuthHttpPolicy({
             allowedOrigins: ['http://localhost:3333'],

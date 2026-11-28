@@ -61,7 +61,7 @@ export function DictionaryEditor({
     useRecordResourceOpen(
         'dictionary',
         dictionaryId,
-        loaded,
+        loaded && dictionary.data?.dictionary.lifecycle === 'active',
         requestWithSession,
     );
 

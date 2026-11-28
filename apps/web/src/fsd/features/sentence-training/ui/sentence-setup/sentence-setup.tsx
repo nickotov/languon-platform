@@ -7,8 +7,8 @@ import { SentenceSetupEstimate } from './ui/sentence-setup-estimate/sentence-set
 import { MessageSquareTextIcon, SparklesIcon } from 'lucide-react';
 import { usePreparationCopy } from '../sentence-preparation-copy';
 import { SentencePreparationOption } from '../sentence-preparation-option/sentence-preparation-option';
-import { requestSentenceFullscreen } from '../use-sentence-display';
-import { useCompactPresentation } from '../use-compact-presentation';
+import { requestSentenceFullscreen } from '../../hooks/use-sentence-display';
+import { useCompactPresentation } from '../../hooks/use-compact-presentation';
 import { useSentenceCopy } from '../sentence-copy';
 
 import {
@@ -162,8 +162,8 @@ export function SentenceSetup({
 
     return (
         <Dialog
-            variant={compact ? 'sheet' : 'dialog'}
-            className={compact ? styles.compactDialog : ''}
+            variant={compact ? 'bottomSheet' : 'dialog'}
+
             open={open}
             onClose={onClose}
             size='md'

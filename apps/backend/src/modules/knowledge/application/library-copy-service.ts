@@ -1,76 +1,25 @@
-import {
-    CopyKnowledgeVocabularyRequestSchema,
-    CopyKnowledgeTextRequestSchema,
-    WorkbookLearningShareAccessSchema,
+import type {
+    CopyKnowledgeVocabularyRequest,
+    WorkbookLearningShareAccess,
+    CopyKnowledgeTextRequest,
 } from '@languon/contracts';
-import type { RateLimiter } from '../../authentication/application/ports/rate-limiter';
 import type { KnowledgeLibraryCopyStore } from './library-copy-store';
-import type { KnowledgeRequestContext } from './knowledge-service';
-import { KnowledgeDomainError } from '../domain/knowledge';
+import type { KnowledgeActorContext } from './actor-context';
 
 export class KnowledgeLibraryCopyService {
     constructor(
         private readonly dependencies: {
             store: KnowledgeLibraryCopyStore;
-            authenticate(token: string): Promise<{ userId: string }>;
-            rateLimiter: RateLimiter;
         },
     ) {}
 
-    private async actor(token: string, context: KnowledgeRequestContext) {
-        context.signal.throwIfAborted();
-        const addressDecision = await this.dependencies.rateLimiter.consume({
-            scope: 'knowledge-library-http',
-            subject: context.clientAddress,
-            limit: 60,
-            windowMs: 60_000,
-            signal: context.signal,
-        });
-
-        if (!addressDecision.allowed) {
-            throw new KnowledgeDomainError(
-                'rate_limited',
-                'Too many requests. Please try again shortly.',
-            );
-        }
-
-        const principal = await this.dependencies.authenticate(token);
-        const ownerDecision = await this.dependencies.rateLimiter.consume({
-            scope: 'knowledge-library-owner',
-            subject: principal.userId,
-            limit: 60,
-            windowMs: 60_000,
-            signal: context.signal,
-        });
-
-        if (!ownerDecision.allowed) {
-            throw new KnowledgeDomainError(
-                'rate_limited',
-                'Too many requests. Please try again shortly.',
-            );
-        }
-
-        context.signal.throwIfAborted();
-
-        return principal.userId;
-    }
-
-    private access(value: unknown) {
-        return value === undefined
-            ? undefined
-            : WorkbookLearningShareAccessSchema.parse(value);
-    }
-
     async vocabulary(
-        token: string,
-        context: KnowledgeRequestContext,
-        input: unknown,
+        context: KnowledgeActorContext,
+        request: CopyKnowledgeVocabularyRequest,
         preview: boolean,
-        access?: unknown,
+        proof?: WorkbookLearningShareAccess,
     ) {
-        const actor = await this.actor(token, context);
-        const request = CopyKnowledgeVocabularyRequestSchema.parse(input);
-        const proof = this.access(access);
+        const actor = context.actorId;
 
         return preview
             ? this.dependencies.store.previewVocabulary(
@@ -88,15 +37,12 @@ export class KnowledgeLibraryCopyService {
     }
 
     async text(
-        token: string,
-        context: KnowledgeRequestContext,
-        input: unknown,
+        context: KnowledgeActorContext,
+        request: CopyKnowledgeTextRequest,
         preview: boolean,
-        access?: unknown,
+        proof?: WorkbookLearningShareAccess,
     ) {
-        const actor = await this.actor(token, context);
-        const request = CopyKnowledgeTextRequestSchema.parse(input);
-        const proof = this.access(access);
+        const actor = context.actorId;
 
         return preview
             ? this.dependencies.store.previewText(

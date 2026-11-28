@@ -1,13 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { AuthHttpPolicy } from '../../../../../src/modules/authentication/interface/http/auth-http-policy';
+import { AuthHttpPolicy } from '../../../../../src/interface/http/auth-http-policy';
 import { DictionaryGenerationService } from '../../../../../src/modules/dictionaries/application/dictionary-generation-service';
 import { dictionaryPastedTermsGenerationFormat } from '../../../../../src/modules/dictionaries/domain/generation';
 import { createDictionaryGenerationRoutes } from '../../../../../src/modules/dictionaries/interface/http/dictionary-generation.routes';
 
+const principal = { sessionId: 'session-id', userId: 'owner-id' };
+
 describe('dictionary generation HTTP routes', () => {
     it('publishes credit exhaustion in the OpenAPI contract', () => {
         const routes = createDictionaryGenerationRoutes({
+            authenticate: async () => principal,
             policy: new AuthHttpPolicy({
                 allowedOrigins: ['http://localhost:3333'],
                 appEnvironment: 'test',
@@ -49,6 +52,7 @@ describe('dictionary generation HTTP routes', () => {
             updatedAt: '2026-08-26T12:00:00.000Z',
         }));
         const routes = createDictionaryGenerationRoutes({
+            authenticate: async () => principal,
             policy: new AuthHttpPolicy({
                 allowedOrigins: ['http://localhost:3333'],
                 appEnvironment: 'test',
@@ -95,7 +99,7 @@ describe('dictionary generation HTTP routes', () => {
 
         expect(response.status, await response.clone().text()).toBe(202);
         expect(enqueueCardAuthoring).toHaveBeenCalledWith(
-            'valid.token.value',
+            principal,
             'authoring-route-idempotency-key',
             '2db8e37d-48e9-41ae-af84-4f6cbbc56e57',
             expect.objectContaining({ source: 'hello' }),
@@ -125,6 +129,7 @@ describe('dictionary generation HTTP routes', () => {
             updatedAt: '2026-08-25T12:00:00.000Z',
         }));
         const routes = createDictionaryGenerationRoutes({
+            authenticate: async () => principal,
             policy: new AuthHttpPolicy({
                 allowedOrigins: ['http://localhost:3333'],
                 appEnvironment: 'test',
@@ -153,7 +158,7 @@ describe('dictionary generation HTTP routes', () => {
 
         expect(response.status, await response.clone().text()).toBe(202);
         expect(enqueuePastedTerms).toHaveBeenCalledWith(
-            'valid.token.value',
+            principal,
             'batch-route-idempotency-key',
             '2db8e37d-48e9-41ae-af84-4f6cbbc56e57',
             {
@@ -169,12 +174,6 @@ describe('dictionary generation HTTP routes', () => {
     it('rejects domain-bounded pasted rows before persistence dispatch', async () => {
         const enqueuePastedTerms = vi.fn();
         const service = new DictionaryGenerationService({
-            authentication: {
-                authenticate: async () => ({
-                    sessionId: 'session-id',
-                    userId: 'owner-id',
-                }),
-            },
             capabilities: {
                 acceptableFormats: [dictionaryPastedTermsGenerationFormat],
                 cancellableFormats: [dictionaryPastedTermsGenerationFormat],
@@ -188,6 +187,7 @@ describe('dictionary generation HTTP routes', () => {
             store: { enqueuePastedTerms } as never,
         });
         const routes = createDictionaryGenerationRoutes({
+            authenticate: async () => principal,
             policy: new AuthHttpPolicy({
                 allowedOrigins: ['http://localhost:3333'],
                 appEnvironment: 'test',
@@ -253,6 +253,7 @@ describe('dictionary generation HTTP routes', () => {
             updatedAt: '2026-08-26T12:00:00.000Z',
         }));
         const routes = createDictionaryGenerationRoutes({
+            authenticate: async () => principal,
             policy: new AuthHttpPolicy({
                 allowedOrigins: ['http://localhost:3333'],
                 appEnvironment: 'test',
@@ -280,7 +281,7 @@ describe('dictionary generation HTTP routes', () => {
 
         expect(response.status, await response.clone().text()).toBe(202);
         expect(retryDocumentTerms).toHaveBeenCalledWith(
-            'valid.token.value',
+            principal,
             'document-retry-idempotency-key',
             '30000000-0000-4000-8000-000000000001',
             {

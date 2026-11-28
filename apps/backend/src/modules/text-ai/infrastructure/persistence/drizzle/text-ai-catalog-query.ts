@@ -1,9 +1,7 @@
-import type { TextAiProviderId } from '../../../application/text-ai-provider-catalog';
-import { loadTextAiProviderCredentials } from '../../../../../config/environment';
-import { createTextAiRouteFingerprint } from '../../../../../infrastructure/text-ai/route-fingerprint';
+import type { TextAiAvailabilityPolicy } from '../../../application/availability-policy';
 import { DrizzleModelPriceParticipant } from '../../../../ai-credits/infrastructure/persistence/drizzle/drizzle-model-price-participant';
 import type { AiCreditTransaction } from '../../../../ai-credits/infrastructure/persistence/drizzle/drizzle-ai-credit-participant';
-import type { TextAiModelsResponse, TextAiFlowId } from '@languon/contracts';
+import type { TextAiModelsResponse } from '@languon/contracts';
 import { desc, eq, gt } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type { databaseSchema } from '../../../../../infrastructure/database/schema';
@@ -14,50 +12,6 @@ import {
 } from './configuration-schema';
 import { textAiModelCatalog } from '../../../application/text-ai-provider-catalog';
 import { isTextAiSelectionCapableObservation } from './text-ai-worker-readiness';
-
-export interface TextAiAvailabilityPolicy {
-    routingEnabled: boolean;
-    routeFingerprint?(routeId: string, flowId: TextAiFlowId): string | null;
-    pricingAdmissionEnabled?: boolean;
-    credentialConfigured(providerId: TextAiProviderId): boolean;
-}
-export function defaultTextAiAvailabilityPolicy(
-    environment: Readonly<Record<string, string | undefined>> = process.env,
-): TextAiAvailabilityPolicy {
-    const supportsPriceVersion = (value: string | undefined) =>
-        value
-            ?.split(',')
-            .map((part) => part.trim())
-            .includes('1') === true;
-
-    const credentials = loadTextAiProviderCredentials(environment);
-
-    return {
-        routeFingerprint: createTextAiRouteFingerprint(credentials),
-        pricingAdmissionEnabled:
-            !['staging', 'production'].includes(environment.APP_ENV ?? '') ||
-            (supportsPriceVersion(
-                environment.AI_MODEL_PRICE_API_ADMITTED_VERSIONS,
-            ) &&
-                supportsPriceVersion(
-                    environment.AI_MODEL_PRICE_WORKER_PROCESSABLE_VERSIONS,
-                )),
-        routingEnabled:
-            environment.DICTIONARY_AI_MANAGED_ROUTING_ENABLED === 'true',
-        credentialConfigured: (providerId) =>
-            providerId === 'evolink' || providerId === 'openrouter'
-                ? Boolean(
-                      environment[
-                          providerId === 'evolink'
-                              ? 'EVOLINK_API_KEY'
-                              : 'OPENROUTER_API_KEY'
-                      ],
-                  )
-                : environment[
-                      `DICTIONARY_AI_${providerId.toUpperCase()}_CREDENTIAL_CONFIGURED`
-                  ] === 'true',
-    };
-}
 
 export async function readTextAiCatalog(
     database: PostgresJsDatabase<typeof databaseSchema>,

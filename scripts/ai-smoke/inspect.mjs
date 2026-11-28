@@ -35,8 +35,7 @@ export async function openInspection(root, env, userId) {
         'synthetic-origin-not-configured',
     );
 
-    const { createPostgresClient } =
-        await import('../../packages/database/dist/index.js');
+    const { createPostgresClient } = await import('@languon/database');
     const client = createPostgresClient({
         databaseUrl: env.DATABASE_URL,
         maxConnections: 1,

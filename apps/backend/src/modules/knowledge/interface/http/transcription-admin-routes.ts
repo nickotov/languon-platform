@@ -1,5 +1,6 @@
+import { createModuleApp } from '../../../../interface/http/module-app';
 import { randomUUID } from 'node:crypto';
-import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
+import { createRoute, z } from '@hono/zod-openapi';
 import { bodyLimit } from 'hono/body-limit';
 import {
     AdminErrorResponseSchema,
@@ -8,8 +9,8 @@ import {
     KnowledgeTranscriptionAdminPreviewRequestSchema,
     KnowledgeTranscriptionAdminApplyRequestSchema,
 } from '@languon/contracts';
-import type { AdministrationService } from '../../../administration/application/administration-service';
-import type { AuthHttpPolicy } from '../../../authentication/interface/http/auth-http-policy';
+import type { AdministrationHttpOperations } from '../../../administration';
+import type { AuthHttpPolicy } from '../../../../interface/http/auth-http-policy';
 import { mapAdministrationHttpError } from '../../../administration/interface/http/administration-http-error-mapping';
 import type { TranscriptionAdminService } from '../../application/transcription-admin-service';
 
@@ -30,7 +31,7 @@ const errors = {
     500: failure,
     503: failure,
 };
-const body = (schema: z.ZodType) => ({
+const body = <Schema extends z.ZodType>(schema: Schema) => ({
     required: true as const,
     content: { 'application/json': { schema } },
 });
@@ -44,19 +45,13 @@ const envelope = () => ({
 
 export function createTranscriptionAdminRoutes(options: {
     administration: Pick<
-        AdministrationService,
+        AdministrationHttpOperations,
         'authorizeOperation' | 'authorizeSensitiveOperation'
     >;
     policy: AuthHttpPolicy;
     service: TranscriptionAdminService;
 }) {
-    const app = new OpenAPIHono({
-        defaultHook: (result, c) => {
-            if (!result.success) {
-                return c.json(envelope(), 400);
-            }
-        },
-    });
+    const app = createModuleApp((c) => c.json(envelope(), 400));
 
     app.openAPIRegistry.registerComponent('securitySchemes', 'bearerAuth', {
         type: 'http',

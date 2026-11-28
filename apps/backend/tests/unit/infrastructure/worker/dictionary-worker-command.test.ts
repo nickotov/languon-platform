@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
+    runDictionaryWorkerCommand,
     createWorkerSentenceProvider,
     createWorkerTextsProvider,
     publishWorkerTextAiObservations,
@@ -23,7 +24,42 @@ vi.mock(
     () => ({ publishTextAiWorkerObservations: publishObservation }),
 );
 
+const { connectDatabase } = vi.hoisted(() => ({ connectDatabase: vi.fn() }));
+
+vi.mock(import('@languon/database'), async (original) => ({
+    ...(await original()),
+    createPostgresClient: connectDatabase,
+}));
+
 describe('dictionary worker command', () => {
+    it.each(['run', 'healthcheck'])(
+        'rejects missing and short dictionary secrets before %s connects',
+        async (command) => {
+            const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+            try {
+                for (const secret of [undefined, '', 'short-sensitive-value']) {
+                    await expect(
+                        runDictionaryWorkerCommand([command], {
+                            APP_ENV: 'test',
+                            DICTIONARY_WORKER_DATABASE_URL:
+                                'postgres://localhost/worker_test',
+                            DICTIONARY_HMAC_SECRET: secret,
+                            DICTIONARY_AUDIO_FINGERPRINT_SECRET:
+                                'test-audio-fingerprint-key-distinct-from-dictionary',
+                        }),
+                    ).rejects.toThrow(/DICTIONARY_HMAC_SECRET/);
+                }
+
+                expect(connectDatabase).not.toHaveBeenCalled();
+                expect(log.mock.calls.flat().join(' ')).not.toMatch(
+                    /short-sensitive-value|test-audio-fingerprint-key/,
+                );
+            } finally {
+                log.mockRestore();
+            }
+        },
+    );
+
     it('the live command advertises preparation on initial publication and refresh', async () => {
         const environment = {
             providerFixtureMode: 'off' as const,

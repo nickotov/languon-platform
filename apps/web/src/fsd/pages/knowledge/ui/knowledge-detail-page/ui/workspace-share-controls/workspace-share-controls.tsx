@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useWorkspaceSharing } from '../../../../hooks/use-workspace-sharing';
+import { type ReactNode } from 'react';
 import { Check, Copy } from 'lucide-react';
-import { knowledgeApi } from '@/fsd/entities/knowledge';
-import { useAuth } from '@/fsd/features/auth';
+
 import { useI18n } from '@/fsd/shared/i18n';
 import {
     Button,
@@ -13,8 +13,6 @@ import {
     PopoverContent,
 } from '@/fsd/shared/ui';
 import styles from '../../../styles/knowledge-detail-page-workspace-controls-common.module.css';
-
-type Share = Awaited<ReturnType<typeof knowledgeApi.share>>;
 
 export function WorkspaceShareControls({
     noteId,
@@ -33,114 +31,22 @@ export function WorkspaceShareControls({
     onOpenChange(open: boolean): void;
     anchor: ReactNode;
 }) {
-    const { href, t } = useI18n();
-    const { requestWithSession } = useAuth();
-    const panel = useRef<HTMLDivElement>(null);
-    const [share, setShare] = useState<Share | null>(null);
-    const [busy, setBusy] = useState(false);
-    const [error, setError] = useState(false);
-    const [copied, setCopied] = useState(false);
-    const [confirmDisable, setConfirmDisable] = useState(false);
-    const url =
-        share && typeof window !== 'undefined'
-            ? `${window.location.origin}${href(`/shared/knowledge/${share.locator}`)}#${share.key}`
-            : '';
-
-    useEffect(() => {
-        if (!enabled) {
-            setShare(null);
-            setCopied(false);
-
-            return;
-        }
-
-        let active = true;
-        void requestWithSession((token) => knowledgeApi.share(token, noteId))
-            .then((result) => {
-                if (active) {
-                    setShare(result);
-                }
-            })
-            .catch(() => {
-                if (active) {
-                    setError(true);
-                }
-            });
-
-        return () => {
-            active = false;
-        };
-    }, [enabled, noteId, requestWithSession]);
-
-    async function enable() {
-        panel.current?.focus({ preventScroll: true });
-        setBusy(true);
-        setError(false);
-        try {
-            const result = await requestWithSession((token) =>
-                knowledgeApi.enableShare(token, noteId),
-            );
-
-            setShare(result);
-            setCopied(false);
-            onChange(true);
-        } catch {
-            setError(true);
-        } finally {
-            setBusy(false);
-        }
-    }
-
-    async function disable() {
-        panel.current?.focus({ preventScroll: true });
-        setBusy(true);
-        setError(false);
-        try {
-            await requestWithSession((token) =>
-                knowledgeApi.disableShare(token, noteId),
-            );
-
-            setShare(null);
-            setCopied(false);
-            setConfirmDisable(false);
-            onChange(false);
-        } catch {
-            setError(true);
-        } finally {
-            setBusy(false);
-        }
-    }
-
-    async function copy() {
-        if (!url) {
-            return;
-        }
-
-        try {
-            await navigator.clipboard.writeText(url);
-            setCopied(true);
-        } catch {
-            setError(true);
-        }
-    }
-
-    function beginDisable() {
-        panel.current?.focus({ preventScroll: true });
-        setConfirmDisable(true);
-    }
-
-    function keepSharing() {
-        panel.current?.focus({ preventScroll: true });
-        setConfirmDisable(false);
-    }
-
-    function onOpenChange(open: boolean) {
-        if (!open) {
-            setConfirmDisable(false);
-        }
-
-        notifyOpenChange(open);
-    }
+    const { t } = useI18n();
+    const {
+        panel,
+        share,
+        url,
+        busy,
+        error,
+        copied,
+        confirmDisable,
+        enable,
+        disable,
+        copy,
+        beginDisable,
+        keepSharing,
+        onOpenChange,
+    } = useWorkspaceSharing(noteId, enabled, onChange, notifyOpenChange);
 
     return (
         <Popover open={open} onOpenChange={onOpenChange}>

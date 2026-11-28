@@ -1,4 +1,5 @@
 'use client';
+import { dictionaryKeys } from '@/fsd/entities/dictionary';
 
 import { useMemo, type ChangeEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -30,7 +31,7 @@ export function NoteMetadata({
 }) {
     const { t, locale } = useI18n();
     const languages = useQuery({
-        queryKey: ['dictionary-languages'],
+        queryKey: dictionaryKeys.languages(),
         queryFn: ({ signal }) => dictionaryApi.listLanguages(signal),
         staleTime: Infinity,
     });

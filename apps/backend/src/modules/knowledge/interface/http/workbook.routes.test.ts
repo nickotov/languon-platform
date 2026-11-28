@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
-import { AuthHttpPolicy } from '../../../authentication/interface/http/auth-http-policy';
+import { AuthHttpPolicy } from '../../../../interface/http/auth-http-policy';
 import { WorkbookService } from '../../application/workbook-service';
 import type { WorkbookStore } from '../../application/workbook-store';
 import { KnowledgeDomainError } from '../../domain/knowledge';
@@ -43,8 +43,7 @@ function fixture() {
         copy: vi.fn(async () => workbook),
         copyShared: vi.fn(async () => workbook),
     } satisfies WorkbookStore;
-    const service = new WorkbookService({
-        store,
+    const ownerAuthority = {
         authenticate: vi.fn(async () => ({ userId: owner })),
         rateLimiter: {
             linkSubject: vi.fn(async () => {}),
@@ -55,6 +54,11 @@ function fixture() {
                 retryAfterSeconds: 0,
             })),
         },
+    };
+    const service = new WorkbookService({
+        store,
+
+        rateLimiter: ownerAuthority.rateLimiter,
     });
     const policy = new AuthHttpPolicy({
         allowedOrigins: ['http://localhost:3000'],
@@ -62,7 +66,11 @@ function fixture() {
         refreshTokenTtlSeconds: 3600,
     });
     const app = createApp({
-        workbooks: createWorkbookRoutes({ service, policy }),
+        workbooks: createWorkbookRoutes({
+            authority: ownerAuthority,
+            service,
+            policy,
+        }),
     });
 
     return { app, store, owner, id };

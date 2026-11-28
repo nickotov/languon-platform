@@ -1,13 +1,13 @@
 import { authorizeKnowledgeExerciseJobSource } from '../../../../knowledge/infrastructure/persistence/drizzle/exercise-evaluation-source';
-import type { KnowledgeExerciseEvaluationInput } from '../../../../knowledge/application/ports/exercise-evaluation-store';
+import type { KnowledgeExerciseEvaluationInput } from '../../../../knowledge';
 import { authorizeKnowledgeFieldJobSource } from '../../../../knowledge/infrastructure/persistence/drizzle/block-field-source';
-import type { KnowledgeFieldActionInput } from '../../../../knowledge/application/ports/block-field-action-store';
-import type { KnowledgeLearningSourceBinding } from '../../../../knowledge/application/learning-source-binding';
+import type { KnowledgeFieldActionInput } from '../../../../knowledge';
+import type { KnowledgeLearningSourceBinding } from '../../../../knowledge';
 import {
     authorizeKnowledgeTranslationJobSource,
     readPrivateKnowledgeTranslationResult,
 } from '../../../../knowledge/infrastructure/persistence/drizzle/private-translation-persistence';
-import { KnowledgeDomainError } from '../../../../knowledge/domain/knowledge';
+import { KnowledgeDomainError } from '../../../../knowledge';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type { databaseSchema } from '../../../../../infrastructure/database/schema';
 import { and, eq, isNull } from 'drizzle-orm';

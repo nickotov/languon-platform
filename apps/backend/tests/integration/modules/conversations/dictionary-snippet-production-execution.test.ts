@@ -1,3 +1,4 @@
+import { fixtureTextAiAvailabilityPolicy } from '../../../support/text-ai-availability';
 import { randomUUID } from 'node:crypto';
 import {
     createDrizzleDatabase,
@@ -21,7 +22,7 @@ import {
     vi,
 } from 'vitest';
 import { databaseSchema } from '../../../../src/infrastructure/database/schema';
-import { createConversationWorkerComposition } from '../../../../src/modules/conversations/infrastructure/conversation-worker-composition';
+import { createConversationWorkerComposition } from '../../../../src/modules/conversations/composition/conversation-worker';
 import {
     conversationAdmission,
     settleInterruptedConversationCalls,
@@ -647,6 +648,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                 );
 
                 const worker = createConversationWorkerComposition({
+                    textAiPolicy: fixtureTextAiAvailabilityPolicy(),
                     database,
                     dictionaryHmacSecret: secret,
                     credentials: textAiFixtureCredentials,
@@ -920,6 +922,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                 );
 
                 const worker = createConversationWorkerComposition({
+                    textAiPolicy: fixtureTextAiAvailabilityPolicy(),
                     database,
                     dictionaryHmacSecret: secret,
                     credentials: textAiFixtureCredentials,

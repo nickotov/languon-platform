@@ -447,7 +447,8 @@ it('discloses complete fields independently of row selection', async () => {
     expect(details).toHaveAttribute('aria-expanded', 'true');
 });
 
-it('shows all100 cards without pagination while preserving selection and source indices', async () => {
+// Rendering and interacting with the contract maximum mounts 100 accessible card editors.
+it('shows all 100 cards without pagination while preserving selection and source indices', async () => {
     const many = {
         ...snippet,
         cards: Array.from({ length: 100 }, (_, index) => ({
@@ -468,11 +469,17 @@ it('shows all100 cards without pagination while preserving selection and source 
     );
 
     const user = userEvent.setup();
-    expect(screen.getAllByRole('checkbox')).toHaveLength(101);
-    await user.click(screen.getByRole('checkbox', { name: 'Select all' }));
-    await user.click(
-        screen.getByRole('checkbox', { name: 'Select card 2: card 2' }),
-    );
+    const checkboxes = screen.getAllByRole('checkbox');
+    expect(checkboxes).toHaveLength(101);
+    const selectAll = checkboxes[0]!;
+    const secondCard = checkboxes[2]!;
+    const lastCard = checkboxes[100]!;
+    expect(selectAll).toHaveAccessibleName('Select all');
+    expect(secondCard).toHaveAccessibleName('Select card 2: card 2');
+    expect(lastCard).toHaveAccessibleName('Select card 100: card 100');
+
+    await user.click(selectAll);
+    await user.click(secondCard);
 
     expect(
         screen.queryByRole('button', { name: 'Next', exact: true }),
@@ -482,9 +489,7 @@ it('shows all100 cards without pagination while preserving selection and source 
         screen.getByRole('list', { name: 'Dictionary cards' }),
     ).toHaveAttribute('tabindex', '0');
 
-    await user.click(
-        screen.getByRole('checkbox', { name: 'Select card 100: card 100' }),
-    );
+    await user.click(lastCard);
 
     await user.click(
         within(
@@ -500,7 +505,7 @@ it('shows all100 cards without pagination while preserving selection and source 
         vi.mocked(dictionarySnippetsApi.apply).mock.calls[0]![2]
             .selectedIndices,
     ).toEqual([1, 99]);
-});
+}, 15_000);
 
 it('does not offer redundant detail expansion when only source and translation are enabled', () => {
     const onlyRequired = {

@@ -20,7 +20,7 @@ source_paths:
     - apps/backend/src/index.ts
     - apps/backend/src/infrastructure/database/**
     - apps/backend/src/infrastructure/server/**
-    - apps/backend/src/modules/authentication/infrastructure/authentication-composition.ts
+    - apps/backend/src/modules/authentication/composition.ts
     - apps/backend/src/modules/health/**
     - apps/web/next.config.mjs
     - apps/web/src/app/healthz/**
@@ -273,6 +273,11 @@ The full GitHub/Timeweb path still requires the first staging rehearsal, externa
 port/TLS checks, alert delivery, and a timed off-host restore drill.
 
 ## Troubleshooting
+
+- If the dictionary worker reports an invalid or missing `DICTIONARY_HMAC_SECRET`,
+  supply the same dedicated key as the API (at least 32 UTF-8 bytes) and restart
+  the candidate worker. Both worker startup and its healthcheck validate the key
+  before connecting to PostgreSQL.
 
 - Refusal mentions `DOCKER_HOST`: unset it and inspect the context; never bypass
   the guard for a remote/shared engine.

@@ -3,7 +3,6 @@ import type {
     NavigationResource,
     NavigationResourceKind,
 } from '@languon/contracts';
-import type { RateLimiter } from '../../authentication/application/ports/rate-limiter';
 import {
     NavigationError,
     type NavigationMetadataStore,
@@ -14,62 +13,27 @@ export interface NavigationRequestContext {
     signal: AbortSignal;
     clientAddress: string;
 }
+export interface NavigationActor {
+    userId: string;
+}
+
 export class NavigationService {
     constructor(
         private readonly deps: {
             readers: NavigationResourceReader[];
             metadata: NavigationMetadataStore;
-            authenticate: (token: string) => Promise<{ userId: string }>;
-            rateLimiter: RateLimiter;
             now?: () => Date;
         },
     ) {}
 
-    private async owner(token: string, context: NavigationRequestContext) {
-        context.signal.throwIfAborted();
-        const ip = await this.deps.rateLimiter.consume({
-            scope: 'navigation-http',
-            subject: context.clientAddress,
-            limit: 240,
-            windowMs: 60000,
-            signal: context.signal,
-        });
-
-        if (!ip.allowed) {
-            throw new NavigationError(
-                'rate_limited',
-                'Too many requests. Please try again shortly.',
-            );
-        }
-
-        const { userId } = await this.deps.authenticate(token);
-        const owner = await this.deps.rateLimiter.consume({
-            scope: 'navigation-owner',
-            subject: userId,
-            limit: 240,
-            windowMs: 60000,
-            signal: context.signal,
-        });
-
-        if (!owner.allowed) {
-            throw new NavigationError(
-                'rate_limited',
-                'Too many requests. Please try again shortly.',
-            );
-        }
-
-        context.signal.throwIfAborted();
-
-        return userId;
-    }
-
     async list(
-        token: string,
+        actor: NavigationActor,
         context: NavigationRequestContext,
         query: NavigationQuery,
         recentOnly = false,
     ) {
-        const owner = await this.owner(token, context);
+        context.signal.throwIfAborted();
+        const owner = actor.userId;
         const groups = await Promise.all(
             this.deps.readers
                 .filter((r) => !query.kind || r.kind === query.kind)
@@ -144,13 +108,14 @@ export class NavigationService {
     }
 
     async mutate(
-        token: string,
+        actor: NavigationActor,
         context: NavigationRequestContext,
         kind: NavigationResourceKind,
         id: string,
         mutation: { pinned: boolean } | { opened: true },
     ) {
-        const owner = await this.owner(token, context);
+        context.signal.throwIfAborted();
+        const owner = actor.userId;
         const reader = this.deps.readers.find((r) => r.kind === kind)!;
         const [before] = await reader.read(owner, { id, limit: 1 });
         if (!before) {

@@ -8,8 +8,7 @@ import {
     loadTextAiProviderCredentials,
 } from '../../config/environment';
 import { databaseSchema } from '../database/schema';
-import { AdminMcpCredentialService } from '../../modules/admin-mcp/application/admin-mcp-credential-service';
-import { DrizzleAdminMcpStore } from '../../modules/admin-mcp/infrastructure/persistence/drizzle/drizzle-admin-mcp-store';
+import { createAdminMcpCredentials } from '../../modules/admin-mcp/composition';
 import { AdminMcpOperations } from '../../modules/admin-mcp/infrastructure/operations/admin-mcp-operations';
 import { AdminMcpAdministrationService } from '../../modules/admin-mcp/application/admin-mcp-administration-service';
 import { AdminMcpAdministrationAdapter } from '../../modules/admin-mcp/infrastructure/admin-mcp-administration-adapter';
@@ -44,9 +43,7 @@ const reportsSql = createPostgresClient({
 });
 const database = createDrizzleDatabase(sql, databaseSchema);
 const reportsDatabase = createDrizzleDatabase(reportsSql, databaseSchema);
-const credentials = new AdminMcpCredentialService(
-    new DrizzleAdminMcpStore(database),
-);
+const credentials = createAdminMcpCredentials(database);
 const providerKeys = loadTextAiProviderCredentials();
 const transcriptionCredentials = loadKnowledgeTranscriptionEnvironment();
 const routing = new DrizzleTextAiRoutingStore(database, (providerId) =>

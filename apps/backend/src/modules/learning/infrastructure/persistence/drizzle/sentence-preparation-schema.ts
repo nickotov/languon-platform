@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import type { LegacyActionSnapshot } from '../../../../ai-credits/infrastructure/persistence/drizzle/legacy-action-accounting';
+import type { JobActionSnapshot } from '../../../../ai-credits/transactions';
 import { aiCreditActionsTable } from '../../../../ai-credits/infrastructure/persistence/drizzle/action-accounting-schema';
 import { dictionaryAiConfigurationRevisionsTable } from '../../../../text-ai/infrastructure/persistence/drizzle/configuration-schema';
 import {
@@ -172,7 +172,7 @@ export const sentencePreparationActionsTable = pgTable(
                 onDelete: 'cascade',
             }),
         selectedExecutionSnapshot: jsonb('selected_execution_snapshot')
-            .$type<LegacyActionSnapshot>()
+            .$type<JobActionSnapshot>()
             .notNull(),
         executionRevisionId: uuid('execution_revision_id')
             .notNull()

@@ -132,7 +132,7 @@ export const sentenceWorkerJobs = pgView('sentence_worker_jobs').as((qb) =>
 export async function privateSentenceQuery(
     tx: SentenceTransaction,
     query: SQL,
-) {
+): Promise<ReadonlyArray<Record<string, unknown>>> {
     try {
         return await tx.execute(query);
     } catch {

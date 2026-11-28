@@ -7,7 +7,7 @@ import type {
 } from '../../../../src/modules/speech/application/ports';
 import { GenerationBurstUnavailableError } from '../../../../src/modules/text-ai/application/generation-burst-limiter';
 import { createSpeechRoutes } from '../../../../src/modules/speech/interface/http/speech.routes';
-import { AuthHttpPolicy } from '../../../../src/modules/authentication/interface/http/auth-http-policy';
+import { AuthHttpPolicy } from '../../../../src/interface/http/auth-http-policy';
 
 function fixture() {
     const consume = vi.fn(async () => ({ allowed: true }));

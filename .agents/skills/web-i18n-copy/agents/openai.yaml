@@ -1,0 +1,4 @@
+interface:
+    display_name: 'Web Internationalization'
+    short_description: 'Add complete typed web translations'
+    default_prompt: 'Use $web-i18n-copy to add complete typed web translations.'

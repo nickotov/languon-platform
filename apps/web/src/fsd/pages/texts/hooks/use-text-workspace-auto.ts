@@ -1,5 +1,5 @@
 import { TextLanguageSchema, type TextDocument } from '@languon/contracts';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { WorkspaceInput } from '../lib/workspace-content';
 import type { useTextWorkspaceJob } from './use-text-workspace-job';
 
@@ -57,8 +57,9 @@ export function useTextWorkspaceAuto(options: {
         void cancel();
     }
 
+    const invalidateOnChange = useEffectEvent(invalidate);
     useEffect(() => {
-        invalidate();
+        invalidateOnChange();
     }, [fingerprint]);
 
     async function startTranslation(sourceLanguage: string) {
@@ -100,9 +101,15 @@ export function useTextWorkspaceAuto(options: {
         );
     }
 
+    const isCurrentDetection = useEffectEvent(isCurrent);
+    const continueTranslation = useEffectEvent(startTranslation);
     useEffect(() => {
         const expected = continuation.current;
-        if (!expected || current.current !== expected || !isCurrent()) {
+        if (
+            !expected ||
+            current.current !== expected ||
+            !isCurrentDetection()
+        ) {
             return;
         }
 
@@ -140,8 +147,8 @@ export function useTextWorkspaceAuto(options: {
         }
 
         resolved.current = { fingerprint: expected, language: language.data };
-        void startTranslation(language.data);
-    }, [detection.job, detection.error, fingerprint]);
+        void continueTranslation(language.data);
+    }, [detection.job, detection.error, fingerprint, input.targetLanguage]);
 
     function changeInput(next: WorkspaceInput) {
         if (

@@ -9,7 +9,7 @@ import {
     LEVELS,
     MIXING,
 } from './options';
-import { labels, copy } from './copy';
+import { labels } from './copy';
 import { languageLabel } from './items';
 export function portraitDetails(items: PortraitItems, locale: Locale) {
     const text = labels[locale];
@@ -42,21 +42,7 @@ export function portraitDetails(items: PortraitItems, locale: Locale) {
         explanation.push(term(MIXING, items.mixedLanguageFrequency));
     } else if (items.mixedLanguage !== undefined) {
         explanation.push(
-            items.mixedLanguage
-                ? copy(
-                      locale,
-                      'Mixed languages welcome',
-                      'Можно смешивать языки',
-                      'Mélange de langues bienvenu',
-                      'Se pueden mezclar idiomas',
-                  )
-                : copy(
-                      locale,
-                      'Keep one language',
-                      'Лучше один язык',
-                      'Une seule langue',
-                      'Un solo idioma',
-                  ),
+            items.mixedLanguage ? text.mixingWelcome : text.keepOneLanguage,
         );
     }
 
@@ -92,13 +78,7 @@ export function portraitDetails(items: PortraitItems, locale: Locale) {
         { key: 'hobbies', term: text.hobbies, value: items.hobbies.join(', ') },
         {
             key: 'notes',
-            term: copy(
-                locale,
-                'Confirmed notes',
-                'Подтверждённые заметки',
-                'Notes confirmées',
-                'Notas confirmadas',
-            ),
+            term: text.confirmedNotes,
             value: (items.notes ?? []).map((note) => note.text).join('; '),
         },
         {

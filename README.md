@@ -204,7 +204,7 @@ deferred; start it explicitly with `pnpm dev:mobile` when needed.
 | Command                                                   | Purpose                                                                                |
 | --------------------------------------------------------- | -------------------------------------------------------------------------------------- |
 | `pnpm dev:all`                                            | Prepare infra/migrations and run apps plus workers; add `--verbose` for full logs      |
-| `pnpm dev`                                                | Run backend, web, and admin development servers                                        |
+| `pnpm dev`                                                | Watch shared packages and run the backend, web, and admin servers                      |
 | `pnpm dev:infra`                                          | Start PostgreSQL, Redis and private development MinIO                                  |
 | `pnpm dev:mastra`                                         | Provision and run isolated Mastra Studio                                               |
 | `pnpm dev:backend`                                        | Run only the backend                                                                   |
@@ -308,6 +308,16 @@ safeguards are enforced. Start with
 `pnpm browser -- start <task-slug> <local-url>`, then use the random session
 handle it prints for subsequent commands.
 
+### Package and API changes
+
+Use `pnpm records:active` to list current engineering work and `pnpm records:check` to validate evidence before handoff. Create a lightweight record with `pnpm record:new -- improvement <slug> "<title>"` or use `correction` for a recorded fix. The backend and web scaffold commands and disposable examples are in the [delivery and scaffold guide](docs/user-flows/application-audit-remediation.md).
+
+Run `pnpm web:data:check` for web transport, query keys and named locale tables. Run `pnpm styles:check` for slice entry points, component structure, stories and CSS conventions.
+
+Run `pnpm packages:check` after changing dependencies, imports or package exports. It builds and packs each shared package and verifies its public JavaScript and TypeScript entry points for the supported ESM and bundler consumers. The dependency graph check rejects runtime import cycles across the applications and shared packages.
+
+For a deliberate HTTP contract change, run `pnpm --filter @languon/backend openapi:update` after building workspace packages. Commit the updated compressed snapshot with the route or schema change. The backend contract test verifies the actual document served by the composed application. Staging and release verification report semantic changes since the preceding release tag, or the parent commit before the first release. To inspect the checked-in JSON, run `gzip -dc apps/backend/tests/contracts/openapi.json.gz`.
+
 ## Repository structure
 
 - `apps/backend/` — Hono API and Mastra runtime; follows DDD dependency rules.
@@ -315,9 +325,11 @@ handle it prints for subsequent commands.
 - `apps/admin/` — Vite/Refine operations SPA with React Router and Ant Design;
   follows `app -> pages -> widgets -> shared` boundaries.
 - `apps/mobile/` — Expo/React Native mobile client.
+- `packages/browser-auth/` — browser HTTP transport, passkeys and refresh coordination.
+- `packages/languages/` — supported language tags and interface locales.
 - `packages/contracts/` — shared Zod schemas and API types.
 - `packages/database/` — PostgreSQL and Redis infrastructure factories.
-- `packages/prompts/` — local prompt fallbacks and Langfuse prompt access.
+- `packages/prompts/` — deterministic local prompt fallbacks and prompt metadata.
 - `web-dev-panel/` — native local dashboard for reviewed development commands.
 - `scripts/architecture-viewer/` — native read-only diagram server and local browser client.
 - `docs/diagrams/` — maintained source-backed architecture and data-flow views.

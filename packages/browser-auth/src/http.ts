@@ -23,7 +23,8 @@ export interface BrowserRequestOptions<TBody, TResponse> {
     accessToken?: string | undefined;
     body?: TBody | undefined;
     bodySchema?: RuntimeSchema<TBody> | undefined;
-    method?: 'DELETE' | 'GET' | 'PATCH' | 'POST' | undefined;
+    headers?: Record<string, string> | undefined;
+    method?: 'DELETE' | 'GET' | 'PATCH' | 'POST' | 'PUT' | undefined;
     responseSchema: RuntimeSchema<TResponse>;
     signal?: AbortSignal | undefined;
 }
@@ -35,6 +36,8 @@ export interface BrowserApiClientOptions<
     baseUrl: string;
     createError?: ((status: number, detail: TDetail) => Error) | undefined;
     errorResponseSchema: SafeRuntimeSchema<BrowserErrorResponse<TDetail>>;
+    fallbackDetail?: TDetail;
+    readResponseBody?: (response: Response) => Promise<unknown>;
     invalidErrorResponseMessage?: string | undefined;
     invalidResponseMessage: string;
     networkErrorMessage: string;
@@ -62,10 +65,33 @@ export function isAuthenticationRequiredError(
     );
 }
 
+/** The application API may receive session cookies. Keep storage uploads on their separate transport. */
+export function createBrowserTransport(baseUrl: string) {
+    const base = baseUrl.replace(/\/$/, '');
+
+    return (path: string, init: Omit<RequestInit, 'credentials' | 'cache'>) => {
+        if (
+            !path.startsWith('/') ||
+            path.startsWith('//') ||
+            path.includes('\\')
+        ) {
+            throw new TypeError(
+                'The application API requires a relative route.',
+            );
+        }
+
+        return fetch(`${base}${path}`, {
+            ...init,
+            cache: 'no-store',
+            credentials: 'include',
+        });
+    };
+}
+
 export function createBrowserApiClient<TDetail extends BrowserApiErrorDetail>(
     options: BrowserApiClientOptions<TDetail>,
 ) {
-    const baseUrl = options.baseUrl.replace(/\/$/, '');
+    const transport = createBrowserTransport(options.baseUrl);
     const accessTokenHeader = options.accessTokenHeader ?? 'Authorization';
     const createError = (status: number, detail: TDetail) =>
         options.createError?.(status, detail) ??
@@ -76,16 +102,17 @@ export function createBrowserApiClient<TDetail extends BrowserApiErrorDetail>(
             path: string,
             requestOptions: BrowserRequestOptions<TBody, TResponse>,
         ): Promise<TResponse> => {
-            const body = requestOptions.bodySchema?.parse(requestOptions.body);
+            const body = requestOptions.bodySchema
+                ? requestOptions.bodySchema.parse(requestOptions.body)
+                : requestOptions.body;
             let response: Response;
             try {
-                response = await fetch(`${baseUrl}${path}`, {
+                response = await transport(path, {
                     ...(body === undefined
                         ? {}
                         : { body: JSON.stringify(body) }),
-                    cache: 'no-store',
-                    credentials: 'include',
                     headers: {
+                        ...requestOptions.headers,
                         Accept: 'application/json',
                         ...(body === undefined
                             ? {}
@@ -102,21 +129,25 @@ export function createBrowserApiClient<TDetail extends BrowserApiErrorDetail>(
                         : {}),
                 });
             } catch (cause) {
-                if (
-                    cause instanceof DOMException &&
-                    cause.name === 'AbortError'
-                ) {
+                if (cause instanceof Error && cause.name === 'AbortError') {
                     throw cause;
                 }
 
-                throw createError(0, {
-                    code: 'service_unavailable',
-                    correlationId: 'client-network-error',
-                    message: options.networkErrorMessage,
-                } as TDetail);
+                throw createError(
+                    0,
+                    options.fallbackDetail ??
+                        ({
+                            code: 'service_unavailable',
+                            correlationId: 'client-network-error',
+                            message: options.networkErrorMessage,
+                        } as TDetail),
+                );
             }
 
-            const payload = await readJson(response);
+            const payload = await (options.readResponseBody ?? readJson)(
+                response,
+            );
+
             if (!response.ok) {
                 const parsed = options.errorResponseSchema.safeParse(payload);
 
@@ -124,26 +155,32 @@ export function createBrowserApiClient<TDetail extends BrowserApiErrorDetail>(
                     response.status,
                     parsed.success
                         ? parsed.data.error
-                        : ({
-                              code: 'service_unavailable',
-                              correlationId:
-                                  response.headers.get('x-correlation-id') ??
-                                  'invalid-api-response',
-                              message:
-                                  options.invalidErrorResponseMessage ??
-                                  options.invalidResponseMessage,
-                          } as TDetail),
+                        : (options.fallbackDetail ??
+                              ({
+                                  code: 'service_unavailable',
+                                  correlationId:
+                                      response.headers.get(
+                                          'x-correlation-id',
+                                      ) ?? 'invalid-api-response',
+                                  message:
+                                      options.invalidErrorResponseMessage ??
+                                      options.invalidResponseMessage,
+                              } as TDetail)),
                 );
             }
 
             try {
                 return requestOptions.responseSchema.parse(payload);
             } catch {
-                throw createError(502, {
-                    code: 'service_unavailable',
-                    correlationId: 'invalid-api-response',
-                    message: options.invalidResponseMessage,
-                } as TDetail);
+                throw createError(
+                    502,
+                    options.fallbackDetail ??
+                        ({
+                            code: 'service_unavailable',
+                            correlationId: 'invalid-api-response',
+                            message: options.invalidResponseMessage,
+                        } as TDetail),
+                );
             }
         },
     };

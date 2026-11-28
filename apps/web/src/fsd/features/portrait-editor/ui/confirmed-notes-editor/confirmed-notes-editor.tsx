@@ -4,7 +4,7 @@ import { Trash2 } from 'lucide-react';
 import type { PortraitItems } from '@languon/contracts';
 import type { Locale } from '@/fsd/shared/i18n';
 import { IconButton } from '@/fsd/shared/ui';
-import { copy, labels } from '../../lib/copy';
+import { labels } from '../../lib/copy';
 import { EditorSection } from '../editor-controls';
 import { ShortTextInput } from '../short-text-input/short-text-input';
 import styles from '../styles/common-common.module.css';
@@ -24,30 +24,19 @@ function NoteRow({
     locale: Locale;
     disabled: boolean;
 }) {
+    const text = labels[locale];
     const topicLabels = {
-        languages: labels[locale].languages,
-        'explanation-languages': labels[locale].explanation,
-        goals: labels[locale].goals,
-        style: labels[locale].style,
-        accommodations: labels[locale].accommodations,
-        hobbies: labels[locale].hobbies,
-        age: labels[locale].age,
-        update: copy(
-            locale,
-            'Update',
-            'Обновление',
-            'Mise à jour',
-            'Actualización',
-        ),
+        languages: text.languages,
+        'explanation-languages': text.explanation,
+        goals: text.goals,
+        style: text.style,
+        accommodations: text.accommodations,
+        hobbies: text.hobbies,
+        age: text.age,
+        update: text.update,
     };
-    const label = `${copy(locale, 'Note', 'Заметка', 'Note', 'Nota')} · ${topicLabels[note.topic]}`;
-    const removeLabel = copy(
-        locale,
-        'Remove note',
-        'Удалить заметку',
-        'Supprimer la note',
-        'Eliminar nota',
-    );
+    const label = `${text.note} · ${topicLabels[note.topic]}`;
+    const removeLabel = text.removeNote;
 
     function handleChange(text: string) {
         onChange({ ...note, text });
@@ -94,20 +83,8 @@ export function ConfirmedNotesEditor({
         return null;
     }
 
-    const title = copy(
-        locale,
-        'Confirmed notes',
-        'Подтверждённые заметки',
-        'Notes confirmées',
-        'Notas confirmadas',
-    );
-    const description = copy(
-        locale,
-        'Notes you added from the interview chat.',
-        'Заметки, которые вы подтвердили в интервью.',
-        'Les notes que vous avez confirmées dans l’entretien.',
-        'Notas que confirmaste en la entrevista.',
-    );
+    const title = labels[locale].confirmedNotes;
+    const description = labels[locale].confirmedNotesDescription;
 
     function handleChange(note: Note) {
         onChange({

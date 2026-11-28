@@ -1,4 +1,4 @@
-import type { KnowledgeLearningSourceBinding } from '../../../../knowledge/application/learning-source-binding';
+import type { KnowledgeLearningSourceBinding } from '../../../../knowledge';
 import type { TextSourceSegment } from '@languon/contracts';
 import type {
     EnqueueTextDetectionRequest,

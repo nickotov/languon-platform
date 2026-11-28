@@ -1,10 +1,14 @@
 'use client';
 
 import type {
+    AccountDeletionScheduleResponse,
     AuthenticationSuccessResponse,
     AuthCapabilitiesResponse,
 } from '@languon/contracts';
-import { isAuthenticationRequiredError } from '@languon/browser-auth';
+import {
+    BrowserRefreshCoordinator,
+    isAuthenticationRequiredError,
+} from '@languon/browser-auth';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
     createContext,
@@ -18,11 +22,10 @@ import {
 } from 'react';
 
 import { currentAccessToken, useSessionStore } from '@/fsd/entities/session';
+import type { RequestWithSession } from '@/fsd/shared/api/session';
 import { authApi, AuthApiError } from '@/fsd/shared/api/auth-api';
 import { useI18n } from '@/fsd/shared/i18n';
 import { useHistoryPositionTracking } from '@/fsd/shared/lib/navigation/history-position';
-
-import { RefreshCoordinator } from './refresh-coordinator';
 
 interface AuthContextValue {
     acceptAuthentication(response: AuthenticationSuccessResponse): void;
@@ -34,17 +37,17 @@ interface AuthContextValue {
     capabilitiesError: string | null;
     refreshCapabilities(): Promise<void>;
     refreshSession(): Promise<AuthenticationSuccessResponse | null>;
-    requestWithSession<T>(
-        operation: (accessToken: string) => Promise<T>,
-    ): Promise<T>;
+    requestWithSession: RequestWithSession;
     signOutEverywhere(): Promise<void>;
     signOutHere(): Promise<void>;
-    clearLocalSession(): void;
+    clearLocalSession(receipt?: AccountDeletionScheduleResponse): void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-const coordinator = new RefreshCoordinator();
+const coordinator = new BrowserRefreshCoordinator({
+    namespace: 'languon-auth',
+});
 
 const REFRESH_REQUEST_TIMEOUT_MS = 10_000;
 
@@ -63,10 +66,34 @@ async function refreshWithDeadline(): Promise<AuthenticationSuccessResponse> {
     }
 }
 
-export function AuthProvider({ children }: { children: ReactNode }) {
-    useHistoryPositionTracking();
-    const { t } = useI18n();
+function sessionChanged() {
+    return new AuthApiError(401, {
+        code: 'authentication_required',
+        correlationId: 'client-session-changed',
+        message: 'Your session changed.',
+    });
+}
 
+async function revokeForOwner(
+    owner: string | undefined,
+    revoke: () => Promise<void>,
+) {
+    function assertPrincipal() {
+        const active = useSessionStore.getState().user?.id;
+        // A peer's local logout may still require revoking this owner's other sessions.
+        if (active !== undefined && active !== owner) {
+            throw sessionChanged();
+        }
+    }
+
+    await coordinator.signOut(async () => {
+        assertPrincipal();
+        await revoke();
+        assertPrincipal();
+    });
+}
+
+function SessionQueries({ children }: { children: ReactNode }) {
     const [queryClient] = useState(
         () =>
             new QueryClient({
@@ -75,6 +102,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 },
             }),
     );
+
+    useEffect(() => () => queryClient.clear(), [queryClient]);
+
+    return (
+        <QueryClientProvider client={queryClient}>
+            {children}
+        </QueryClientProvider>
+    );
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+    useHistoryPositionTracking();
+    const { t } = useI18n();
+
+    const cacheGeneration = useSessionStore((state) => state.cacheGeneration);
 
     const authenticate = useSessionStore((state) => state.authenticate);
 
@@ -147,9 +189,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         [],
     );
 
-    const clearLocalSession = useCallback(() => {
-        coordinator.publishSignedOut();
-    }, []);
+    const clearLocalSession = useCallback(
+        (receipt?: AccountDeletionScheduleResponse) => {
+            coordinator.publishSignedOut();
+            if (receipt) {
+                useSessionStore.getState().signOut(receipt);
+            }
+        },
+        [],
+    );
 
     const requestWithSession = useCallback(
         async <T,>(
@@ -213,18 +261,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     );
 
     const signOutHere = useCallback(async () => {
-        await coordinator.signOut(() =>
-            authApi
-                .logout(currentAccessToken() ?? undefined)
-                .then(() => undefined),
-        );
+        const owner = useSessionStore.getState().user?.id;
+        await revokeForOwner(owner, async () => {
+            await authApi.logout(currentAccessToken() ?? undefined);
+        });
     }, []);
 
     const signOutEverywhere = useCallback(async () => {
+        let owner = useSessionStore.getState().user?.id;
         let token = currentAccessToken();
-
         if (!token) {
-            token = (await refreshSession())?.accessToken ?? null;
+            const refreshed = await refreshSession();
+            if (owner && refreshed && refreshed.user.id !== owner) {
+                throw sessionChanged();
+            }
+
+            owner ??= refreshed?.user.id;
+            token = refreshed?.accessToken ?? null;
         }
 
         if (!token) {
@@ -235,9 +288,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             });
         }
 
-        await coordinator.signOut(() =>
-            authApi.logoutAll(token).then(() => undefined),
-        );
+        await revokeForOwner(owner, async () => {
+            await authApi.logoutAll(token);
+        });
     }, [refreshSession]);
 
     const value = useMemo<AuthContextValue>(
@@ -268,11 +321,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     );
 
     return (
-        <QueryClientProvider client={queryClient}>
-            <AuthContext.Provider value={value}>
-                {children}
-            </AuthContext.Provider>
-        </QueryClientProvider>
+        <AuthContext.Provider value={value}>
+            <SessionQueries key={cacheGeneration}>{children}</SessionQueries>
+        </AuthContext.Provider>
     );
 }
 

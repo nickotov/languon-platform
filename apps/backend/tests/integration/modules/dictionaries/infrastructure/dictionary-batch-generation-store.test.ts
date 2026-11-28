@@ -1,3 +1,7 @@
+import {
+    seedDictionaryStoreExecution,
+    dictionaryStoreSelection,
+} from '../../../../support/dictionary-store-execution-fixture';
 import { randomUUID } from 'node:crypto';
 
 import {
@@ -45,8 +49,8 @@ import {
 } from '../../../support/test-database';
 
 const run = describe.runIf(isDatabaseIntegrationEnabled());
-const instant = (offset = 0) =>
-    new Date(Date.parse('2026-08-25T12:00:00.000Z') + offset);
+let instantOrigin = Date.now();
+const instant = (offset = 0) => new Date(instantOrigin + offset);
 const operationContext = (offset = 0) => ({
     now: instant(offset),
     signal: new AbortController().signal,
@@ -118,9 +122,13 @@ run('pasted-term generation persistence', () => {
             generate: randomUUID,
         });
 
-        generationStore = new DrizzleDictionaryGenerationStore(database, {
-            generate: randomUUID,
-        });
+        generationStore = new DrizzleDictionaryGenerationStore(
+            database,
+            { generate: randomUUID },
+            dictionaryStoreSelection,
+            undefined,
+            false,
+        );
     });
 
     beforeEach(async () => {
@@ -128,7 +136,9 @@ run('pasted-term generation persistence', () => {
         await database.delete(dictionaryCardRevisionsTable);
         await database.delete(dictionaryGenerationJobsTable);
         await database.delete(dictionaryGenerationProviderCircuitTable);
-        await database.delete(usersTable);
+        // Keep immutable accounting facts and the routing fixture operator.
+        instantOrigin = Date.now();
+        await seedDictionaryStoreExecution(database, instant());
         ownerId = randomUUID();
         await database.insert(usersTable).values({
             createdAt: instant(),
@@ -223,9 +233,12 @@ run('pasted-term generation persistence', () => {
         });
 
         const claim = await generationStore.claim({
+            textAiSelectionRevision: 1,
+            creditSettlementRevision: 1,
+            managedRoutingRevision: 1,
             context: operationContext(3),
             globalConcurrency: 2,
-            leaseDurationMs: 1_000,
+            leaseDurationMs: 60_000,
             ownerConcurrency: 1,
             supportedFormats: [dictionaryImportPairsGenerationFormat],
             workerId: 'import-worker',
@@ -352,7 +365,8 @@ run('pasted-term generation persistence', () => {
             failureInvalidModelOutputCount: 0,
             settledProviderBudgetInputTokenCount: 10,
             settledProviderBudgetOutputTokenCount: 10,
-            settledProviderBudgetCostMicros: 0,
+            // The managed fixture values 10 input and 10 output tokens at $1/$3 per million.
+            settledProviderBudgetCostMicros: 40,
             settledProviderReservationAttemptCount: 3,
             failureProviderUnavailableCount: 0,
             failureProviderTimeoutCount: 0,
@@ -464,9 +478,12 @@ run('pasted-term generation persistence', () => {
             },
         });
         const claim = await generationStore.claim({
+            textAiSelectionRevision: 1,
+            creditSettlementRevision: 1,
+            managedRoutingRevision: 1,
             context: operationContext(2),
             globalConcurrency: 2,
-            leaseDurationMs: 1_000,
+            leaseDurationMs: 60_000,
             ownerConcurrency: 1,
             supportedFormats: [dictionaryImportPairsGenerationFormat],
             workerId: 'import-retry-worker',
@@ -613,9 +630,12 @@ run('pasted-term generation persistence', () => {
             },
         });
         const claim = await generationStore.claim({
+            textAiSelectionRevision: 1,
+            creditSettlementRevision: 1,
+            managedRoutingRevision: 1,
             context: operationContext(3),
             globalConcurrency: 2,
-            leaseDurationMs: 1_000,
+            leaseDurationMs: 60_000,
             ownerConcurrency: 1,
             supportedFormats: [dictionaryImportPairsGenerationFormat],
             workerId: 'import-context-worker',
@@ -700,9 +720,12 @@ run('pasted-term generation persistence', () => {
             text: 'collection',
         });
         const claim = await generationStore.claim({
+            textAiSelectionRevision: 1,
+            creditSettlementRevision: 1,
+            managedRoutingRevision: 1,
             context: operationContext(3),
             globalConcurrency: 2,
-            leaseDurationMs: 1_000,
+            leaseDurationMs: 60_000,
             ownerConcurrency: 1,
             supportedFormats: [dictionaryPastedTermsGenerationFormat],
             workerId: 'pasted-context-worker',
@@ -839,9 +862,12 @@ run('pasted-term generation persistence', () => {
             text: 'canvas\npaint',
         });
         const claim = await generationStore.claim({
+            textAiSelectionRevision: 1,
+            creditSettlementRevision: 1,
+            managedRoutingRevision: 1,
             context: operationContext(2),
             globalConcurrency: 2,
-            leaseDurationMs: 1_000,
+            leaseDurationMs: 60_000,
             ownerConcurrency: 1,
             supportedFormats: [dictionaryPastedTermsGenerationFormat],
             workerId: 'batch-worker',
@@ -1079,9 +1105,12 @@ run('pasted-term generation persistence', () => {
             text: 'canvas\nledger',
         });
         const priorClaim = await generationStore.claim({
+            textAiSelectionRevision: 1,
+            creditSettlementRevision: 1,
+            managedRoutingRevision: 1,
             context: operationContext(2),
             globalConcurrency: 2,
-            leaseDurationMs: 1_000,
+            leaseDurationMs: 60_000,
             ownerConcurrency: 1,
             supportedFormats: [dictionaryPastedTermsGenerationFormat],
             workerId: 'batch-worker',
@@ -1120,9 +1149,12 @@ run('pasted-term generation persistence', () => {
             retry: { jobId: prior.id, rowIndexes: [1] },
         });
         const successorClaim = await generationStore.claim({
+            textAiSelectionRevision: 1,
+            creditSettlementRevision: 1,
+            managedRoutingRevision: 1,
             context: operationContext(5),
             globalConcurrency: 2,
-            leaseDurationMs: 1_000,
+            leaseDurationMs: 60_000,
             ownerConcurrency: 1,
             supportedFormats: [dictionaryPastedTermsGenerationFormat],
             workerId: 'batch-worker',
@@ -1172,9 +1204,12 @@ run('pasted-term generation persistence', () => {
             text: 'canvas\nbank\nbank',
         });
         const claim = await generationStore.claim({
+            textAiSelectionRevision: 1,
+            creditSettlementRevision: 1,
+            managedRoutingRevision: 1,
             context: operationContext(3),
             globalConcurrency: 2,
-            leaseDurationMs: 1_000,
+            leaseDurationMs: 60_000,
             ownerConcurrency: 1,
             supportedFormats: [dictionaryPastedTermsGenerationFormat],
             workerId: 'duplicate-worker',
@@ -1285,9 +1320,12 @@ run('pasted-term generation persistence', () => {
 
         await expect(
             generationStore.claim({
+                textAiSelectionRevision: 1,
+                creditSettlementRevision: 1,
+                managedRoutingRevision: 1,
                 context: operationContext(5),
                 globalConcurrency: 2,
-                leaseDurationMs: 1_000,
+                leaseDurationMs: 60_000,
                 ownerConcurrency: 2,
                 supportedFormats: [
                     'single-card:v1',

@@ -32,7 +32,7 @@ import { assertGenerationAdmission } from './generation-admission';
 import { wireEffectiveSettings } from './generation-card-snapshots';
 import {
     aiCreditJobValues,
-    reserveInitialAiCreditAttempt,
+    reserveDictionaryAction,
 } from './generation-accounting';
 import { mapJob } from './generation-job-mapping';
 
@@ -260,12 +260,7 @@ export async function enqueuePastedTerms(
             })
             .returning();
 
-        await reserveInitialAiCreditAttempt(
-            context,
-            tx,
-            job!,
-            input.context.now,
-        );
+        await reserveDictionaryAction(context, tx, job!, input.context.now);
 
         return withActionBilling(tx, mapJob(job!, null), job!.id, job!.ownerId);
     });

@@ -1,24 +1,21 @@
+import { readPortraitState } from './read-portrait-state';
 import { type PortraitInterviewerOutput } from '@languon/contracts';
-import { and, eq, sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { usersTable } from '../../../../users/infrastructure/persistence/drizzle/schema';
 import type {
     InterviewContext,
     InterviewOperation,
 } from '../../../application/ports/interview-store';
 import { PortraitInterviewResourceLimitError } from '../../../application/ports/interview-store';
-import { PortraitDraftUnavailableError } from '../../../application/ports/portrait-store';
 import {
     clearPortraitInterview,
-    readPortraitState,
     savePortraitState,
     type PortraitDatabase,
     type PortraitTransaction,
 } from './drizzle-portrait-store';
 import { recoverExpiredPortraitOperations } from './portrait-deletion-participant';
-import {
-    learnerPortraitInterviewsTable as interviews,
-    learnerPortraitInterviewOperationsTable as operations,
-} from './schema';
+import type { learnerPortraitInterviewOperationsTable as operations } from './schema';
+import { learnerPortraitInterviewsTable as interviews } from './schema';
 
 export const ttl = 14 * 86400_000;
 
@@ -57,38 +54,6 @@ export type InterviewAdmission = (
     now: Date,
     request?: { requestKey: string; fingerprint: string },
 ) => Promise<Record<string, unknown>>;
-
-export async function isInvalid(
-    tx: PortraitTransaction,
-    claim: Pick<
-        InterviewOperation,
-        'id' | 'interviewId' | 'ownerId' | 'generation' | 'version'
-    >,
-    now: Date,
-) {
-    const [row] = await tx
-        .select()
-        .from(operations)
-        .where(eq(operations.id, claim.id));
-    const [session] = await tx
-        .select()
-        .from(interviews)
-        .where(eq(interviews.id, claim.interviewId));
-    const state = await readPortraitState(tx, claim.ownerId);
-    const [owner] = await tx
-        .select({ status: usersTable.status })
-        .from(usersTable)
-        .where(eq(usersTable.id, claim.ownerId));
-
-    return (
-        owner?.status !== 'active' ||
-        row?.cancelRequested ||
-        !session ||
-        session.expiresAt <= now ||
-        state.generation !== claim.generation ||
-        state.version !== claim.version
-    );
-}
 
 export async function expireOwner(
     tx: PortraitTransaction,
@@ -145,27 +110,6 @@ export async function expireLearnerPortraitInterviews(
     }
 
     return count;
-}
-
-export async function assertLiveInterviewOperation(
-    tx: PortraitTransaction,
-    operationId: string,
-    ownerId: string,
-    now = new Date(),
-): Promise<void> {
-    const [row] = await tx
-        .select()
-        .from(operations)
-        .where(
-            and(
-                eq(operations.id, operationId),
-                eq(operations.ownerId, ownerId),
-            ),
-        );
-
-    if (!row || row.state !== 'running' || (await isInvalid(tx, row, now))) {
-        throw new PortraitDraftUnavailableError();
-    }
 }
 
 export function validateContext(context: InterviewContext): void {

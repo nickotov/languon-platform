@@ -1,14 +1,8 @@
 import { and, count, eq, sql } from 'drizzle-orm';
-import { AiCreditInsufficientBalanceError } from '../../../../ai-credits/domain/ai-credit';
-import { DrizzleAiCreditTransactionParticipant } from '../../../../ai-credits/infrastructure/persistence/drizzle/drizzle-ai-credit-participant';
-import {
-    reserveLegacyAction,
-    usesLegacyAction,
-} from '../../../../ai-credits/infrastructure/persistence/drizzle/legacy-action-accounting';
+import { reserveDictionaryAction } from './generation-accounting';
 import { modelPricingTransaction } from '../../../../ai-credits/infrastructure/price-aware-transaction';
 import { usersTable } from '../../../../users/infrastructure/persistence/drizzle/schema';
 import {
-    DictionaryAiCreditsExhaustedError,
     DictionaryDocumentUploadCapacityError,
     DictionaryDocumentUploadNotFoundError,
     DictionaryGenerationJobNotFoundError,
@@ -29,7 +23,6 @@ import {
 } from './dictionary-document-context';
 import { abort, effectiveSettings } from './dictionary-document-validation';
 import { enableAiCreditSettlement } from './dictionary-document-accounting';
-import { dictionaryActionInputOverhead } from './legacy-generation-input-limit';
 import {
     dictionariesTable,
     dictionaryDocumentUploadsTable,
@@ -266,56 +259,16 @@ export async function authorize(
                 })
                 .returning();
 
-            if (
-                admittedJob &&
-                usesLegacyAction(admittedJob.selectedExecutionSnapshot)
-            ) {
-                await reserveLegacyAction(tx, {
-                    id: admittedJob.id,
-                    requestKey: admittedJob.idempotencyKey,
-                    fingerprint: admittedJob.requestFingerprint,
-                    scope: `dictionary-generation:${admittedJob.kind}`,
-                    ownerId: admittedJob.ownerId,
-                    kind: 'dictionary-generation',
-                    snapshot: admittedJob.selectedExecutionSnapshot,
-                    inputPayload: admittedJob.inputPayload,
-                    inputOverheadTokens: dictionaryActionInputOverhead(
-                        admittedJob.inputPayload,
-                    ),
-                    at: input.context.now,
-                });
-            } else if (creditPricing) {
-                const reservationId = context.ids.generate();
-                try {
-                    const reservation =
-                        await new DrizzleAiCreditTransactionParticipant(
-                            tx,
-                        ).reserveAttempt({
-                            at: input.context.now,
-                            attempt: 1,
-                            jobId,
-                            maximumCredits: BigInt(
-                                creditPricing.maxCreditsPerAttempt,
-                            ),
-                            ownerId: input.ownerId,
-                            reservationId,
-                        });
-
-                    await tx
-                        .update(dictionaryGenerationJobsTable)
-                        .set({
-                            aiCreditPolicyMode: reservation.policy.mode,
-                            aiCreditReservationId: reservationId,
-                        })
-                        .where(eq(dictionaryGenerationJobsTable.id, jobId));
-                } catch (error) {
-                    if (error instanceof AiCreditInsufficientBalanceError) {
-                        throw new DictionaryAiCreditsExhaustedError();
-                    }
-
-                    throw error;
-                }
+            if (!admittedJob) {
+                throw new DictionaryGenerationNotAvailableError();
             }
+
+            await reserveDictionaryAction(
+                context,
+                tx,
+                admittedJob,
+                input.context.now,
+            );
 
             const [upload] = await tx
                 .insert(dictionaryDocumentUploadsTable)

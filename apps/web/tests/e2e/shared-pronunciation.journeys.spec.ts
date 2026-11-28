@@ -1,3 +1,4 @@
+import { createDictionaryInBrowser } from './support/create-dictionary';
 // @user-flow-revision shared-pronunciation-playback sha256:4432d47d2e2be1db
 import {
     expect,
@@ -92,17 +93,11 @@ async function savedWord(
     sourceLanguage = 'es',
 ) {
     await page.goto('/dictionaries');
-    await page
-        .getByRole('main')
-        .getByRole('button', { name: 'New dictionary', exact: true })
-        .click();
-
-    await page.getByLabel('Name').fill(`Speech ${role} ${runId}`);
-    await page.getByLabel('Translate from').selectOption(sourceLanguage);
-    await page.getByLabel('Translate to').selectOption('en');
-    await page
-        .getByRole('button', { name: 'Create dictionary', exact: true })
-        .click();
+    await createDictionaryInBrowser(page, {
+        name: `Speech ${role} ${runId}`,
+        sourceLanguage,
+        targetLanguage: 'en',
+    });
 
     await page.getByRole('button', { name: 'Add card', exact: true }).click();
     const editor = page.getByRole('dialog', { name: 'Add card' });
@@ -137,6 +132,7 @@ test.describe.serial('shared pronunciation playback', () => {
     let first: { context: BrowserContext; page: Page; actorId: string };
     let second: { context: BrowserContext; page: Page; actorId: string };
     test.beforeAll(async ({ browser }, info) => {
+        info.setTimeout(90_000);
         first = await learner(browser, `first-${info.workerIndex}`);
         second = await learner(browser, `second-${info.workerIndex}`);
         await speechCreditFixture(first.actorId, 'setup');

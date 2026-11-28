@@ -1,10 +1,10 @@
 import { TextAiSelectionUnavailableError } from '../../../../text-ai/application/text-ai-admission-participant';
 import { dictionaryActionInputOverhead } from './legacy-generation-input-limit';
 import {
-    usesLegacyAction,
-    admitLegacyAttempt,
-    admittedLegacyExecution,
-} from '../../../../ai-credits/infrastructure/persistence/drizzle/legacy-action-accounting';
+    isJobActionSnapshot,
+    admitJobAttempt,
+    admittedJobExecution,
+} from '../../../../ai-credits/transactions';
 import { modelPricingTransaction } from '../../../../ai-credits/infrastructure/price-aware-transaction';
 import {
     textAiProviderBudgetAllows as dictionaryGenerationProviderBudgetAllows,
@@ -24,7 +24,6 @@ import {
     or,
     sql,
 } from 'drizzle-orm';
-import { AiCreditInsufficientBalanceError } from '../../../../ai-credits/domain/ai-credit';
 import type {
     ClaimedDictionaryGenerationJob,
     DictionaryGenerationStore,
@@ -47,7 +46,7 @@ import {
     providerBudgetUsage,
 } from './generation-admission';
 import {
-    reserveAiCreditAttempt,
+    dictionaryWorkerAccountingCondition,
     settleCurrentAiCreditAttempt,
 } from './generation-accounting';
 import { scheduleDocumentCleanup } from './generation-cancellation';
@@ -133,12 +132,9 @@ export async function claim(
                         : isNull(
                               dictionaryGenerationJobsTable.selectedExecutionVersion,
                           ),
-                    input.creditSettlementRevision === 1
-                        ? undefined
-                        : eq(
-                              dictionaryGenerationJobsTable.aiCreditAccounted,
-                              false,
-                          ),
+                    dictionaryWorkerAccountingCondition(
+                        input.creditSettlementRevision === 1,
+                    ),
                     or(
                         isNotNull(
                             dictionaryGenerationJobsTable.executionRevisionId,
@@ -204,78 +200,15 @@ export async function claim(
             input.context.now,
             candidateProviderBudget,
         );
-        const effectiveBudgetUsage = candidate.aiCreditAccounted
-            ? {
-                  ...budgetUsage,
-                  ownerSettledCostMicros: 0,
-                  ownerSettledInputTokens: 0,
-                  ownerSettledOutputTokens: 0,
-              }
-            : budgetUsage;
 
         if (
             !dictionaryGenerationProviderBudgetAllows(
-                effectiveBudgetUsage,
+                budgetUsage,
                 needsAttemptReservation,
                 candidateProviderBudget,
             )
         ) {
             return null;
-        }
-
-        let aiCreditReservation:
-            { id: string; mode: 'limited' | 'unlimited' } | undefined;
-
-        if (candidate.aiCreditAccounted && !candidate.aiCreditReservationId) {
-            try {
-                aiCreditReservation = await reserveAiCreditAttempt(
-                    context,
-                    tx,
-                    candidate,
-                    candidate.attemptCount + 1,
-                    input.context.now,
-                );
-            } catch (error) {
-                if (!(error instanceof AiCreditInsufficientBalanceError)) {
-                    throw error;
-                }
-
-                await tx
-                    .update(dictionaryGenerationJobsTable)
-                    .set({
-                        completedAt: input.context.now,
-                        executionState: 'failed',
-                        failureCategory: 'ai_credits_exhausted',
-                        heartbeatAt: null,
-                        inputPayload: null,
-                        leaseDeadline: null,
-                        nextAttemptAt: input.context.now,
-                        progressPercent: 100,
-                        progressStage: 'terminal',
-                        providerActualCostMicros:
-                            candidate.providerReservedCostMicros,
-                        providerActualInputTokens:
-                            candidate.providerReservedInputTokens,
-                        providerActualOutputTokens:
-                            candidate.providerReservedOutputTokens,
-                        providerReservationSettledAt: input.context.now,
-                        providerReservationState: 'settled',
-                        updatedAt: input.context.now,
-                        workerId: null,
-                    })
-                    .where(eq(dictionaryGenerationJobsTable.id, candidate.id));
-
-                if (candidate.kind === 'document-terms') {
-                    await scheduleDocumentCleanup(
-                        tx,
-                        candidate.id,
-                        input.context.now,
-                        'failed',
-                    );
-                }
-
-                return null;
-            }
         }
 
         const parsed = parseDictionaryGenerationInput(candidate.inputPayload);
@@ -286,15 +219,7 @@ export async function claim(
         const [claimed] = await tx
             .update(dictionaryGenerationJobsTable)
             .set({
-                aiCreditPolicyMode:
-                    aiCreditReservation?.mode ?? candidate.aiCreditPolicyMode,
-                aiCreditProviderDispatchedAt:
-                    aiCreditReservation ||
-                    usesLegacyAction(candidate.selectedExecutionSnapshot)
-                        ? null
-                        : candidate.aiCreditProviderDispatchedAt,
-                aiCreditReservationId:
-                    aiCreditReservation?.id ?? candidate.aiCreditReservationId,
+                aiCreditProviderDispatchedAt: null,
                 attemptCount: candidate.attemptCount + 1,
                 executionState: 'running',
                 fencingToken,
@@ -341,9 +266,9 @@ export async function claim(
             return null;
         }
 
-        if (usesLegacyAction(candidate.selectedExecutionSnapshot)) {
+        if (isJobActionSnapshot(candidate.selectedExecutionSnapshot)) {
             let routeUnavailable = false;
-            const admitted = await admitLegacyAttempt(tx, {
+            const admitted = await admitJobAttempt(tx, {
                 id: candidate.id,
                 ownerId: candidate.ownerId,
                 workerId: input.workerId,
@@ -439,11 +364,11 @@ export async function claim(
             input: parsed,
             leaseDeadline,
             providerBudget: candidateProviderBudget,
-            providerExecution: usesLegacyAction(
+            providerExecution: isJobActionSnapshot(
                 claimed.selectedExecutionSnapshot,
             )
                 ? {
-                      ...(await admittedLegacyExecution(
+                      ...(await admittedJobExecution(
                           tx,
                           claimed.selectedExecutionSnapshot,
                           claimed.id,

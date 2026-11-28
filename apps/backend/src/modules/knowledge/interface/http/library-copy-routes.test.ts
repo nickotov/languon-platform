@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import { KnowledgeLibraryCopyService } from '../../application/library-copy-service';
 import type { KnowledgeLibraryCopyStore } from '../../application/library-copy-store';
-import { AuthHttpPolicy } from '../../../authentication/interface/http/auth-http-policy';
+import { AuthHttpPolicy } from '../../../../interface/http/auth-http-policy';
 import { createKnowledgeLibraryCopyRoutes } from './library-copy-routes';
 import { KnowledgeDomainError } from '../../domain/knowledge';
 function fixture() {
@@ -18,16 +18,6 @@ function fixture() {
     } satisfies KnowledgeLibraryCopyStore;
     const service = new KnowledgeLibraryCopyService({
         store,
-        authenticate: async () => ({ userId: actor }),
-        rateLimiter: {
-            linkSubject: vi.fn(async () => {}),
-            consume: vi.fn(async () => ({
-                allowed: true,
-                limit: 60,
-                remaining: 59,
-                retryAfterSeconds: 0,
-            })),
-        },
     });
     const policy = new AuthHttpPolicy({
         allowedOrigins: ['http://localhost:3000'],
@@ -52,7 +42,22 @@ function fixture() {
         actor,
         store,
         input,
-        app: createKnowledgeLibraryCopyRoutes({ service, policy }),
+        app: createKnowledgeLibraryCopyRoutes({
+            authority: {
+                authenticate: async () => ({ userId: actor }),
+                rateLimiter: {
+                    linkSubject: vi.fn(async () => {}),
+                    consume: vi.fn(async () => ({
+                        allowed: true,
+                        limit: 60,
+                        remaining: 59,
+                        retryAfterSeconds: 0,
+                    })),
+                },
+            },
+            service,
+            policy,
+        }),
     };
 }
 

@@ -28,8 +28,7 @@ export async function doctor({
     const selected = selectCapabilities(env, capabilities);
     // Explicit env-file is authoritative: shell production credentials cannot leak in.
     const identity = validateLocalEnvironment(env);
-    const { createPostgresClient } =
-        await import('../packages/database/dist/index.js');
+    const { createPostgresClient } = await import('@languon/database');
     const client = createPostgresClient({
         databaseUrl: env.DATABASE_URL,
         maxConnections: 1,

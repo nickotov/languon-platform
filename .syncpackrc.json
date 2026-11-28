@@ -1,0 +1,11 @@
+{
+    "$schema": "./node_modules/syncpack/schema.json",
+    "versionGroups": [
+        {
+            "label": "Expo's React Native runtime pins matching React packages",
+            "packages": ["@languon/mobile"],
+            "dependencies": ["react", "react-dom"],
+            "pinVersion": "19.2.3"
+        }
+    ]
+}

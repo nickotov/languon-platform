@@ -1,3 +1,4 @@
+import { createNavigationSessionResolver } from './navigation-session';
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import type { NavigationResourceKind } from '@languon/contracts';
@@ -6,7 +7,7 @@ import type {
     NavigationEntry,
     NavigationReadQuery,
 } from '../../application/navigation-ports';
-import { AuthHttpPolicy } from '../../../authentication/interface/http/auth-http-policy';
+import { AuthHttpPolicy } from '../../../../interface/http/auth-http-policy';
 import { InvalidAccessTokenError } from '../../../authentication/application/ports/access-token';
 import { createNavigationRoutes } from './navigation.routes';
 const token = 'Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1c2VyIn0.signature';
@@ -53,8 +54,6 @@ function fixture() {
             { kind: 'dictionary', read, count: async () => resources.length },
         ],
         metadata: { record },
-        authenticate,
-        rateLimiter: { consume, linkSubject: vi.fn() },
         now: () => new Date('2026-10-20T10:00:00Z'),
     });
     const policy = new AuthHttpPolicy({
@@ -62,7 +61,11 @@ function fixture() {
         appEnvironment: 'test',
         refreshTokenTtlSeconds: 3600,
     });
-    const app = createNavigationRoutes({ service, policy });
+    const resolveSession = createNavigationSessionResolver(authenticate, {
+        consume,
+        linkSubject: vi.fn(),
+    });
+    const app = createNavigationRoutes({ service, resolveSession, policy });
 
     return {
         app,
@@ -268,7 +271,7 @@ describe('Navigation HTTP and orchestration', () => {
         abort.abort();
         await expect(
             f.service.list(
-                'token',
+                { userId: f.owner },
                 { signal: abort.signal, clientAddress: '127.0.0.1' },
                 { limit: 5 },
             ),

@@ -1,9 +1,9 @@
-import type { TextAiProviderUsage } from '../../../text-ai/application/ports/text-ai-provider-usage';
-import type { TextAiProviderLeaseContext } from '../../../text-ai/application/ports/text-ai-provider-lease-context';
+import type { TextAiProviderUsage } from '../../../text-ai';
+import type { TextAiProviderLeaseContext } from '../../../text-ai';
 import type {
     TextAiExecutionSnapshot,
     TextAiProviderBudgetPolicy,
-} from '../../../text-ai/application/text-ai-provider-catalog';
+} from '../../../text-ai';
 import type {
     SentenceCheckDraft,
     SentenceCheckInput,

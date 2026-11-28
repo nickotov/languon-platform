@@ -1,3 +1,5 @@
+import type { TextAiAvailabilityPolicy } from '../../../../text-ai';
+
 import { defaultDictionaryGenerationProviderBudgetPolicy } from '../../../application/ports/dictionary-generation-provider-policy';
 import type { DictionaryGenerationProviderBudgetPolicy } from '../../../application/ports/dictionary-generation-provider-policy';
 import type {
@@ -45,10 +47,12 @@ export class DrizzleDictionaryGenerationStore implements DictionaryGenerationSto
     public constructor(
         database: Database,
         ids: DictionaryGenerationIdGenerator,
+        selectionPolicy: TextAiAvailabilityPolicy,
         providerBudget: DictionaryGenerationProviderBudgetPolicy = defaultDictionaryGenerationProviderBudgetPolicy,
         aiCreditEnforcementEnabled = false,
     ) {
         this.context = {
+            selectionPolicy,
             database,
             ids,
             providerBudget,

@@ -1,4 +1,4 @@
-import { resolveApiUrl } from '@/fsd/shared/api/api-url';
+import { requestApiResponse, apiDeadline } from '@/fsd/shared/api/transport';
 import { BrowserApiError } from '@languon/browser-auth';
 import {
     TextAiErrorResponseSchema,
@@ -29,19 +29,13 @@ async function request<T>(
     schema: { parse(value: unknown): T },
     body?: UpdateTextAiPreferenceRequest,
 ): Promise<T> {
-    const base = resolveApiUrl(
-        process.env.NODE_ENV,
-        process.env.NEXT_PUBLIC_API_URL,
-    );
-    const response = await fetch(`${base}${path}`, {
+    const response = await requestApiResponse(path, {
         method: body ? 'PUT' : 'GET',
         headers: {
             Authorization: `Bearer ${token}`,
             ...(body ? { 'Content-Type': 'application/json' } : {}),
         },
-        cache: 'no-store',
-        signal: AbortSignal.timeout(30_000),
-        credentials: 'include',
+        signal: apiDeadline(),
         ...(body
             ? {
                   body: JSON.stringify(

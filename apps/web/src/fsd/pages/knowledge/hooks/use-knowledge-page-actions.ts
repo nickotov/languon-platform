@@ -60,9 +60,10 @@ export function useKnowledgePageActions(noteId: string) {
     );
     const canPublish = canSave && (workspace?.branches.length ?? 0) <= 1;
 
+    const { setDirty: setNavigationDirty } = navigation;
     useEffect(() => {
-        navigation.setDirty(state.hasLocalChanges);
-    }, [navigation.setDirty, state.hasLocalChanges]);
+        setNavigationDirty(state.hasLocalChanges);
+    }, [setNavigationDirty, state.hasLocalChanges]);
 
     function getSnapshot(targetId?: string | null) {
         if (!editor.current) {
@@ -133,7 +134,7 @@ export function useKnowledgePageActions(noteId: string) {
         setActionError(false);
         try {
             const note = await state.saveCopy();
-            navigation.setDirty(false);
+            setNavigationDirty(false);
             router.push(href(`/knowledge/${note.id}`));
         } catch {
             setActionError(true);
@@ -180,7 +181,7 @@ export function useKnowledgePageActions(noteId: string) {
                 }),
             );
 
-            navigation.setDirty(false);
+            setNavigationDirty(false);
             router.push(href('/knowledge'));
         } catch {
             setActionError(true);

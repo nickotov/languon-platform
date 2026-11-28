@@ -37,7 +37,7 @@ import {
     findSpeechModel,
 } from '../../../../src/modules/speech/domain/speech-models';
 import { createFixtureAudio } from '../../../../src/modules/speech/domain/audio-integrity';
-import { createSpeechInfrastructure } from '../../../../src/modules/speech/infrastructure/composition';
+import { createSpeechInfrastructure } from '../../../../src/modules/speech/composition';
 import { PostgresAudioObjectStorage } from '../../../../src/modules/speech/infrastructure/audio/audio-object-storages';
 import { KieSpeechProvider } from '../../../../src/modules/speech/infrastructure/audio/speech-providers';
 import { loadDictionaryAudioEnvironment } from '../../../../src/modules/speech/infrastructure/audio/dictionary-audio-environment';

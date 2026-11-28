@@ -1,7 +1,8 @@
+import type { HttpRequestMetadata } from '../../../../interface/http/request-metadata';
 import type { AccessTokenSigner } from '../../application/ports/access-token';
 import type { AuthenticationService } from '../../application/authentication-service';
 import type { PasskeyClientExtensionResults } from '../../application/ports/passkey-verifier';
-import type { AuthHttpRequestMetadata } from './authentication-http-operations';
+
 import type {
     PasskeyAuthenticationHttpResult,
     PasskeyHttpOperations,
@@ -72,7 +73,7 @@ export class PasskeyHttpController implements PasskeyHttpOperations {
 
     public async registrationOptions(
         accessToken: string,
-        request: AuthHttpRequestMetadata,
+        request: HttpRequestMetadata,
     ) {
         const claims = await this.accessTokens.verify(accessToken);
         const result = await this.authentication.beginPasskeyRegistration({
@@ -91,7 +92,7 @@ export class PasskeyHttpController implements PasskeyHttpOperations {
     public async verifyRegistration(
         accessToken: string,
         input: Parameters<PasskeyHttpOperations['verifyRegistration']>[1],
-        request: AuthHttpRequestMetadata,
+        request: HttpRequestMetadata,
     ) {
         const claims = await this.accessTokens.verify(accessToken);
         const result = await this.authentication.finishPasskeyRegistration({
@@ -146,7 +147,7 @@ export class PasskeyHttpController implements PasskeyHttpOperations {
         };
     }
 
-    public async authenticationOptions(request: AuthHttpRequestMetadata) {
+    public async authenticationOptions(request: HttpRequestMetadata) {
         const result = await this.authentication.beginPasskeyAuthentication({
             context: context(request),
         });
@@ -160,7 +161,7 @@ export class PasskeyHttpController implements PasskeyHttpOperations {
 
     public async verifyAuthentication(
         input: Parameters<PasskeyHttpOperations['verifyAuthentication']>[0],
-        request: AuthHttpRequestMetadata,
+        request: HttpRequestMetadata,
     ): Promise<PasskeyAuthenticationHttpResult> {
         const result = await this.authentication.finishPasskeyAuthentication({
             context: context(request),
@@ -188,7 +189,7 @@ export class PasskeyHttpController implements PasskeyHttpOperations {
         };
     }
 
-    public async list(accessToken: string, _request: AuthHttpRequestMetadata) {
+    public async list(accessToken: string, _request: HttpRequestMetadata) {
         const claims = await this.accessTokens.verify(accessToken);
 
         return {
@@ -205,7 +206,7 @@ export class PasskeyHttpController implements PasskeyHttpOperations {
         accessToken: string,
         passkeyId: string,
         input: Parameters<PasskeyHttpOperations['rename']>[2],
-        request: AuthHttpRequestMetadata,
+        request: HttpRequestMetadata,
     ) {
         const claims = await this.accessTokens.verify(accessToken);
 
@@ -225,7 +226,7 @@ export class PasskeyHttpController implements PasskeyHttpOperations {
     public async revoke(
         accessToken: string,
         passkeyId: string,
-        request: AuthHttpRequestMetadata,
+        request: HttpRequestMetadata,
     ) {
         const claims = await this.accessTokens.verify(accessToken);
 
@@ -238,7 +239,7 @@ export class PasskeyHttpController implements PasskeyHttpOperations {
     }
 }
 
-function context(metadata: AuthHttpRequestMetadata) {
+function context(metadata: HttpRequestMetadata) {
     return {
         clientAddress: metadata.clientAddress,
         correlationId: metadata.correlationId,

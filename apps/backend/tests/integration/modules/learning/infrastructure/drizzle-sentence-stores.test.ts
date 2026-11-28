@@ -5,7 +5,7 @@ import { createTextAiProviderRuntime } from '../../../../../src/infrastructure/t
 import { withTextAiProviderAttemptWitness } from '../../../../../src/modules/text-ai/infrastructure/ai/text-ai-provider-attempt-context';
 import { textAiFixtureCredentials } from '../../../../support/text-ai-routing-fixture';
 import { textAiRouteHealthEventsTable } from '../../../../../src/modules/text-ai/infrastructure/persistence/drizzle/route-health-schema';
-import { DrizzleTextAiRoutingStore } from '../../../../../src/modules/text-ai/infrastructure/persistence/drizzle/drizzle-text-ai-routing-store';
+import { FixtureRoutingStore } from '../../../../support/fixture-routing-store';
 import { textAiRoutingRevisionsTable } from '../../../../../src/modules/text-ai/infrastructure/persistence/drizzle/routing-schema';
 import { textAiProbesTable } from '../../../../../src/modules/text-ai/infrastructure/persistence/drizzle/probe-schema';
 import { textAiRouteDispatchesTable } from '../../../../../src/modules/text-ai/infrastructure/persistence/drizzle/route-dispatch-schema';
@@ -14,10 +14,8 @@ import { aiProviderExpenseRecordsTable } from '../../../../../src/modules/ai-cre
 import { pinProviderPrice } from '../../../../../src/modules/ai-credits/infrastructure/persistence/drizzle/drizzle-provider-prices';
 import { fixtureRouteFingerprint } from '../../../../support/text-ai-routing-fixture';
 import { aiAccountingSettingsRevisionsTable as accountingSettings } from '../../../../../src/modules/ai-credits/infrastructure/persistence/drizzle/capability-policy-schema';
-import {
-    ActionAllowanceConfirmationRequired,
-    withActionAllowanceConsent,
-} from '../../../../../src/modules/ai-credits/infrastructure/action-allowance-consent';
+import { ActionAllowanceConfirmationRequired } from '../../../../../src/modules/ai-credits/domain/action-allowance';
+import { withActionAllowanceConsent } from '../../../../../src/modules/ai-credits/application/action-allowance-context';
 import { DrizzleAiCreditTransactionParticipant } from '../../../../../src/modules/ai-credits/infrastructure/persistence/drizzle/drizzle-ai-credit-participant';
 import { DrizzleTextAiAdmissionParticipant } from '../../../../../src/modules/text-ai/infrastructure/persistence/drizzle/text-ai-admission-participant';
 import { seedLegacyActionFixture } from '../../../../support/legacy-action-fixture';
@@ -876,7 +874,7 @@ run('sentence persistence', () => {
                     eq(dictionaryAiConfigurationRevisionsTable.id, revisionId),
                 );
             const original = source!.catalogSnapshot;
-            const routing = (await new DrizzleTextAiRoutingStore(
+            const routing = (await new FixtureRoutingStore(
                 db,
                 () => true,
             ).current())!;
@@ -1138,7 +1136,7 @@ run('sentence persistence', () => {
                     }),
                 ],
             );
-            const routingStore = new DrizzleTextAiRoutingStore(db, () => true);
+            const routingStore = new FixtureRoutingStore(db, () => true);
             const current = (await routingStore.current())!;
             const [authority] = await db
                 .select()
@@ -1604,7 +1602,7 @@ run('sentence persistence', () => {
                     eq(dictionaryAiConfigurationRevisionsTable.id, revisionId),
                 );
             const original = source!.catalogSnapshot;
-            const current = (await new DrizzleTextAiRoutingStore(
+            const current = (await new FixtureRoutingStore(
                 db,
                 () => true,
             ).current())!;
@@ -1648,7 +1646,7 @@ run('sentence persistence', () => {
             }
 
             const running = alreadyClaimed ? await claim() : null;
-            await new DrizzleTextAiRoutingStore(db, () => true).disable(
+            await new FixtureRoutingStore(db, () => true).disable(
                 {
                     expectedVersion: current.version,
                     routeId,

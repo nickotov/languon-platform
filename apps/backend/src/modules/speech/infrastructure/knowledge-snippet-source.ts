@@ -1,4 +1,4 @@
-import { isReadOnlyKnowledgeSource } from '../../conversations/domain/conversation';
+import { isReadOnlyKnowledgeSource } from '../../conversations';
 import { and, eq, isNull } from 'drizzle-orm';
 import { KnowledgeBodySchema, LearningBlockSchema } from '@languon/contracts';
 import {

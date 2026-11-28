@@ -6,6 +6,7 @@ describe('admin MCP browser credential boundary', () => {
         appEnvironment: 'development' | 'production' = 'development',
     ) {
         const principal = {
+            sessionId: '00000000-0000-4000-8000-000000000003',
             actor: {
                 id: '00000000-0000-4000-8000-000000000001',
                 role: 'owner',
@@ -63,7 +64,7 @@ describe('admin MCP browser credential boundary', () => {
 
         expect(response.status).toBe(201);
         expect(credentials.issue).toHaveBeenCalledWith(
-            principal.actor.id,
+            principal,
             expect.anything(),
         );
 
@@ -90,7 +91,7 @@ describe('admin MCP browser credential boundary', () => {
         expect(response.status).toBe(200);
         expect(await response.json()).toEqual({ success: true });
         expect(credentials.revoke).toHaveBeenCalledWith(
-            principal.actor.id,
+            principal,
             id,
             'Contain compromised credential',
         );

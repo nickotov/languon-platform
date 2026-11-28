@@ -1,3 +1,5 @@
+import { textsKeys } from '@/fsd/entities/texts';
+import { knowledgeKeys } from '@/fsd/entities/knowledge';
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { TextFolder } from '@languon/contracts';
@@ -70,7 +72,7 @@ export function useSharedTextCopy({
             controller.current?.abort();
             unsubscribe();
         };
-    }, [target.defaultName]);
+    }, [target.defaultName, target.mode]);
 
     function allowed(epoch: number) {
         return (
@@ -87,7 +89,7 @@ export function useSharedTextCopy({
     }
 
     const folders = useQuery({
-        queryKey: ['texts', userId, 'copy-destinations'],
+        queryKey: textsKeys.list(userId, 'copy-destinations'),
         queryFn: async ({ signal }) => {
             const epoch = authority.current;
             const result: TextFolder[] = [];
@@ -238,9 +240,9 @@ export function useSharedTextCopy({
             }
 
             await Promise.all([
-                client.invalidateQueries({ queryKey: ['texts', userId] }),
+                client.invalidateQueries({ queryKey: textsKeys.list(userId) }),
                 client.invalidateQueries({
-                    queryKey: ['library-navigation', userId],
+                    queryKey: knowledgeKeys.navigation(userId),
                 }),
             ]);
 

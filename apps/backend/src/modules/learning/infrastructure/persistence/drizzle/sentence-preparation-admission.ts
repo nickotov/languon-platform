@@ -3,13 +3,13 @@ import {
     readTextAiCapacity,
     textAiProviderBudgetAllows,
 } from '../../../../../infrastructure/text-ai/text-ai-capacity';
-import { AiCreditInsufficientBalanceError } from '../../../../ai-credits/domain/ai-credit';
-import { ProviderCostAdmissionUnavailableError } from '../../../../ai-credits/domain/provider-cost-admission';
-import { OperatorBudgetUnavailableError } from '../../../../ai-credits/infrastructure/persistence/drizzle/drizzle-operator-budget-participant';
+import { AiCreditInsufficientBalanceError } from '../../../../ai-credits';
+import { ProviderCostAdmissionUnavailableError } from '../../../../ai-credits';
+import { OperatorBudgetUnavailableError } from '../../../../ai-credits';
 import {
-    prepareLegacyAction,
-    reserveLegacyAction,
-} from '../../../../ai-credits/infrastructure/persistence/drizzle/legacy-action-accounting';
+    prepareJobAction,
+    reserveJobAction,
+} from '../../../../ai-credits/transactions';
 import { TextAiSelectionUnavailableError } from '../../../../text-ai/application/text-ai-admission-participant';
 import type { LearningAccess } from '../../../application/ports/learning-store';
 import type { SentenceContext } from '../../../application/ports/sentence-practice-store';
@@ -63,7 +63,7 @@ export async function sentencePracticePreparePreparationAction(
             throw new SentenceModelUnavailableError();
         }
 
-        const preparedSnapshot = await prepareLegacyAction(
+        const preparedSnapshot = await prepareJobAction(
             tx,
             learnerId,
             'sentence-generation',
@@ -82,7 +82,7 @@ export async function sentencePracticePreparePreparationAction(
                     : 'sentence-preparation:v1',
         };
 
-        await reserveLegacyAction(tx, {
+        await reserveJobAction(tx, {
             id: input.actionId,
             ownerId: learnerId,
             kind: 'sentence-generation',

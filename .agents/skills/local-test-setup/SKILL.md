@@ -27,7 +27,7 @@ a diagnosis-only request authorizes inspection only.
    Treat missing, changed or failed AI diagnostics as informational; they do not
    block setup, route publication or generation and do not authorize paid rechecks.
 5. Verify the intended registered critical Playwright flow. Use
-   `$critical-browser-verification` for missing manual observations. Configuration
+   the [critical-flow observations](../browser-verification/references/critical-flow.md) for missing manual observations. Configuration
    success alone is not generation success.
 
 For a new important feature, register its prerequisites and critical flow under

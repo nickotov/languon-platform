@@ -9,8 +9,7 @@ import type { SentenceJobFailure } from '@languon/contracts';
 import { and, eq } from 'drizzle-orm';
 import { lockTextAiCapacity } from '../../../../../infrastructure/text-ai/text-ai-capacity';
 import { recordTextAiCircuitFailure } from '../../../../../infrastructure/text-ai/text-ai-circuit';
-import { DrizzleAiCreditTransactionParticipant } from '../../../../ai-credits/infrastructure/persistence/drizzle/drizzle-ai-credit-participant';
-import { usesLegacyAction } from '../../../../ai-credits/infrastructure/persistence/drizzle/legacy-action-accounting';
+import { requireJobActionSnapshot } from '../../../../ai-credits/transactions';
 import { modelPricingTransaction } from '../../../../ai-credits/infrastructure/price-aware-transaction';
 import { readProviderTokenUsage } from '../../../../text-ai/infrastructure/ai/provider-token-usage';
 import type { SentenceTokenUsage } from '../../../application/ports/sentence-ai-provider';
@@ -112,14 +111,11 @@ export async function sentenceWorkerMarkDispatched(
             return 'terminalized';
         }
 
-        if (
-            usesLegacyAction(job.selectedExecutionSnapshot) &&
-            !job.aiCreditProviderDispatchedAt
-        ) {
+        const snapshot = requireJobActionSnapshot(job);
+        if (!job.aiCreditProviderDispatchedAt) {
             try {
                 await recheckTextAiDispatch(tx, {
-                    actionId:
-                        job.selectedExecutionSnapshot.actionParentId ?? job.id,
+                    actionId: snapshot.actionParentId ?? job.id,
                     jobId: job.id,
                     now: context.now,
                 });
@@ -136,18 +132,6 @@ export async function sentenceWorkerMarkDispatched(
                 );
 
                 return 'terminalized';
-            }
-        }
-
-        if (!job.aiCreditProviderDispatchedAt) {
-            if (job.aiCreditAccounted && job.aiCreditReservationId) {
-                await new DrizzleAiCreditTransactionParticipant(
-                    tx,
-                ).markProviderDispatched({
-                    ownerId: job.learnerId,
-                    reservationId: job.aiCreditReservationId,
-                    dispatchedAt: context.now,
-                });
             }
 
             await tx
@@ -219,8 +203,7 @@ export async function sentenceWorkerFail(
         const safeRetry =
             failure.retryAt &&
             job.attemptCount < job.maxAttempts &&
-            (!usesLegacyAction(job.selectedExecutionSnapshot) ||
-                !job.aiCreditProviderDispatchedAt ||
+            (!job.aiCreditProviderDispatchedAt ||
                 failure.code === 'provider_rate_limited' ||
                 (job.selectedExecutionSnapshot.routingAuthority &&
                     job.attemptCount === 1 &&
@@ -253,7 +236,6 @@ export async function sentenceWorkerFail(
                     executionState: 'queued',
                     nextAttemptAt: failure.retryAt!,
                     updatedAt: context.now,
-                    aiCreditReservationId: null,
                     aiCreditProviderDispatchedAt: null,
                 })
                 .where(eq(jobs.id, job.id));

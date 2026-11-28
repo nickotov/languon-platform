@@ -1,3 +1,4 @@
+import { fixtureTextAiAvailabilityPolicy } from '../../../support/text-ai-availability';
 import { randomUUID } from 'node:crypto';
 // @user-flow-revision flashcard-training-backend sha256:fbfa0ab1619194dd
 import {
@@ -19,9 +20,9 @@ import { loadEnvironment } from '../../../../src/config/environment';
 import {
     createAuthenticationComposition,
     type AuthenticationComposition,
-} from '../../../../src/modules/authentication/infrastructure/authentication-composition';
-import { createDictionaryComposition } from '../../../../src/modules/dictionaries/infrastructure/dictionary-composition';
-import { createLearningComposition } from '../../../../src/modules/learning/infrastructure/learning-composition';
+} from '../../../../src/modules/authentication/composition';
+import { createDictionaryComposition } from '../../../../src/modules/dictionaries/composition';
+import { createLearningComposition } from '../../../../src/modules/learning/composition';
 import {
     createTestPostgresClient,
     getTestDatabaseUrl,
@@ -79,6 +80,7 @@ run('real composed flashcard HTTP journeys', () => {
         );
 
         const dependencies = {
+            textAiPolicy: fixtureTextAiAvailabilityPolicy(),
             ...authentication.productDependencies,
             dictionaryHmacSecret,
             policy: authentication.options.policy,

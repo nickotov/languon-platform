@@ -7,7 +7,7 @@ import {
 } from '@languon/contracts';
 import type { VocabularyPracticeActor } from '../../../application/vocabulary-practice-store';
 import { projectFlashcard } from '../../../../learning/domain/flashcard-projection';
-import { LearningEntryUnavailableError } from '../../../../learning/domain/errors';
+import { LearningEntryUnavailableError } from '../../../../learning';
 import type { KnowledgeShareCrypto } from '../../knowledge-share-crypto';
 import type { KnowledgeTransaction } from './knowledge-transaction';
 import { readLearnerNote } from './learner-access';

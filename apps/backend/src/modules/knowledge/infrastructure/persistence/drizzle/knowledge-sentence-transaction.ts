@@ -11,7 +11,7 @@ import type {
 import {
     LearningEntryUnavailableError,
     LearningConflictError,
-} from '../../../../learning/domain/errors';
+} from '../../../../learning';
 import type { KnowledgeTransaction } from './knowledge-transaction';
 import {
     knowledgeSentenceExercisesTable as exercises,

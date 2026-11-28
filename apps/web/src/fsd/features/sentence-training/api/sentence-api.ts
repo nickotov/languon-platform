@@ -1,7 +1,8 @@
-import { resolveApiUrl } from '@/fsd/shared/api/api-url';
+import { shareKeyHeaders } from '@/fsd/shared/api/transport';
+import { webApiTransport } from '@/fsd/shared/api/transport';
 import {
     DictionaryIdParamsSchema,
-    DictionaryShareKeyHeadersSchema,
+    DictionaryShareKeySchema,
     SharedDictionaryParamsSchema,
     LearningEntriesQuerySchema,
     LearningEntriesResponseSchema,
@@ -65,10 +66,7 @@ function queryString(query: object): string {
 /** Authenticated, no-store access only; references are never prefetched. */
 export function createSentenceApi(options: Options): SentenceApi {
     const { target, signedIn, requestWithSession } = options;
-    const base = resolveApiUrl(
-        process.env.NODE_ENV,
-        options.baseUrl ?? process.env.NEXT_PUBLIC_API_URL,
-    );
+    const requestApiResponse = webApiTransport(options.baseUrl);
     const root =
         target.kind === 'owner'
             ? `/learning/dictionaries/${encodeURIComponent(target.dictionaryId)}`
@@ -90,9 +88,8 @@ export function createSentenceApi(options: Options): SentenceApi {
                     : SharedDictionaryParamsSchema.safeParse({
                           shareId: target.shareId,
                       }).success &&
-                      DictionaryShareKeyHeadersSchema.safeParse({
-                          'x-languon-share-key': target.shareKey,
-                      }).success;
+                      DictionaryShareKeySchema.safeParse(target.shareKey)
+                          .success;
 
             if (!valid) {
                 throw new ApiError(400, {
@@ -115,10 +112,8 @@ export function createSentenceApi(options: Options): SentenceApi {
             const controller = new AbortController();
             const timeout = setTimeout(() => controller.abort(), 30_000);
             try {
-                const response = await fetch(`${base}${path}`, {
+                const response = await requestApiResponse(path, {
                     method,
-                    cache: 'no-store',
-                    credentials: 'include',
                     signal: controller.signal,
                     headers: {
                         Accept: 'application/json',
@@ -126,9 +121,11 @@ export function createSentenceApi(options: Options): SentenceApi {
                             ? {}
                             : { 'Content-Type': 'application/json' }),
                         ...(token ? { Authorization: `Bearer ${token}` } : {}),
-                        ...(!publicRequest && target.kind === 'shared'
-                            ? { 'X-Languon-Share-Key': target.shareKey }
-                            : {}),
+                        ...shareKeyHeaders(
+                            !publicRequest && target.kind === 'shared'
+                                ? target.shareKey
+                                : undefined,
+                        ),
                     },
                     ...(body === undefined
                         ? {}

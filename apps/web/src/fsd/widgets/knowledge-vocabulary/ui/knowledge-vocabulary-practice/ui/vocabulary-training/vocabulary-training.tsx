@@ -1,4 +1,5 @@
 'use client';
+import { knowledgeKeys } from '@/fsd/entities/knowledge';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -30,7 +31,7 @@ export function VocabularyTraining({
     const [historyOpen, setHistoryOpen] = useState(false);
     const [fullscreen, setFullscreen] = useState<Promise<boolean>>();
     const capability = useQuery({
-        queryKey: ['knowledge-sentence-capability', capabilityIdentity],
+        queryKey: knowledgeKeys.sentenceCapability(capabilityIdentity),
         queryFn: () => sentenceApi.capabilities(),
         retry: false,
     });
@@ -77,6 +78,14 @@ export function VocabularyTraining({
         history.invalidate();
     }
 
+    function hideSetup() {
+        setSetupOpen(false);
+    }
+
+    function hideHistory() {
+        setHistoryOpen(false);
+    }
+
     return (
         <>
             <FlashcardPracticeLauncher
@@ -115,7 +124,7 @@ export function VocabularyTraining({
             <SentenceSetup
                 controller={setup}
                 open={setupOpen}
-                onClose={() => setSetupOpen(false)}
+                onClose={hideSetup}
                 onStart={start}
                 sourceLanguage={props.sourceLanguage.code}
                 targetLanguage={props.targetLanguage.code}
@@ -132,7 +141,7 @@ export function VocabularyTraining({
             <SentenceHistory
                 controller={history}
                 open={historyOpen}
-                onClose={() => setHistoryOpen(false)}
+                onClose={hideHistory}
             />
         </>
     );

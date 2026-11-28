@@ -2,9 +2,9 @@ export const LANGUAGE_CATALOG_VERSION = 1 as const;
 
 export const INTERFACE_LOCALES = Object.freeze([
     'en',
-    'es',
-    'fr',
     'ru',
+    'fr',
+    'es',
 ] as const);
 
 export type InterfaceLocale = (typeof INTERFACE_LOCALES)[number];

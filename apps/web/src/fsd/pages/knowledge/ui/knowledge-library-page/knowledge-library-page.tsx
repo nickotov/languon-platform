@@ -1,15 +1,16 @@
 'use client';
-import { type ChangeEvent, useRef, useState } from 'react';
+import { useCreateKnowledgeDraft } from '../../hooks/use-create-knowledge-draft';
+import { type ChangeEvent } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+
 import { Plus, Search } from 'lucide-react';
 import {
     KnowledgeCategorySchema,
     type KnowledgeWorkspaceSummary,
 } from '@languon/contracts';
 import { useSessionStore } from '@/fsd/entities/session';
-import { knowledgeApi, knowledgeCategoryKeys } from '@/fsd/entities/knowledge';
-import { useAuth } from '@/fsd/features/auth';
+import { knowledgeCategoryKeys } from '@/fsd/entities/knowledge';
+
 import { workbookLabels } from '@/fsd/features/workbooks';
 import { useI18n } from '@/fsd/shared/i18n';
 import {
@@ -39,11 +40,11 @@ export function KnowledgeLibraryPage() {
 
 function LibraryContent() {
     const { t, locale, href } = useI18n();
-    const { requestWithSession } = useAuth();
-    const router = useRouter();
-    const [creating, setCreating] = useState(false);
-    const [createError, setCreateError] = useState(false);
-    const createId = useRef(crypto.randomUUID());
+    const {
+        mutate: createDraft,
+        isPending: creating,
+        isError: createError,
+    } = useCreateKnowledgeDraft();
     const library = useKnowledgeLibrary();
     const languageOptions =
         library.languages.data?.languages.map((language) => ({
@@ -57,6 +58,10 @@ function LibraryContent() {
             label: t(knowledgeCategoryKeys[category]),
         })),
     ];
+
+    function create() {
+        createDraft();
+    }
 
     function search(event: ChangeEvent<HTMLInputElement>) {
         library.setSearch(event.target.value);
@@ -73,23 +78,6 @@ function LibraryContent() {
 
     function more() {
         void library.notes.fetchNextPage();
-    }
-
-    async function create() {
-        setCreating(true);
-        setCreateError(false);
-        try {
-            const workspace = await requestWithSession((token) =>
-                knowledgeApi.createDraft(token, createId.current),
-            );
-
-            createId.current = crypto.randomUUID();
-            router.push(href(`/knowledge/${workspace.noteId}`));
-        } catch {
-            setCreateError(true);
-        } finally {
-            setCreating(false);
-        }
     }
 
     return (

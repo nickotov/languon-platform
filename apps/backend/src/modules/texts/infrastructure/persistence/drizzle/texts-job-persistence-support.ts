@@ -1,4 +1,4 @@
-import type { TextAiAdmissionExecution } from '../../../../text-ai/application/text-ai-admission-participant';
+import type { TextAiAdmissionExecution } from '../../../../text-ai';
 import type { TextsLease } from '../../../application/ports/texts-job-store';
 import {
     type TextsDatabase,

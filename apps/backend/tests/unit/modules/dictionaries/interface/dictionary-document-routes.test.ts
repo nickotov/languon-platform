@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { AuthHttpPolicy } from '../../../../../src/modules/authentication/interface/http/auth-http-policy';
+import { AuthHttpPolicy } from '../../../../../src/interface/http/auth-http-policy';
 import { createDictionaryDocumentRoutes } from '../../../../../src/modules/dictionaries/interface/http/dictionary-document.routes';
 
 const dictionaryId = '2db8e37d-48e9-41ae-af84-4f6cbbc56e57';
@@ -11,9 +11,12 @@ const policy = new AuthHttpPolicy({
     refreshTokenTtlSeconds: 3_600,
 });
 
+const principal = { sessionId: 'session-id', userId: 'owner-id' };
+
 describe('dictionary document HTTP routes', () => {
     it('publishes credit exhaustion in the OpenAPI contract', () => {
         const routes = createDictionaryDocumentRoutes({
+            authenticate: async () => principal,
             policy,
             service: {} as never,
         });
@@ -31,8 +34,12 @@ describe('dictionary document HTTP routes', () => {
     it('validates and dispatches document upload authorization', async () => {
         const authorizeUpload = vi.fn(async () => ({ ok: true }));
         const routes = createDictionaryDocumentRoutes({
+            authenticate: async () => principal,
             policy,
-            service: { authorizeUpload } as never,
+            service: {
+                authorizeUpload,
+                requireUploadAuthorizationEnabled: vi.fn(),
+            } as never,
         });
         const response = await routes.request(
             `/dictionaries/${dictionaryId}/document-uploads`,
@@ -56,7 +63,7 @@ describe('dictionary document HTTP routes', () => {
 
         expect(response.status).toBe(202);
         expect(authorizeUpload).toHaveBeenCalledWith(
-            'valid.token.value',
+            principal,
             'document-idempotency-key',
             dictionaryId,
             expect.objectContaining({ mediaType: 'text/plain', sizeBytes: 12 }),
@@ -67,8 +74,12 @@ describe('dictionary document HTTP routes', () => {
     it('rejects malformed checksum and oversized files before dispatch', async () => {
         const authorizeUpload = vi.fn();
         const routes = createDictionaryDocumentRoutes({
+            authenticate: async () => principal,
             policy,
-            service: { authorizeUpload } as never,
+            service: {
+                authorizeUpload,
+                requireUploadAuthorizationEnabled: vi.fn(),
+            } as never,
         });
         const send = (sha256: string, sizeBytes: number) =>
             routes.request(`/dictionaries/${dictionaryId}/document-uploads`, {
@@ -99,6 +110,7 @@ describe('dictionary document HTTP routes', () => {
     it('dispatches exact-version upload completion', async () => {
         const completeUpload = vi.fn(async () => ({ ok: true }));
         const routes = createDictionaryDocumentRoutes({
+            authenticate: async () => principal,
             policy,
             service: { completeUpload } as never,
         });
@@ -116,7 +128,7 @@ describe('dictionary document HTTP routes', () => {
 
         expect(response.status).toBe(200);
         expect(completeUpload).toHaveBeenCalledWith(
-            'valid.token.value',
+            principal,
             uploadId,
             { versionId: 'immutable-version-1' },
             expect.objectContaining({ signal: expect.any(AbortSignal) }),

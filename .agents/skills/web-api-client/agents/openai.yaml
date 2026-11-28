@@ -1,0 +1,4 @@
+interface:
+    display_name: 'Web API Client'
+    short_description: 'Use shared transport and scoped server state'
+    default_prompt: 'Use $web-api-client to use shared transport and scoped server state.'

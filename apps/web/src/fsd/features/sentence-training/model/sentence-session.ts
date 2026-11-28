@@ -1,3 +1,4 @@
+import { SentenceRequestRetries } from './sentence-request-retries';
 import {
     initialSentenceState,
     synchronizeRoundItems,
@@ -17,6 +18,12 @@ import {
     SentencePrepareRequestSchema,
     SENTENCE_LIMITS,
 } from '@languon/contracts';
+import {
+    checkedAttempt,
+    frozenConfiguration,
+    presentedExercise,
+    skippedExercise,
+} from './sentence-round-transitions';
 import type { Configuration, SentenceApi } from '../types';
 import {
     ApiError,
@@ -58,10 +65,7 @@ export class SentenceSession {
     private replayIds: string[] = [];
     private freshSnapshot: State | null = null;
     private freshState: State | null = null;
-    private recoveryWaits = new Set<{
-        timer: ReturnType<typeof setTimeout>;
-        resolve(): void;
-    }>();
+    private retries = new SentenceRequestRetries();
 
     public constructor(
         private readonly api: SentenceApi,
@@ -118,55 +122,15 @@ export class SentenceSession {
         this.timer = null;
     }
 
-    private async requestWithRetry<T>(
+    private requestWithRetry<T>(
         work: () => Promise<T>,
         epoch: number,
         isCurrent: () => boolean = () => true,
-    ): Promise<T> {
-        for (let attempt = 0; ; attempt++) {
-            try {
-                return await work();
-            } catch (error) {
-                const failure = toApiError(error);
-                const transient =
-                    isUncertain(failure) ||
-                    failure.code === 'capacity_unavailable';
-
-                if (
-                    epoch !== this.epoch ||
-                    !isCurrent() ||
-                    !transient ||
-                    attempt >= 2
-                ) {
-                    throw error;
-                }
-
-                const delay = Math.max(
-                    500 * 2 ** attempt,
-                    (failure.retryAt ?? 0) - Date.now(),
-                );
-
-                if (delay > 30_000) {
-                    throw error;
-                }
-
-                await new Promise<void>((resolve) => {
-                    const wait = {
-                        timer: setTimeout(() => {
-                            this.recoveryWaits.delete(wait);
-                            resolve();
-                        }, delay),
-                        resolve,
-                    };
-
-                    this.recoveryWaits.add(wait);
-                });
-
-                if (epoch !== this.epoch || !isCurrent()) {
-                    throw error;
-                }
-            }
-        }
+    ) {
+        return this.retries.run(
+            work,
+            () => epoch === this.epoch && isCurrent(),
+        );
     }
 
     public reset = () => {
@@ -185,12 +149,7 @@ export class SentenceSession {
         this.replayIds = [];
         this.freshSnapshot = null;
         this.freshState = null;
-        for (const wait of this.recoveryWaits) {
-            clearTimeout(wait.timer);
-            wait.resolve();
-        }
-
-        this.recoveryWaits.clear();
+        this.retries.reset();
         this.state = initialSentenceState();
         for (const listener of this.listeners) {
             listener();
@@ -335,34 +294,7 @@ export class SentenceSession {
                 const attempt = job.result.attempt;
                 const duplicate = this.attempts.has(attempt.id);
                 this.attempts.add(attempt.id);
-                const ratings = { ...this.state.counts.ratings };
-                const key = {
-                    perfect: 'perfect',
-                    good: 'good',
-                    'not-bad': 'notBad',
-                    'practise-again-later': 'practiseAgainLater',
-                } as const;
-
-                if (!duplicate) {
-                    ratings[key[attempt.feedback.rating]]++;
-                }
-
-                this.update({
-                    phase: 'exercise',
-                    attempt,
-                    acknowledgedAnswer: attempt.answer,
-                    busy: false,
-                    counts: {
-                        ...this.state.counts,
-                        checked:
-                            this.state.counts.checked + (duplicate ? 0 : 1),
-                        assisted:
-                            this.state.counts.assisted +
-                            (!duplicate && attempt.assisted ? 1 : 0),
-                        ratings,
-                    },
-                });
-
+                this.update(checkedAttempt(this.state, attempt, duplicate));
                 this.completeFinal();
                 void this.refreshProgress(epoch);
             }
@@ -434,7 +366,6 @@ export class SentenceSession {
             this.activateFresh();
         }
 
-        const seen = this.state.visitedExerciseIds.includes(exercise.id);
         const replayPosition = this.state.roundItems.length + 1;
         if (
             exercise.direction !== this.state.configuration?.direction ||
@@ -462,54 +393,15 @@ export class SentenceSession {
         const roundEntryCount = this.coveredEntries.size;
         this.freshSnapshot = null;
         this.freshState = null;
-        const roundComplete = this.state.replaying
-            ? replayPosition >= this.replayIds.length
-            : this.state.roundEligibleCount !== null &&
-              roundEntryCount >= this.state.roundEligibleCount;
-
         this.referencePayload = null;
-        this.update({
-            phase: 'exercise',
-            exercise,
-            draft: '',
-            submittedAnswer: null,
-            acknowledgedAnswer: null,
-            revealedHintIds: [],
-            attempt: null,
-            reference: null,
-            comparison: null,
-            replayPosition: this.state.replaying ? replayPosition : null,
-            roundItems: seen
-                ? this.state.roundItems
-                : [
-                      ...this.state.roundItems,
-                      {
-                          exercise,
-                          answer: '',
-                          attempt: null,
-                          reference: null,
-                          comparison: null,
-                          revealedHintIds: [],
-                          skipped: false,
-                          outcome: 'pending',
-                      },
-                  ],
-            referenceLoading: false,
-            referenceError: null,
-            error: null,
-            busy: false,
-            uncertain: false,
-            canRetry: false,
-            visitedExerciseIds: seen
-                ? this.state.visitedExerciseIds
-                : [...this.state.visitedExerciseIds, exercise.id],
-            roundEntryCount,
-            roundComplete,
-            counts: {
-                ...this.state.counts,
-                presented: this.state.counts.presented + (seen ? 0 : 1),
-            },
-        });
+        this.update(
+            presentedExercise(
+                this.state,
+                exercise,
+                roundEntryCount,
+                this.replayIds.length,
+            ),
+        );
 
         void this.refreshProgress(epoch);
     }
@@ -770,26 +662,10 @@ export class SentenceSession {
     };
 
     private markSkipped() {
-        const id = this.state.exercise?.id;
-        const item = this.state.roundItems.find(
-            (entry) => entry.exercise.id === id,
-        );
-
-        if (!item || item.skipped) {
-            return;
+        const patch = skippedExercise(this.state);
+        if (patch) {
+            this.update(patch);
         }
-
-        this.update({
-            roundItems: this.state.roundItems.map((entry) =>
-                entry.exercise.id === id
-                    ? { ...entry, skipped: true, outcome: 'skipped' }
-                    : entry,
-            ),
-            counts: {
-                ...this.state.counts,
-                skipped: this.state.counts.skipped + 1,
-            },
-        });
     }
 
     public skip = async () => {
@@ -807,32 +683,6 @@ export class SentenceSession {
         this.markSkipped();
         await this.next();
     };
-
-    private frozenConfiguration(mode: SentenceMode): Configuration | null {
-        if (!this.state.configuration || !this.state.roundItems.length) {
-            return null;
-        }
-
-        const entryIds = [
-            ...new Set(
-                this.state.roundItems.flatMap((item) =>
-                    item.exercise.segments.flatMap((segment) =>
-                        segment.target ? [segment.target.entryId] : [],
-                    ),
-                ),
-            ),
-        ];
-
-        if (!entryIds.length) {
-            return null;
-        }
-
-        return {
-            ...this.state.configuration,
-            mode,
-            scope: { type: 'manual', entryIds },
-        };
-    }
 
     private beginPreparedRound(
         configuration: Configuration,
@@ -861,7 +711,7 @@ export class SentenceSession {
             return;
         }
 
-        const configuration = this.frozenConfiguration('review-only');
+        const configuration = frozenConfiguration(this.state, 'review-only');
         if (!configuration) {
             return;
         }
@@ -912,7 +762,7 @@ export class SentenceSession {
             return;
         }
 
-        const frozen = this.frozenConfiguration('new-only');
+        const frozen = frozenConfiguration(this.state, 'new-only');
         if (!frozen) {
             return;
         }

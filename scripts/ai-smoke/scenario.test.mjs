@@ -29,7 +29,7 @@ test('shopping scenario dispatches only the fixed request and verifies 50 canoni
     assert.ok(
         fixture.calls.some(
             (call) =>
-                call.path.endsWith('/block-proposals') &&
+                call.path.endsWith('/content-proposals') &&
                 call.body === undefined,
         ),
     );
@@ -53,15 +53,15 @@ test('shopping scenario refuses absent, duplicate, incomplete or mismatched pers
             fixture.proposals.push(structuredClone(fixture.proposals[0]));
         },
         (fixture) => {
-            fixture.proposals[0].blocks[0].entries.pop();
+            fixture.proposals[0].body.document.content[0].attrs.block.entries.pop();
         },
         (fixture) => {
-            fixture.proposals[0].blocks[0].entries[1].term =
+            fixture.proposals[0].body.document.content[0].attrs.block.entries[1].term =
                 ' SHOPPING WORD 1 ';
         },
         (fixture) => {
-            fixture.proposals[0].blocks[0].entries[1].id =
-                fixture.proposals[0].blocks[0].entries[0].id;
+            fixture.proposals[0].body.document.content[0].attrs.block.entries[1].id =
+                fixture.proposals[0].body.document.content[0].attrs.block.entries[0].id;
         },
         (fixture) => {
             fixture.proposals[0].turnId = randomUUID();
@@ -70,7 +70,8 @@ test('shopping scenario refuses absent, duplicate, incomplete or mismatched pers
             fixture.proposals[0].branchId = randomUUID();
         },
         (fixture) => {
-            fixture.proposals[0].blocks[0].translationLanguage = 'en';
+            fixture.proposals[0].body.document.content[0].attrs.block.translationLanguage =
+                'en';
         },
         (fixture) => {
             fixture.proposals[0].appliedAt = '2026-10-31T10:00:00.000Z';

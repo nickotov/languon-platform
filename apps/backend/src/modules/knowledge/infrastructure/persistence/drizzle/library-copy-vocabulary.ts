@@ -10,7 +10,7 @@ import type {
     PreparedDictionaryLibraryPublication,
     PreparedDictionaryImportRow,
 } from '../../../../dictionaries/infrastructure/prepared-library-publication';
-import { normalizeCardValues } from '../../../../dictionaries/domain/limits';
+import { normalizeCardValues } from '../../../../dictionaries';
 import { readLibraryCopyBlock } from './library-copy-source';
 
 export function vocabularyLibraryRows(

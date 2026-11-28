@@ -1,9 +1,11 @@
 ---
 name: codebase-design
-description: Design or evaluate deep, testable Languon modules at established DDD, FSD, package, and infrastructure seams. Use for module interface design, significant refactors, shallow pass-through layers, duplicated orchestration, misplaced dependencies, difficult test seams, or comparison of alternative internal designs. Do not use for routine component styling or mechanical cleanup. Route implementation through the root correction/improvement/feature classifier.
+description: Design or evaluate deep, testable Languon modules at established DDD, FSD, package, and infrastructure seams. Use for module interfaces and refactors, or an architecture-health survey when explicitly requested. Do not use for routine component styling or mechanical cleanup. Route implementation through the root correction/improvement/feature classifier.
 ---
 
 # Codebase design
+
+For an explicitly requested architecture-health survey, follow [survey mode](references/architecture-survey.md) and return ranked candidates. Routine design work uses the steps below.
 
 ## Read the established architecture
 

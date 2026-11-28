@@ -1,5 +1,6 @@
 import { SUPPORTED_LANGUAGE_TAGS } from '@languon/languages';
 import { z } from 'zod';
+import { ApiErrorDetailSchema } from './http-results';
 import { ActionAllowanceQuoteSchema, ActionBillingSchema } from './ai-action';
 
 const language = z.enum(SUPPORTED_LANGUAGE_TAGS);
@@ -146,10 +147,7 @@ export type KnowledgeBlockFieldActionJob = z.infer<
 >;
 
 export const KnowledgeBlockFieldActionErrorSchema = z.object({
-    error: z.object({
-        code: z.string(),
-        message: z.string(),
-        correlationId: z.uuid(),
+    error: ApiErrorDetailSchema.extend({
         details: z.object({ quote: ActionAllowanceQuoteSchema }).optional(),
     }),
 });

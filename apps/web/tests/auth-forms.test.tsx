@@ -468,6 +468,8 @@ describe('authentication forms', () => {
     it('clears local authentication and returns to login after password reset', async () => {
         const user = userEvent.setup();
         useSessionStore.getState().authenticate(response);
+        // The reset begins with a valid session and must end it explicitly.
+        vi.mocked(authApi.refresh).mockResolvedValue(response);
         vi.spyOn(authApi, 'resetPassword').mockResolvedValue({
             status: 'password_reset',
         });

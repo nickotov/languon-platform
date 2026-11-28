@@ -1,3 +1,5 @@
+import type { TextAiAvailabilityPolicy } from '../../../../text-ai';
+
 import type { DictionaryDocumentStore } from '../../../application/ports/dictionary-document-store';
 import {
     defaultDictionaryGenerationProviderBudgetPolicy,
@@ -41,10 +43,12 @@ export class DrizzleDictionaryDocumentStore implements DictionaryDocumentStore {
         database: Database,
         ids: DictionaryGenerationIdGenerator,
         generationStore: DictionaryGenerationStore,
+        selectionPolicy: TextAiAvailabilityPolicy,
         providerBudget: DictionaryGenerationProviderBudgetPolicy = defaultDictionaryGenerationProviderBudgetPolicy,
         aiCreditEnforcementEnabled = false,
     ) {
         this.context = {
+            selectionPolicy,
             database,
             ids,
             generationStore,

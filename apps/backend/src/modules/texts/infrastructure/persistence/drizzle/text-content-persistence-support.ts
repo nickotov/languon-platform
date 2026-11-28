@@ -1,5 +1,5 @@
 import type { TextAlignment } from '@languon/contracts';
-import type { DictionaryCryptography } from '../../../../dictionaries/application/ports/dictionary-cryptography';
+import type { DictionaryCryptography } from '../../../../dictionaries';
 import {
     type TextsContentDatabase,
     type TextsContentTransaction,

@@ -40,11 +40,15 @@ export function LessonRunPlan({
         (lessonExerciseOrdinal(run, current, copy) ??
             lessonTaskUnitProgress(current, copy));
 
+    function trackExpansion(event: React.ToggleEvent<HTMLDetailsElement>) {
+        setExpanded(event.currentTarget.open);
+    }
+
     return (
         <details
             className={styles.plan}
             open={initiallyOpen}
-            onToggle={(event) => setExpanded(event.currentTarget.open)}
+            onToggle={trackExpansion}
         >
             <summary className={styles.summary}>
                 <ListChecks size={16} aria-hidden />

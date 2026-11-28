@@ -16,7 +16,7 @@ import {
     SentenceWithHints,
 } from '@/fsd/features/sentence-training/ui/sentence-content';
 import { restoreSentenceTopLayer } from '@/fsd/features/sentence-training/ui/restore-sentence-top-layer';
-import { useSentenceDisplay } from '@/fsd/features/sentence-training/ui/use-sentence-display';
+import { useSentenceDisplay } from '@/fsd/features/sentence-training/hooks/use-sentence-display';
 
 afterEach(() => {
     Reflect.deleteProperty(document, 'fullscreenElement');

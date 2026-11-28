@@ -1,11 +1,8 @@
-import { randomUUID } from 'node:crypto';
 import {
     getExerciseActivity,
     type ExerciseActivityId,
-    type NamedExerciseKey,
-    type NamedExerciseRubric,
 } from '@languon/contracts';
-import type { LearningContentTask } from '../../../conversations/application/learning-content-contract';
+import type { LearningContentTask } from '../../../conversations';
 import { exerciseActivitySequence } from '../../../conversations/application/exercise-activity-allocation';
 import type { projectExerciseAuthoringSources } from '../../../conversations/infrastructure/ai/exercise-authoring-context';
 
@@ -29,7 +26,6 @@ export function playgroundExerciseBlocks(
     const excerpt = projection.excerpts.find(
         (item) => item.id === selected.selections?.[0]?.excerptId,
     )?.text;
-    const group = { id: randomUUID(), title: 'Synthetic named exercises' };
 
     return exerciseActivitySequence(task).map(({ activityId }, index) => {
         const activity = getExerciseActivity(activityId);
@@ -101,180 +97,93 @@ export function playgroundExerciseBlocks(
             activity.category === 'listening' ? segment!.text : sentence,
         );
 
-        if (activity.category === 'listening') {
-            const common = {
-                activityId,
-                sourceBindings,
-                objective: activity.locales.en.description,
-                question: scenario.question,
-                explanation: 'The recording provides the answer.',
+        const vocabularyCue =
+            words.length && activityId !== 'V01'
+                ? ` Source vocabulary: ${words.join(', ')}.`
+                : '';
+        const common = {
+            activityId,
+            sourceBindings,
+            objective: activity.locales.en.description,
+            question: `${scenario.question}${vocabularyCue} (Synthetic item ${index + 1}.)`,
+            explanation: 'The selected synthetic source supports the answer.',
+        };
+
+        if (activityId === 'L02') {
+            return common;
+        }
+
+        if (activityId === 'R03') {
+            return {
+                ...common,
+                correctRole: 'true',
+                reasons: {
+                    true: 'The passage explicitly includes this statement.',
+                    false: 'The passage agrees with the statement.',
+                    'not-stated': 'The passage provides direct evidence.',
+                },
             };
+        }
 
-            if (activityId === 'L02') {
-                return common;
-            }
-
-            if (activityId === 'L04') {
-                return {
-                    ...common,
-                    referenceAnswer: scenario.answer,
-                    parts: [
-                        {
-                            kind: 'gap',
-                            acceptedAnswers: [scenario.answer],
-                            explanation: common.explanation,
-                        },
-                        { kind: 'text', text: scenario.afterGap },
-                    ],
-                };
-            }
-
+        if (activity.format === 'multiple-choice') {
             return {
                 ...common,
                 correct: {
                     text: scenario.answer,
                     explanation: common.explanation,
                 },
-                distractors: scenario.options!.map((text) => ({
+                distractors: scenario.distractors!.map((text) => ({
                     text,
-                    explanation: 'This detail is absent from the recording.',
+                    explanation:
+                        'This alternative does not match the selected material.',
                 })),
             };
         }
 
-        let key: NamedExerciseKey;
-        let interaction;
-        if (activity.format === 'multiple-choice') {
-            const options = scenario.options!;
-            const choices = options.map((text) => ({ id: randomUUID(), text }));
-            const correctChoiceId = choices[0]!.id;
-            key = {
-                kind: 'choice',
-                correctChoiceId,
-                ...(activityId === 'R03'
-                    ? {
-                          classification: {
-                              roles: choices.map((choice, index) => ({
-                                  choiceId: choice.id,
-                                  role: (
-                                      ['true', 'false', 'not-stated'] as const
-                                  )[index]!,
-                              })),
-                          },
-                      }
-                    : {}),
-                explanations: choices.map((choice, choiceIndex) => ({
-                    choiceId: choice.id,
-                    explanation:
-                        choiceIndex === 0
-                            ? 'Supported by the selected synthetic material.'
-                            : 'Does not express the selected synthetic meaning.',
-                })),
-            };
+        const rubric = {
+            'task-completion': 'Complete the stated synthetic task.',
+            meaning: 'Preserve the meaning of the selected synthetic material.',
+            ...(activity.category === 'reading'
+                ? {
+                      evidence:
+                          'Support the response using the selected passage.',
+                  }
+                : activity.category === 'grammar' ||
+                    activity.category === 'vocabulary'
+                  ? {
+                        'target-use':
+                            'Use the selected word or grammar rule accurately.',
+                    }
+                  : {}),
+        };
 
-            interaction = { choices, correctChoiceId };
-        } else if (activity.format === 'fill-in-the-blank') {
-            const gapId = randomUUID();
-            key = {
-                kind: 'gaps',
-                gaps: [
-                    {
-                        gapId,
-                        acceptedAnswers: [scenario.answer],
-                        explanation:
-                            'The selected source supplies this synthetic answer.',
-                    },
-                ],
-            };
-
-            interaction = {
+        if (activity.format === 'fill-in-the-blank') {
+            return {
+                ...common,
+                referenceAnswer: scenario.answer,
                 parts: [
-                    {
-                        kind: 'text',
-                        text:
-                            scenario.beforeGap ??
-                            'Complete this synthetic example: ',
-                    },
+                    ...(scenario.beforeGap
+                        ? [{ kind: 'text', text: scenario.beforeGap }]
+                        : []),
                     {
                         kind: 'gap',
-                        id: gapId,
                         acceptedAnswers: [scenario.answer],
+                        explanation: common.explanation,
                     },
                     { kind: 'text', text: scenario.afterGap ?? '.' },
                 ],
+                ...(activity.checkingPolicy === 'prepared-key'
+                    ? {}
+                    : { rubric }),
             };
-        } else {
-            key = { kind: 'text', acceptedAnswers: [scenario.answer] };
-            interaction =
-                activity.checkingPolicy === 'hybrid'
-                    ? { acceptedAnswers: [scenario.answer] }
-                    : {};
         }
-
-        const criteria: NamedExerciseRubric['criteria'] = [
-            {
-                dimension: 'task-completion',
-                requirement: 'Complete the stated synthetic task.',
-            },
-            {
-                dimension: 'meaning',
-                requirement:
-                    'Preserve the meaning of the selected synthetic material.',
-            },
-        ];
-
-        if (
-            activity.category === 'vocabulary' ||
-            activity.category === 'grammar'
-        ) {
-            criteria.push({
-                dimension: 'target-use',
-                requirement:
-                    'Use the selected word or grammar requirement accurately.',
-            });
-        } else if (activity.category === 'reading') {
-            criteria.push({
-                dimension: 'evidence',
-                requirement:
-                    'Support the response using the selected source text.',
-            });
-        }
-
-        const checking =
-            activity.checkingPolicy === 'prepared-key'
-                ? { policy: activity.checkingPolicy, key }
-                : activity.checkingPolicy === 'hybrid'
-                  ? {
-                        policy: activity.checkingPolicy,
-                        key,
-                        rubric: { criteria },
-                    }
-                  : { policy: activity.checkingPolicy, rubric: { criteria } };
 
         return {
-            id: randomUUID(),
-            type: 'exercise',
-            group,
-            format: activity.format,
-            question: `${scenario.question}${
-                activityId === 'V01'
-                    ? ''
-                    : ` Source vocabulary: ${words.join(', ')}.`
-            } (Synthetic item ${index + 1}.)`,
-            referenceAnswer: scenario.answer,
-            explanation:
-                'Synthetic fixture feedback. Inspect the selected source; live mode is required for language-quality testing.',
-            hint: 'Review the selected material.',
-            ...interaction,
-            semantics: {
-                activity: { id: activityId, version: 1 },
-                objective: `Practise ${activity.locales.en.name} with synthetic data.`,
-                language: task.language,
-                explanationLanguage: task.explanationLanguage ?? task.language,
-                format: activity.format,
-                checking,
-            },
-            sourceBindings,
+            ...common,
+            rubric,
+            ...(activity.checkingPolicy === 'hybrid'
+                ? { acceptedAnswers: [scenario.answer] }
+                : { referenceAnswer: scenario.answer }),
         };
     });
 }
@@ -288,7 +197,7 @@ function exerciseScenario(
 ): {
     question: string;
     answer: string;
-    options?: string[];
+    distractors?: string[];
     beforeGap?: string;
     afterGap?: string;
 } {
@@ -297,7 +206,10 @@ function exerciseScenario(
             return {
                 question: 'Which statement did you hear?',
                 answer: sentence,
-                options: ['A train is delayed.', 'The concert is tomorrow.'],
+                distractors: [
+                    'A train is delayed.',
+                    'The concert is tomorrow.',
+                ],
             };
         case 'L02':
             return {
@@ -324,7 +236,7 @@ function exerciseScenario(
             return {
                 question: `Which source meaning belongs to “${term}”?`,
                 answer: sense!,
-                options: [sense!, 'An unrelated synthetic meaning.'],
+                distractors: ['An unrelated synthetic meaning.'],
             };
         case 'V03':
             return {
@@ -354,7 +266,7 @@ function exerciseScenario(
                 question:
                     'Choose the form that agrees with I in this repeated-action example.',
                 answer: 'walk',
-                options: ['walk', 'walks'],
+                distractors: ['walks'],
             };
         case 'G02':
             return {
@@ -379,7 +291,7 @@ function exerciseScenario(
                 question:
                     'What does “I walk every day” mean in the selected grammar example?',
                 answer: 'A repeated action.',
-                options: ['A repeated action.', 'One completed event.'],
+                distractors: ['One completed event.'],
             };
         case 'G07':
             return {
@@ -392,19 +304,18 @@ function exerciseScenario(
                 question:
                     'Choose a source-supported statement describing this synthetic reading.',
                 answer: sentence,
-                options: [sentence, 'No source event is described.'],
+                distractors: ['No source event is described.'],
             };
         case 'R02':
             return {
                 question: 'Which detail is explicitly stated in this source?',
                 answer: sentence,
-                options: [sentence, 'The passage contains no factual detail.'],
+                distractors: ['The passage contains no factual detail.'],
             };
         case 'R03':
             return {
                 question: `True, false or not stated: the source includes this statement: ${sentence}`,
                 answer: 'True',
-                options: ['True', 'False', 'Not stated'],
             };
         case 'R04':
             return {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import * as c from '../../packages/contracts/dist/index.js';
+import * as c from '@languon/contracts';
 
 const day = '2026-10-31';
 
@@ -65,7 +65,7 @@ export function journeyFixture(scenario = 'explanation') {
         message.responseMetadata = { kind: 'generation', documentUse: false };
         detail.messages[0] = message;
         proposals.push(
-            c.KnowledgeBlockProposalSchema.parse({
+            c.KnowledgeContentProposalSchema.parse({
                 id: randomUUID(),
                 conversationId,
                 turnId,
@@ -75,19 +75,33 @@ export function journeyFixture(scenario = 'explanation') {
                 createdAt: timestamp,
                 appliedAt: null,
                 appliedBranchVersion: null,
-                blocks: [
-                    {
-                        id: randomUUID(),
-                        type: 'vocabulary',
-                        language: 'en',
-                        translationLanguage: 'ru',
-                        entries: Array.from({ length: 50 }, (_, index) => ({
-                            id: randomUUID(),
-                            term: `shopping word ${index + 1}`,
-                            translation: `перевод ${index + 1}`,
-                        })),
+                body: {
+                    schemaVersion: 2,
+                    document: {
+                        type: 'doc',
+                        content: [
+                            {
+                                type: 'learningBlock',
+                                attrs: {
+                                    block: {
+                                        id: randomUUID(),
+                                        type: 'vocabulary',
+                                        language: 'en',
+                                        translationLanguage: 'ru',
+                                        entries: Array.from(
+                                            { length: 50 },
+                                            (_, index) => ({
+                                                id: randomUUID(),
+                                                term: `shopping word ${index + 1}`,
+                                                translation: `перевод ${index + 1}`,
+                                            }),
+                                        ),
+                                    },
+                                },
+                            },
+                        ],
                     },
-                ],
+                },
             }),
         );
     }
@@ -180,7 +194,7 @@ export function journeyFixture(scenario = 'explanation') {
                         },
                     },
                 };
-            } else if (path.endsWith('/block-proposals')) {
+            } else if (path.endsWith('/content-proposals')) {
                 result = { proposals };
             } else {
                 result = detail;

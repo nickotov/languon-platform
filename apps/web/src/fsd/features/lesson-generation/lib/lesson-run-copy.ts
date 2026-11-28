@@ -1,5 +1,7 @@
 import { conversationCopy } from '@/fsd/entities/conversation';
-import type { Locale } from '@/fsd/shared/i18n';
+import { lessonRunFrench } from './lesson-run-fr';
+import { lessonRunSpanish } from './lesson-run-es';
+import type { Locale, LocalizedValue } from '@/fsd/shared/i18n';
 
 const en = {
     recordingBudget:
@@ -323,6 +325,13 @@ const ru: typeof en = {
         'Подготовленные материалы будут удалены. Предыдущие списания сохранятся. Документ не изменится.',
 };
 
+const messages = {
+    en,
+    es: lessonRunSpanish,
+    fr: lessonRunFrench,
+    ru,
+} satisfies LocalizedValue<typeof en>;
+
 export function lessonRunCopy(locale: Locale) {
-    return locale === 'ru' ? ru : en;
+    return messages[locale];
 }

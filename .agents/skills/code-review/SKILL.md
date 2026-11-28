@@ -64,7 +64,7 @@ Trace changed execution paths and verify:
 Use `$testing` to assess the validity and coverage of existing evidence. Run a
 focused read-only check or test when it resolves a concrete gap, not solely to
 duplicate the author's valid run. Independent review does not require a separate
-tester for every feature; apply root specialist triggers. Do not modify the
+tester for every feature; apply the [review triggers](../../../.agent/DELIVERY.md#4-review-and-remediate-stabilized-source). Do not modify the
 implementation during independent review.
 
 ## Report findings

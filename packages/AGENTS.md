@@ -5,8 +5,12 @@ package framework-agnostic unless its name and purpose explicitly bind it to a
 framework. Export only through the package public entry point; consumers must
 not deep-import source files.
 
+- `browser-auth`: browser HTTP requests, passkey helpers and session refresh coordination.
+- `languages`: language tags, interface locales, and display names.
 - `contracts`: Zod schemas are authoritative; derive types from them. Do not add
   transport, persistence, or UI behavior.
+  Use public domain subpaths declared in its package manifest for single-domain consumers.
+  Place package tests in `tests/` and include them in workspace typechecking.
 - `database`: expose infrastructure factories and low-level types only. Business
   repositories belong in backend modules.
 - `prompts`: keep checked-in local fallbacks deterministic and free of secrets;

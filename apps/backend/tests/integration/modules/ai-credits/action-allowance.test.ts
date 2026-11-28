@@ -10,12 +10,12 @@ import {
     aiCreditActionAttemptsTable,
     aiCreditActionQuotesTable,
 } from '../../../../src/modules/ai-credits/infrastructure/persistence/drizzle/action-accounting-schema';
+import { ActionAllowanceConfirmationRequired } from '../../../../src/modules/ai-credits/domain/action-allowance';
 import {
-    ActionAllowanceConfirmationRequired,
     authorizeActionAllowance,
-    withActionAllowanceConsent,
     withActionQuotePersistence,
 } from '../../../../src/modules/ai-credits/infrastructure/action-allowance-consent';
+import { withActionAllowanceConsent } from '../../../../src/modules/ai-credits/application/action-allowance-context';
 import { AiCreditInsufficientBalanceError } from '../../../../src/modules/ai-credits/domain/ai-credit';
 import { removeExpiredActionQuotes } from '../../../../src/modules/ai-credits/infrastructure/persistence/drizzle/action-accounting-maintenance';
 import {

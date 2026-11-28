@@ -10,7 +10,7 @@ export async function speechCreditFixture(
     actorId: string,
     action: 'setup' | 'setup-provider' | 'grant' | 'summary',
 ) {
-    const { stdout } = await execFileAsync(
+    const result = await execFileAsync(
         'pnpm',
         [
             '--filter',
@@ -28,12 +28,23 @@ export async function speechCreditFixture(
                 SPEECH_E2E_ACTOR_ID: actorId,
                 SPEECH_E2E_CREDIT_ACTION: action,
             },
-            timeout: 20_000,
+            timeout: 45_000,
             maxBuffer: 128 * 1024,
         },
-    );
+    ).catch((error: unknown) => {
+        const failure = error as { killed?: boolean; code?: number };
+        if (failure.killed) {
+            throw new Error(
+                'Speech credit fixture timed out after 45 seconds.',
+            );
+        }
 
-    return JSON.parse(stdout) as {
+        throw new Error(
+            `Speech credit fixture exited with status ${failure.code ?? 'unknown'}.`,
+        );
+    });
+
+    return JSON.parse(result.stdout) as {
         availableCredits: string;
         consumedCredits: string;
         reservedCredits: string;

@@ -1,5 +1,10 @@
+import {
+    createModuleApp,
+    bearerToken,
+    assertRequestOrigin,
+} from '../../../../interface/http/module-app';
 import { randomUUID } from 'node:crypto';
-import { createRoute, OpenAPIHono } from '@hono/zod-openapi';
+import { createRoute } from '@hono/zod-openapi';
 import {
     AdminErrorResponseSchema,
     TextAiRoutingPublishRequestSchema,
@@ -12,33 +17,16 @@ import {
     TextAiRoutingInvalidError,
     TextAiRoutingUnavailableError,
 } from '../../domain/text-ai-routing';
-import type { AdministrationService } from '../../../administration/application/administration-service';
+import type { AdministrationHttpOperations } from '../../../administration';
 import { mapAdministrationHttpError } from '../../../administration/interface/http/administration-http-error-mapping';
-import {
-    InvalidRequestOriginError,
-    type AuthHttpPolicy,
-} from '../../../authentication/interface/http/auth-http-policy';
+import { type AuthHttpPolicy } from '../../../../interface/http/auth-http-policy';
 
 export function createTextAiRoutingRoutes(options: {
     store: TextAiRoutingStore;
-    administration: AdministrationService;
+    administration: AdministrationHttpOperations;
     policy: AuthHttpPolicy;
 }) {
-    const app = new OpenAPIHono({
-        defaultHook: (result, c) =>
-            result.success
-                ? undefined
-                : c.json(
-                      {
-                          error: {
-                              code: 'invalid_request',
-                              message: 'Routing configuration is invalid.',
-                              correlationId: randomUUID(),
-                          },
-                      },
-                      400,
-                  ),
-    });
+    const app = createModuleApp('Routing configuration is invalid.');
 
     app.use('/admin/ai/routing*', async (c, next) => {
         c.header('Cache-Control', 'no-store');
@@ -108,9 +96,7 @@ export function createTextAiRoutingRoutes(options: {
         }),
         async (c) => {
             await options.administration.authorizeOperation(
-                options.policy.parseBearerAuthorization(
-                    c.req.header('Authorization') ?? null,
-                ),
+                bearerToken(c, options.policy),
                 randomUUID(),
             );
 
@@ -143,26 +129,20 @@ export function createTextAiRoutingRoutes(options: {
             responses: { 200: response, ...errors },
         }),
         async (c) => {
-            const origin = c.req.header('Origin');
-            if (!origin) {
-                throw new InvalidRequestOriginError();
-            }
-
-            options.policy.assertCookieRequestOrigin(origin);
+            assertRequestOrigin(c, options.policy);
+            const correlationId = randomUUID();
             const principal =
                 await options.administration.authorizeSensitiveOperation(
-                    options.policy.parseBearerAuthorization(
-                        c.req.header('Authorization') ?? null,
-                    ),
-                    randomUUID(),
+                    bearerToken(c, options.policy),
+                    correlationId,
                 );
 
             return c.json(
                 {
                     revision: await options.store.publish(
                         c.req.valid('json'),
-                        principal.actor.id,
-                        new Date(),
+                        principal,
+                        correlationId,
                     ),
                     catalog: await options.store.catalog(),
                 },
@@ -190,26 +170,20 @@ export function createTextAiRoutingRoutes(options: {
             responses: { 200: response, ...errors },
         }),
         async (c) => {
-            const origin = c.req.header('Origin');
-            if (!origin) {
-                throw new InvalidRequestOriginError();
-            }
-
-            options.policy.assertCookieRequestOrigin(origin);
+            assertRequestOrigin(c, options.policy);
+            const correlationId = randomUUID();
             const principal =
                 await options.administration.authorizeSensitiveOperation(
-                    options.policy.parseBearerAuthorization(
-                        c.req.header('Authorization') ?? null,
-                    ),
-                    randomUUID(),
+                    bearerToken(c, options.policy),
+                    correlationId,
                 );
 
             return c.json(
                 {
                     revision: await options.store.disable(
                         c.req.valid('json'),
-                        principal.actor.id,
-                        new Date(),
+                        principal,
+                        correlationId,
                     ),
                     catalog: await options.store.catalog(),
                 },

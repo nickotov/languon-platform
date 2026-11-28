@@ -56,3 +56,12 @@ export const NearViewportBottom: StoryObj<typeof meta> = {
         ),
     ],
 };
+
+export const RoundOutline: StoryObj<typeof meta> = {
+    args: {
+        children: '×',
+        label: 'Close',
+        variant: 'roundOutline',
+        size: 'sm',
+    },
+};

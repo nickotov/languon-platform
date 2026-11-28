@@ -1,55 +1,26 @@
+import { hasGenerationFormat } from './use-cases/generation-format';
+import {
+    generateClaimedProposal,
+    type DictionaryGenerationProviders,
+} from './use-cases/generate-claimed-proposal';
 import {
     sumTextAiProviderUsage,
     type TextAiProviderUsage,
-} from '../../text-ai/application/ports/text-ai-provider-usage';
+} from '../../text-ai';
 import { hasConclusiveTextAiFailure } from '../../text-ai/application/text-ai-routing-execution';
-import {
-    CardProposalGeneratorError,
-    type CardProposalGenerator,
-    type CardProposalGeneratorResponse,
-} from './ports/card-proposal-generator';
-import {
-    CardAuthoringProposalGeneratorError,
-    type CardAuthoringProposalGenerator,
-    type CardAuthoringProposalGeneratorResponse,
-} from './ports/card-authoring-proposal-generator';
-import type { DictionaryGenerationProviderBudgetPolicy } from './ports/dictionary-generation-provider-policy';
-import { dictionaryGenerationProviderUsageCostMicros } from './ports/dictionary-generation-provider-policy';
-import {
-    dictionaryPastedTermsGenerationMinimumOutputTokensPerAttempt,
-    type PastedTermsProposalGenerator,
-} from './ports/pasted-terms-proposal-generator';
+import { CardProposalGeneratorError } from './ports/card-proposal-generator';
+import { CardAuthoringProposalGeneratorError } from './ports/card-authoring-proposal-generator';
 import type { DictionaryGenerationStore } from './ports/dictionary-generation-store';
-import {
-    dictionaryImportPairsGenerationMinimumOutputTokensPerAttempt,
-    type ImportPairsProposalGenerator,
-} from './ports/import-pairs-proposal-generator';
 import type { DictionaryClock } from './dictionary-service';
 import {
     dictionaryPastedTermsGenerationFormats,
     dictionaryImportPairsGenerationFormats,
-    dictionarySingleCardGenerationFormats,
     dictionaryGenerationReviewLifetimeMs,
-    parseDictionaryGenerationProposal,
-    type DictionaryGenerationInputPayload,
 } from '../domain/generation';
-import {
-    chunkDictionaryBatchGenerationRows,
-    dictionaryBatchGenerationLimits,
-    parseDictionaryImportPairsGenerationProposal,
-    parseDictionaryBatchGenerationProposal,
-} from '../domain/batch-generation';
 import { InvalidDictionarySettingsError } from '../domain/settings';
 import { dictionaryDocumentGenerationFormats } from '../domain/document-ingestion';
-import {
-    dictionaryCardAuthoringGenerationFormats,
-    dictionaryCardAuthoringProviderInput,
-    type DictionaryCardAuthoringProviderInput,
-    validateDictionaryCardAuthoringProviderDelta,
-} from '../domain/card-authoring';
 import { DictionaryGenerationCompletionConflictError } from './dictionary-errors';
 import { DictionaryDocumentGenerationError } from './dictionary-document-generation-processor';
-import type { DictionaryDocumentGenerationExecutor } from './dictionary-document-generation-executor';
 import type { DictionaryDocumentCleanupProcessor } from './dictionary-document-cleanup-processor';
 import type { DictionaryDocumentStore } from './ports/dictionary-document-store';
 
@@ -58,330 +29,6 @@ class WorkerLeaseLostError extends Error {}
 
 const isFormat = (formats: readonly string[], format: string) =>
     formats.includes(format);
-
-const hasFormat = <
-    const TFormats extends
-        readonly DictionaryGenerationInputPayload['format'][],
->(
-    input: DictionaryGenerationInputPayload,
-    formats: TFormats,
-): input is Extract<
-    DictionaryGenerationInputPayload,
-    { format: TFormats[number] }
-> => formats.some((format) => format === input.format);
-
-function parseGeneratorResponse(
-    response: CardProposalGeneratorResponse,
-    providerBudget: DictionaryGenerationProviderBudgetPolicy,
-) {
-    const result =
-        'proposal' in response
-            ? response
-            : { proposal: response, usage: undefined };
-
-    if (
-        result.usage &&
-        (!Number.isSafeInteger(result.usage.inputTokens) ||
-            result.usage.inputTokens < 0 ||
-            !Number.isSafeInteger(result.usage.outputTokens) ||
-            result.usage.outputTokens < 0 ||
-            result.usage.inputTokens >
-                providerBudget.maxInputTokensPerAttempt ||
-            result.usage.outputTokens >
-                providerBudget.maxOutputTokensPerAttempt)
-    ) {
-        throw new CardProposalGeneratorError('invalid_model_output');
-    }
-
-    return {
-        proposal: parseDictionaryGenerationProposal(result.proposal),
-        usage: result.usage,
-    };
-}
-
-function parseCardAuthoringGeneratorResponse(
-    response: CardAuthoringProposalGeneratorResponse,
-    providerBudget: DictionaryGenerationProviderBudgetPolicy,
-    providerInput: DictionaryCardAuthoringProviderInput,
-    onUsage: (usage: { inputTokens: number; outputTokens: number }) => void,
-) {
-    const result =
-        'delta' in response ? response : { delta: response, usage: undefined };
-
-    if (
-        result.usage &&
-        (!Number.isSafeInteger(result.usage.inputTokens) ||
-            result.usage.inputTokens < 0 ||
-            !Number.isSafeInteger(result.usage.outputTokens) ||
-            result.usage.outputTokens < 0 ||
-            result.usage.inputTokens >
-                providerBudget.maxInputTokensPerAttempt ||
-            result.usage.outputTokens >
-                providerBudget.maxOutputTokensPerAttempt)
-    ) {
-        throw new CardAuthoringProposalGeneratorError('invalid_model_output');
-    }
-
-    if (result.usage) {
-        onUsage(result.usage);
-    }
-
-    let proposal;
-    try {
-        proposal = validateDictionaryCardAuthoringProviderDelta(
-            providerInput,
-            result.delta,
-        );
-    } catch {
-        throw new CardAuthoringProposalGeneratorError('invalid_model_output');
-    }
-
-    return {
-        proposal,
-        usage: result.usage,
-    };
-}
-
-type MeteredUsage = TextAiProviderUsage;
-const sumUsage = sumTextAiProviderUsage;
-
-async function generatePastedTermsProposal(input: {
-    claim: Awaited<ReturnType<DictionaryGenerationStore['claim']>> & {};
-    provider: PastedTermsProposalGenerator;
-    signal: AbortSignal;
-    onUsage?(usage: MeteredUsage): void;
-}) {
-    const claimedInput = input.claim.input;
-    if (!hasFormat(claimedInput, dictionaryPastedTermsGenerationFormats)) {
-        throw new CardProposalGeneratorError('invalid_model_output');
-    }
-
-    const chunks = chunkDictionaryBatchGenerationRows(claimedInput.rows);
-    if (
-        input.claim.providerBudget.maxOutputTokensPerAttempt <
-        (dictionaryPastedTermsGenerationMinimumOutputTokensPerAttempt /
-            dictionaryBatchGenerationLimits.maximumRows) *
-            dictionaryBatchGenerationLimits.chunkRows *
-            chunks.length
-    ) {
-        throw new CardProposalGeneratorError('invalid_model_output');
-    }
-
-    const candidates: ReturnType<
-        typeof parseDictionaryBatchGenerationProposal
-    >['candidates'] = [];
-    const failures: ReturnType<
-        typeof parseDictionaryBatchGenerationProposal
-    >['failures'] = [];
-    let totalUsage: MeteredUsage | undefined;
-    let inputTokens = 0;
-    let outputTokens = 0;
-    let costMicros = 0;
-
-    for (const [chunkIndex, rows] of chunks.entries()) {
-        const remainingChunks = chunks.length - chunkIndex;
-        const remainingInputTokens =
-            input.claim.providerBudget.maxInputTokensPerAttempt - inputTokens;
-        const remainingOutputTokens =
-            input.claim.providerBudget.maxOutputTokensPerAttempt - outputTokens;
-        const remainingCostMicros =
-            input.claim.providerBudget.maxCostMicrosPerAttempt - costMicros;
-        const providerBudget = {
-            ...input.claim.providerBudget,
-            maxCostMicrosPerAttempt: Math.floor(
-                remainingCostMicros / remainingChunks,
-            ),
-            maxInputTokensPerAttempt: Math.floor(
-                remainingInputTokens / remainingChunks,
-            ),
-            maxOutputTokensPerAttempt: Math.floor(
-                remainingOutputTokens / remainingChunks,
-            ),
-        };
-        const response = await input.provider.generate({
-            idempotencyKey: `${input.claim.id}/generate/chunk/${chunkIndex + 1}-of-${chunks.length}`,
-            input: { ...claimedInput, rows },
-            providerBudget,
-            providerAttempt: {
-                jobId: input.claim.id,
-                attempt: input.claim.attempt,
-                workerId: input.claim.workerId,
-                fencingToken: String(input.claim.fencingToken),
-            },
-            providerExecution:
-                input.claim.providerExecution &&
-                'actionAccountingVersion' in input.claim.providerExecution
-                    ? {
-                          ...input.claim.providerExecution,
-                          aggregateBudget: providerBudget,
-                      }
-                    : (input.claim.providerExecution ?? null),
-            signal: input.signal,
-        });
-
-        totalUsage = sumUsage(totalUsage, response.usage);
-        input.onUsage?.(totalUsage);
-        inputTokens += response.usage.inputTokens;
-        outputTokens += response.usage.outputTokens;
-        costMicros += dictionaryGenerationProviderUsageCostMicros(
-            input.claim.providerBudget,
-            response.usage,
-        );
-
-        if (
-            inputTokens > input.claim.providerBudget.maxInputTokensPerAttempt ||
-            outputTokens >
-                input.claim.providerBudget.maxOutputTokensPerAttempt ||
-            costMicros > input.claim.providerBudget.maxCostMicrosPerAttempt
-        ) {
-            throw new CardProposalGeneratorError('invalid_model_output');
-        }
-
-        candidates.push(...response.proposal.candidates);
-        failures.push(...response.proposal.failures);
-    }
-
-    return {
-        proposal: parseDictionaryBatchGenerationProposal({
-            candidates: candidates.sort(
-                (left, right) => left.rowIndex - right.rowIndex,
-            ),
-            failures: failures.sort(
-                (left, right) => left.rowIndex - right.rowIndex,
-            ),
-            warnings: [],
-        }),
-        usage: totalUsage ?? { inputTokens, outputTokens },
-    };
-}
-
-async function generateImportPairsProposal(input: {
-    claim: Awaited<ReturnType<DictionaryGenerationStore['claim']>> & {};
-    provider: ImportPairsProposalGenerator;
-    signal: AbortSignal;
-    onUsage?(usage: MeteredUsage): void;
-}) {
-    const claimedInput = input.claim.input;
-    if (!hasFormat(claimedInput, dictionaryImportPairsGenerationFormats)) {
-        throw new CardProposalGeneratorError('invalid_model_output');
-    }
-
-    const chunks = Array.from(
-        {
-            length: Math.ceil(
-                claimedInput.rows.length /
-                    dictionaryBatchGenerationLimits.chunkRows,
-            ),
-        },
-        (_, index) =>
-            claimedInput.rows.slice(
-                index * dictionaryBatchGenerationLimits.chunkRows,
-                (index + 1) * dictionaryBatchGenerationLimits.chunkRows,
-            ),
-    );
-
-    if (
-        input.claim.providerBudget.maxOutputTokensPerAttempt <
-        (dictionaryImportPairsGenerationMinimumOutputTokensPerAttempt /
-            dictionaryBatchGenerationLimits.maximumRows) *
-            dictionaryBatchGenerationLimits.chunkRows *
-            chunks.length
-    ) {
-        throw new CardProposalGeneratorError('invalid_model_output');
-    }
-
-    const candidates: Awaited<
-        ReturnType<ImportPairsProposalGenerator['generate']>
-    >['proposal']['candidates'] = [];
-    const failures: Awaited<
-        ReturnType<ImportPairsProposalGenerator['generate']>
-    >['proposal']['failures'] = [];
-    const warnings: Awaited<
-        ReturnType<ImportPairsProposalGenerator['generate']>
-    >['proposal']['warnings'] = [];
-    let totalUsage: MeteredUsage | undefined;
-    let inputTokens = 0;
-    let outputTokens = 0;
-    let costMicros = 0;
-    for (const [chunkIndex, rows] of chunks.entries()) {
-        const remainingChunks = chunks.length - chunkIndex;
-        const providerBudget = {
-            ...input.claim.providerBudget,
-            maxCostMicrosPerAttempt: Math.floor(
-                (input.claim.providerBudget.maxCostMicrosPerAttempt -
-                    costMicros) /
-                    remainingChunks,
-            ),
-            maxInputTokensPerAttempt: Math.floor(
-                (input.claim.providerBudget.maxInputTokensPerAttempt -
-                    inputTokens) /
-                    remainingChunks,
-            ),
-            maxOutputTokensPerAttempt: Math.floor(
-                (input.claim.providerBudget.maxOutputTokensPerAttempt -
-                    outputTokens) /
-                    remainingChunks,
-            ),
-        };
-        const response = await input.provider.generate({
-            idempotencyKey: `${input.claim.id}/generate/import-chunk/${chunkIndex + 1}-of-${chunks.length}`,
-            input: { ...claimedInput, rows },
-            providerBudget,
-            providerAttempt: {
-                jobId: input.claim.id,
-                attempt: input.claim.attempt,
-                workerId: input.claim.workerId,
-                fencingToken: String(input.claim.fencingToken),
-            },
-            providerExecution:
-                input.claim.providerExecution &&
-                'actionAccountingVersion' in input.claim.providerExecution
-                    ? {
-                          ...input.claim.providerExecution,
-                          aggregateBudget: providerBudget,
-                      }
-                    : (input.claim.providerExecution ?? null),
-            signal: input.signal,
-        });
-
-        totalUsage = sumUsage(totalUsage, response.usage);
-        input.onUsage?.(totalUsage);
-        inputTokens += response.usage.inputTokens;
-        outputTokens += response.usage.outputTokens;
-        costMicros += dictionaryGenerationProviderUsageCostMicros(
-            input.claim.providerBudget,
-            response.usage,
-        );
-
-        if (
-            inputTokens > input.claim.providerBudget.maxInputTokensPerAttempt ||
-            outputTokens >
-                input.claim.providerBudget.maxOutputTokensPerAttempt ||
-            costMicros > input.claim.providerBudget.maxCostMicrosPerAttempt
-        ) {
-            throw new CardProposalGeneratorError('invalid_model_output');
-        }
-
-        candidates.push(...response.proposal.candidates);
-        failures.push(...response.proposal.failures);
-        warnings.push(...response.proposal.warnings);
-    }
-
-    return {
-        proposal: parseDictionaryImportPairsGenerationProposal({
-            candidates: candidates.sort(
-                (left, right) => left.rowIndex - right.rowIndex,
-            ),
-            failures: failures.sort(
-                (left, right) => left.rowIndex - right.rowIndex,
-            ),
-            warnings: warnings.sort(
-                (left, right) => left.rowIndex - right.rowIndex,
-            ),
-        }),
-        usage: totalUsage ?? { inputTokens, outputTokens },
-    };
-}
 
 export interface DictionaryGenerationWorkerServiceOptions {
     documentProviderTimeoutMs?: number;
@@ -398,15 +45,10 @@ export class DictionaryGenerationWorkerService {
     private readonly settings: Required<DictionaryGenerationWorkerServiceOptions>;
 
     public constructor(
-        private readonly dependencies: {
+        private readonly dependencies: DictionaryGenerationProviders & {
             clock: DictionaryClock;
             documentCleanup?: DictionaryDocumentCleanupProcessor;
-            documentExecutor?: DictionaryDocumentGenerationExecutor;
             documentStore?: DictionaryDocumentStore;
-            importPairsProvider?: ImportPairsProposalGenerator;
-            cardAuthoringProvider?: CardAuthoringProposalGenerator;
-            pastedTermsProvider?: PastedTermsProposalGenerator;
-            provider: CardProposalGenerator;
             providerReadiness?: (signal: AbortSignal) => Promise<void>;
             store: DictionaryGenerationStore;
         },
@@ -560,7 +202,7 @@ export class DictionaryGenerationWorkerService {
         let timeout: ReturnType<typeof setTimeout> | undefined;
         let heartbeatTimer: ReturnType<typeof setTimeout> | undefined;
         let resolveHeartbeatWait: (() => void) | undefined;
-        let returnedProviderUsage: MeteredUsage | undefined;
+        let returnedProviderUsage: TextAiProviderUsage | undefined;
         let currentProgress: {
             percent: number;
             stage:
@@ -672,168 +314,20 @@ export class DictionaryGenerationWorkerService {
                     throw new WorkerLeaseLostError();
                 }
             };
-            const afterDispatchMarked = async <T>(
-                operation: () => Promise<T>,
-            ) => {
-                await markProviderDispatch();
+            const generation = generateClaimedProposal(
+                this.dependencies,
+                claim,
+                providerAbort.signal,
+                markProviderDispatch,
+                (usage) => {
+                    returnedProviderUsage = usage;
+                },
+                (stage, percent) => {
+                    currentProgress = { stage, percent };
 
-                return operation();
-            };
-            const startGeneration = () => {
-                if (
-                    hasFormat(
-                        claim.input,
-                        dictionaryCardAuthoringGenerationFormats,
-                    )
-                ) {
-                    if (!this.dependencies.cardAuthoringProvider) {
-                        return Promise.reject(
-                            new CardAuthoringProposalGeneratorError(
-                                'provider_unavailable',
-                            ),
-                        );
-                    }
-
-                    const providerInput = dictionaryCardAuthoringProviderInput(
-                        claim.input,
-                    );
-
-                    return afterDispatchMarked(() =>
-                        this.dependencies.cardAuthoringProvider!.generate({
-                            idempotencyKey: `${claim.id}/generate`,
-                            input: providerInput,
-                            providerBudget: claim.providerBudget,
-                            providerAttempt: {
-                                jobId: claim.id,
-                                attempt: claim.attempt,
-                                workerId: claim.workerId,
-                                fencingToken: String(claim.fencingToken),
-                            },
-                            providerExecution: claim.providerExecution ?? null,
-                            signal: providerAbort.signal,
-                        }),
-                    ).then((response) =>
-                        parseCardAuthoringGeneratorResponse(
-                            response,
-                            claim.providerBudget,
-                            providerInput,
-                            (usage) => {
-                                returnedProviderUsage = usage;
-                            },
-                        ),
-                    );
-                }
-
-                if (
-                    hasFormat(
-                        claim.input,
-                        dictionaryImportPairsGenerationFormats,
-                    )
-                ) {
-                    if (!this.dependencies.importPairsProvider) {
-                        return Promise.reject(
-                            new CardProposalGeneratorError(
-                                'provider_unavailable',
-                            ),
-                        );
-                    }
-
-                    return afterDispatchMarked(() =>
-                        generateImportPairsProposal({
-                            claim,
-                            provider: this.dependencies.importPairsProvider!,
-                            signal: providerAbort.signal,
-                            onUsage: (usage) => {
-                                returnedProviderUsage = usage;
-                            },
-                        }),
-                    );
-                }
-
-                if (
-                    hasFormat(
-                        claim.input,
-                        dictionaryPastedTermsGenerationFormats,
-                    )
-                ) {
-                    if (!this.dependencies.pastedTermsProvider) {
-                        return Promise.reject(
-                            new CardProposalGeneratorError(
-                                'provider_unavailable',
-                            ),
-                        );
-                    }
-
-                    return afterDispatchMarked(() =>
-                        generatePastedTermsProposal({
-                            claim,
-                            provider: this.dependencies.pastedTermsProvider!,
-                            signal: providerAbort.signal,
-                            onUsage: (usage) => {
-                                returnedProviderUsage = usage;
-                            },
-                        }),
-                    );
-                }
-
-                if (
-                    hasFormat(
-                        claim.input,
-                        dictionarySingleCardGenerationFormats,
-                    )
-                ) {
-                    const providerInput = claim.input;
-
-                    return afterDispatchMarked(() =>
-                        this.dependencies.provider.generate({
-                            idempotencyKey: `${claim.id}/generate`,
-                            input: providerInput,
-                            providerBudget: claim.providerBudget,
-                            providerAttempt: {
-                                jobId: claim.id,
-                                attempt: claim.attempt,
-                                workerId: claim.workerId,
-                                fencingToken: String(claim.fencingToken),
-                            },
-                            providerExecution: claim.providerExecution ?? null,
-                            signal: providerAbort.signal,
-                        }),
-                    ).then((response) =>
-                        parseGeneratorResponse(response, claim.providerBudget),
-                    );
-                }
-
-                if (
-                    hasFormat(
-                        claim.input,
-                        dictionaryDocumentGenerationFormats,
-                    ) &&
-                    this.dependencies.documentExecutor
-                ) {
-                    return this.dependencies.documentExecutor.execute({
-                        attempt: claim.attempt,
-                        fencingToken: claim.fencingToken,
-                        input: claim.input,
-                        jobId: claim.id,
-                        leaseDeadline: claim.leaseDeadline,
-                        markProviderDispatch,
-                        providerBudget: claim.providerBudget,
-                        providerExecution: claim.providerExecution ?? null,
-                        reportStage: (stage, percent) => {
-                            currentProgress = { percent, stage };
-
-                            return Promise.resolve();
-                        },
-                        signal: providerAbort.signal,
-                        workerId: claim.workerId,
-                    });
-                }
-
-                return Promise.reject(
-                    new CardProposalGeneratorError('provider_unavailable'),
-                );
-            };
-            const generation = startGeneration();
+                    return Promise.resolve();
+                },
+            );
             const generated = await Promise.race([
                 generation,
                 deadline,
@@ -877,7 +371,12 @@ export class DictionaryGenerationWorkerService {
             leaseDeadline = validatingLeaseDeadline;
 
             const completeNow = this.dependencies.clock.now();
-            if (hasFormat(claim.input, dictionaryDocumentGenerationFormats)) {
+            if (
+                hasGenerationFormat(
+                    claim.input,
+                    dictionaryDocumentGenerationFormats,
+                )
+            ) {
                 if (
                     !this.dependencies.documentStore ||
                     !('extraction' in generated)
@@ -1034,11 +533,11 @@ export class DictionaryGenerationWorkerService {
                     error instanceof DictionaryDocumentGenerationError) &&
                 error.usage
             ) {
-                returnedProviderUsage = hasFormat(claim.input, [
+                returnedProviderUsage = hasGenerationFormat(claim.input, [
                     ...dictionaryPastedTermsGenerationFormats,
                     ...dictionaryImportPairsGenerationFormats,
                 ])
-                    ? sumUsage(returnedProviderUsage, error.usage)
+                    ? sumTextAiProviderUsage(returnedProviderUsage, error.usage)
                     : error.usage;
             }
 

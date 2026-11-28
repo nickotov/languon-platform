@@ -1,4 +1,5 @@
 import { useState, type ComponentProps } from 'react';
+import { expect, within } from 'storybook/test';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import type { SavedSentence } from '../../types';
 import { SentenceRow } from './sentence-row';
@@ -92,4 +93,25 @@ export const ArchivedSharedLongSentence: StoryObj<typeof meta> = {
 
 export const Locked: StoryObj<typeof meta> = {
     args: { locked: true },
+};
+
+export const MobileActions: StoryObj<typeof meta> = {
+    globals: { viewport: { value: 'phone', isRotated: false } },
+    play: async ({ canvas, canvasElement, userEvent }) => {
+        const open = canvas.getByRole('button', { name: /actions for:/i });
+        await userEvent.click(open);
+        const menu = await within(canvasElement.ownerDocument.body).findByRole(
+            'menu',
+        );
+
+        await userEvent.click(
+            within(menu).getByRole('menuitem', { name: 'View' }),
+        );
+
+        await expect(
+            canvas.getByText('Sentence preview requested.'),
+        ).toBeVisible();
+
+        await expect(open).toHaveFocus();
+    },
 };

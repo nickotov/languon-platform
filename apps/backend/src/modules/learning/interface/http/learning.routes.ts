@@ -1,5 +1,11 @@
+import {
+    learningTargetGuard,
+    type AuthenticateLearner,
+} from './learning-target';
+import { createModuleApp } from '../../../../interface/http/module-app';
 import { randomUUID } from 'node:crypto';
-import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
+import type { OpenAPIHono } from '@hono/zod-openapi';
+import { createRoute, z } from '@hono/zod-openapi';
 import {
     DictionaryIdParamsSchema,
     DictionaryShareKeyHeadersSchema,
@@ -26,8 +32,8 @@ import { bodyLimit } from 'hono/body-limit';
 import { HTTPException } from 'hono/http-exception';
 import type { Context } from 'hono';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
-import type { AuthHttpPolicy } from '../../../authentication/interface/http/auth-http-policy';
-import { authenticationRequestMetadata } from '../../../authentication/interface/http/auth-http-request';
+import type { AuthHttpPolicy } from '../../../../interface/http/auth-http-policy';
+import { requestMetadata } from '../../../../interface/http/request-metadata';
 import { mapDictionaryHttpError } from '../../../dictionaries/interface/http/dictionary-http-error-mapping';
 import {
     LearningAuthenticationRequiredError,
@@ -36,10 +42,7 @@ import {
     LearningInvalidRequestError,
     LearningUnavailableError,
 } from '../../domain/errors';
-import type {
-    LearningService,
-    LearningTarget,
-} from '../../application/learning-service';
+import type { LearningService } from '../../application/learning-service';
 
 const json = (schema: z.ZodType, description: string) => ({
     content: { 'application/json': { schema } },
@@ -93,23 +96,17 @@ const failure = (
 };
 
 export function createLearningRoutes({
+    authenticate,
     policy,
     service,
 }: {
+    authenticate: AuthenticateLearner;
     policy: AuthHttpPolicy;
     service: LearningService;
 }): OpenAPIHono {
-    const app = new OpenAPIHono({
-        defaultHook: (result, context) =>
-            result.success
-                ? undefined
-                : failure(
-                      context,
-                      'invalid_request',
-                      400,
-                      'The request is invalid.',
-                  ),
-    });
+    const app = createModuleApp((context) =>
+        failure(context, 'invalid_request', 400, 'The request is invalid.'),
+    );
 
     app.openAPIRegistry.registerComponent('securitySchemes', 'bearerAuth', {
         type: 'http',
@@ -257,28 +254,13 @@ export function createLearningRoutes({
             params,
             ...(shared ? { headers: DictionaryShareKeyHeadersSchema } : {}),
         };
-        const target = (context: Context): LearningTarget => {
-            const authorization = context.req.header('Authorization');
-            const accessToken =
-                authorization === undefined
-                    ? undefined
-                    : policy.parseBearerAuthorization(authorization);
-
-            return shared
-                ? {
-                      kind: 'shared',
-                      shareId: context.req.param('shareId')!,
-                      shareKey: context.req.header('x-languon-share-key')!,
-                      ...(accessToken === undefined ? {} : { accessToken }),
-                  }
-                : {
-                      kind: 'owner',
-                      dictionaryId: context.req.param('dictionaryId')!,
-                      ...(accessToken === undefined ? {} : { accessToken }),
-                  };
-        };
-        const metadata = (context: Context) =>
-            authenticationRequestMetadata(context, policy);
+        const target = learningTargetGuard(
+            policy,
+            service.admission,
+            authenticate,
+            shared,
+        );
+        const metadata = (context: Context) => requestMetadata(context, policy);
         const security = shared
             ? [{}, { bearerAuth: [] as string[] }]
             : [{ bearerAuth: [] as string[] }];
@@ -300,7 +282,7 @@ export function createLearningRoutes({
             async (context) =>
                 context.json(
                     await service.listEntries(
-                        target(context),
+                        await target(context),
                         context.req.valid('query'),
                         metadata(context),
                     ),
@@ -325,7 +307,7 @@ export function createLearningRoutes({
             async (context) =>
                 context.json(
                     await service.getPreferences(
-                        target(context),
+                        await target(context),
                         metadata(context),
                     ),
                     200,
@@ -349,7 +331,7 @@ export function createLearningRoutes({
             async (context) =>
                 context.json(
                     await service.savePreferences(
-                        target(context),
+                        await target(context),
                         FlashcardPreferencesPutRequestSchema.parse(
                             context.req.valid('json'),
                         ),
@@ -379,7 +361,7 @@ export function createLearningRoutes({
             async (context) =>
                 context.json(
                     await service.prepare(
-                        target(context),
+                        await target(context),
                         FlashcardPrepareRequestSchema.parse(
                             context.req.valid('json'),
                         ),
@@ -409,7 +391,7 @@ export function createLearningRoutes({
             async (context) =>
                 context.json(
                     await service.items(
-                        target(context),
+                        await target(context),
                         FlashcardItemsRequestSchema.parse(
                             context.req.valid('json'),
                         ),
@@ -435,7 +417,10 @@ export function createLearningRoutes({
             }),
             async (context) =>
                 context.json(
-                    await service.progress(target(context), metadata(context)),
+                    await service.progress(
+                        await target(context),
+                        metadata(context),
+                    ),
                     200,
                 ),
         );
@@ -460,7 +445,7 @@ export function createLearningRoutes({
             async (context) =>
                 context.json(
                     await service.recordAttempt(
-                        target(context),
+                        await target(context),
                         FlashcardAttemptRequestSchema.parse(
                             context.req.valid('json'),
                         ),
@@ -491,7 +476,7 @@ export function createLearningRoutes({
             async (context) =>
                 context.json(
                     await service.undo(
-                        target(context),
+                        await target(context),
                         context.req.param('attemptId')!,
                         FlashcardUndoRequestSchema.parse(
                             context.req.valid('json'),

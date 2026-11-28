@@ -27,7 +27,7 @@ import {
     DictionaryGenerationNotAvailableError,
     DictionaryRateLimitError,
 } from './dictionary-errors';
-import type { DictionaryAuthentication } from './ports/dictionary-authentication';
+import type { DictionaryPrincipal } from './dictionary-principal';
 import type { DictionaryCryptography } from './ports/dictionary-cryptography';
 import type { DictionaryGenerationStore } from './ports/dictionary-generation-store';
 import type { DictionaryRateLimiter } from './ports/dictionary-rate-limiter';
@@ -48,7 +48,6 @@ export interface DictionaryGenerationApiCapabilities {
 export class DictionaryGenerationService {
     public constructor(
         private readonly dependencies: {
-            authentication: DictionaryAuthentication;
             capabilities: DictionaryGenerationApiCapabilities;
             clock: DictionaryClock;
             cryptography: DictionaryCryptography;
@@ -58,10 +57,10 @@ export class DictionaryGenerationService {
     ) {}
 
     public async capabilities(
-        accessToken: string,
+        principal: DictionaryPrincipal,
         context: DictionaryRequestContext,
     ) {
-        await this.owner(accessToken, context);
+        await this.owner(principal, context);
 
         return {
             cardAuthoringGeneration: {
@@ -100,13 +99,13 @@ export class DictionaryGenerationService {
     }
 
     public async enqueueCardAuthoring(
-        accessToken: string,
+        principal: DictionaryPrincipal,
         idempotencyKey: string,
         dictionaryId: string,
         request: EnqueueDictionaryCardAuthoringGenerationRequest,
         context: DictionaryRequestContext,
     ) {
-        const ownerId = await this.owner(accessToken, context);
+        const ownerId = await this.owner(principal, context);
         const format =
             'format' in request
                 ? request.format
@@ -137,14 +136,14 @@ export class DictionaryGenerationService {
     }
 
     public async enqueueCardAuthoringUpdate(
-        accessToken: string,
+        principal: DictionaryPrincipal,
         idempotencyKey: string,
         dictionaryId: string,
         cardId: string,
         request: EnqueueDictionaryCardAuthoringUpdateGenerationRequest,
         context: DictionaryRequestContext,
     ) {
-        const ownerId = await this.owner(accessToken, context);
+        const ownerId = await this.owner(principal, context);
         this.requireSupport('enqueued', request.format);
         await this.limitEnqueue(ownerId, context);
 
@@ -173,13 +172,13 @@ export class DictionaryGenerationService {
     }
 
     public async enqueuePastedTerms(
-        accessToken: string,
+        principal: DictionaryPrincipal,
         idempotencyKey: string,
         dictionaryId: string,
         request: EnqueueDictionaryPastedTermsGenerationRequest,
         context: DictionaryRequestContext,
     ) {
-        const ownerId = await this.owner(accessToken, context);
+        const ownerId = await this.owner(principal, context);
         this.requireSupport('enqueued', dictionaryPastedTermsGenerationFormat);
         await this.limitEnqueue(ownerId, context);
         parseDictionaryBatchGenerationText(request.text);
@@ -201,14 +200,14 @@ export class DictionaryGenerationService {
     }
 
     public async enqueue(
-        accessToken: string,
+        principal: DictionaryPrincipal,
         idempotencyKey: string,
         dictionaryId: string,
         cardId: string,
         request: EnqueueDictionaryCardGenerationRequest,
         context: DictionaryRequestContext,
     ) {
-        const ownerId = await this.owner(accessToken, context);
+        const ownerId = await this.owner(principal, context);
         this.requireSupport('enqueued', dictionaryGenerationFormat);
         await this.limitEnqueue(ownerId, context);
 
@@ -231,13 +230,13 @@ export class DictionaryGenerationService {
     }
 
     public async retryPastedTerms(
-        accessToken: string,
+        principal: DictionaryPrincipal,
         idempotencyKey: string,
         jobId: string,
         request: RetryDictionaryPastedTermsGenerationRequest,
         context: DictionaryRequestContext,
     ) {
-        const ownerId = await this.owner(accessToken, context);
+        const ownerId = await this.owner(principal, context);
         this.requireSupport('enqueued', dictionaryPastedTermsGenerationFormat);
         await this.limitEnqueue(ownerId, context);
         const prior = await this.dependencies.store.read({
@@ -271,13 +270,13 @@ export class DictionaryGenerationService {
     }
 
     public async retryDocumentTerms(
-        accessToken: string,
+        principal: DictionaryPrincipal,
         idempotencyKey: string,
         jobId: string,
         request: RetryDictionaryDocumentTermsGenerationRequest,
         context: DictionaryRequestContext,
     ) {
-        const ownerId = await this.owner(accessToken, context);
+        const ownerId = await this.owner(principal, context);
         this.requireSupport('enqueued', dictionaryPastedTermsGenerationFormat);
         await this.limitEnqueue(ownerId, context);
         const prior = await this.dependencies.store.read({
@@ -312,13 +311,13 @@ export class DictionaryGenerationService {
     }
 
     public async retryImportPairs(
-        accessToken: string,
+        principal: DictionaryPrincipal,
         idempotencyKey: string,
         jobId: string,
         request: RetryDictionaryImportPairsGenerationRequest,
         context: DictionaryRequestContext,
     ) {
-        const ownerId = await this.owner(accessToken, context);
+        const ownerId = await this.owner(principal, context);
         this.requireSupport('enqueued', dictionaryImportPairsGenerationFormat);
         await this.limitEnqueue(ownerId, context);
         const prior = await this.dependencies.store.read({
@@ -352,12 +351,12 @@ export class DictionaryGenerationService {
     }
 
     public async latest(
-        accessToken: string,
+        principal: DictionaryPrincipal,
         dictionaryId: string,
         cardId: string,
         context: DictionaryRequestContext,
     ) {
-        const ownerId = await this.owner(accessToken, context);
+        const ownerId = await this.owner(principal, context);
         const job = await this.dependencies.store.latestForCard({
             cardId,
             context: this.context(context),
@@ -373,11 +372,11 @@ export class DictionaryGenerationService {
     }
 
     public async read(
-        accessToken: string,
+        principal: DictionaryPrincipal,
         jobId: string,
         context: DictionaryRequestContext,
     ) {
-        const ownerId = await this.owner(accessToken, context);
+        const ownerId = await this.owner(principal, context);
         const job = await this.dependencies.store.read({
             context: this.context(context),
             jobId,
@@ -390,11 +389,11 @@ export class DictionaryGenerationService {
     }
 
     public async cancel(
-        accessToken: string,
+        principal: DictionaryPrincipal,
         jobId: string,
         context: DictionaryRequestContext,
     ) {
-        const ownerId = await this.owner(accessToken, context);
+        const ownerId = await this.owner(principal, context);
         const job = await this.dependencies.store.read({
             context: this.context(context),
             jobId,
@@ -411,11 +410,11 @@ export class DictionaryGenerationService {
     }
 
     public async discard(
-        accessToken: string,
+        principal: DictionaryPrincipal,
         jobId: string,
         context: DictionaryRequestContext,
     ) {
-        const ownerId = await this.owner(accessToken, context);
+        const ownerId = await this.owner(principal, context);
         const job = await this.dependencies.store.read({
             context: this.context(context),
             jobId,
@@ -432,12 +431,12 @@ export class DictionaryGenerationService {
     }
 
     public async accept(
-        accessToken: string,
+        principal: DictionaryPrincipal,
         jobId: string,
         request: AcceptDictionaryGenerationJobRequest,
         context: DictionaryRequestContext,
     ) {
-        const ownerId = await this.owner(accessToken, context);
+        const ownerId = await this.owner(principal, context);
         const job = await this.dependencies.store.read({
             context: this.context(context),
             jobId,
@@ -525,13 +524,13 @@ export class DictionaryGenerationService {
     }
 
     public async regenerateCardAuthoring(
-        accessToken: string,
+        principal: DictionaryPrincipal,
         jobId: string,
         idempotencyKey: string,
         request: RegenerateDictionaryCardAuthoringGenerationRequest,
         context: DictionaryRequestContext,
     ) {
-        const ownerId = await this.owner(accessToken, context);
+        const ownerId = await this.owner(principal, context);
         this.requireSupport('enqueued', request.format);
         await this.limitEnqueue(ownerId, context);
         const prior = await this.dependencies.store.read({
@@ -576,13 +575,13 @@ export class DictionaryGenerationService {
     }
 
     public async regenerate(
-        accessToken: string,
+        principal: DictionaryPrincipal,
         jobId: string,
         idempotencyKey: string,
         request: RegenerateDictionaryGenerationJobRequest,
         context: DictionaryRequestContext,
     ) {
-        const ownerId = await this.owner(accessToken, context);
+        const ownerId = await this.owner(principal, context);
         this.requireSupport('enqueued', dictionaryGenerationFormat);
         await this.limitEnqueue(ownerId, context);
         const prior = await this.dependencies.store.read({
@@ -620,12 +619,10 @@ export class DictionaryGenerationService {
     }
 
     private async owner(
-        accessToken: string,
+        principal: DictionaryPrincipal,
         context: DictionaryRequestContext,
     ): Promise<string> {
         context.signal.throwIfAborted();
-        const principal =
-            await this.dependencies.authentication.authenticate(accessToken);
         const decision = await this.dependencies.rateLimiter.consume({
             key: principal.userId,
             scope: 'owner',

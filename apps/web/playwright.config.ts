@@ -24,6 +24,8 @@ function readLocalHttpOrigin(name: string, value: string): URL {
     return url;
 }
 
+const dictionaryHmacSecret =
+    'e2e-only-dictionary-secret-do-not-use-outside-local-tests';
 const webUrl = readLocalHttpOrigin(
     'AUTH_E2E_WEB_ORIGIN',
     process.env.AUTH_E2E_WEB_ORIGIN ?? 'http://localhost:3333',
@@ -150,8 +152,7 @@ export default defineConfig({
                     'e2e-only-code-secret-do-not-use-outside-local-tests',
                 AUTH_JWT_SECRET:
                     'e2e-only-jwt-secret-do-not-use-outside-local-tests-1',
-                DICTIONARY_HMAC_SECRET:
-                    'e2e-only-dictionary-secret-do-not-use-outside-local-tests',
+                DICTIONARY_HMAC_SECRET: dictionaryHmacSecret,
                 AUTH_REDIS_NAMESPACE: redisNamespace,
                 AUTH_WEBAUTHN_RP_ID: webUrl.hostname,
                 BACKEND_PORT: backendPort,
@@ -248,6 +249,7 @@ export default defineConfig({
                 DICTIONARY_DOCUMENT_STORAGE_WORKER_SECRET_ACCESS_KEY:
                     documentWorkerSecretKey,
                 DICTIONARY_WORKER_DATABASE_URL: databaseUrl,
+                DICTIONARY_HMAC_SECRET: dictionaryHmacSecret,
                 SPEECH_PLAYBACK_ENABLED: 'true',
                 SPEECH_GENERATION_ENABLED: 'true',
                 DICTIONARY_AUDIO_PROVIDER: 'fixture',

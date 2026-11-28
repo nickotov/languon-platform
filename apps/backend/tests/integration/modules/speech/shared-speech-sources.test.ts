@@ -44,7 +44,7 @@ import type {
     AudioObjectStorage,
 } from '../../../../src/modules/speech/application/ports';
 import { createSpeechRoutes } from '../../../../src/modules/speech/interface/http/speech.routes';
-import { AuthHttpPolicy } from '../../../../src/modules/authentication/interface/http/auth-http-policy';
+import { AuthHttpPolicy } from '../../../../src/interface/http/auth-http-policy';
 import { DrizzleSpeechSourceResolver } from '../../../../src/modules/speech/infrastructure/source-resolver';
 import { usersTable } from '../../../../src/modules/users/infrastructure/persistence/drizzle/schema';
 import {

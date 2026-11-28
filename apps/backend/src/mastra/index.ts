@@ -1,5 +1,8 @@
 import { createDrizzleDatabase, createPostgresClient } from '@languon/database';
-import { z } from 'zod';
+import {
+    loadMastraHarnessFlag,
+    enforceDevelopmentHarnessProcessPolicy,
+} from '../config/mastra-harness-environment';
 
 import { databaseSchema } from '../infrastructure/database/schema';
 import {
@@ -11,16 +14,8 @@ import { developmentHarnessFixture } from '../modules/development-harness/infras
 import { DrizzleDevelopmentPrincipalReader } from '../modules/development-harness/infrastructure/persistence/drizzle-development-principal-reader';
 import { createTutorPlaygroundPrimitives } from '../modules/development-harness/infrastructure/mastra/tutor-playground-primitives';
 import { createCanonicalMastra } from './composition';
-import { enforceDevelopmentHarnessProcessPolicy } from './development-server-policy';
 
-const HarnessFlagSchema = z
-    .enum(['true', 'false'])
-    .default('false')
-    .transform((value) => value === 'true');
-
-const includeDevelopmentHarness = HarnessFlagSchema.parse(
-    process.env.MASTRA_DEV_HARNESS,
-);
+const includeDevelopmentHarness = loadMastraHarnessFlag();
 
 if (includeDevelopmentHarness) {
     enforceDevelopmentHarnessProcessPolicy();

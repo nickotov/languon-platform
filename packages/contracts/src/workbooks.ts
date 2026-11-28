@@ -87,6 +87,10 @@ export const SharedWorkbookSchema = WorkbookSchema.omit({
     shared: true,
     notes: true,
 }).extend({ notes: z.array(KnowledgeNoteSchema).max(500) });
+export const WorkbookResponseSchema = z.object({ workbook: WorkbookSchema });
+export const SharedWorkbookResponseSchema = z.object({
+    workbook: SharedWorkbookSchema,
+});
 export const WorkbookShareSchema = z
     .object({
         locator: WorkbookShareLocatorSchema,

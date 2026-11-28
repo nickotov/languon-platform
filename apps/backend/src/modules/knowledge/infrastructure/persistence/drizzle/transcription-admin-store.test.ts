@@ -1,6 +1,11 @@
+import { waitForBlockedWriters } from '../../../../../../tests/integration/support/wait-for-blocked-writers';
+import { AdminAiSettingsConflictError } from '../../../../administration/application/administration-errors';
+import { TranscriptionAdminProof } from '../../../infrastructure/transcription-admin-proof';
+import { TranscriptionAdminService } from '../../../application/transcription-admin-service';
+import { authorizeAdminHttpMutation } from '../../../../administration/composition';
 import { randomUUID } from 'node:crypto';
 import { createDrizzleDatabase, type PostgresClient } from '@languon/database';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
     KNOWLEDGE_TRANSCRIPTION_PROCESSING_REVISION,
@@ -44,10 +49,14 @@ describe.runIf(isDatabaseIntegrationEnabled())(
             await resetTestDatabase(client);
             await migrateTestDatabase(client);
             db = createDrizzleDatabase(client, databaseSchema);
-            store = new DrizzleTranscriptionAdminStore(db, {
-                credentialsConfigured: false,
-                executionReady: false,
-            });
+            store = new DrizzleTranscriptionAdminStore(
+                db,
+                authorizeAdminHttpMutation,
+                {
+                    credentialsConfigured: false,
+                    executionReady: false,
+                },
+            );
 
             const now = new Date();
             authenticatedAt = now;
@@ -138,11 +147,15 @@ describe.runIf(isDatabaseIntegrationEnabled())(
 
         it('pins actual credential review privately and exposes only the attestation time and evidence', async () => {
             const fingerprint = 'a'.repeat(64);
-            const reviewedStore = new DrizzleTranscriptionAdminStore(db, {
-                credentialsConfigured: true,
-                executionReady: false,
-                credentialFingerprint: fingerprint,
-            });
+            const reviewedStore = new DrizzleTranscriptionAdminStore(
+                db,
+                authorizeAdminHttpMutation,
+                {
+                    credentialsConfigured: true,
+                    executionReady: false,
+                    credentialFingerprint: fingerprint,
+                },
+            );
             const candidate = await input();
             candidate.config.processingControlsRevision =
                 KNOWLEDGE_TRANSCRIPTION_PROCESSING_REVISION;
@@ -172,11 +185,15 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                 .where(eq(revisions.id, candidate.revisionId));
 
             expect(stored!.processingCredentialFingerprint).toBe(fingerprint);
-            const rotatedStore = new DrizzleTranscriptionAdminStore(db, {
-                credentialsConfigured: true,
-                executionReady: false,
-                credentialFingerprint: 'b'.repeat(64),
-            });
+            const rotatedStore = new DrizzleTranscriptionAdminStore(
+                db,
+                authorizeAdminHttpMutation,
+                {
+                    credentialsConfigured: true,
+                    executionReady: false,
+                    credentialFingerprint: 'b'.repeat(64),
+                },
+            );
 
             expect((await rotatedStore.read()).readiness.reasons).toContain(
                 'processing_credentials_changed',
@@ -262,6 +279,52 @@ describe.runIf(isDatabaseIntegrationEnabled())(
 
             expect((await store.read()).version).toBe(
                 candidate.expectedVersion,
+            );
+        });
+
+        it('rejects a signed preview that expires while waiting for the session row', async () => {
+            const candidate = await input();
+            const signer = new TranscriptionAdminProof('synthetic-proof-key');
+            const service = new TranscriptionAdminService(store, signer);
+            const initialAuditCount = await db.$count(adminAuditEventsTable);
+            let outcome!: Promise<unknown>;
+            await db.transaction(async (tx) => {
+                await tx
+                    .select({ id: authSessionsTable.id })
+                    .from(authSessionsTable)
+                    .where(eq(authSessionsTable.id, actor.sessionId))
+                    .for('update');
+
+                const [clock] = await tx.execute<{ expires: string }>(
+                    sql`select (clock_timestamp() + interval '1 second')::text as expires`,
+                );
+                const expiresAt = new Date(clock!.expires).toISOString();
+                outcome = service
+                    .apply(actor, {
+                        request: candidate,
+                        proof: {
+                            expiresAt,
+                            signature: signer.sign(actor, candidate, expiresAt),
+                        },
+                    })
+                    .then(
+                        () => null,
+                        (error) => error,
+                    );
+
+                await waitForBlockedWriters(client, 1);
+                await tx.execute(
+                    sql`select pg_sleep(greatest(0, extract(epoch from (${expiresAt}::timestamptz - clock_timestamp())))::double precision)`,
+                );
+            });
+
+            expect(await outcome).toBeInstanceOf(AdminAiSettingsConflictError);
+            expect((await store.read()).version).toBe(
+                candidate.expectedVersion,
+            );
+
+            expect(await db.$count(adminAuditEventsTable)).toBe(
+                initialAuditCount,
             );
         });
 

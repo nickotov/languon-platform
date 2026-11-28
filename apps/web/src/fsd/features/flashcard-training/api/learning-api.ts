@@ -1,4 +1,5 @@
-import { resolveApiUrl } from '@/fsd/shared/api/api-url';
+import { shareKeyHeaders } from '@/fsd/shared/api/transport';
+import { webApiTransport } from '@/fsd/shared/api/transport';
 import {
     FlashcardAttemptRequestSchema,
     FlashcardAttemptResponseSchema,
@@ -15,7 +16,7 @@ import {
     LearningEntriesQuerySchema,
     LearningEntriesResponseSchema,
     LearningErrorResponseSchema,
-    DictionaryShareKeyHeadersSchema,
+    DictionaryShareKeySchema,
     DictionaryIdParamsSchema,
     SharedDictionaryParamsSchema,
 } from '@languon/contracts';
@@ -36,10 +37,7 @@ interface Schema<T> {
 /** Content is held only by the mounted feature, never in shared-key cache/storage. */
 export function createLearningApi(options: Options): LearningApi {
     const { target, signedIn, requestWithSession } = options;
-    const base = resolveApiUrl(
-        process.env.NODE_ENV,
-        options.baseUrl ?? process.env.NEXT_PUBLIC_API_URL,
-    );
+    const requestApiResponse = webApiTransport(options.baseUrl);
     let prefix: string;
     if (target.kind === 'owner') {
         prefix = `/learning/dictionaries/${encodeURIComponent(target.dictionaryId)}`;
@@ -63,9 +61,8 @@ export function createLearningApi(options: Options): LearningApi {
                     : SharedDictionaryParamsSchema.safeParse({
                           shareId: target.shareId,
                       }).success &&
-                      DictionaryShareKeyHeadersSchema.safeParse({
-                          'x-languon-share-key': target.shareKey,
-                      }).success;
+                      DictionaryShareKeySchema.safeParse(target.shareKey)
+                          .success;
 
             if (!parametersValid) {
                 throw new ApiError(400, {
@@ -80,10 +77,8 @@ export function createLearningApi(options: Options): LearningApi {
             const controller = new AbortController();
             const timeout = setTimeout(() => controller.abort(), 30_000);
             try {
-                const response = await fetch(`${base}${path}`, {
+                const response = await requestApiResponse(path, {
                     method,
-                    cache: 'no-store',
-                    credentials: 'include',
                     signal: controller.signal,
                     headers: {
                         Accept: 'application/json',
@@ -91,9 +86,11 @@ export function createLearningApi(options: Options): LearningApi {
                             ? {}
                             : { 'Content-Type': 'application/json' }),
                         ...(token ? { Authorization: `Bearer ${token}` } : {}),
-                        ...(!publicRequest && target.kind === 'shared'
-                            ? { 'X-Languon-Share-Key': target.shareKey }
-                            : {}),
+                        ...shareKeyHeaders(
+                            !publicRequest && target.kind === 'shared'
+                                ? target.shareKey
+                                : undefined,
+                        ),
                     },
                     ...(body === undefined
                         ? {}

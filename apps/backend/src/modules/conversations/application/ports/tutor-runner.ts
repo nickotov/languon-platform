@@ -1,5 +1,5 @@
 import type { GenerationRunCallbacks } from './generation-run';
-import type { TextAiProviderUsage } from '../../../text-ai/application/ports/text-ai-provider-usage';
+import type { TextAiProviderUsage } from '../../../text-ai';
 import type {
     ChatPreferences,
     DictionaryChatSnippetInput,

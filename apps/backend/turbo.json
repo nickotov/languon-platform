@@ -1,0 +1,36 @@
+{
+    "$schema": "https://turbo.build/schema.json",
+    "extends": ["//"],
+    "tasks": {
+        "test": {
+            "cache": false,
+            "env": [
+                "ACCOUNTING_PERF_*",
+                "ALLOW_ACCOUNTING_PERFORMANCE_TESTS",
+                "ALLOW_DISPOSABLE_*",
+                "ALLOW_MASTRA_PLAYGROUND_DATABASE_TESTS",
+                "ALLOW_PRODUCTION_REDIS_TLS_TESTS",
+                "AUTH_TEST_*",
+                "DOCUMENT_TEST_*",
+                "MASTRA_PLAYGROUND_TEST_*",
+                "NODE_ENV",
+                "RELEASE_SHA"
+            ]
+        },
+        "test:coverage": {
+            "cache": false,
+            "env": [
+                "ACCOUNTING_PERF_*",
+                "ALLOW_ACCOUNTING_PERFORMANCE_TESTS",
+                "ALLOW_DISPOSABLE_*",
+                "ALLOW_MASTRA_PLAYGROUND_DATABASE_TESTS",
+                "ALLOW_PRODUCTION_REDIS_TLS_TESTS",
+                "AUTH_TEST_*",
+                "DOCUMENT_TEST_*",
+                "MASTRA_PLAYGROUND_TEST_*",
+                "NODE_ENV",
+                "RELEASE_SHA"
+            ]
+        }
+    }
+}

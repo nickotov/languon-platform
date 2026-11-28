@@ -13,7 +13,7 @@ import { pinProviderPrice } from '../../src/modules/ai-credits/infrastructure/pe
 import type { z } from 'zod';
 import type { databaseSchema } from '../../src/infrastructure/database/schema';
 import { usersTable } from '../../src/modules/users/infrastructure/persistence/drizzle/schema';
-import { DrizzleTextAiRoutingStore } from '../../src/modules/text-ai/infrastructure/persistence/drizzle/drizzle-text-ai-routing-store';
+import { FixtureRoutingStore } from './fixture-routing-store';
 
 /** Test-only synthetic routing. Callers must already own disposable infrastructure.
  * Never imported from application code or local setup commands. Existing explicit
@@ -33,7 +33,7 @@ export async function seedTextAiRoutingFixture(
         seedProbes?: boolean;
     } = {},
 ) {
-    const store = new DrizzleTextAiRoutingStore(database, () => true);
+    const store = new FixtureRoutingStore(database, () => true);
     const current = await store.current();
     if (current && !options.replace && !options.refreshProbes) {
         return current;

@@ -2,9 +2,9 @@ import { textCallInputTokenBound } from '../../../text-ai/application/text-call-
 import type { CapabilityPolicy } from '@languon/contracts';
 import { PortraitInterviewerOutputSchema } from '@languon/contracts';
 import { z } from 'zod';
-import { maximumTextPrice } from '../../../ai-credits/domain/model-price';
+import { maximumTextPrice } from '../../../ai-credits';
 import { getLocalPrompt } from '@languon/prompts';
-import type { TextAiAdmissionExecution } from '../../../text-ai/application/text-ai-admission-participant';
+import type { TextAiAdmissionExecution } from '../../../text-ai';
 import type { InterviewOperation } from '../../application/ports/interview-store';
 
 const coreTopics = [

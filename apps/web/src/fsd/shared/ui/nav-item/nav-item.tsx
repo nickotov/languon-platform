@@ -30,6 +30,16 @@ export function NavItem({
     onClick,
     ...rest
 }: NavItemProps) {
+    function followLink(event: React.MouseEvent<HTMLAnchorElement>) {
+        if (disabled) {
+            event.preventDefault();
+
+            return;
+        }
+
+        onClick?.(event);
+    }
+
     return (
         <a
             {...rest}
@@ -39,15 +49,7 @@ export function NavItem({
             aria-label={collapsed ? label : undefined}
             title={collapsed ? label : undefined}
             tabIndex={disabled ? -1 : 0}
-            onClick={(event) => {
-                if (disabled) {
-                    event.preventDefault();
-
-                    return;
-                }
-
-                onClick?.(event);
-            }}
+            onClick={followLink}
             className={[
                 styles.root,
                 styles[orientation],

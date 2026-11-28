@@ -1,3 +1,4 @@
+import type { TextActor } from './text-actor';
 import type {
     EnqueueTextDetectionRequest,
     EnqueueTextTranslationRequest,
@@ -14,28 +15,21 @@ export interface TextsJobServiceDependencies {
     clock: { now(): Date };
     enabled: boolean;
     burstLimiter: GenerationBurstLimiter;
-    authenticate(accessToken: string): Promise<{ userId: string }>;
 }
 export class TextsJobService {
     constructor(private readonly d: TextsJobServiceDependencies) {}
-    private async owner(token: string | undefined) {
+    assertAvailable() {
         if (!this.d.enabled) {
             throw new TextsAiError('generation_not_available');
         }
-
-        if (!token) {
-            throw new TextsAiError('authentication_required');
-        }
-
-        return (await this.d.authenticate(token)).userId;
     }
 
     private async admissionOwner(
-        token: string | undefined,
+        actor: TextActor,
         capability: GenerationBurstCapability,
         signal: AbortSignal,
     ) {
-        const actorId = await this.owner(token);
+        const actorId = actor.userId;
         try {
             const decision = await this.d.burstLimiter.consume({
                 actorId,
@@ -58,12 +52,12 @@ export class TextsJobService {
     }
 
     async detect(
-        token: string | undefined,
+        actor: TextActor,
         input: EnqueueTextDetectionRequest,
         signal: AbortSignal,
     ) {
         return this.d.store.enqueue(
-            await this.admissionOwner(token, 'text-detection', signal),
+            await this.admissionOwner(actor, 'text-detection', signal),
             'text-detection',
             input,
             { now: this.d.clock.now(), signal },
@@ -71,27 +65,27 @@ export class TextsJobService {
     }
 
     async translate(
-        token: string | undefined,
+        actor: TextActor,
         input: EnqueueTextTranslationRequest,
         signal: AbortSignal,
     ) {
         return this.d.store.enqueue(
-            await this.admissionOwner(token, 'text-translation', signal),
+            await this.admissionOwner(actor, 'text-translation', signal),
             'text-translation',
             input,
             { now: this.d.clock.now(), signal },
         );
     }
 
-    async get(token: string | undefined, id: string, signal: AbortSignal) {
-        return this.d.store.get(await this.owner(token), id, {
+    async get(actor: TextActor, id: string, signal: AbortSignal) {
+        return this.d.store.get(actor.userId, id, {
             now: this.d.clock.now(),
             signal,
         });
     }
 
-    async cancel(token: string | undefined, id: string, signal: AbortSignal) {
-        return this.d.store.cancel(await this.owner(token), id, {
+    async cancel(actor: TextActor, id: string, signal: AbortSignal) {
+        return this.d.store.cancel(actor.userId, id, {
             now: this.d.clock.now(),
             signal,
         });

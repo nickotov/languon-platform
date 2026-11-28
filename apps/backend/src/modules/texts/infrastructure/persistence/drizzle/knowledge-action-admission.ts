@@ -5,7 +5,7 @@ import {
     readTextAiCapacity,
     textAiProviderBudgetAllows,
 } from '../../../../../infrastructure/text-ai/text-ai-capacity';
-import { prepareLegacyAction } from '../../../../ai-credits/infrastructure/persistence/drizzle/legacy-action-accounting';
+import { prepareJobAction } from '../../../../ai-credits/transactions';
 import { DrizzleAiCreditTransactionParticipant } from '../../../../ai-credits/infrastructure/persistence/drizzle/drizzle-ai-credit-participant';
 import {
     TextsAiError,
@@ -14,7 +14,7 @@ import {
 import type { TextJobContext } from '../../../application/ports/texts-job-store';
 import { preflightTextsRequest } from '../../ai/texts-ai-provider';
 import { transaction } from './texts-job-admission';
-import { reserveTextsAttempt } from './texts-job-accounting';
+import { reserveTextsAction } from './texts-job-accounting';
 import type { TextsJobStoreContext } from './texts-job-persistence-support';
 import type { TextsTransaction } from './texts-job-support';
 import { textsAiJobsTable as jobs } from './texts-job-schema';
@@ -112,7 +112,7 @@ export async function enqueueKnowledgeTextAction(
             throw new TextsAiError('generation_not_available');
         }
 
-        const snapshot = await prepareLegacyAction(
+        const snapshot = await prepareJobAction(
             tx,
             ownerId,
             'text-translation',
@@ -191,7 +191,7 @@ export async function enqueueKnowledgeTextAction(
             .returning();
 
         await input.attach(tx, job!.id);
-        await reserveTextsAttempt(tx, job!, 1, context.now);
+        await reserveTextsAction(tx, job!, context.now);
 
         return job!;
     });

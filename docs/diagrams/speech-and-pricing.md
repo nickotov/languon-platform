@@ -3,9 +3,11 @@ type: diagram
 title: Speech reuse, generation and pricing
 summary: Saved-source authorization precedes shared recording reuse or confirmed generation with success-only settlement.
 source_paths:
+    - apps/backend/src/modules/administration/infrastructure/persistence/drizzle/administration-user-mutations.ts
+    - apps/backend/src/modules/speech/infrastructure/persistence/drizzle/recording-deletions.ts
     - apps/backend/src/modules/speech/application/speech-service.ts
     - apps/backend/src/modules/speech/application/speech-worker.ts
-    - apps/backend/src/modules/speech/infrastructure/composition.ts
+    - apps/backend/src/modules/speech/composition.ts
     - apps/backend/src/modules/speech/infrastructure/drizzle-speech-store.ts
     - apps/backend/src/modules/ai-credits/application/ai-credit-participant.ts
     - apps/backend/src/modules/speech/infrastructure/audio/speech-provider-registry.ts
@@ -28,7 +30,7 @@ source_paths:
     - apps/backend/src/modules/ai-credits/infrastructure/persistence/drizzle/worker-financial-authority.sql
     - apps/backend/src/modules/speech/infrastructure/knowledge-speech-lifecycle.ts
     - apps/backend/src/modules/knowledge/application/transcription-job-service.ts
-    - apps/backend/src/modules/knowledge/infrastructure/transcription-job-composition.ts
+    - apps/backend/src/modules/knowledge/composition/transcription-job.ts
     - apps/backend/src/modules/knowledge/infrastructure/transcription-worker-readiness.ts
     - docs/adr/0050-interactive-workbook-content-and-learning-boundaries.md
     - apps/backend/src/modules/speech/infrastructure/source-resolver.ts
@@ -38,8 +40,8 @@ source_paths:
     - docs/adr/0051-duration-based-transcription-accounting.md
     - apps/backend/src/modules/speech/infrastructure/knowledge-snippet-source.ts
     - apps/backend/src/modules/speech/infrastructure/knowledge-speech-worker-authority.sql
-source_fingerprint: sha256:d4d370c2cda3e81abdc4086740a1648fe0d2c584e33c00dc62c30446c1dd2e6e
-reviewed: 2026-11-23
+source_fingerprint: sha256:fcb6f8ecdad9bfac453a929291b8e07b4e917fb851f1fbda956d78d901faed1e
+reviewed: 2026-11-28
 ---
 
 # Speech reuse, generation and pricing
@@ -144,14 +146,19 @@ speech read authority. This source-shape migration and the shared accounting SQL
 changes do not alter the speech reuse, indivisible admission, deadline or settlement
 relationships reviewed above.
 
+The deletion transaction rechecks the operator’s active owner membership, verified account and fresh session before locking any recording. A revoked session cannot mark a recording for deletion or trigger an object-storage delete.
+
 ## Sources
+
+- [apps/backend/src/modules/administration/infrastructure/persistence/drizzle/administration-user-mutations.ts](../../apps/backend/src/modules/administration/infrastructure/persistence/drizzle/administration-user-mutations.ts)
+- [apps/backend/src/modules/speech/infrastructure/persistence/drizzle/recording-deletions.ts](../../apps/backend/src/modules/speech/infrastructure/persistence/drizzle/recording-deletions.ts)
 
 - [Canonical proposal snippet resolution](../../apps/backend/src/modules/speech/infrastructure/knowledge-snippet-source.ts).
 - [Live speech source authority](../../apps/backend/src/modules/speech/infrastructure/knowledge-speech-worker-authority.sql).
 
 - [apps/backend/src/modules/speech/application/speech-service.ts](../../apps/backend/src/modules/speech/application/speech-service.ts)
 - [apps/backend/src/modules/speech/application/speech-worker.ts](../../apps/backend/src/modules/speech/application/speech-worker.ts)
-- [apps/backend/src/modules/speech/infrastructure/composition.ts](../../apps/backend/src/modules/speech/infrastructure/composition.ts)
+- [apps/backend/src/modules/speech/composition.ts](../../apps/backend/src/modules/speech/composition.ts)
 - [apps/backend/src/modules/speech/infrastructure/drizzle-speech-store.ts](../../apps/backend/src/modules/speech/infrastructure/drizzle-speech-store.ts)
 - [apps/backend/src/modules/ai-credits/application/ai-credit-participant.ts](../../apps/backend/src/modules/ai-credits/application/ai-credit-participant.ts)
 - [apps/backend/src/modules/speech/infrastructure/audio/speech-provider-registry.ts](../../apps/backend/src/modules/speech/infrastructure/audio/speech-provider-registry.ts)
@@ -178,7 +185,7 @@ relationships reviewed above.
 - [apps/backend/src/modules/ai-credits/infrastructure/persistence/drizzle/worker-financial-authority.sql](../../apps/backend/src/modules/ai-credits/infrastructure/persistence/drizzle/worker-financial-authority.sql)
 - [apps/backend/src/modules/speech/infrastructure/knowledge-speech-lifecycle.ts](../../apps/backend/src/modules/speech/infrastructure/knowledge-speech-lifecycle.ts)
 - [apps/backend/src/modules/knowledge/application/transcription-job-service.ts](../../apps/backend/src/modules/knowledge/application/transcription-job-service.ts)
-- [apps/backend/src/modules/knowledge/infrastructure/transcription-job-composition.ts](../../apps/backend/src/modules/knowledge/infrastructure/transcription-job-composition.ts)
+- [apps/backend/src/modules/knowledge/composition/transcription-job.ts](../../apps/backend/src/modules/knowledge/composition/transcription-job.ts)
 - [apps/backend/src/modules/knowledge/infrastructure/transcription-worker-readiness.ts](../../apps/backend/src/modules/knowledge/infrastructure/transcription-worker-readiness.ts)
 - [docs/adr/0050-interactive-workbook-content-and-learning-boundaries.md](../adr/0050-interactive-workbook-content-and-learning-boundaries.md)
 - [apps/backend/src/modules/speech/infrastructure/source-resolver.ts](../../apps/backend/src/modules/speech/infrastructure/source-resolver.ts)

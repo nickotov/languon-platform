@@ -1,4 +1,4 @@
-import { createKnowledgeTranscriptionWorker } from '../../modules/knowledge/infrastructure/transcription-job-composition';
+import { createKnowledgeTranscriptionWorker } from '../../modules/knowledge/composition/transcription-job';
 import {
     publishKnowledgeTranscriptionWorkerObservation,
     knowledgeTranscriptionWorkerFormat,
@@ -8,18 +8,19 @@ import { createTextAiProviderRuntime } from '../text-ai/provider-runtime';
 import type { TextAiProviderRuntimeOptions } from '../../modules/text-ai/infrastructure/ai/text-ai-provider-runtime-observer';
 import { UnavailableGenerationBurstLimiter } from '../../modules/text-ai/application/generation-burst-limiter';
 import { expireLearnerPortraitInterviews } from '../../modules/learner-portraits/infrastructure/persistence/drizzle/drizzle-interview-store';
-import { createLearnerPortraitWorkerComposition } from '../../modules/learner-portraits/infrastructure/learner-portrait-composition';
-import { createConversationWorkerComposition } from '../../modules/conversations/infrastructure/conversation-worker-composition';
-import { createTextSelectionWorkerComposition } from '../../modules/dictionaries/infrastructure/text-selection-composition';
-import { createTextsCryptography } from '../../modules/texts/infrastructure/texts-composition';
+import { createLearnerPortraitWorkerComposition } from '../../modules/learner-portraits/composition';
+import { createConversationWorkerComposition } from '../../modules/conversations/composition/conversation-worker';
+import { createTextSelectionWorkerComposition } from '../../modules/dictionaries/composition/text-selection';
+import { createTextsCryptography } from '../../modules/texts/composition';
 import { resolveTextTranslationProposal } from '../../modules/texts/infrastructure/persistence/drizzle/texts-job-support';
-import { defaultTextAiAvailabilityPolicy } from '../../modules/text-ai/infrastructure/persistence/drizzle/text-ai-catalog-query';
-import { createTextsWorkerComposition } from '../../modules/texts/infrastructure/texts-ai-composition';
+import { createTextAiAvailabilityPolicy } from '../../modules/text-ai/composition/availability';
+
+import { createTextsWorkerComposition } from '../../modules/texts/composition/texts-ai';
 import {
     createTextsAiProvider,
     DeterministicTextsAiProvider,
 } from '../../modules/texts/infrastructure/ai/texts-ai-provider';
-import { createSpeechInfrastructure } from '../../modules/speech/infrastructure/composition';
+import { createSpeechInfrastructure } from '../../modules/speech/composition';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { hostname } from 'node:os';
@@ -30,7 +31,7 @@ import { createDrizzleDatabase, createPostgresClient } from '@languon/database';
 import {
     createSentencePreparationWorkerComposition,
     createSentenceWorkerRuntimeComposition,
-} from '../../modules/learning/infrastructure/sentence-composition';
+} from '../../modules/learning/composition/sentence';
 import { createSentenceAiProvider } from '../../modules/learning/infrastructure/ai/sentence-ai-provider';
 import type { SentenceAiProvider } from '../../modules/learning/application/ports/sentence-ai-provider';
 import { DictionaryWorkerCoordinator } from '../../modules/dictionaries/application/dictionary-worker-coordinator';
@@ -48,7 +49,7 @@ import {
     DictionaryTextProviderRouter,
 } from '../../modules/dictionaries/infrastructure/ai/dictionary-text-provider-router';
 import { publishTextAiWorkerObservations } from '../../modules/text-ai/infrastructure/ai/text-ai-worker-observations';
-import { createDictionaryWorkerComposition } from '../../modules/dictionaries/infrastructure/dictionary-worker-composition';
+import { createDictionaryWorkerComposition } from '../../modules/dictionaries/composition/dictionary-worker';
 import {
     dictionaryImportPairsGenerationFormat,
     dictionaryPastedTermsGenerationFormat,
@@ -241,11 +242,18 @@ function createWorkerId(releaseSha: string): string {
     ].join(':');
 }
 
-async function main(values = process.argv.slice(2)): Promise<void> {
+function loadCommandEnvironment(): NodeJS.ProcessEnv {
     if (existsSync(dictionaryWorkerLocalEnvironmentFile)) {
         loadEnvFile(dictionaryWorkerLocalEnvironmentFile);
     }
 
+    return process.env;
+}
+
+export async function runDictionaryWorkerCommand(
+    values = process.argv.slice(2),
+    configuration: NodeJS.ProcessEnv = loadCommandEnvironment(),
+): Promise<void> {
     const [command = 'run'] = values;
     if (!['healthcheck', 'run'].includes(command) || values.length > 1) {
         throw new Error(
@@ -255,7 +263,7 @@ async function main(values = process.argv.slice(2)): Promise<void> {
 
     let environment: ReturnType<typeof loadDictionaryWorkerEnvironment>;
     try {
-        environment = loadDictionaryWorkerEnvironment();
+        environment = loadDictionaryWorkerEnvironment(configuration);
     } catch (error) {
         throw new DictionaryWorkerConfigurationError(
             `Dictionary worker configuration failed: ${
@@ -266,6 +274,9 @@ async function main(values = process.argv.slice(2)): Promise<void> {
         );
     }
 
+    const textAiPolicy = createTextAiAvailabilityPolicy(
+        environment.textRouting,
+    );
     const sql = createPostgresClient({
         databaseUrl: environment.databaseUrl,
         maxConnections: environment.databaseMaxConnections,
@@ -275,27 +286,10 @@ async function main(values = process.argv.slice(2)): Promise<void> {
         database,
         environment.providerCredentials,
     );
-    const audioDeployed = ['staging', 'production'].includes(
-        process.env.APP_ENV ?? 'development',
-    );
-
-    if (
-        audioDeployed &&
-        process.env.SPEECH_GENERATION_ENABLED === 'true' &&
-        (!process.env.SPEECH_WORKER_PROCESSABLE_VERSIONS?.split(',').includes(
-            '1',
-        ) ||
-            !process.env.AI_MODEL_PRICE_WORKER_PROCESSABLE_VERSIONS?.split(
-                ',',
-            ).includes('1'))
-    ) {
-        throw new Error(
-            'Shared speech worker requires compatible processing and pricing revisions.',
-        );
-    }
-
-    const audioEnvironment = loadDictionaryAudioEnvironment(process.env, {
-        deployed: audioDeployed,
+    const audioEnvironment = loadDictionaryAudioEnvironment(configuration, {
+        deployed: ['staging', 'production'].includes(
+            environment.appEnvironment,
+        ),
         role: 'worker',
     });
     const audioAdapters = createDictionaryAudioAdapters({
@@ -306,16 +300,13 @@ async function main(values = process.argv.slice(2)): Promise<void> {
     const sharedSpeech = createSpeechInfrastructure({
         burstLimiter: new UnavailableGenerationBurstLimiter(),
         database,
-        dictionaryHmacSecret:
-            process.env.DICTIONARY_HMAC_SECRET ??
-            audioEnvironment.fingerprintSecret ??
-            'languon-local-speech-worker-hmac-secret',
+        dictionaryHmacSecret: environment.dictionaryHmacSecret,
         environment: audioEnvironment,
         storage: audioAdapters.storage,
         provider: audioAdapters.provider,
         providers: audioAdapters.providers,
-        playbackEnabled: process.env.SPEECH_PLAYBACK_ENABLED === 'true',
-        generationEnabled: process.env.SPEECH_GENERATION_ENABLED === 'true',
+        playbackEnabled: environment.speechPlaybackEnabled,
+        generationEnabled: environment.speechGenerationEnabled,
     });
 
     const defaultMastraOptions =
@@ -414,6 +405,7 @@ async function main(values = process.argv.slice(2)): Promise<void> {
         environment.document,
     );
     const { service } = createDictionaryWorkerComposition({
+        textAiPolicy,
         cardAuthoringProvider: routedProviders.cardAuthoring,
         clock: { now: () => new Date() },
         database,
@@ -425,20 +417,12 @@ async function main(values = process.argv.slice(2)): Promise<void> {
         providerBudget: environment.providerBudget,
         supportedFormats: environment.supportedFormats,
     });
-    const speechSupported =
-        !audioDeployed ||
-        (process.env.SPEECH_WORKER_PROCESSABLE_VERSIONS?.split(',').includes(
-            '1',
-        ) &&
-            process.env.AI_MODEL_PRICE_WORKER_PROCESSABLE_VERSIONS?.split(
-                ',',
-            ).includes('1'));
     const coordinator = new DictionaryWorkerCoordinator(service, {
         runOnce: (signal?: AbortSignal) => sharedSpeech.worker.runOnce(signal),
     });
     const coordinatedService = {
         processNext: (input: Parameters<typeof service.processNext>[0]) =>
-            speechSupported
+            environment.speechRollout.processingSupported
                 ? coordinator.processNext(input)
                 : service.processNext(input),
         readiness: service.readiness.bind(service),
@@ -447,21 +431,13 @@ async function main(values = process.argv.slice(2)): Promise<void> {
     };
     const workerId = createWorkerId(environment.releaseSha);
     // The API flag controls admissions, never draining persisted sentence jobs.
-    const generationFormat =
-        process.env.LEARNING_SENTENCE_GENERATION_FORMAT ??
-        'sentence-generation:v1';
-
-    if (
-        generationFormat !== 'sentence-generation:v1' &&
-        generationFormat !== 'sentence-generation:v2'
-    ) {
-        throw new Error('Invalid sentence generation format');
-    }
-
     const { preparation: sentencePreparation } =
         createSentencePreparationWorkerComposition({
+            textAiPolicy,
             database,
-            admission: { generationFormat },
+            admission: {
+                generationFormat: environment.sentenceGenerationFormat,
+            },
         });
     const { worker: sentenceWorker } = createSentenceWorkerRuntimeComposition({
         database,
@@ -535,30 +511,21 @@ async function main(values = process.argv.slice(2)): Promise<void> {
     const selectionEnabled = environment.supportedFormats.includes(
         'text-selection-card:v1',
     );
-    const textsHmacSecret = process.env.DICTIONARY_HMAC_SECRET;
-    if (
-        selectionEnabled &&
-        (!textsHmacSecret || Buffer.byteLength(textsHmacSecret, 'utf8') < 32)
-    ) {
-        throw new DictionaryWorkerConfigurationError(
-            'Texts vocabulary execution requires the API DICTIONARY_HMAC_SECRET (at least 32 bytes).',
-        );
-    }
-
-    const textsCryptography = selectionEnabled
-        ? createTextsCryptography(textsHmacSecret!, { randomBytes })
-        : undefined;
+    const textsCryptography = createTextsCryptography(
+        environment.dictionaryHmacSecret,
+        { randomBytes },
+    );
     const selectionWorker = selectionEnabled
         ? createTextSelectionWorkerComposition({
               database,
               generator: routedProviders.cardAuthoring,
               workerId,
-              selectionPolicy: defaultTextAiAvailabilityPolicy(),
+              selectionPolicy: textAiPolicy,
               globalConcurrency: 10,
               ownerConcurrency: 1,
               leaseMs: 30_000,
               verifyShare: (key, digest) =>
-                  textsCryptography!.verifyShare(key, digest),
+                  textsCryptography.verifyShare(key, digest),
               proposal: (tx, input) =>
                   resolveTextTranslationProposal(tx, input),
           }).worker
@@ -567,20 +534,12 @@ async function main(values = process.argv.slice(2)): Promise<void> {
         environment.supportedFormats.includes('conversation:v1') &&
         environment.providerFixtureMode !== 'deterministic';
 
-    if (
-        conversationEnabled &&
-        (!textsHmacSecret || Buffer.byteLength(textsHmacSecret, 'utf8') < 32)
-    ) {
-        throw new DictionaryWorkerConfigurationError(
-            'Conversation execution requires DICTIONARY_HMAC_SECRET (at least 32 bytes).',
-        );
-    }
-
     const conversationWorker = conversationEnabled
         ? createConversationWorkerComposition({
+              textAiPolicy,
               prepareListeningRecording: sharedSpeech.prepareListeningRecording,
               database,
-              dictionaryHmacSecret: textsHmacSecret!,
+              dictionaryHmacSecret: environment.dictionaryHmacSecret,
               credentials: environment.providerCredentials,
           })
         : undefined;
@@ -694,7 +653,7 @@ async function main(values = process.argv.slice(2)): Promise<void> {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-    main().catch((error: unknown) => {
+    runDictionaryWorkerCommand().catch((error: unknown) => {
         process.stderr.write(
             error instanceof DictionaryWorkerConfigurationError
                 ? `${error.message}\n`

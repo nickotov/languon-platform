@@ -1,0 +1,395 @@
+{
+    "src/fsd/entities/ai-action/ui/action-consent-dialog/action-consent-dialog.stories.tsx#Review": [
+        "src/fsd/shared/ui/button/ui/button-link/button-link.tsx",
+        "src/fsd/shared/ui/dialog/ui/dialog-actions/dialog-actions.tsx"
+    ],
+    "src/fsd/entities/knowledge/ui/knowledge-embed/knowledge-embed.stories.tsx#Website": [
+        "src/fsd/entities/knowledge/ui/knowledge-embed/ui/embed-card/embed-card.tsx"
+    ],
+    "src/fsd/entities/learning-blocks/ui/exercise-block/exercise-block.stories.tsx#DictationCorrection": [
+        "src/fsd/entities/learning-blocks/ui/exercise-block/ui/listening-response/listening-response.tsx"
+    ],
+    "src/fsd/entities/learning-blocks/ui/exercise-block/exercise-block.stories.tsx#HybridUnrecognized": [
+        "src/fsd/entities/learning-blocks/ui/exercise-block/ui/exercise-results/exercise-results.tsx"
+    ],
+    "src/fsd/entities/learning-blocks/ui/exercise-block/exercise-block.stories.tsx#OpenRecallHint": [
+        "src/fsd/entities/learning-blocks/ui/exercise-block/ui/exercise-hint/exercise-hint.tsx"
+    ],
+    "src/fsd/entities/learning-blocks/ui/exercise-block/exercise-block.stories.tsx#PartialFeedback": [
+        "src/fsd/entities/learning-blocks/ui/exercise-block/ui/exercise-evaluation/exercise-evaluation.tsx"
+    ],
+    "src/fsd/entities/learning-blocks/ui/exercise-block/exercise-block.stories.tsx#PreparedRecall": [
+        "src/fsd/entities/learning-blocks/ui/exercise-block/ui/exercise-actions/exercise-actions.tsx",
+        "src/fsd/entities/learning-blocks/ui/exercise-block/ui/exercise-answer-fields/exercise-answer-fields.tsx"
+    ],
+    "src/fsd/entities/learning-blocks/ui/learning-block-view/learning-block-view.stories.tsx#BilingualPreview": [
+        "src/fsd/entities/learning-blocks/ui/bilingual-block/ui/bilingual-preview/bilingual-preview.tsx"
+    ],
+    "src/fsd/entities/learning-blocks/ui/learning-block-view/learning-block-view.stories.tsx#BilingualStudy": [
+        "src/fsd/entities/learning-blocks/ui/bilingual-block/bilingual-block.tsx"
+    ],
+    "src/fsd/entities/learning-blocks/ui/learning-block-view/learning-block-view.stories.tsx#Grammar": [
+        "src/fsd/entities/learning-blocks/ui/grammar-block/grammar-block.tsx",
+        "src/fsd/entities/learning-blocks/ui/learning-narrative/learning-narrative.tsx"
+    ],
+    "src/fsd/entities/learning-blocks/ui/learning-block-view/learning-block-view.stories.tsx#LibraryListeningSet": [
+        "src/fsd/entities/learning-blocks/ui/exercise-block/ui/listening-replay/listening-replay.tsx"
+    ],
+    "src/fsd/entities/learning-blocks/ui/learning-block-view/learning-block-view.stories.tsx#MissingAudio": [
+        "src/fsd/entities/learning-blocks/ui/media-block/media-block.tsx"
+    ],
+    "src/fsd/entities/learning-blocks/ui/learning-block-view/learning-block-view.stories.tsx#PersonalTranslationInterrupted": [
+        "src/fsd/entities/learning-blocks/ui/bilingual-block/ui/private-study-panel/private-study-panel.tsx",
+        "src/fsd/entities/learning-blocks/ui/block-play-button/block-play-button.tsx"
+    ],
+    "src/fsd/entities/learning-blocks/ui/learning-block-view/learning-block-view.stories.tsx#TranscriptReview": [
+        "src/fsd/entities/learning-blocks/ui/media-block/ui/transcript/transcript.tsx"
+    ],
+    "src/fsd/entities/learning-blocks/ui/learning-block-view/learning-block-view.stories.tsx#VideoPreview": [
+        "src/fsd/entities/learning-blocks/ui/media-block/ui/video-player/video-player.tsx"
+    ],
+    "src/fsd/entities/learning-blocks/ui/learning-block-view/learning-block-view.stories.tsx#VocabularyCompact": [
+        "src/fsd/entities/learning-blocks/ui/vocabulary-block/vocabulary-block.tsx"
+    ],
+    "src/fsd/entities/learning-blocks/ui/learning-exercise-set/learning-exercise-set.stories.tsx#CompactPreview": [
+        "src/fsd/entities/learning-blocks/ui/exercise-block/ui/exercise-preview/exercise-preview.tsx"
+    ],
+    "src/fsd/features/auth/ui/security-settings/security-settings.stories.tsx#NoRegisteredPasskeys": [
+        "src/fsd/features/auth/ui/password-field/password-field.tsx",
+        "src/fsd/features/auth/ui/security-passkeys-panel/security-passkeys-panel.tsx",
+        "src/fsd/features/auth/ui/security-password-panel/security-password-panel.tsx",
+        "src/fsd/features/auth/ui/security-sessions-panel/security-sessions-panel.tsx"
+    ],
+    "src/fsd/features/auth/ui/security-settings/security-settings.stories.tsx#PasskeysUnavailable": [
+        "src/fsd/features/auth/ui/form-message/form-message.tsx"
+    ],
+    "src/fsd/features/conversation-preferences/ui/conversation-preferences/ui/conversation-defaults/conversation-defaults.stories.tsx#SavedPreferences": [
+        "src/fsd/features/conversation-preferences/ui/conversation-preferences/conversation-preferences.tsx"
+    ],
+    "src/fsd/features/dictionary-batch-generation/ui/dictionary-batch-generation-panel/dictionary-batch-generation-panel.stories.tsx#Review": [
+        "src/fsd/features/dictionary-batch-generation/ui/dictionary-batch-generation-panel/ui/candidate-row/candidate-row.tsx"
+    ],
+    "src/fsd/features/dictionary-card-authoring/ui/dictionary-card-form/dictionary-card-form.stories.tsx#AutoFilledInputs320": [
+        "src/fsd/features/dictionary-card-authoring/ui/authoring-ai-assistance/authoring-ai-assistance.tsx",
+        "src/fsd/features/dictionary-card-authoring/ui/authoring-field/ui/authoring-input/authoring-input.tsx"
+    ],
+    "src/fsd/features/dictionary-card-authoring/ui/dictionary-card-form/dictionary-card-form.stories.tsx#AutomaticSaving": [
+        "src/fsd/features/dictionary-card-authoring/ui/dictionary-card-form/ui/auto-save-feedback/auto-save-feedback.tsx"
+    ],
+    "src/fsd/features/dictionary-card-authoring/ui/dictionary-card-form/dictionary-card-form.stories.tsx#FocusedEditorOverlay": [
+        "src/fsd/shared/ui/dialog/ui/bottom-sheet/bottom-sheet.tsx"
+    ],
+    "src/fsd/features/dictionary-card-authoring/ui/dictionary-card-form/dictionary-card-form.stories.tsx#NewCard": [
+        "src/fsd/features/dictionary-card-authoring/ui/authoring-field/authoring-field.tsx",
+        "src/fsd/features/dictionary-card-authoring/ui/card-field-overrides/card-field-overrides.tsx",
+        "src/fsd/features/dictionary-card-authoring/ui/card-translation-context/card-translation-context.tsx",
+        "src/fsd/features/dictionary-card-authoring/ui/dictionary-card-form/ui/optional-card-fields/optional-card-fields.tsx"
+    ],
+    "src/fsd/features/dictionary-card-list/ui/dictionary-card-list/dictionary-card-list.stories.tsx#Default": [
+        "src/fsd/features/dictionary-card-list/ui/dictionary-card-row/dictionary-card-row.tsx",
+        "src/fsd/features/dictionary-card-list/ui/optional-fields/optional-fields.tsx",
+        "src/fsd/shared/ui/popover/ui/popover-parts/popover-anchor/popover-anchor.tsx"
+    ],
+    "src/fsd/features/dictionary-chat-snippets/ui/snippet-card/ui/snippet-view/snippet-view.stories.tsx#Compact": [
+        "src/fsd/features/dictionary-chat-snippets/ui/snippet-card/ui/snippet-actions/snippet-actions.tsx",
+        "src/fsd/features/dictionary-chat-snippets/ui/snippet-card/ui/snippet-fields/snippet-fields.tsx"
+    ],
+    "src/fsd/features/dictionary-document-generation/ui/dictionary-document-generation-panel/dictionary-document-generation-panel.stories.tsx#Review": [
+        "src/fsd/features/dictionary-document-generation/ui/dictionary-document-generation-panel/ui/candidate-row/candidate-row.tsx"
+    ],
+    "src/fsd/features/dictionary-generation/ui/dictionary-generation-panel/dictionary-generation-panel.stories.tsx#EditableReview": [
+        "src/fsd/features/dictionary-generation/ui/review-field/review-field.tsx",
+        "src/fsd/features/dictionary-generation/ui/review-field/ui/review-alternative/review-alternative.tsx",
+        "src/fsd/features/dictionary-generation/ui/review-field/ui/review-fields/review-fields.tsx"
+    ],
+    "src/fsd/features/dictionary-generation/ui/dictionary-generation-panel/dictionary-generation-panel.stories.tsx#RunningKnownStage": [
+        "src/fsd/features/dictionary-generation/ui/review-footer/review-footer.tsx",
+        "src/fsd/features/dictionary-generation/ui/review-status/review-status.tsx"
+    ],
+    "src/fsd/features/dictionary-interchange/ui/dictionary-import-panel/dictionary-import-panel.stories.tsx#PreviewRows": [
+        "src/fsd/features/dictionary-interchange/ui/dictionary-import-panel/ui/import-preview-rows/import-preview-rows.tsx"
+    ],
+    "src/fsd/features/dictionary-settings/ui/dictionary-settings-form/dictionary-settings-form.stories.tsx#PairLocked": [
+        "src/fsd/features/dictionary-settings/ui/settings-card-fields/settings-card-fields.tsx",
+        "src/fsd/features/dictionary-settings/ui/settings-language-field/settings-language-field.tsx",
+        "src/fsd/features/dictionary-settings/ui/settings-language-pair/settings-language-pair.tsx",
+        "src/fsd/features/dictionary-settings/ui/settings-transcription/settings-transcription.tsx",
+        "src/fsd/shared/ui/radio-group/ui/radio/radio.tsx"
+    ],
+    "src/fsd/features/flashcard-training/ui/practice-session/practice-session.stories.tsx#FirstCard": [
+        "src/fsd/features/flashcard-training/ui/practice-content/practice-content.tsx",
+        "src/fsd/features/flashcard-training/ui/practice-content/ui/practice-card-phase/practice-card-phase.tsx",
+        "src/fsd/features/flashcard-training/ui/rating-button/rating-button.tsx",
+        "src/fsd/features/flashcard-training/ui/session-header/session-header.tsx"
+    ],
+    "src/fsd/features/flashcard-training/ui/setup-dialog/setup-dialog.stories.tsx#AllEntries": [
+        "src/fsd/features/flashcard-training/ui/field-group/field-group.tsx",
+        "src/fsd/features/flashcard-training/ui/prepare-summary/prepare-summary.tsx",
+        "src/fsd/features/flashcard-training/ui/setup-alerts/setup-alerts.tsx",
+        "src/fsd/features/flashcard-training/ui/setup-card-sides/setup-card-sides.tsx"
+    ],
+    "src/fsd/features/flashcard-training/ui/setup-dialog/setup-dialog.stories.tsx#ManualSelection": [
+        "src/fsd/features/flashcard-training/ui/manual-selection/manual-selection.tsx"
+    ],
+    "src/fsd/features/knowledge-notes/ui/content-proposals/content-proposal-preview/content-proposal-preview.stories.tsx#CompletedLessonPanel": [
+        "src/fsd/features/knowledge-notes/ui/content-proposals/lesson-document-blocks/lesson-document-blocks.tsx",
+        "src/fsd/features/knowledge-notes/ui/knowledge-editor/knowledge-editor.tsx",
+        "src/fsd/features/knowledge-notes/ui/learning-block-authoring/ui/block-authoring-context/block-authoring-context.tsx",
+        "src/fsd/features/knowledge-notes/ui/learning-block-authoring/ui/learning-block-node-view/learning-block-node-view.tsx"
+    ],
+    "src/fsd/features/knowledge-notes/ui/content-proposals/content-proposal-preview/content-proposal-preview.stories.tsx#OrderedProseAndGrammar": [
+        "src/fsd/entities/knowledge/ui/knowledge-body/knowledge-body.tsx",
+        "src/fsd/features/knowledge-notes/ui/knowledge-document-view/knowledge-document-view.tsx",
+        "src/fsd/features/knowledge-notes/ui/knowledge-document-view/ui/reader-learning-block/reader-learning-block.tsx"
+    ],
+    "src/fsd/features/knowledge-notes/ui/content-proposals/content-proposal-preview/content-proposal-preview.stories.tsx#StaleDraftRecovery": [
+        "src/fsd/features/knowledge-notes/ui/content-proposals/lesson-insert-notice/lesson-insert-notice.tsx"
+    ],
+    "src/fsd/features/knowledge-notes/ui/content-proposals/lesson-proposal-review-for-run/lesson-proposal-review-for-run.stories.tsx#SavedOutsideHistoryPage": [
+        "src/fsd/features/knowledge-notes/ui/content-proposals/lesson-proposal-entry/lesson-proposal-entry.tsx"
+    ],
+    "src/fsd/features/knowledge-notes/ui/editor-insert-picker/editor-insert-picker.stories.tsx#SearchCommands": [
+        "src/fsd/shared/ui/popover/ui/popover-parts/popover-trigger/popover-trigger.tsx"
+    ],
+    "src/fsd/features/knowledge-notes/ui/exercise-generation-picker/exercise-generation-picker.stories.tsx#SelectedThree": [
+        "src/fsd/features/knowledge-notes/ui/exercise-generation-picker/ui/activity-distribution/activity-distribution.tsx",
+        "src/fsd/features/knowledge-notes/ui/exercise-generation-picker/ui/activity-options/activity-options.tsx"
+    ],
+    "src/fsd/features/knowledge-notes/ui/knowledge-note-form/knowledge-note-form.stories.tsx#TravelNotes": [
+        "src/fsd/features/knowledge-notes/ui/knowledge-editor/ui/workspace-editor-chrome/workspace-editor-chrome.tsx",
+        "src/fsd/features/knowledge-notes/ui/knowledge-note-form/ui/workspace-properties/workspace-properties.tsx",
+        "src/fsd/features/knowledge-notes/ui/knowledge-note-form/ui/workspace-title/workspace-title.tsx",
+        "src/fsd/features/knowledge-notes/ui/learning-block-authoring/learning-block-authoring.tsx"
+    ],
+    "src/fsd/features/knowledge-notes/ui/knowledge-note-form/ui/note-metadata/note-metadata.stories.tsx#UpdateSummary": [
+        "src/fsd/features/knowledge-notes/ui/knowledge-note-form/ui/note-category/note-category.tsx"
+    ],
+    "src/fsd/features/knowledge-notes/ui/learning-block-authoring/ui/block-editor-panel/block-editor-panel.stories.tsx#LibrarySaveLongLabels": [
+        "src/fsd/features/knowledge-notes/ui/library-copy/library-save-footer/library-save-footer.tsx"
+    ],
+    "src/fsd/features/knowledge-notes/ui/learning-block-authoring/ui/block-editor-panel/block-editor-panel.stories.tsx#LongLocalizedActions": [
+        "src/fsd/features/knowledge-notes/ui/learning-block-authoring/ui/block-editor-footer/block-editor-footer.tsx"
+    ],
+    "src/fsd/features/knowledge-notes/ui/library-copy/insert-library-dialog/insert-library-dialog.stories.tsx#EmptyLibrary": [
+        "src/fsd/features/knowledge-notes/ui/library-copy/library-item-picker/library-item-picker.tsx"
+    ],
+    "src/fsd/features/lesson-generation/ui/lesson-run-card/lesson-run-card.stories.tsx#Paused": [
+        "src/fsd/features/lesson-generation/ui/lesson-run-task-list/lesson-run-task-list.tsx"
+    ],
+    "src/fsd/features/lesson-generation/ui/lesson-run-card/lesson-run-card.stories.tsx#RecordingConfirmation": [
+        "src/fsd/features/lesson-generation/ui/recording-approval/recording-approval.tsx"
+    ],
+    "src/fsd/features/portrait-editor/ui/portrait-editor/portrait-editor.stories.tsx#LearningFrench": [
+        "src/fsd/features/portrait-editor/ui/confirmed-notes-editor/confirmed-notes-editor.tsx",
+        "src/fsd/features/portrait-editor/ui/editor-controls/choice-chip/choice-chip.tsx",
+        "src/fsd/features/portrait-editor/ui/editor-controls/custom-entry-list/custom-entry-list.tsx",
+        "src/fsd/features/portrait-editor/ui/editor-controls/editor-section/editor-section.tsx",
+        "src/fsd/features/portrait-editor/ui/explanation-section/explanation-section.tsx",
+        "src/fsd/features/portrait-editor/ui/languages-editor/languages-editor.tsx",
+        "src/fsd/features/portrait-editor/ui/list-section/list-section.tsx",
+        "src/fsd/features/portrait-editor/ui/portrait-details-list/portrait-details-list.tsx",
+        "src/fsd/features/portrait-editor/ui/portrait-summary-panel/portrait-summary-panel.tsx",
+        "src/fsd/features/portrait-editor/ui/portrait-update-diff/portrait-update-diff.tsx",
+        "src/fsd/features/portrait-editor/ui/preference-fields/preference-field/preference-field.tsx",
+        "src/fsd/features/portrait-editor/ui/preference-fields/style-fields/style-fields.tsx",
+        "src/fsd/features/portrait-editor/ui/short-text-input/short-text-input.tsx"
+    ],
+    "src/fsd/features/sentence-library/ui/sentence-row/sentence-row.stories.tsx#ArchivedSharedLongSentence": [
+        "src/fsd/features/sentence-library/ui/sentence-badges/status-badges/status-badges.tsx"
+    ],
+    "src/fsd/features/sentence-library/ui/sentence-row/sentence-row.stories.tsx#Default": [
+        "src/fsd/features/sentence-library/ui/sentence-badges/direction-badge/direction-badge.tsx",
+        "src/fsd/features/sentence-library/ui/sentence-badges/ownership-meta/ownership-meta.tsx"
+    ],
+    "src/fsd/features/sentence-training/ui/sentence-hints/sentence-hints.stories.tsx#Default": [
+        "src/fsd/features/sentence-training/ui/sentence-hints/ui/hint-word/hint-word.tsx"
+    ],
+    "src/fsd/features/sentence-training/ui/sentence-hints/sentence-hints.stories.tsx#OpenDictionaryHint": [
+        "src/fsd/features/sentence-training/ui/sentence-hints/ui/hint-popover-content/hint-popover-content.tsx"
+    ],
+    "src/fsd/features/sentence-training/ui/sentence-practice-session/sentence-practice-session.stories.tsx#EarlierAttempts": [
+        "src/fsd/features/sentence-training/ui/sentence-practice-session/ui/sentence-earlier-attempts/sentence-earlier-attempts.tsx"
+    ],
+    "src/fsd/features/sentence-training/ui/sentence-practice-session/sentence-practice-session.stories.tsx#Translate": [
+        "src/fsd/features/sentence-training/ui/sentence-practice-session/ui/sentence-practice-exercise/sentence-practice-exercise.tsx",
+        "src/fsd/features/sentence-training/ui/sentence-practice-session/ui/sentence-practice-reference/sentence-practice-reference.tsx"
+    ],
+    "src/fsd/features/sentence-training/ui/sentence-practice-session/sentence-practice-session.stories.tsx#UncertainRequest": [
+        "src/fsd/features/sentence-training/ui/sentence-practice-session/ui/sentence-practice-notices/sentence-practice-notices.tsx"
+    ],
+    "src/fsd/features/sentence-training/ui/sentence-preparation-sheet/sentence-preparation-sheet.stories.tsx#Paused": [
+        "src/fsd/features/sentence-training/ui/sentence-preparation-notice/sentence-preparation-notice.tsx"
+    ],
+    "src/fsd/features/sentence-training/ui/sentence-preparation-sheet/sentence-preparation-sheet.stories.tsx#Running": [
+        "src/fsd/features/sentence-training/ui/sentence-preparation-progress/sentence-preparation-progress.tsx",
+        "src/fsd/features/sentence-training/ui/sentence-preparation-rounds/sentence-preparation-rounds.tsx",
+        "src/fsd/features/sentence-training/ui/sentence-preparation-rounds/ui/preparation-round/preparation-round.tsx"
+    ],
+    "src/fsd/features/sentence-training/ui/sentence-setup/sentence-setup.stories.tsx#ChooseEntries": [
+        "src/fsd/features/sentence-training/ui/sentence-setup/ui/sentence-entry-selection/sentence-entry-selection.tsx"
+    ],
+    "src/fsd/features/sentence-training/ui/sentence-setup/sentence-setup.stories.tsx#ReadyToPractise": [
+        "src/fsd/features/sentence-training/ui/sentence-setup/ui/sentence-setup-estimate/sentence-setup-estimate.tsx"
+    ],
+    "src/fsd/features/text-ai-preferences/ui/model-preference-section/model-preference-section.stories.tsx#ActiveTask": [
+        "src/fsd/features/text-ai-preferences/ui/model-preference-section/ui/preference-alerts/preference-alerts.tsx"
+    ],
+    "src/fsd/features/text-ai-preferences/ui/model-preference-section/model-preference-section.stories.tsx#InvalidPrecision": [
+        "src/fsd/features/text-ai-preferences/ui/model-preference-section/ui/action-budget-field/action-budget-field.tsx"
+    ],
+    "src/fsd/features/text-reading/ui/text-reading/text-reading.stories.tsx#SourceText": [
+        "src/fsd/features/text-reading/ui/text-reading/ui/collection-layer/collection-layer.tsx",
+        "src/fsd/features/text-reading/ui/text-reading/ui/collection-notifications/collection-notifications.tsx"
+    ],
+    "src/fsd/pages/forgot-password/ui/forgot-password-page/forgot-password-page.stories.tsx#RequestRecovery": [
+        "src/fsd/features/auth/ui/auth-footer-link/auth-footer-link.tsx",
+        "src/fsd/features/auth/ui/auth-shell/auth-shell.tsx",
+        "src/fsd/features/auth/ui/forgot-password-form/forgot-password-form.tsx"
+    ],
+    "src/fsd/pages/knowledge/ui/knowledge-detail-page/ui/workspace-share-controls/workspace-share-controls.stories.tsx#KeepSharedLink": [
+        "src/fsd/shared/ui/popover/ui/popover-content/popover-content.tsx"
+    ],
+    "src/fsd/pages/knowledge/ui/knowledge-library-page/knowledge-library-page.stories.tsx#NoNotes": [
+        "src/fsd/features/dictionary-library/ui/library-results/library-results.tsx",
+        "src/fsd/pages/knowledge/ui/knowledge-auth-boundary/knowledge-auth-boundary.tsx"
+    ],
+    "src/fsd/pages/learner-portrait/ui/editing-page/review-page/review-page.stories.tsx#UnavailablePortrait": [
+        "src/fsd/pages/learner-portrait/ui/page-state/page-state.tsx"
+    ],
+    "src/fsd/pages/learner-portrait/ui/portrait-interview/portrait-interview-page/portrait-interview-page.stories.tsx#DescribeFrench": [
+        "src/fsd/pages/learner-portrait/ui/portrait-interview/interview-composer/interview-composer.tsx",
+        "src/fsd/pages/learner-portrait/ui/portrait-interview/interview-header/interview-header.tsx",
+        "src/fsd/pages/learner-portrait/ui/portrait-interview/interview-language-fields/interview-language-fields.tsx",
+        "src/fsd/pages/learner-portrait/ui/portrait-interview/interview-option-group/interview-option-group.tsx",
+        "src/fsd/pages/learner-portrait/ui/portrait-interview/interview-preview/interview-preview.tsx",
+        "src/fsd/pages/learner-portrait/ui/portrait-interview/interview-question-stage/interview-question-stage.tsx",
+        "src/fsd/pages/learner-portrait/ui/portrait-interview/interview-question/interview-question.tsx",
+        "src/fsd/pages/learner-portrait/ui/portrait-interview/interview-transcript/interview-transcript.tsx"
+    ],
+    "src/fsd/pages/learner-portrait/ui/portrait-interview/portrait-interview-page/portrait-interview-page.stories.tsx#RetainedAnswer": [
+        "src/fsd/pages/learner-portrait/ui/portrait-interview/interview-recovery/interview-recovery.tsx"
+    ],
+    "src/fsd/pages/learner-portrait/ui/portrait-interview/portrait-interview-page/portrait-interview-page.stories.tsx#StopPending": [
+        "src/fsd/pages/learner-portrait/ui/portrait-interview/interview-error-notice/interview-error-notice.tsx"
+    ],
+    "src/fsd/pages/learner-portrait/ui/portrait-interview/portrait-interview-page/portrait-interview-page.stories.tsx#SuggestedGoal": [
+        "src/fsd/pages/learner-portrait/ui/portrait-interview/interview-proposal/interview-proposal.tsx"
+    ],
+    "src/fsd/pages/learner-portrait/ui/portrait-interview/ui/interview-preference-fields/interview-preference-fields.stories.tsx#ExamplesFirst": [
+        "src/fsd/pages/learner-portrait/ui/portrait-interview/interview-choice/interview-choice.tsx"
+    ],
+    "src/fsd/pages/login/ui/login-page/login-page.stories.tsx#SignIn": [
+        "src/fsd/features/auth/ui/auth-links/auth-links.tsx",
+        "src/fsd/features/auth/ui/login-form/login-form.tsx"
+    ],
+    "src/fsd/pages/profile/ui/profile-page/profile-page.stories.tsx#AccountWithoutPreferenceServices": [
+        "src/fsd/features/change-locale/ui/language-switcher/language-switcher.tsx",
+        "src/fsd/features/portrait-entry/ui/portrait-entry-card/portrait-entry-card.tsx",
+        "src/fsd/features/text-ai-preferences/ui/model-preference-section/model-preference-section.tsx",
+        "src/fsd/pages/profile/ui/profile-page/ui/account-tab/account-tab.tsx",
+        "src/fsd/pages/profile/ui/profile-page/ui/authenticated-profile/authenticated-profile.tsx",
+        "src/fsd/pages/profile/ui/profile-page/ui/settings-parts/action-row/action-row.tsx",
+        "src/fsd/pages/profile/ui/profile-page/ui/settings-parts/settings-section/settings-section.tsx"
+    ],
+    "src/fsd/pages/profile/ui/profile-page/profile-page.stories.tsx#Billing": [
+        "src/fsd/pages/profile/ui/profile-page/ui/billing-tabs/billing-tab/billing-tab.tsx"
+    ],
+    "src/fsd/pages/reset-password/ui/reset-password-page/reset-password-page.stories.tsx#EnterCode": [
+        "src/fsd/features/auth/ui/reset-password-form/reset-password-form.tsx"
+    ],
+    "src/fsd/pages/route-recovery/ui/route-recovery/route-recovery.stories.tsx#English": [
+        "src/fsd/shared/ui/empty-state/ui/error-state/error-state.tsx"
+    ],
+    "src/fsd/pages/signup/ui/signup-page/signup-page.stories.tsx#NewAccount": [
+        "src/fsd/features/auth/ui/signup-form/signup-form.tsx"
+    ],
+    "src/fsd/pages/texts/ui/public-page/shared-texts-page/shared-texts-page.stories.tsx#MissingShareKey": [
+        "src/fsd/pages/texts/ui/public-page/public-header/public-header.tsx"
+    ],
+    "src/fsd/pages/texts/ui/workspace-page/ui/text-workspace/text-workspace.stories.tsx#ComposeUnfiledPassage": [
+        "src/fsd/pages/texts/ui/workspace-page/ui/workspace-actions/workspace-actions.tsx",
+        "src/fsd/pages/texts/ui/workspace-page/ui/workspace-compose/workspace-compose.tsx",
+        "src/fsd/pages/texts/ui/workspace-page/ui/workspace-document/workspace-document.tsx",
+        "src/fsd/pages/texts/ui/workspace-page/ui/workspace-languages/workspace-languages.tsx"
+    ],
+    "src/fsd/pages/verify-email/ui/verify-email-page/verify-email-page.stories.tsx#VerifyAddress": [
+        "src/fsd/features/auth/ui/verify-email-form/verify-email-form.tsx"
+    ],
+    "src/fsd/pages/workbook-guide/ui/workbook-exercises-page/workbook-exercises-page.stories.tsx#VocabularyRecall": [
+        "src/fsd/pages/workbook-guide/ui/exercise-explorer/exercise-explorer.tsx",
+        "src/fsd/pages/workbook-guide/ui/workbook-exercises-layout/workbook-exercises-layout.tsx"
+    ],
+    "src/fsd/shared/ui/badge/badge.stories.tsx#States": [
+        "src/fsd/shared/ui/badge/ui/chip/chip.tsx"
+    ],
+    "src/fsd/shared/ui/card/card.stories.tsx#SavedLesson": [
+        "src/fsd/shared/ui/card/ui/card-content/card-content.tsx",
+        "src/fsd/shared/ui/card/ui/card-description/card-description.tsx",
+        "src/fsd/shared/ui/card/ui/card-footer/card-footer.tsx",
+        "src/fsd/shared/ui/card/ui/card-header/card-header.tsx",
+        "src/fsd/shared/ui/card/ui/card-title/card-title.tsx"
+    ],
+    "src/fsd/shared/ui/dialog/dialog.stories.tsx#UrgentDecision": [
+        "src/fsd/shared/ui/dialog/ui/alert-dialog/alert-dialog.tsx"
+    ],
+    "src/fsd/shared/ui/exercise-card/exercise-card.stories.tsx#Correct": [
+        "src/fsd/shared/ui/exercise-card/ui/exercise-answer-option/exercise-answer-option.tsx"
+    ],
+    "src/fsd/shared/ui/menu/menu.stories.tsx#Default": [
+        "src/fsd/shared/ui/menu/ui/menu-item/menu-item.tsx"
+    ],
+    "src/fsd/shared/ui/popover/popover.stories.tsx#PracticePacePicker": [
+        "src/fsd/shared/ui/popover/ui/popover-accessories/popover-close/popover-close.tsx",
+        "src/fsd/shared/ui/popover/ui/popover-accessories/popover-header/popover-header.tsx",
+        "src/fsd/shared/ui/popover/ui/popover-accessories/popover-item/popover-item.tsx",
+        "src/fsd/shared/ui/popover/ui/popover-accessories/popover-separator/popover-separator.tsx"
+    ],
+    "src/fsd/shared/ui/skeleton/skeleton.stories.tsx#LoadingLessonCard": [
+        "src/fsd/shared/ui/skeleton/ui/skeleton-card/skeleton-card.tsx"
+    ],
+    "src/fsd/shared/ui/toast/toast.stories.tsx#Tones": [
+        "src/fsd/shared/ui/toast/ui/toast-view/toast-view.tsx"
+    ],
+    "src/fsd/widgets/app-shell/ui/application-chrome/application-chrome.stories.tsx#Library": [
+        "src/fsd/widgets/app-shell/ui/account-area/account-area.tsx",
+        "src/fsd/widgets/app-shell/ui/app-shell/app-shell.tsx",
+        "src/fsd/widgets/app-shell/ui/create-menu/create-menu.tsx",
+        "src/fsd/widgets/app-shell/ui/resource-list/resource-list.tsx",
+        "src/fsd/widgets/app-shell/ui/resource-list/ui/resource-row/resource-row.tsx",
+        "src/fsd/widgets/app-shell/ui/resource-section/resource-section.tsx",
+        "src/fsd/widgets/app-shell/ui/sidebar/sidebar.tsx"
+    ],
+    "src/fsd/widgets/app-shell/ui/application-chrome/application-chrome.stories.tsx#ResourceSearch": [
+        "src/fsd/widgets/app-shell/ui/command-palette/command-palette.tsx",
+        "src/fsd/widgets/app-shell/ui/command-palette/ui/palette-row/palette-row.tsx"
+    ],
+    "src/fsd/widgets/contextual-assistant/ui/contextual-assistant/ui/conversation-messages/conversation-messages.stories.tsx#Completed": [
+        "src/fsd/widgets/contextual-assistant/ui/contextual-assistant/ui/chat-markdown/chat-markdown.tsx",
+        "src/fsd/widgets/contextual-assistant/ui/contextual-assistant/ui/prompt-message/prompt-message.tsx",
+        "src/fsd/widgets/contextual-assistant/ui/contextual-assistant/ui/response-actions/response-actions.tsx"
+    ],
+    "src/fsd/widgets/contextual-assistant/ui/contextual-assistant/ui/conversation-messages/conversation-messages.stories.tsx#Empty": [
+        "src/fsd/widgets/contextual-assistant/ui/contextual-assistant/ui/conversation-empty/conversation-empty.tsx"
+    ],
+    "src/fsd/widgets/contextual-assistant/ui/contextual-assistant/ui/knowledge-draft-card/knowledge-draft-card.stories.tsx#Editor": [
+        "src/fsd/widgets/contextual-assistant/ui/contextual-assistant/ui/tutor-note-form/tutor-note-form.tsx"
+    ],
+    "src/fsd/widgets/contextual-assistant/ui/contextual-assistant/ui/prompt-picker/prompt-picker.stories.tsx#BrowseAndSearch": [
+        "src/fsd/shared/ui/command-menu/ui/command-menu-item/command-menu-item.tsx"
+    ],
+    "src/fsd/widgets/dictionary-editor/ui/dictionary-editor/dictionary-editor.stories.tsx#DictionaryUnavailable": [
+        "src/fsd/widgets/dictionary-editor/ui/editor-load-error/editor-load-error.tsx"
+    ],
+    "src/fsd/widgets/dictionary-editor/ui/dictionary-editor/dictionary-editor.stories.tsx#OwnerActions": [
+        "src/fsd/features/flashcard-training/ui/training-launcher/flashcard-practice-launcher/flashcard-practice-launcher.tsx",
+        "src/fsd/features/flashcard-training/ui/training-launcher/training-launcher/training-launcher.tsx",
+        "src/fsd/widgets/dictionary-editor/ui/editor-add-card/editor-add-card.tsx",
+        "src/fsd/widgets/dictionary-editor/ui/editor-cards/editor-cards.tsx",
+        "src/fsd/widgets/dictionary-editor/ui/editor-feedback/editor-feedback.tsx",
+        "src/fsd/widgets/dictionary-editor/ui/editor-secondary-actions/editor-secondary-actions.tsx",
+        "src/fsd/widgets/dictionary-editor/ui/editor-summary/editor-summary.tsx"
+    ],
+    "src/fsd/widgets/knowledge-vocabulary/ui/knowledge-vocabulary-practice/knowledge-vocabulary-practice.stories.tsx#SavedVocabulary": [
+        "src/fsd/widgets/knowledge-vocabulary/ui/knowledge-vocabulary-practice/ui/vocabulary-training/vocabulary-training.tsx"
+    ]
+}

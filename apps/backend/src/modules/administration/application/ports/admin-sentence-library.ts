@@ -1,4 +1,4 @@
-import type { SentenceLibraryStore } from '../../../learning/application/ports/sentence-library-store';
+import type { SentenceLibraryStore } from '../../../learning';
 
 /** Learning owns saved sentence semantics; administration owns actor authorization and audit. */
 export type AdminSentenceLibrary = Pick<

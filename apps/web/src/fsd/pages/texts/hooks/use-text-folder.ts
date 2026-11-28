@@ -1,3 +1,5 @@
+import { textsKeys } from '@/fsd/entities/texts';
+import { knowledgeKeys } from '@/fsd/entities/knowledge';
 import { useI18n } from '@/fsd/shared/i18n';
 import { showToast } from '@/fsd/shared/ui';
 import {
@@ -19,7 +21,7 @@ export function useTextFolder(
     const client = useQueryClient();
     const { t } = useI18n();
     const query = useInfiniteQuery({
-        queryKey: ['texts', userId, 'folder', folderId, lifecycle],
+        queryKey: textsKeys.list(userId, 'folder', folderId, lifecycle),
         initialPageParam: undefined as string | undefined,
         queryFn: ({ signal, pageParam }) =>
             requestWithSession((token) =>
@@ -50,9 +52,9 @@ export function useTextFolder(
 
     async function refresh() {
         await Promise.all([
-            client.invalidateQueries({ queryKey: ['texts', userId] }),
+            client.invalidateQueries({ queryKey: textsKeys.list(userId) }),
             client.invalidateQueries({
-                queryKey: ['library-navigation', userId],
+                queryKey: knowledgeKeys.navigation(userId),
             }),
         ]);
     }

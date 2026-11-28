@@ -43,8 +43,7 @@ export async function openTargetBinding({
     const env = parseEnv(await readFile(envFile, 'utf8'));
     validateApplyEnvironment(env, confirmedDatabase);
     const target = localOrigin(origin);
-    const { createPostgresClient } =
-        await import('../../packages/database/dist/index.js');
+    const { createPostgresClient } = await import('@languon/database');
     const sql = createPostgresClient({
         databaseUrl: env.DATABASE_URL,
         maxConnections: 1,

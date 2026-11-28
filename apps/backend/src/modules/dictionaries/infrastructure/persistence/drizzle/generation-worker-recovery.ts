@@ -1,10 +1,13 @@
-import { usesLegacyAction } from '../../../../ai-credits/infrastructure/persistence/drizzle/legacy-action-accounting';
+import { isJobActionSnapshot } from '../../../../ai-credits/transactions';
 import { and, asc, eq, isNotNull, isNull, lte } from 'drizzle-orm';
 import type { DictionaryGenerationStore } from '../../../application/ports/dictionary-generation-store';
 import { dictionaryGenerationJobsTable } from './schema';
 import type { GenerationStoreContext, Transaction } from './generation-context';
 
-import { settleCurrentAiCreditAttempt } from './generation-accounting';
+import {
+    dictionaryWorkerAccountingCondition,
+    settleCurrentAiCreditAttempt,
+} from './generation-accounting';
 import { scheduleDocumentCleanup } from './generation-cancellation';
 
 export async function recoverGenerationJobs(
@@ -27,12 +30,9 @@ export async function recoverGenerationJobs(
                     : isNull(
                           dictionaryGenerationJobsTable.selectedExecutionVersion,
                       ),
-                input.creditSettlementRevision === 1
-                    ? undefined
-                    : eq(
-                          dictionaryGenerationJobsTable.aiCreditAccounted,
-                          false,
-                      ),
+                dictionaryWorkerAccountingCondition(
+                    input.creditSettlementRevision === 1,
+                ),
             ),
         )
         .orderBy(asc(dictionaryGenerationJobsTable.leaseDeadline))
@@ -43,7 +43,7 @@ export async function recoverGenerationJobs(
         const cancelled = job.cancellationRequestedAt !== null;
         const exhausted =
             job.attemptCount >= job.maxAttempts ||
-            (usesLegacyAction(job.selectedExecutionSnapshot) &&
+            (isJobActionSnapshot(job.selectedExecutionSnapshot) &&
                 job.aiCreditProviderDispatchedAt !== null);
 
         await settleCurrentAiCreditAttempt(tx, job, {
@@ -58,9 +58,6 @@ export async function recoverGenerationJobs(
         await tx
             .update(dictionaryGenerationJobsTable)
             .set({
-                aiCreditReservationId: job.aiCreditAccounted
-                    ? null
-                    : job.aiCreditReservationId,
                 completedAt: cancelled || exhausted ? input.context.now : null,
                 executionState: cancelled
                     ? 'cancelled'
@@ -145,12 +142,9 @@ export async function recoverGenerationJobs(
                     : isNull(
                           dictionaryGenerationJobsTable.selectedExecutionVersion,
                       ),
-                input.creditSettlementRevision === 1
-                    ? undefined
-                    : eq(
-                          dictionaryGenerationJobsTable.aiCreditAccounted,
-                          false,
-                      ),
+                dictionaryWorkerAccountingCondition(
+                    input.creditSettlementRevision === 1,
+                ),
             ),
         )
         .limit(25)
@@ -169,9 +163,6 @@ export async function recoverGenerationJobs(
         await tx
             .update(dictionaryGenerationJobsTable)
             .set({
-                aiCreditReservationId: job.aiCreditAccounted
-                    ? null
-                    : job.aiCreditReservationId,
                 completedAt: input.context.now,
                 executionState: 'cancelled',
                 failureCategory:

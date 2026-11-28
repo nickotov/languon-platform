@@ -1,3 +1,25 @@
+import { waitForBlockedWriters } from '../support/wait-for-blocked-writers';
+import { createAdministrationRoutes } from '../../../src/modules/administration/interface/http/administration.routes';
+import {
+    textAiProbesTable,
+    textAiProbeRecoveriesTable,
+} from '../../../src/modules/text-ai/infrastructure/persistence/drizzle/probe-schema';
+import { TextAiFlowIdSchema } from '@languon/contracts';
+import { createAdminTextAiRoutingComposition } from '../../../src/infrastructure/text-ai/admin-routing-composition';
+import { textAiRoutingRevisionsTable } from '../../../src/modules/text-ai/infrastructure/persistence/drizzle/routing-schema';
+import { randomUUID } from 'node:crypto';
+import { AuthHttpPolicy } from '../../../src/interface/http/auth-http-policy';
+import { createChargingAdministrationRoutes } from '../../../src/modules/ai-credits/composition/administration';
+import { authorizeAdminHttpMutation } from '../../../src/modules/administration/composition';
+import { aiProviderPriceRevisionsTable } from '../../../src/modules/ai-credits/infrastructure/persistence/drizzle/provider-price-schema';
+import { aiAccountingRecordsTable } from '../../../src/modules/ai-credits/infrastructure/persistence/drizzle/accounting-schema';
+import {
+    capabilityPolicyRevisionsTable,
+    aiAccountingSettingsRevisionsTable,
+} from '../../../src/modules/ai-credits/infrastructure/persistence/drizzle/capability-policy-schema';
+import { modelPriceRevisionsTable } from '../../../src/modules/ai-credits/infrastructure/persistence/drizzle/model-price-schema';
+import { textAiModelCatalog } from '../../../src/modules/text-ai/application/text-ai-provider-catalog';
+import { loadAdministrationEnvironment } from '../../../src/config/administration-environment';
 import { createSentenceLibraryAdministrationHooks } from '../../../src/modules/administration/infrastructure/sentence-library-administration-hooks';
 import {
     dictionaryAiConfigurationRevisionsTable,
@@ -73,6 +95,304 @@ describe.runIf(isDatabaseIntegrationEnabled())(
 
         afterAll(async () => {
             await client.end();
+        });
+
+        it('prevents queued financial HTTP writes after session revocation and preserves all ledgers', async () => {
+            const { database } = await seed();
+            const principal = {
+                actor: { id: ownerId },
+                sessionId: '0198c302-93c8-7536-a0e5-055605f614db',
+            };
+            const authorizeSensitiveOperation = vi
+                .fn()
+                .mockResolvedValue(principal);
+            const administration = {
+                authorizeOperation: authorizeSensitiveOperation,
+                authorizeSensitiveOperation,
+            } as unknown as Parameters<
+                typeof createChargingAdministrationRoutes
+            >[0]['administration'];
+            const policy = new AuthHttpPolicy({
+                allowedOrigins: ['http://localhost:3001'],
+                appEnvironment: 'test',
+                refreshTokenTtlSeconds: 3600,
+            });
+            const app = createChargingAdministrationRoutes({
+                database,
+                authorizeMutation: authorizeAdminHttpMutation,
+                administration,
+                policy,
+            });
+
+            const { execute, routing, probeRoutes } = browserProbeRoutes(
+                database,
+                administration,
+                policy,
+            );
+
+            app.route('/', routing.routes);
+            app.route('/', probeRoutes);
+
+            const reason = 'Reviewed disposable publication';
+            const routeId = 'deepseek/deepseek-flash';
+            const writes = [
+                [
+                    '/admin/ai-settings/probes',
+                    {
+                        routeId,
+                        approvedMaximumCostUsd: '0.01',
+                        kind: 'flow',
+                        flowId: 'sentence-check',
+                    },
+                ],
+                [
+                    '/admin/ai-settings/probes/0198c400-655c-7b8a-aa46-29a1e2652e62/recover',
+                    { reason, confirmedUpstreamStopped: true },
+                ],
+
+                [
+                    '/admin/ai/routing',
+                    {
+                        expectedVersion: 0,
+                        reason,
+                        configuration: {
+                            default: {
+                                primaryRouteId: routeId,
+                                fallbackRouteIds: [],
+                            },
+                            overrides: {},
+                            enabledRouteIds: [routeId],
+                            flowTariffs: Object.fromEntries(
+                                TextAiFlowIdSchema.options.map((flow) => [
+                                    flow,
+                                    {
+                                        inputCreditsPerMillionTokens: 1,
+                                        outputCreditsPerMillionTokens: 1,
+                                        cachedInputCreditsPerMillionTokens: 1,
+                                    },
+                                ]),
+                            ),
+                        },
+                    },
+                ],
+                [
+                    '/admin/ai/routing/disable',
+                    { expectedVersion: 1, routeId, reason },
+                ],
+                [
+                    '/admin/ai/model-prices',
+                    {
+                        providerId: 'kie',
+                        modelId: 'elevenlabs/text-to-speech-turbo-2-5',
+                        meter: 'speech-characters',
+                        expectedVersion: 1,
+                        creditsPer1000Characters: 100,
+                        minimumCredits: 1,
+                        inputCreditsPerMillionTokens: null,
+                        outputCreditsPerMillionTokens: null,
+                        provisional: true,
+                        reason,
+                    },
+                ],
+                [
+                    '/admin/ai/capability-policies',
+                    {
+                        capability: 'speech',
+                        expectedVersion: 0,
+                        funding: 'operator',
+                        reason,
+                    },
+                ],
+                [
+                    '/admin/ai/accounting-settings',
+                    {
+                        expectedVersion: 0,
+                        defaultMaxCreditsPerAction: null,
+                        reason,
+                    },
+                ],
+                [
+                    '/admin/ai/accounting/provider-prices',
+                    {
+                        providerId: 'test',
+                        modelId: 'fake',
+                        meter: 'text-tokens',
+                        inputUsdPerMillionTokens: '0.000001',
+                        outputUsdPerMillionTokens: '0.000001',
+                        cacheReadUsdPerMillionTokens: null,
+                        cacheWriteUsdPerMillionTokens: null,
+                        usdPer1000Characters: null,
+                        effectiveAt: new Date().toISOString(),
+                        sourceReference: reason,
+                        sourceUrl: null,
+                        reason,
+                        expectedVersion: 0,
+                    },
+                ],
+                [
+                    '/admin/ai/accounting/records',
+                    {
+                        kind: 'payment',
+                        ownerId: targetId,
+                        credits: '2.000',
+                        amountUsd: '1.000000',
+                        feeUsd: '0.000000',
+                        occurredAt: new Date().toISOString(),
+                        reference: 'external-receipt',
+                        reason,
+                        source: 'manual',
+                        idempotencyKey: randomUUID(),
+                    },
+                ],
+            ] as const;
+            const counts = () =>
+                Promise.all(
+                    [
+                        textAiRoutingRevisionsTable,
+                        modelPriceRevisionsTable,
+                        capabilityPolicyRevisionsTable,
+                        aiAccountingSettingsRevisionsTable,
+                        aiProviderPriceRevisionsTable,
+                        aiAccountingRecordsTable,
+                        aiCreditGrantsTable,
+                        textAiProbesTable,
+                        textAiProbeRecoveriesTable,
+                    ].map((table) => database.$count(table)),
+                );
+            const before = await counts();
+            const pending: Promise<Response>[] = [];
+            await database.transaction(async (tx) => {
+                await tx.execute(
+                    sql`select pg_advisory_xact_lock(${activeOwnerMutationLock})`,
+                );
+
+                for (const [path, body] of writes) {
+                    pending.push(
+                        Promise.resolve(
+                            app.request(path, {
+                                method: path.endsWith('/accounting-settings')
+                                    ? 'PATCH'
+                                    : 'POST',
+                                headers: {
+                                    Authorization: 'Bearer fake.local.token',
+                                    Origin: 'http://localhost:3001',
+                                    'Content-Type': 'application/json',
+                                },
+                                body: JSON.stringify(body),
+                            }),
+                        ),
+                    );
+                }
+
+                await vi.waitFor(() =>
+                    expect(authorizeSensitiveOperation).toHaveBeenCalledTimes(
+                        writes.length,
+                    ),
+                );
+
+                await tx
+                    .update(authSessionsTable)
+                    .set({ revokedAt: new Date(), revocationReason: 'logout' })
+                    .where(eq(authSessionsTable.id, principal.sessionId));
+            });
+
+            for (const response of await Promise.all(pending)) {
+                expect(response.status, await response.clone().text()).toBe(
+                    403,
+                );
+            }
+
+            expect(execute).not.toHaveBeenCalled();
+            expect(await counts()).toEqual(before);
+        });
+
+        it('rejects a revoked browser before external probe dispatch and records zero expense', async () => {
+            const { database } = await seed();
+            const sessionId = '0198c302-93c8-7536-a0e5-055605f614db';
+            const administration = {
+                authorizeOperation: vi
+                    .fn()
+                    .mockResolvedValue({ actor: { id: ownerId }, sessionId }),
+            } as unknown as Parameters<
+                typeof createAdministrationRoutes
+            >[0]['administration'];
+            const policy = new AuthHttpPolicy({
+                allowedOrigins: ['http://localhost:3001'],
+                appEnvironment: 'test',
+                refreshTokenTtlSeconds: 3600,
+            });
+            const { execute, probeRoutes } = browserProbeRoutes(
+                database,
+                administration,
+                policy,
+            );
+            const identity = {
+                providerId: 'synthetic-probe',
+                modelId: 'synthetic-model',
+                meter: 'text-tokens' as const,
+            };
+
+            await database.insert(aiProviderPriceRevisionsTable).values({
+                ...identity,
+                id: randomUUID(),
+                version: 1,
+                effectiveAt: now,
+                createdAt: now,
+                createdBy: ownerId,
+                data: {
+                    ...identity,
+                    inputUsdPerMillionTokens: '0.3',
+                    outputUsdPerMillionTokens: '1.2',
+                    cacheReadUsdPerMillionTokens: null,
+                    cacheWriteUsdPerMillionTokens: null,
+                    usdPer1000Characters: null,
+                    effectiveAt: now.toISOString(),
+                    sourceReference: 'synthetic-test',
+                    sourceUrl: null,
+                    reason: 'Synthetic local probe fixture',
+                },
+            });
+
+            // Commit the revocation with the successful reservation so it falls
+            // deterministically between admission and external execution.
+            await database.execute(sql`create function test_logout_after_probe_reservation() returns trigger language plpgsql as $$
+                begin
+                    update auth_sessions set revoked_at = clock_timestamp(), revocation_reason = 'logout'
+                        where user_id = new.actor_id and revoked_at is null;
+                    return new;
+                end; $$`);
+
+            await database.execute(sql`create trigger test_logout_after_probe_reservation after insert on text_ai_probes
+                for each row execute function test_logout_after_probe_reservation()`);
+
+            const response = await probeRoutes.request(
+                '/admin/ai-settings/probes',
+                {
+                    method: 'POST',
+                    headers: {
+                        authorization: 'Bearer fake.local.token',
+                        'content-type': 'application/json',
+                        origin: 'http://localhost:3001',
+                    },
+                    body: JSON.stringify({
+                        routeId: 'deepseek/deepseek-flash',
+                        approvedMaximumCostUsd: '0.01',
+                        kind: 'flow',
+                        flowId: 'sentence-check',
+                    }),
+                },
+            );
+
+            expect(response.status, await response.clone().text()).toBe(403);
+            expect(execute).not.toHaveBeenCalled();
+            expect(
+                await database
+                    .select({
+                        state: textAiProbesTable.state,
+                        cost: textAiProbesTable.costMicros,
+                    })
+                    .from(textAiProbesTable),
+            ).toEqual([{ state: 'failed', cost: 0n }]);
         });
 
         it('revalidates the sentence actor and commits content-free audit with its transaction', async () => {
@@ -335,8 +655,16 @@ describe.runIf(isDatabaseIntegrationEnabled())(
             vi.stubEnv('DICTIONARY_AI_DEEPSEEK_CREDENTIAL_CONFIGURED', 'true');
             vi.stubEnv('DICTIONARY_AI_KIE_CREDENTIAL_CONFIGURED', 'true');
             vi.stubEnv('DICTIONARY_AI_MANAGED_ROUTING_ENABLED', 'true');
+            vi.stubEnv('EVOLINK_API_KEY', 'gateway-secret-never-returned');
             try {
                 const { database, store } = await seed();
+                // The store must use the capability snapshot taken during composition.
+                vi.stubEnv(
+                    'DICTIONARY_AI_DEEPSEEK_CREDENTIAL_CONFIGURED',
+                    'false',
+                );
+
+                vi.stubEnv('DICTIONARY_AI_MANAGED_ROUTING_ENABLED', 'false');
                 const fetchProvider = vi
                     .fn()
                     .mockResolvedValueOnce({ status: 200 } as Response)
@@ -347,6 +675,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                     credentials: {
                         DEEPSEEK_API_KEY: 'deepseek-secret-never-returned',
                         KIE_API_KEY: 'kie-secret-never-returned',
+                        EVOLINK_API_KEY: 'gateway-secret-never-returned',
                     },
                     database,
                     fetchProvider,
@@ -368,6 +697,14 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                             health: expect.objectContaining({
                                 status: 'unverified',
                             }),
+                            id: 'evolink',
+                        }),
+                        expect.objectContaining({
+                            health: expect.objectContaining({
+                                status: 'unavailable',
+                                message:
+                                    'Provider model is retired and cannot execute.',
+                            }),
                             id: 'kie',
                         }),
                     ]),
@@ -381,7 +718,9 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                     await database
                         .select()
                         .from(dictionaryAiWorkerObservationsTable),
-                ).toHaveLength(2);
+                ).toHaveLength(textAiModelCatalog.length);
+
+                expect(fetchProvider).toHaveBeenCalledTimes(2);
             } finally {
                 vi.unstubAllEnvs();
             }
@@ -742,6 +1081,55 @@ describe.runIf(isDatabaseIntegrationEnabled())(
             });
         });
 
+        it('checks freshness after the actor session row unlocks and preserves the credit denial audit', async () => {
+            const { database, store } = await seed();
+            const adjustment = creditMutation(randomUUID(), randomUUID(), 0);
+            await database
+                .update(authSessionsTable)
+                .set({
+                    authenticatedAt: sql`clock_timestamp() - interval '5 minutes' + interval '1 second'`,
+                })
+                .where(eq(authSessionsTable.id, adjustment.actorSessionId));
+
+            let result!: ReturnType<typeof store.adjustAiCredits>;
+            await database.transaction(async (tx) => {
+                const [session] = await tx
+                    .select({
+                        authenticatedAt: authSessionsTable.authenticatedAt,
+                    })
+                    .from(authSessionsTable)
+                    .where(eq(authSessionsTable.id, adjustment.actorSessionId))
+                    .for('update');
+
+                result = store.adjustAiCredits({
+                    ...adjustment,
+                    amountCredits: 50,
+                    expiresAt: null,
+                });
+
+                await waitForBlockedWriters(client, 1);
+                await tx.execute(
+                    sql`select pg_sleep(greatest(0, extract(epoch from (${session!.authenticatedAt.toISOString()}::timestamptz + interval '5 minutes' - clock_timestamp())))::double precision)`,
+                );
+            });
+
+            expect(await result).toMatchObject({
+                ok: false,
+                rejection: 'recent_authentication_required',
+            });
+
+            expect(await database.$count(aiCreditGrantsTable)).toBe(0);
+            const [event] = await database
+                .select()
+                .from(adminAuditEventsTable)
+                .where(eq(adminAuditEventsTable.id, adjustment.audit.id));
+
+            expect(event).toMatchObject({
+                outcome: 'rejected',
+                metadata: { rejection: 'recent_authentication_required' },
+            });
+        });
+
         it('allows repeated trace correlation without turning it into idempotency', async () => {
             const { database, store } = await seed();
             const correlationId = '0198c303-06db-7ed2-a917-ac60af3c5ea0';
@@ -1028,6 +1416,55 @@ describe.runIf(isDatabaseIntegrationEnabled())(
     },
 );
 
+function browserProbeRoutes(
+    database: Awaited<ReturnType<typeof seed>>['database'],
+    administration: Parameters<
+        typeof createAdministrationRoutes
+    >[0]['administration'],
+    policy: AuthHttpPolicy,
+) {
+    const execute = vi
+        .fn()
+        .mockRejectedValue(new Error('Unexpected probe dispatch'));
+    const routing = createAdminTextAiRoutingComposition({
+        database,
+        administration,
+        policy,
+        credentials: {},
+        limits: {
+            maximumCostMicros: 10000n,
+            dailyMaximumCostMicros: 10000n,
+            cooldownSeconds: 1,
+            evidenceHours: 1,
+        },
+        timeoutMs: 100,
+        executor: {
+            identity: ({ routeId }) => ({
+                routeId,
+                providerId: 'synthetic-probe',
+                modelId: 'synthetic-model',
+                fingerprint: 'a'.repeat(64),
+            }),
+            execute,
+        },
+    });
+
+    const probeRoutes = createAdministrationRoutes({
+        administration,
+        policy,
+        textAiProbes: routing.probes,
+        aiCatalog: { list: () => [], detail: () => undefined },
+        authentication: {} as Parameters<
+            typeof createAdministrationRoutes
+        >[0]['authentication'],
+        passkeys: {} as Parameters<
+            typeof createAdministrationRoutes
+        >[0]['passkeys'],
+    });
+
+    return { execute, routing, probeRoutes };
+}
+
 async function seed(
     options: { ownerMembership?: boolean; targetVerified?: boolean } = {},
 ) {
@@ -1108,7 +1545,11 @@ async function seed(
         database,
         journal,
         operator: new DrizzleAdministrationOperator(database),
-        store: new DrizzleAdministrationStore(database, journal),
+        store: new DrizzleAdministrationStore({
+            database,
+            cancellationJournal: journal,
+            deployment: loadAdministrationEnvironment(process.env),
+        }),
     };
 }
 

@@ -1,3 +1,4 @@
+import { dictionaryKeys } from '@/fsd/entities/dictionary';
 import type {
     ImportDictionaryRequest,
     PreviewDictionaryImportRequest,
@@ -51,7 +52,10 @@ export function useLibraryImport(requestWithSession: RequestWithSession) {
             importAttempt.current = null;
             setImportOpen(false);
             setImportPreview(null);
-            void queryClient.invalidateQueries({ queryKey: ['dictionaries'] });
+            void queryClient.invalidateQueries({
+                queryKey: dictionaryKeys.list(),
+            });
+
             const suffix =
                 response.mode === 'ai'
                     ? `?batchGenerationJob=${encodeURIComponent(response.job.id)}`

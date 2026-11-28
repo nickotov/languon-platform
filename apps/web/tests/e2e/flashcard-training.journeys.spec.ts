@@ -1,3 +1,4 @@
+import { createDictionaryInBrowser } from './support/create-dictionary';
 // @user-flow-revision shared-pronunciation-playback sha256:4432d47d2e2be1db
 import {
     expect,
@@ -99,20 +100,12 @@ async function createDictionaryWithCard(
     name: string,
 ): Promise<void> {
     await page.goto('/dictionaries');
-    await page
-        .getByRole('main')
-        .getByRole('button', { name: 'New dictionary', exact: true })
-        .click();
-
-    await page.getByLabel('Name').fill(name);
-    await page
-        .getByLabel('Description')
-        .fill('Synthetic flashcard journey data.');
-
-    await page.getByLabel('Translate from').selectOption('en');
-    await page.getByLabel('Translate to').selectOption('es');
-    await page.getByRole('button', { name: 'Create dictionary' }).click();
-    await expect(page.getByRole('heading', { name })).toBeVisible();
+    await createDictionaryInBrowser(page, {
+        name,
+        description: 'Synthetic flashcard journey data.',
+        sourceLanguage: 'en',
+        targetLanguage: 'es',
+    });
 
     await page.getByRole('button', { name: 'Add card' }).click();
     await page.getByLabel(/^Source word or phrase/).fill('work of art');
@@ -126,17 +119,13 @@ async function createArabicDictionaryWithLongCard(
     name: string,
 ): Promise<void> {
     await page.goto('/dictionaries');
-    await page
-        .getByRole('main')
-        .getByRole('button', { name: 'New dictionary', exact: true })
-        .click();
+    await createDictionaryInBrowser(page, {
+        name,
+        description: 'Synthetic RTL card data.',
+        sourceLanguage: 'ar',
+        targetLanguage: 'en',
+    });
 
-    await page.getByLabel('Name').fill(name);
-    await page.getByLabel('Description').fill('Synthetic RTL card data.');
-    await page.getByLabel('Translate from').selectOption('ar');
-    await page.getByLabel('Translate to').selectOption('en');
-    await page.getByRole('button', { name: 'Create dictionary' }).click();
-    await expect(page.getByRole('heading', { name })).toBeVisible();
     await page.getByRole('button', { name: 'Add card' }).click();
     await page.getByLabel(/^Source word or phrase/).fill('العربية '.repeat(45));
     await page

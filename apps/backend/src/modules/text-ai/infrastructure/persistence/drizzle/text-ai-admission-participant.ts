@@ -13,10 +13,7 @@ import {
     TextAiSelectionUnavailableError,
     type TextAiAdmissionParticipant,
 } from '../../../application/text-ai-admission-participant';
-import {
-    defaultTextAiAvailabilityPolicy,
-    type TextAiAvailabilityPolicy,
-} from './text-ai-catalog-query';
+import { type TextAiAvailabilityPolicy } from '../../../application/availability-policy';
 import {
     isConversationExecutionCapableObservation,
     isSentenceExecutionCapableObservation,
@@ -40,7 +37,7 @@ type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
 export class DrizzleTextAiAdmissionParticipant implements TextAiAdmissionParticipant {
     constructor(
         private readonly transaction: Transaction,
-        private readonly policy: TextAiAvailabilityPolicy = defaultTextAiAvailabilityPolicy(),
+        private readonly policy: TextAiAvailabilityPolicy,
         // Retained constructor compatibility during rolling deployment; customer
         // tariffs now come only from the routing revision, never model prices.
         _legacyPrices?: Pick<DrizzleModelPriceParticipant, 'current'>,

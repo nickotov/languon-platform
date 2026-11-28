@@ -24,6 +24,7 @@ e2e_tests:
     - infra/deploy/tests/admin-edge.journey.test.mjs
 e2e_scenarios:
     - admin-owner-password-login-and-user-inspection
+    - admin-peer-owner-switch-and-sign-out
     - admin-owner-disable-and-restore-user
     - admin-owner-cancels-scheduled-deletion
     - admin-recent-authentication-required
@@ -117,6 +118,10 @@ secret, or owner-management credential.
 7. Enroll a passkey from the public account security page, sign out there, then
    use **Use a passkey** on the admin login page. Confirm the same database owner
    membership is still required after the passkey assertion.
+8. In Users, enter an unfinished search. In a second tab in the same browser,
+   open the admin login page and sign in as a different synthetic owner. The
+   first tab shows the new owner and clears the search. Sign out in either tab
+   and confirm both return to the login page.
 
 Expected result: both authentication methods establish an admin-specific
 session; all application authorization is server-backed; responsive and theme
@@ -304,6 +309,10 @@ one-year audit event and never removes unexpired entries.
 
 - `admin-owner-password-login-and-user-inspection` proves real password login,
   dedicated refresh bootstrap after reload, list search, and safe user detail.
+- `admin-peer-owner-switch-and-sign-out` queues the first owner's sign-out while
+  the second owner's sign-in is in progress. The new session remains usable,
+  the first tab clears its unfinished search, and the new owner's sign-out
+  returns both tabs to the login page.
 - `admin-owner-disable-and-restore-user` proves both audited status transitions
   for ordinary availability changes through the browser against PostgreSQL and
   Redis-backed authentication.
@@ -341,7 +350,9 @@ verified deterministically without shared services.
 - Expired access token with a valid admin refresh session: coordinate one
   refresh and retry the protected request once; do not persist either token.
   Cancelling an individual page request must not cancel cookie rotation shared
-  with other pending requests or turn their refresh into a sign-out.
+  with other pending requests or turn their refresh into a sign-out. If the
+  active owner changes while a mutation or sign-out waits, review the action
+  again under the new owner.
 - Recent authentication expired: require a fresh sign-in and never replay the
   original mutation.
 - Stale version: show conflict and require a refreshed decision.

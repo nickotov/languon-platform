@@ -9,6 +9,7 @@ import {
     SharedDictionaryNotFoundError,
 } from '../../../../../src/modules/dictionaries/application/dictionary-errors';
 
+const principal = { sessionId: 'session', userId: 'owner' };
 const signal = new AbortController().signal;
 const requestContext = { clientAddress: '192.0.2.10', signal };
 
@@ -25,13 +26,7 @@ describe('DictionaryService', () => {
             .fn()
             .mockResolvedValue(undefined);
         const service = new DictionaryService({
-            authentication: {
-                authenticate: vi.fn().mockResolvedValue({
-                    sessionId: 'session',
-                    userId: 'owner',
-                }),
-                requireRecentlyAuthenticatedSession,
-            },
+            requireRecentlyAuthenticatedSession,
             clock: { now: () => new Date() },
             cryptography: { fingerprint } as never,
             rateLimiter: {
@@ -53,7 +48,7 @@ describe('DictionaryService', () => {
         };
 
         await service.deleteDictionaryCards(
-            'access.token.value',
+            principal,
             '11111111-1111-4111-8111-111111111111',
             'idempotency-key-1234',
             request,
@@ -75,15 +70,9 @@ describe('DictionaryService', () => {
     it('rejects permanent deletion before storage when authentication is not recent', async () => {
         const deleteDictionaries = vi.fn();
         const service = new DictionaryService({
-            authentication: {
-                authenticate: vi.fn().mockResolvedValue({
-                    sessionId: 'session',
-                    userId: 'owner',
-                }),
-                requireRecentlyAuthenticatedSession: vi
-                    .fn()
-                    .mockRejectedValue(new RecentAuthenticationRequiredError()),
-            },
+            requireRecentlyAuthenticatedSession: vi
+                .fn()
+                .mockRejectedValue(new RecentAuthenticationRequiredError()),
             clock: { now: () => new Date() },
             cryptography: { fingerprint: vi.fn() } as never,
             rateLimiter: {
@@ -94,7 +83,7 @@ describe('DictionaryService', () => {
 
         await expect(
             service.deleteDictionaries(
-                'access.token.value',
+                principal,
                 'idempotency-key-1234',
                 {
                     scope: {
@@ -115,16 +104,12 @@ describe('DictionaryService', () => {
         expect(deleteDictionaries).not.toHaveBeenCalled();
     });
 
-    it('requires a verified active principal and applies the owner limiter before storage', async () => {
-        const authenticate = vi
-            .fn()
-            .mockResolvedValue({ sessionId: 'session', userId: 'owner' });
+    it('applies the verified principal’s owner limit before storage', async () => {
         const consume = vi.fn().mockResolvedValue({ allowed: true });
         const listDictionaries = vi
             .fn()
             .mockResolvedValue({ data: [], nextCursor: null });
         const service = new DictionaryService({
-            authentication: { authenticate },
             clock: { now: () => new Date('2026-08-21T00:00:00.000Z') },
             cryptography: {} as never,
             rateLimiter: { consume },
@@ -132,12 +117,11 @@ describe('DictionaryService', () => {
         });
 
         await service.listDictionaries(
-            'access.token.value',
+            principal,
             { lifecycle: 'active', limit: 25 },
             requestContext,
         );
 
-        expect(authenticate).toHaveBeenCalledWith('access.token.value');
         expect(consume).toHaveBeenCalledWith({
             key: 'owner',
             scope: 'owner',
@@ -151,12 +135,6 @@ describe('DictionaryService', () => {
 
     it('stops owner work at the bounded limiter and preserves retry metadata', async () => {
         const service = new DictionaryService({
-            authentication: {
-                authenticate: vi.fn().mockResolvedValue({
-                    sessionId: 'session',
-                    userId: 'owner',
-                }),
-            },
             clock: { now: () => new Date() },
             cryptography: {} as never,
             rateLimiter: {
@@ -170,7 +148,7 @@ describe('DictionaryService', () => {
 
         await expect(
             service.listDictionaries(
-                'access.token.value',
+                principal,
                 { lifecycle: 'active', limit: 25 },
                 requestContext,
             ),
@@ -178,7 +156,7 @@ describe('DictionaryService', () => {
 
         await expect(
             service.listDictionaries(
-                'access.token.value',
+                principal,
                 { lifecycle: 'active', limit: 25 },
                 requestContext,
             ),
@@ -195,12 +173,6 @@ describe('DictionaryService', () => {
             .fn()
             .mockImplementation(() => blocked);
         const service = new DictionaryService({
-            authentication: {
-                authenticate: vi.fn().mockResolvedValue({
-                    sessionId: 'session',
-                    userId: 'owner',
-                }),
-            },
             clock: { now: () => new Date() },
             cryptography: {} as never,
             rateLimiter: { consume },
@@ -229,11 +201,7 @@ describe('DictionaryService', () => {
             },
         };
         const pending = Array.from({ length: 4 }, () =>
-            service.previewDictionaryImport(
-                'access.token.value',
-                request,
-                requestContext,
-            ),
+            service.previewDictionaryImport(principal, request, requestContext),
         );
 
         await vi.waitFor(() =>
@@ -241,11 +209,7 @@ describe('DictionaryService', () => {
         );
 
         await expect(
-            service.previewDictionaryImport(
-                'access.token.value',
-                request,
-                requestContext,
-            ),
+            service.previewDictionaryImport(principal, request, requestContext),
         ).rejects.toMatchObject({ retryAfterSeconds: 1 });
 
         expect(consume).toHaveBeenCalledWith({
@@ -267,7 +231,6 @@ describe('DictionaryService', () => {
     it('uses one non-enumerating shared-not-found result for missing and wrong keys', async () => {
         const verifyShare = vi.fn().mockReturnValue(false);
         const service = new DictionaryService({
-            authentication: {} as never,
             clock: { now: () => new Date() },
             cryptography: {
                 fingerprint: vi.fn().mockReturnValue('share-rate-key'),
@@ -296,7 +259,6 @@ describe('DictionaryService', () => {
     it('charges random public locators from one client to the same bounded subject', async () => {
         const consume = vi.fn().mockResolvedValue({ allowed: true });
         const service = new DictionaryService({
-            authentication: {} as never,
             clock: { now: () => new Date() },
             cryptography: {
                 fingerprint: vi.fn().mockReturnValue('share-rate-key'),
@@ -351,27 +313,26 @@ describe('DictionaryService', () => {
         });
     });
 
-    it('honors an already-aborted request before authentication or storage', async () => {
+    it('honors an already-aborted request before charging the owner limiter', async () => {
         const controller = new AbortController();
         controller.abort(new Error('cancelled'));
-        const authenticate = vi.fn();
+        const consume = vi.fn();
         const service = new DictionaryService({
-            authentication: { authenticate },
             clock: { now: () => new Date() },
             cryptography: {} as never,
-            rateLimiter: {} as never,
+            rateLimiter: { consume },
             store: {} as never,
         });
 
         await expect(
             service.listDictionaries(
-                'access.token.value',
+                principal,
                 { lifecycle: 'active', limit: 25 },
                 { clientAddress: '192.0.2.10', signal: controller.signal },
             ),
         ).rejects.toThrow('cancelled');
 
-        expect(authenticate).not.toHaveBeenCalled();
+        expect(consume).not.toHaveBeenCalled();
     });
 
     it('reparses deterministic imports and commits every valid row in source order', async () => {
@@ -383,12 +344,6 @@ describe('DictionaryService', () => {
             warnings: [],
         });
         const service = new DictionaryService({
-            authentication: {
-                authenticate: vi.fn().mockResolvedValue({
-                    sessionId: 'session',
-                    userId: 'owner',
-                }),
-            },
             clock: { now: () => new Date('2026-08-26T00:00:00.000Z') },
             cryptography: {
                 fingerprint: vi
@@ -422,7 +377,7 @@ describe('DictionaryService', () => {
         };
 
         await service.importDictionary(
-            'access.token.value',
+            principal,
             'import-idempotency-key',
             request,
             requestContext,
@@ -445,12 +400,6 @@ describe('DictionaryService', () => {
     it('rejects AI selections that do not resolve to a valid reparsed row', async () => {
         const enqueueImportPairs = vi.fn();
         const service = new DictionaryService({
-            authentication: {
-                authenticate: vi.fn().mockResolvedValue({
-                    sessionId: 'session',
-                    userId: 'owner',
-                }),
-            },
             clock: { now: () => new Date('2026-08-26T00:00:00.000Z') },
             cryptography: {
                 fingerprint: vi
@@ -466,7 +415,7 @@ describe('DictionaryService', () => {
 
         await expect(
             service.importDictionary(
-                'access.token.value',
+                principal,
                 'import-ai-idempotency-key',
                 {
                     content: 'bank\tbanco',
@@ -498,12 +447,6 @@ describe('DictionaryService', () => {
 
     it('reports AI import as generation-unavailable when the format is not composed', async () => {
         const service = new DictionaryService({
-            authentication: {
-                authenticate: vi.fn().mockResolvedValue({
-                    sessionId: 'session',
-                    userId: 'owner',
-                }),
-            },
             clock: { now: () => new Date('2026-08-26T00:00:00.000Z') },
             cryptography: {} as never,
             rateLimiter: {
@@ -514,7 +457,7 @@ describe('DictionaryService', () => {
 
         await expect(
             service.importDictionary(
-                'access.token.value',
+                principal,
                 'import-ai-unavailable-key',
                 {
                     content: 'bank\tbanco',
@@ -545,12 +488,6 @@ describe('DictionaryService', () => {
     it('streams a bounded full export with metadata even when there are no cards', async () => {
         const timeout = vi.spyOn(AbortSignal, 'timeout');
         const service = new DictionaryService({
-            authentication: {
-                authenticate: vi.fn().mockResolvedValue({
-                    sessionId: 'session',
-                    userId: 'owner',
-                }),
-            },
             clock: { now: () => new Date('2026-08-26T00:00:00.000Z') },
             cryptography: {} as never,
             rateLimiter: {
@@ -586,7 +523,7 @@ describe('DictionaryService', () => {
         });
 
         const exported = await service.exportDictionary(
-            'access.token.value',
+            principal,
             '7ceab60b-7416-4296-91e4-0e4a1cd35dd2',
             'languon-csv:v1',
             requestContext,

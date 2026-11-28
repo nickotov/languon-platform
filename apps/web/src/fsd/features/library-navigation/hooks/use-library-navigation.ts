@@ -1,4 +1,5 @@
 'use client';
+import { knowledgeKeys } from '@/fsd/entities/knowledge';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
     NavigationResource,
@@ -43,15 +44,14 @@ export function useNavigationResources(
 
     return useQuery({
         enabled: Boolean(owner && input.enabled && requested === q),
-        queryKey: [
-            'library-navigation',
+        queryKey: knowledgeKeys.navigation(
             owner,
             input.kind,
             requested,
             input.limit,
             input.currentId,
             input.recent,
-        ],
+        ),
         queryFn: ({ signal }) =>
             requestWithSession((token) => {
                 currentOwner(owner);
@@ -97,7 +97,7 @@ export function useResourcePin(requestWithSession: RequestWithSession) {
         onSuccess: () => {
             if (owner === useSessionStore.getState().user?.id) {
                 void client.invalidateQueries({
-                    queryKey: ['library-navigation', owner],
+                    queryKey: knowledgeKeys.navigation(owner),
                 });
             }
         },
@@ -134,7 +134,7 @@ export function useRecordResourceOpen(
             .then(() => {
                 if (owner === useSessionStore.getState().user?.id) {
                     void client.invalidateQueries({
-                        queryKey: ['library-navigation', owner],
+                        queryKey: knowledgeKeys.navigation(owner),
                     });
                 }
             })

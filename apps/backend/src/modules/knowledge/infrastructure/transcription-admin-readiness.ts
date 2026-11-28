@@ -7,7 +7,7 @@ import {
     TRANSCRIPTION_DATA_SHARING_ATTESTATION_MS,
     isApprovedTranscriptionProcessingRevision,
 } from '../domain/transcription-processing-policy';
-import { evaluateNativeProviderCost } from '../../ai-credits/domain/native-provider-pricing';
+import { evaluateNativeProviderCost } from '../../ai-credits';
 
 export interface TranscriptionReadinessOptions {
     credentialsConfigured: boolean;

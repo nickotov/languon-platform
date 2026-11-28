@@ -60,6 +60,7 @@ export function readGeneratedReadings(
                 .catch((error: unknown) => {
                     const cause =
                         error instanceof Error ? error.cause : undefined;
+
                     if (
                         cause instanceof Error &&
                         'code' in cause &&

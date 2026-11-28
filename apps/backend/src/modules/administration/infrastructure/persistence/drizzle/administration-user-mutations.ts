@@ -1,8 +1,9 @@
+import type { AdminMutationPrincipal } from '../../../application/admin-mutation-principal';
 import type { AdminUserDetail } from '@languon/contracts';
-import { and, count, eq, gt, isNull, sql } from 'drizzle-orm';
+import { and, count, eq, isNull, sql } from 'drizzle-orm';
 import { RecentAuthenticationRequiredError } from '../../../../authentication/application/authentication-errors';
 import { authSessionsTable } from '../../../../authentication/infrastructure/persistence/drizzle/schema';
-import { User } from '../../../../users/domain/user';
+import { User } from '../../../../users';
 import { accountDeletionRequestsTable } from '../../../../users/infrastructure/persistence/drizzle/account-deletion-schema';
 import {
     userEmailsTable,
@@ -16,12 +17,7 @@ import {
     AdminUserNotFoundError,
     AdminUserStateConflictError,
 } from '../../../application/administration-errors';
-import type {
-    AdminAiCreditAdjustmentMutationInput,
-    AdminAiCreditPolicyMutationInput,
-    AdminAiSettingsMutationInput,
-    AdminUserMutationInput,
-} from '../../../application/ports/administration-store';
+import type { AdminUserMutationInput } from '../../../application/ports/administration-store';
 import {
     auditValues,
     type AdministrationStoreContext,
@@ -58,21 +54,10 @@ export function cancelUserDeletion(
             sql`select pg_advisory_xact_lock(hashtextextended(${input.targetUserId}, 76021941))`,
         );
 
-        const [clock] = await transaction
-            .select({ value: sql<string>`clock_timestamp()::text` })
-            .from(usersTable)
-            .limit(1);
-        const operationTime = new Date(clock?.value ?? Number.NaN);
-        if (Number.isNaN(operationTime.getTime())) {
-            throw new AdminAccessDeniedError();
-        }
-
-        await assertActorCanMutate(
-            persistence,
-            transaction,
-            input,
-            operationTime,
-        );
+        const operationTime = await authorizeLockedAdminMutation(transaction, {
+            actor: { id: input.actorUserId },
+            sessionId: input.actorSessionId,
+        });
 
         // The purge worker takes these same locks in this order. Its claim
         // and this cancellation cannot both commit for one request.
@@ -213,21 +198,10 @@ export async function mutateUser(
             sql`select pg_advisory_xact_lock(hashtextextended(${input.targetUserId}, 76021941))`,
         );
 
-        const [clock] = await transaction
-            .select({ value: sql<string>`clock_timestamp()::text` })
-            .from(usersTable)
-            .limit(1);
-        const operationTime = new Date(clock?.value ?? Number.NaN);
-        if (Number.isNaN(operationTime.getTime())) {
-            throw new AdminAccessDeniedError();
-        }
-
-        await assertActorCanMutate(
-            persistence,
-            transaction,
-            input,
-            operationTime,
-        );
+        const operationTime = await authorizeLockedAdminMutation(transaction, {
+            actor: { id: input.actorUserId },
+            sessionId: input.actorSessionId,
+        });
 
         const [row] = await transaction
             .select({
@@ -347,60 +321,111 @@ export async function mutateUser(
     });
 }
 
-export async function assertActorCanMutate(
-    persistence: AdministrationStoreContext,
+/** Serialize owner revocation, then user disable and session rotation before touching a protected resource. */
+export async function authorizeAdminHttpMutation(
     transaction: AdministrationTransaction,
-    input: Pick<
-        | AdminUserMutationInput
-        | AdminAiSettingsMutationInput
-        | AdminAiCreditPolicyMutationInput
-        | AdminAiCreditAdjustmentMutationInput,
-        'actorSessionId' | 'actorUserId'
-    >,
-    operationTime: Date,
-): Promise<void> {
-    const [actor] = await transaction
-        .select({ authenticatedAt: authSessionsTable.authenticatedAt })
-        .from(authSessionsTable)
-        .innerJoin(usersTable, eq(usersTable.id, authSessionsTable.userId))
+    principal: AdminMutationPrincipal,
+    requireFresh = true,
+): Promise<Date> {
+    await transaction.execute(
+        sql`select pg_advisory_xact_lock(${activeOwnerMutationLock})`,
+    );
+
+    return authorizeLockedAdminMutation(transaction, principal, requireFresh);
+}
+
+async function authorizeLockedAdminMutation(
+    transaction: AdministrationTransaction,
+    principal: AdminMutationPrincipal,
+    requireFresh = true,
+): Promise<Date> {
+    const [owner] = await transaction
+        .select({ status: usersTable.status })
+        .from(usersTable)
+        .where(eq(usersTable.id, principal.actor.id))
+        .for('share');
+
+    if (owner?.status !== 'active') {
+        throw new AdminAccessDeniedError();
+    }
+
+    const [membership] = await transaction
+        .select({ role: adminMembershipsTable.role })
+        .from(adminMembershipsTable)
         .innerJoin(
             userEmailsTable,
             and(
-                eq(userEmailsTable.userId, usersTable.id),
+                eq(userEmailsTable.userId, adminMembershipsTable.userId),
                 eq(userEmailsTable.isPrimary, true),
                 sql`${userEmailsTable.verifiedAt} is not null`,
             ),
         )
-        .innerJoin(
-            adminMembershipsTable,
+        .where(
             and(
-                eq(adminMembershipsTable.userId, usersTable.id),
+                eq(adminMembershipsTable.userId, principal.actor.id),
                 isNull(adminMembershipsTable.revokedAt),
             ),
         )
-        .where(
-            and(
-                eq(authSessionsTable.id, input.actorSessionId),
-                eq(authSessionsTable.userId, input.actorUserId),
-                eq(usersTable.status, 'active'),
-                isNull(authSessionsTable.revokedAt),
-                isNull(authSessionsTable.rotatedAt),
-                gt(authSessionsTable.absoluteExpiresAt, operationTime),
-            ),
-        )
-        .limit(1)
-        .for('update', { of: authSessionsTable });
+        .for('share');
 
-    if (!actor) {
+    if (membership?.role !== 'owner') {
         throw new AdminAccessDeniedError();
     }
 
+    // Take the session lock before reading the clock so waiting never extends its expiry or freshness.
+    const [session] = await transaction
+        .select({
+            authenticatedAt: authSessionsTable.authenticatedAt,
+            revokedAt: authSessionsTable.revokedAt,
+            rotatedAt: authSessionsTable.rotatedAt,
+            expiresAt: authSessionsTable.absoluteExpiresAt,
+        })
+        .from(authSessionsTable)
+        .where(
+            and(
+                eq(authSessionsTable.id, principal.sessionId),
+                eq(authSessionsTable.userId, principal.actor.id),
+            ),
+        )
+        .for('update');
+
+    if (!session) {
+        throw new AdminAccessDeniedError();
+    }
+
+    const at = await adminMutationTime(transaction);
     if (
-        actor.authenticatedAt.getTime() + 5 * 60_000 <=
-        operationTime.getTime()
+        session.revokedAt ||
+        session.rotatedAt ||
+        session.expiresAt.getTime() <= at.getTime()
+    ) {
+        throw new AdminAccessDeniedError();
+    }
+
+    const authenticationAge = at.getTime() - session.authenticatedAt.getTime();
+    if (
+        requireFresh &&
+        (authenticationAge < 0 || authenticationAge >= 5 * 60_000)
     ) {
         throw new RecentAuthenticationRequiredError();
     }
+
+    return at;
+}
+
+export async function adminMutationTime(
+    transaction: AdministrationTransaction,
+): Promise<Date> {
+    const [clock] = await transaction.execute<{ value: string }>(
+        sql`select clock_timestamp()::text as value`,
+    );
+    const at = new Date(clock?.value ?? Number.NaN);
+
+    if (!Number.isFinite(at.getTime())) {
+        throw new AdminAccessDeniedError();
+    }
+
+    return at;
 }
 
 export async function assertNotLastOwner(

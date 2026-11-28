@@ -9,11 +9,11 @@ import {
     LearningConflictError,
     LearningEntryUnavailableError,
     LearningInvalidRequestError,
-} from '../../../../learning/domain/errors';
+} from '../../../../learning';
 import {
     sameFlashcardAttempt,
     canUndoFlashcardAttempt,
-} from '../../../../learning/domain/flashcard-attempt-policy';
+} from '../../../../learning';
 import type { KnowledgeTransaction } from './knowledge-transaction';
 import type { VocabularyPracticeContent } from './vocabulary-practice-source';
 import {

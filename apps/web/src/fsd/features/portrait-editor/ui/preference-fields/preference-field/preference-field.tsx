@@ -8,7 +8,7 @@ import {
     ORDERS,
     AGE_RANGES,
 } from '../../../lib/options';
-import { copy, labels } from '../../../lib/copy';
+import { labels } from '../../../lib/copy';
 import type { PreferenceKey } from '../types';
 export function PreferenceField({
     field,
@@ -23,42 +23,25 @@ export function PreferenceField({
     locale: Locale;
     disabled?: boolean;
 }) {
+    const text = labels[locale];
     const definitions = {
         tone: {
-            label: copy(locale, 'Tone', 'Тон', 'Ton', 'Tono'),
+            label: text.tone,
             options: TONES,
         },
         detail: {
-            label: copy(
-                locale,
-                'Explanation length',
-                'Подробность объяснений',
-                'Longueur des explications',
-                'Extensión de explicaciones',
-            ),
+            label: text.explanationLength,
             options: LENGTHS,
         },
         wording: {
-            label: copy(
-                locale,
-                'Wording',
-                'Стиль изложения',
-                'Vocabulaire',
-                'Vocabulario',
-            ),
+            label: text.wording,
             options: WORDINGS,
         },
         approach: {
-            label: copy(
-                locale,
-                'Examples or theory',
-                'Примеры или теория',
-                'Exemples ou théorie',
-                'Ejemplos o teoría',
-            ),
+            label: text.examplesOrTheory,
             options: ORDERS,
         },
-        ageRange: { label: labels[locale].age, options: AGE_RANGES },
+        ageRange: { label: text.age, options: AGE_RANGES },
     };
     const definition = definitions[field];
     const options = [
@@ -66,18 +49,9 @@ export function PreferenceField({
             value: option.value,
             label: option.label[locale],
         })),
-        { value: '', label: labels[locale].preference },
+        { value: '', label: text.preference },
     ];
-    const description =
-        field === 'ageRange'
-            ? copy(
-                  locale,
-                  'Helps pick relevant examples and life context. It never sets difficulty, maturity, or tone.',
-                  'Помогает подобрать примеры и жизненный контекст. Не определяет сложность, зрелость или тон.',
-                  'Aide à choisir des exemples et un contexte pertinents. Ne détermine jamais la difficulté, la maturité ou le ton.',
-                  'Ayuda a elegir ejemplos y contexto relevantes. Nunca determina la dificultad, la madurez ni el tono.',
-              )
-            : undefined;
+    const description = field === 'ageRange' ? text.ageDescription : undefined;
     const descriptionProps = description ? { description } : {};
     function handleChange(next: string) {
         onChange(field, next);

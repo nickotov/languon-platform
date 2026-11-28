@@ -5,17 +5,14 @@ import {
     readTextAiCapacity,
     textAiProviderBudgetAllows,
 } from '../../../../../infrastructure/text-ai/text-ai-capacity';
-import { DrizzleAiCreditTransactionParticipant } from '../../../../ai-credits/infrastructure/persistence/drizzle/drizzle-ai-credit-participant';
 import {
-    admitLegacyAttempt,
-    admittedLegacyExecution,
-    usesLegacyAction,
-} from '../../../../ai-credits/infrastructure/persistence/drizzle/legacy-action-accounting';
+    admitJobAttempt,
+    admittedJobExecution,
+    jobActionCondition,
+    requireJobActionSnapshot,
+} from '../../../../ai-credits/transactions';
 import { dictionaryTextSelectionJobsTable as jobs } from './selection-card-schema';
-import {
-    reserveSelectionAttempt,
-    selectionBudget,
-} from './text-selection-accounting';
+import { selectionBudget } from './text-selection-accounting';
 import { assertSelectionSource } from './text-selection-source';
 import {
     selectionTarget,
@@ -39,14 +36,17 @@ export async function claimSelectionJob(
         .select()
         .from(jobs)
         .where(
-            or(
-                and(
-                    eq(jobs.executionState, 'queued'),
-                    lt(jobs.nextAttemptAt, new Date(now.getTime() + 1)),
-                ),
-                and(
-                    eq(jobs.executionState, 'running'),
-                    lt(jobs.leaseDeadline, now),
+            and(
+                jobActionCondition(jobs),
+                or(
+                    and(
+                        eq(jobs.executionState, 'queued'),
+                        lt(jobs.nextAttemptAt, new Date(now.getTime() + 1)),
+                    ),
+                    and(
+                        eq(jobs.executionState, 'running'),
+                        lt(jobs.leaseDeadline, now),
+                    ),
                 ),
             ),
         )
@@ -77,10 +77,7 @@ export async function claimSelectionJob(
             continue;
         }
 
-        if (
-            usesLegacyAction(job.selectedExecutionSnapshot) &&
-            job.executionState === 'running'
-        ) {
+        if (job.executionState === 'running') {
             await finishSelectionJob(
                 tx,
                 job,
@@ -102,21 +99,6 @@ export async function claimSelectionJob(
                 job,
                 job.cancellationRequestedAt ? 'cancelled' : 'failed',
                 job.cancellationRequestedAt ? null : 'expired',
-                now,
-            );
-
-            continue;
-        }
-
-        if (
-            job.executionState === 'running' &&
-            job.aiCreditProviderDispatchedAt
-        ) {
-            await finishSelectionJob(
-                tx,
-                job,
-                'failed',
-                'worker_interrupted',
                 now,
             );
 
@@ -177,26 +159,6 @@ export async function claimSelectionJob(
             continue;
         }
 
-        if (retry && !usesLegacyAction(job.selectedExecutionSnapshot)) {
-            const credits = new DrizzleAiCreditTransactionParticipant(tx);
-            const summary = await credits.accountSummary(job.ownerId, now);
-            if (
-                job.aiCreditPolicyMode === 'limited' &&
-                summary.availableCredits <
-                    BigInt(job.aiCreditMaxCreditsPerAttempt!)
-            ) {
-                await finishSelectionJob(
-                    tx,
-                    job,
-                    'failed',
-                    'ai_credits_exhausted',
-                    now,
-                );
-
-                continue;
-            }
-        }
-
         const token = job.fencingToken + 1;
         await tx
             .update(jobs)
@@ -214,27 +176,26 @@ export async function claimSelectionJob(
             .where(eq(jobs.id, job.id));
 
         let routeUnavailable = false;
-        const actionBudget = usesLegacyAction(job.selectedExecutionSnapshot)
-            ? await admitLegacyAttempt(tx, {
-                  id: job.id,
-                  ownerId: job.ownerId,
-                  workerId,
-                  fencingToken: String(token),
-                  attempt,
-                  budget,
-                  inputPayload: job.inputPayload,
-                  inputOverheadTokens: cardAuthoringInputOverhead,
-                  at: now,
-              }).catch((error: unknown) => {
-                  if (!(error instanceof TextAiSelectionUnavailableError)) {
-                      throw error;
-                  }
+        const snapshot = requireJobActionSnapshot(job);
+        const actionBudget = await admitJobAttempt(tx, {
+            id: job.id,
+            ownerId: job.ownerId,
+            workerId,
+            fencingToken: String(token),
+            attempt,
+            budget,
+            inputPayload: job.inputPayload,
+            inputOverheadTokens: cardAuthoringInputOverhead,
+            at: now,
+        }).catch((error: unknown) => {
+            if (!(error instanceof TextAiSelectionUnavailableError)) {
+                throw error;
+            }
 
-                  routeUnavailable = true;
+            routeUnavailable = true;
 
-                  return null;
-              })
-            : budget;
+            return null;
+        });
 
         if (!actionBudget) {
             await finishSelectionJob(
@@ -248,10 +209,6 @@ export async function claimSelectionJob(
             continue;
         }
 
-        if (retry) {
-            await reserveSelectionAttempt(tx, job, attempt, now);
-        }
-
         return {
             id: job.id,
             ownerId: job.ownerId,
@@ -260,17 +217,10 @@ export async function claimSelectionJob(
             attempt,
             input: job.inputPayload!,
             budget: actionBudget,
-            execution: usesLegacyAction(job.selectedExecutionSnapshot)
-                ? {
-                      ...(await admittedLegacyExecution(
-                          tx,
-                          job.selectedExecutionSnapshot,
-                          job.id,
-                          attempt,
-                      )),
-                      aggregateBudget: actionBudget,
-                  }
-                : job.selectedExecutionSnapshot,
+            execution: {
+                ...(await admittedJobExecution(tx, snapshot, job.id, attempt)),
+                aggregateBudget: actionBudget,
+            },
         };
     }
 

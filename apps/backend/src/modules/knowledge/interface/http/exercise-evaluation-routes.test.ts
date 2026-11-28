@@ -2,7 +2,7 @@ import { createApp } from '../../../../app';
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import { KnowledgeExerciseEvaluationService } from '../../application/exercise-evaluation-service';
-import { AuthHttpPolicy } from '../../../authentication/interface/http/auth-http-policy';
+import { AuthHttpPolicy } from '../../../../interface/http/auth-http-policy';
 import { TextsAiError } from '../../../texts/application/ports/texts-ai-provider';
 import { createKnowledgeExerciseEvaluationRoutes } from './exercise-evaluation-routes';
 
@@ -43,16 +43,7 @@ function fixture() {
     };
     const service = new KnowledgeExerciseEvaluationService({
         store,
-        authenticate: async () => ({ userId: actorId }),
-        rateLimiter: {
-            linkSubject: async () => {},
-            consume: async () => ({
-                allowed: true,
-                limit: 180,
-                remaining: 179,
-                retryAfterSeconds: 0,
-            }),
-        },
+
         burstLimiter: { consume: async () => ({ allowed: true }) },
     });
     const input = {
@@ -71,6 +62,18 @@ function fixture() {
         app: createApp({
             knowledgeExerciseEvaluations:
                 createKnowledgeExerciseEvaluationRoutes({
+                    authority: {
+                        authenticate: async () => ({ userId: actorId }),
+                        rateLimiter: {
+                            linkSubject: async () => {},
+                            consume: async () => ({
+                                allowed: true,
+                                limit: 180,
+                                remaining: 179,
+                                retryAfterSeconds: 0,
+                            }),
+                        },
+                    },
                     service,
                     policy: new AuthHttpPolicy({
                         allowedOrigins: ['http://localhost:3000'],

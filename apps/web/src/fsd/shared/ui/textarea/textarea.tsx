@@ -83,6 +83,14 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
 
         const resolvedTextareaContent = resolveTextareaContent();
 
+        function changeValue(event: React.ChangeEvent<HTMLTextAreaElement>) {
+            if (!controlled) {
+                setInternalValue(event.target.value);
+            }
+
+            onChange?.(event);
+        }
+
         return (
             <span
                 className={[styles.root, wrapperClassName]
@@ -122,13 +130,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
                     disabled={disabled}
                     id={fieldId}
                     maxLength={maxLength}
-                    onChange={(event) => {
-                        if (!controlled) {
-                            setInternalValue(event.target.value);
-                        }
-
-                        onChange?.(event);
-                    }}
+                    onChange={changeValue}
                     ref={ref}
                     required={required}
                     rows={rows}

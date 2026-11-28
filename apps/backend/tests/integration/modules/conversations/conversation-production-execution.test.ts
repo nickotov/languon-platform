@@ -1,3 +1,4 @@
+import { fixtureTextAiAvailabilityPolicy } from '../../../support/text-ai-availability';
 import {
     nativeGeminiFixture,
     seedNativeGeminiPrice,
@@ -30,7 +31,7 @@ import {
     type LearningBlock,
 } from '@languon/contracts';
 import { databaseSchema } from '../../../../src/infrastructure/database/schema';
-import { createConversationWorkerComposition } from '../../../../src/modules/conversations/infrastructure/conversation-worker-composition';
+import { createConversationWorkerComposition } from '../../../../src/modules/conversations/composition/conversation-worker';
 import {
     conversationAdmission,
     settleInterruptedConversationCalls,
@@ -322,7 +323,8 @@ describe.runIf(isDatabaseIntegrationEnabled())(
             }
 
             if (expensivePlanner) {
-                // The provider limit permits a viable partial stage, independently of ample customer credit.
+                // The current admission context must leave provider headroom for
+                // reduced output, with the learner's credit balance still ample.
                 const [price] = await db
                     .select()
                     .from(providerPrices)
@@ -346,7 +348,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                     createdAt: now,
                     data: {
                         ...price!.data,
-                        inputUsdPerMillionTokens: '9',
+                        inputUsdPerMillionTokens: '8.3',
                         outputUsdPerMillionTokens: '3.5',
                         effectiveAt: now.toISOString(),
                     },
@@ -758,6 +760,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                     },
                 });
                 const worker = createConversationWorkerComposition({
+                    textAiPolicy: fixtureTextAiAvailabilityPolicy(process.env),
                     database: db,
                     dictionaryHmacSecret: secret,
                     credentials: textAiFixtureCredentials,
@@ -1025,6 +1028,9 @@ describe.runIf(isDatabaseIntegrationEnabled())(
 
                 const processStage = () =>
                     createConversationWorkerComposition({
+                        textAiPolicy: fixtureTextAiAvailabilityPolicy(
+                            process.env,
+                        ),
                         database: db,
                         dictionaryHmacSecret: secret,
                         credentials: textAiFixtureCredentials,
@@ -1391,6 +1397,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                     },
                 });
                 const worker = createConversationWorkerComposition({
+                    textAiPolicy: fixtureTextAiAvailabilityPolicy(process.env),
                     database: db,
                     dictionaryHmacSecret: secret,
                     credentials: textAiFixtureCredentials,
@@ -1916,6 +1923,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                     });
                 const submitted = await submitLesson(chat.id);
                 const worker = createConversationWorkerComposition({
+                    textAiPolicy: fixtureTextAiAvailabilityPolicy(process.env),
                     database: db,
                     dictionaryHmacSecret: secret,
                     credentials: textAiFixtureCredentials,
@@ -3499,6 +3507,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
 
                 vi.stubGlobal('fetch', transport);
                 const worker = createConversationWorkerComposition({
+                    textAiPolicy: fixtureTextAiAvailabilityPolicy(process.env),
                     database: db,
                     dictionaryHmacSecret: secret,
                     credentials: textAiFixtureCredentials,
@@ -4023,6 +4032,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
             );
 
             const worker = createConversationWorkerComposition({
+                textAiPolicy: fixtureTextAiAvailabilityPolicy(process.env),
                 database: db,
                 dictionaryHmacSecret: secret,
                 credentials: textAiFixtureCredentials,
@@ -4395,6 +4405,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
             );
 
             const worker = createConversationWorkerComposition({
+                textAiPolicy: fixtureTextAiAvailabilityPolicy(process.env),
                 database: db,
                 dictionaryHmacSecret: secret,
                 credentials: textAiFixtureCredentials,

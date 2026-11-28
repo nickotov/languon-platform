@@ -2,7 +2,7 @@ import {
     sumTextAiProviderUsage,
     type TextAiProviderUsage,
 } from '../../text-ai/application/ports/text-ai-provider-usage';
-import type { TextAiProviderLeaseContext } from '../../text-ai/application/ports/text-ai-provider-lease-context';
+import type { TextAiProviderLeaseContext } from '../../text-ai';
 import { CardProposalGeneratorError } from './ports/card-proposal-generator';
 import {
     chunkDictionaryBatchGenerationRows,
@@ -18,7 +18,7 @@ import {
 import type { DictionaryDocumentTermsGenerationInputPayload } from '../domain/generation';
 import { dictionaryGenerationProviderUsageCostMicros } from './ports/dictionary-generation-provider-policy';
 import type { DictionaryGenerationProviderBudgetPolicy } from './ports/dictionary-generation-provider-policy';
-import type { TextAiExecutionSnapshot as DictionaryAiExecutionSnapshot } from '../../text-ai/application/text-ai-provider-catalog';
+import type { TextAiExecutionSnapshot as DictionaryAiExecutionSnapshot } from '../../text-ai';
 import type { DocumentMalwareScanner } from './ports/document-malware-scanner';
 import {
     DocumentOcrUnavailableError,

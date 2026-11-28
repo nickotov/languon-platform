@@ -1,7 +1,7 @@
 import * as c from '@languon/contracts';
 import type { RequestWithSession } from '@/fsd/entities/dictionary';
 import { KnowledgeApiError } from '@/fsd/entities/knowledge';
-import { resolveApiUrl } from '@/fsd/shared/api/api-url';
+import { requestApiResponse, apiDeadline } from '@/fsd/shared/api/transport';
 export type KnowledgeBlockCopyContext = {
     requestWithSession: RequestWithSession;
     source: c.CopyKnowledgeBlocksRequest['source'];
@@ -24,13 +24,11 @@ export async function copyKnowledgeBlocks(
     const body = c.CopyKnowledgeBlocksRequestSchema.parse(input);
 
     return context.requestWithSession(async (token) => {
-        const response = await fetch(
-            `${resolveApiUrl(process.env.NODE_ENV, process.env.NEXT_PUBLIC_API_URL)}/knowledge/notes/${encodeURIComponent(noteId)}/blocks/copy`,
+        const response = await requestApiResponse(
+            `/knowledge/notes/${encodeURIComponent(noteId)}/blocks/copy`,
             {
                 method: 'POST',
-                credentials: 'include',
-                cache: 'no-store',
-                signal: AbortSignal.timeout(30_000),
+                signal: apiDeadline(),
                 headers: {
                     Authorization: `Bearer ${token}`,
                     'Content-Type': 'application/json',

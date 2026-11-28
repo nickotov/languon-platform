@@ -1,6 +1,6 @@
 ---
 name: speech-model-configuration
-description: Add or update Languon speech provider/model definitions, language and voice mappings, or synthesis profiles with capability and compatibility evidence. Use for integrating a TTS model or configuring supported pronunciation languages. Do not use for learner playback UI, tariff-only administration, arbitrary model endpoints, or paid pronunciation benchmarks alone.
+description: Configure voices, language mappings and immutable synthesis profiles for an identified speech route. Use for speech-specific compatibility and fixtures. Route new provider identities, native pricing and model switches through ai-provider-model-onboarding first.
 ---
 
 # Speech model configuration

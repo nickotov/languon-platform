@@ -1,4 +1,4 @@
-import { usesLegacyAction } from '../../../../ai-credits/infrastructure/persistence/drizzle/legacy-action-accounting';
+import { isJobActionSnapshot } from '../../../../ai-credits/transactions';
 import { modelPricingTransaction } from '../../../../ai-credits/infrastructure/price-aware-transaction';
 import { sql } from 'drizzle-orm';
 import type { DictionaryGenerationStore } from '../../../application/ports/dictionary-generation-store';
@@ -44,7 +44,7 @@ export async function fail(
         const retry =
             input.retryAt &&
             job.attemptCount < job.maxAttempts &&
-            (!usesLegacyAction(job.selectedExecutionSnapshot) ||
+            (!isJobActionSnapshot(job.selectedExecutionSnapshot) ||
                 !job.aiCreditProviderDispatchedAt ||
                 input.failureCategory === 'provider_rate_limited' ||
                 (job.selectedExecutionSnapshot.routingAuthority &&
@@ -101,14 +101,12 @@ export async function fail(
         const [updated] = await tx
             .update(dictionaryGenerationJobsTable)
             .set({
-                aiCreditProviderDispatchedAt:
-                    job.aiCreditAccounted ||
-                    usesLegacyAction(job.selectedExecutionSnapshot)
-                        ? null
-                        : job.aiCreditProviderDispatchedAt,
-                aiCreditReservationId: job.aiCreditAccounted
+                aiCreditProviderDispatchedAt: isJobActionSnapshot(
+                    job.selectedExecutionSnapshot,
+                )
                     ? null
-                    : job.aiCreditReservationId,
+                    : job.aiCreditProviderDispatchedAt,
+
                 completedAt: retry ? null : input.context.now,
                 executionState: retry ? 'queued' : 'failed',
                 failureCategory: retry ? null : input.failureCategory,

@@ -4,13 +4,13 @@
 this record. Remote destinations in automated tests use deterministic browser
 fixtures. No live third-party playback or remote-host availability was tested.
 
-| Acceptance | Proof |
-| --- | --- |
-| AC-1 | E1 and picker interaction coverage in E6 |
-| AC-2 | E1, E2, E3, E6 |
-| AC-3 | E1, E2, E3 |
-| AC-4 | E3, E4 |
-| AC-5 | E1, E2, E3, E5 and independent security review |
+| Acceptance | Proof                                          |
+| ---------- | ---------------------------------------------- |
+| AC-1       | E1 and picker interaction coverage in E6       |
+| AC-2       | E1, E2, E3, E6                                 |
+| AC-3       | E1, E2, E3                                     |
+| AC-4       | E3, E4                                         |
+| AC-5       | E1, E2, E3, E5 and independent security review |
 
 ### E1. Canonical document and editor
 

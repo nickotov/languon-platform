@@ -3,7 +3,7 @@ import { useId } from 'react';
 import { CircleMinus, CirclePlus, Pencil } from 'lucide-react';
 import type { PortraitItems } from '@languon/contracts';
 import type { Locale } from '@/fsd/shared/i18n';
-import { copy, labels } from '../../lib/copy';
+import { labels } from '../../lib/copy';
 import { portraitDiff } from '../../lib/details';
 import common from '../styles/common-common.module.css';
 import styles from './portrait-update-diff.module.css';
@@ -19,20 +19,8 @@ export function PortraitUpdateDiff({
     const id = useId();
     const text = labels[locale];
     const entries = portraitDiff(before, after, locale);
-    const description = copy(
-        locale,
-        'Your saved portrait stays active until you save this update.',
-        'Сохранённый портрет действует, пока вы не сохраните обновление.',
-        'Votre portrait enregistré reste actif jusqu’à l’enregistrement de cette mise à jour.',
-        'Tu retrato guardado sigue activo hasta que guardes esta actualización.',
-    );
-    const empty = copy(
-        locale,
-        'No changes yet.',
-        'Пока нет изменений.',
-        'Aucune modification pour le moment.',
-        'Todavía no hay cambios.',
-    );
+    const description = text.updateDescription;
+    const empty = text.noChanges;
 
     return (
         <section className={common.section} aria-labelledby={id}>

@@ -63,3 +63,10 @@ apps/backend/src/modules/ai-credits/infrastructure/pricing/fixtures/**
 .agent/evals/design-brief/import-probe.md
 .agent/features/040-web-css-modules-migration/evidence/skill-forward-test.md
 .agent/improvements/evidence/sentence-practice-ui-fidelity/browser-final/finite-round-failure-error-context.md
+
+# Verbatim audit and saved generated lesson.
+.agent/features/071-reliable-lesson-runs/lesson-democratie-francaise.md
+# Historical record whose original bytes are verified by records:check.
+.agent/improvements/admin-session-and-web-controls.md
+# Independent audit supplied against commit 77c29c06.
+docs/app.audit-1.md

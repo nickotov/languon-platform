@@ -1,4 +1,4 @@
-import type { Locale as UiLocale } from '@/fsd/shared/i18n';
+import type { Locale as UiLocale, LocalizedValue } from '@/fsd/shared/i18n';
 type LanguageCode = string;
 
 /** Plural forms keyed by CLDR category; `other` is always required. */
@@ -6,10 +6,8 @@ export type Plural = Partial<Record<Intl.LDMLPluralRule, string>> & {
     other: string;
 };
 export type Msg = string | Plural;
-/** One row per key in the order [en, es, fr, ru]. */
-export type Row = readonly [Msg, Msg, Msg, Msg];
+export type Row = LocalizedValue<Msg>;
 
-const INDEX: Record<UiLocale, number> = { en: 0, es: 1, fr: 2, ru: 3 };
 const INTL: Record<UiLocale, string> = {
     en: 'en',
     es: 'es',
@@ -21,7 +19,7 @@ export type Vars = Record<string, string | number>;
 
 /** Formats a row for the interface locale. `{n}` drives plural selection and is localized as a number. */
 export function formatRow(row: Row, locale: UiLocale, vars: Vars = {}): string {
-    let message = row[INDEX[locale]] ?? row[0];
+    let message = row[locale];
     if (typeof message !== 'string') {
         const n = Number(vars.n ?? 0);
         const rule = new Intl.PluralRules(INTL[locale]).select(n);
@@ -69,9 +67,6 @@ export function languageLabel(code: LanguageCode, locale: UiLocale): string {
 
 export function makeTranslator<T extends Record<string, Row>>(table: T) {
     return (key: keyof T, locale: UiLocale, vars?: Vars) => {
-        const row = table[key];
-
-        // A missing row shows its key instead of crashing the screen.
-        return row ? formatRow(row, locale, vars) : String(key);
+        return formatRow(table[key]!, locale, vars);
     };
 }

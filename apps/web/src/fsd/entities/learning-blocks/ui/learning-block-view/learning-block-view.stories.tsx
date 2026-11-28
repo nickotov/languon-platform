@@ -1,9 +1,11 @@
+import { fn } from 'storybook/test';
 import {
     exerciseActivityExamples,
     exerciseExampleLabels,
 } from '../../examples';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import type { LearningBlockLabels } from '../../types';
+import { BilingualBlock } from '../bilingual-block/bilingual-block';
+import type { LearningPrivateStudy, LearningBlockLabels } from '../../types';
 import { LearningBlockView } from './learning-block-view';
 
 const labels: LearningBlockLabels = {
@@ -212,4 +214,63 @@ export const LibraryListeningSet: Story = {
             </section>
         );
     },
+};
+
+export const BilingualPreview: Story = {
+    args: { ...BilingualStudy.args, variant: 'review' },
+};
+const interruptedTranslation: LearningPrivateStudy = {
+    targets: [{ language: 'en', label: 'English' }],
+    overlays: [],
+    state: 'failed',
+    labels: {
+        title: 'Private translation',
+        notice: 'Visible only to you.',
+        loading: 'Loading your translation…',
+        generating: 'Translating…',
+        generate: 'Translate',
+        retry: 'Try translation again',
+        cancel: 'Cancel translation',
+        error: 'Your translation was interrupted.',
+        unavailable: 'Translation is unavailable.',
+        remove: 'Remove translation',
+    },
+    onSelectLanguage: fn(),
+    onGenerate: fn(),
+    onRetry: fn(),
+    onCancel: fn(),
+};
+
+export const PersonalTranslationInterrupted: Story = {
+    args: {
+        variant: 'learner',
+        block: {
+            id,
+            type: 'bilingual-text',
+            title: 'À la gare',
+            language: 'fr',
+            segments: [{ id, text: 'Le train part à midi.' }],
+            translations: [],
+        },
+        playback: { onPlay: fn() },
+    },
+    render(args) {
+        if (args.block.type !== 'bilingual-text') {
+            return <LearningBlockView {...args} />;
+        }
+
+        const content = (
+            <BilingualBlock
+                {...args}
+                variant='learner'
+                block={args.block}
+                privateStudy={interruptedTranslation}
+            />
+        );
+
+        return <LearningBlockView {...args} content={content} />;
+    },
+};
+export const TranscriptReview: Story = {
+    args: { ...MissingAudio.args, variant: 'review' },
 };

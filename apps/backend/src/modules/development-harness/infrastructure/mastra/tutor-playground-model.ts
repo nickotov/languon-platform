@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { LearningBlock } from '@languon/contracts';
 import type { TutorProviderModel } from '../../../conversations/infrastructure/ai/accounted-tutor-model';
-import type { LearningContentTask } from '../../../conversations/application/learning-content-contract';
+import type { LearningContentTask } from '../../../conversations';
 import { playgroundExerciseBlocks } from './tutor-playground-exercise-fixture';
 import type { projectExerciseAuthoringSources } from '../../../conversations/infrastructure/ai/exercise-authoring-context';
 

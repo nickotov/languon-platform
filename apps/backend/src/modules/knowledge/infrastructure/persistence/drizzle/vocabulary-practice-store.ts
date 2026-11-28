@@ -20,7 +20,7 @@ import type { KnowledgeShareCrypto } from '../../knowledge-share-crypto';
 import {
     LearningConflictError,
     LearningInvalidRequestError,
-} from '../../../../learning/domain/errors';
+} from '../../../../learning';
 import { defaultFlashcardConfiguration } from '../../../../learning/domain/flashcard-projection';
 import {
     readVocabularyPracticeSource,

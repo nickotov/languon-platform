@@ -1,3 +1,4 @@
+import { dictionaryKeys } from '@/fsd/entities/dictionary';
 import {
     useInfiniteQuery,
     useQuery,
@@ -53,7 +54,7 @@ export function useSentenceLibrary({
     const [announcement, setAnnouncement] = useState('');
     const [allMatching, setAllMatching] = useState(false);
     const queryClient = useQueryClient();
-    const queryKey = ['sentence-library', identity, filters];
+    const queryKey = dictionaryKeys.sentenceLibraryList(identity, filters);
     const query = useInfiniteQuery({
         queryKey,
         initialPageParam: undefined as string | undefined,
@@ -69,7 +70,7 @@ export function useSentenceLibrary({
         staleTime: 0,
     });
     const presence = useQuery({
-        queryKey: ['sentence-library', identity, 'presence'],
+        queryKey: dictionaryKeys.sentenceLibrary(identity, 'presence'),
         queryFn: () =>
             api.list({
                 personalArchive: 'all',
@@ -98,7 +99,9 @@ export function useSentenceLibrary({
         setBlocked(true);
         setSelected([]);
         setConfirmation(null);
-        queryClient.removeQueries({ queryKey: ['sentence-library', identity] });
+        queryClient.removeQueries({
+            queryKey: dictionaryKeys.sentenceLibrary(identity),
+        });
     }, [accessDenied, blocked, identity, queryClient]);
 
     const items = (query.data?.pages.flatMap((page) => page.items) ?? []).map(
@@ -224,7 +227,7 @@ export function useSentenceLibrary({
             setConfirmation(null);
             clearSelection();
             await queryClient.invalidateQueries({
-                queryKey: ['sentence-library', identity],
+                queryKey: dictionaryKeys.sentenceLibrary(identity),
             });
         } catch (error) {
             setError(error);

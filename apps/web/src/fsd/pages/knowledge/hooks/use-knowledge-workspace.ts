@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { knowledgeKeys } from '@/fsd/entities/knowledge';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
     KnowledgeWorkingContent,
@@ -35,7 +36,7 @@ export function useKnowledgeWorkspace(noteId: string) {
     const { requestWithSession } = useAuth();
     const actorId = useSessionStore((state) => state.user?.id);
     const client = useQueryClient();
-    const key = ['knowledge', actorId, 'workspace', noteId] as const;
+    const key = knowledgeKeys.workspace(actorId, noteId);
     const query = useQuery({
         queryKey: key,
         queryFn: ({ signal }) =>
@@ -192,7 +193,7 @@ export function useKnowledgeWorkspace(noteId: string) {
                 );
 
                 await client.invalidateQueries({
-                    queryKey: ['knowledge', actorId, 'library'],
+                    queryKey: knowledgeKeys.library(actorId, 'library'),
                 });
 
                 return true;
@@ -214,19 +215,20 @@ export function useKnowledgeWorkspace(noteId: string) {
         return result;
     }
 
+    const persistDraft = useEffectEvent(persist);
     useEffect(() => {
         if (!edit || !contentChanged(edit)) {
             return;
         }
 
         const timer = window.setTimeout(() => {
-            void persist();
+            void persistDraft();
         }, 800);
 
         return () => window.clearTimeout(timer);
         // Persist reads the current editor snapshot; unrelated query updates
         // must not postpone draft recovery.
-    }, [edit?.content, edit?.version, edit?.branchId]);
+    }, [edit]);
 
     async function flush(): Promise<WorkingEdit> {
         if (!(await persist())) {
@@ -267,7 +269,9 @@ export function useKnowledgeWorkspace(noteId: string) {
                 : previous,
         );
 
-        await client.invalidateQueries({ queryKey: ['knowledge', actorId] });
+        await client.invalidateQueries({
+            queryKey: knowledgeKeys.library(actorId),
+        });
 
         return note;
     }
@@ -286,7 +290,9 @@ export function useKnowledgeWorkspace(noteId: string) {
         );
 
         completeOperation('copy', operation);
-        await client.invalidateQueries({ queryKey: ['knowledge', actorId] });
+        await client.invalidateQueries({
+            queryKey: knowledgeKeys.library(actorId),
+        });
 
         return note;
     }

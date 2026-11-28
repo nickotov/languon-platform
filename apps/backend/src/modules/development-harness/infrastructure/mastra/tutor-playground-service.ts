@@ -4,8 +4,8 @@ import { resolveModelConfig } from '@mastra/core/llm';
 import { createTextAiProviderRuntime } from '../../../../infrastructure/text-ai/provider-runtime';
 import { createTextAiRouteFingerprint } from '../../../../infrastructure/text-ai/route-fingerprint';
 import { resolveTextAiProviderOptions } from '../../../text-ai/infrastructure/ai/text-ai-provider-resolver';
-import type { TextAiProviderCredentials } from '../../../text-ai/application/text-ai-provider-catalog';
-import type { TextAiAdmissionExecution } from '../../../text-ai/application/text-ai-admission-participant';
+import type { TextAiProviderCredentials } from '../../../text-ai';
+import type { TextAiAdmissionExecution } from '../../../text-ai';
 import {
     conversationAdmission,
     createConversationAccounting,
@@ -19,7 +19,7 @@ import { ConversationWorkerService } from '../../../conversations/application/co
 import type {
     TutorAccountingPort,
     TutorRunInput,
-} from '../../../conversations/application/ports/tutor-runner';
+} from '../../../conversations';
 import { DrizzleConversationStore } from '../../../conversations/infrastructure/persistence/drizzle/drizzle-conversation-store';
 import {
     ConversationSourceResolver,
@@ -31,6 +31,7 @@ import { createTutorModelGate } from '../../../conversations/infrastructure/ai/a
 import {
     createTutorRequestAgents,
     generateTutorObject,
+    structuredResponseReader,
 } from '../../../conversations/infrastructure/ai/tutor-request-agents';
 import {
     createLearningContentTools,
@@ -212,7 +213,13 @@ export function createTutorPlaygroundService(options: TutorPlaygroundOptions) {
             const accounting: TutorAccountingPort = {
                 admit: async (call) => {
                     signal.throwIfAborted();
-                    diagnostics.calls.push({ ...call, status: 'admitted' });
+                    diagnostics.calls.push({
+                        status: 'admitted',
+                        callId: call.callId,
+                        purpose: call.purpose,
+                        inputTokenEstimate: call.inputTokenEstimate,
+                        maxOutputTokens: call.maxOutputTokens,
+                    });
                 },
                 settle: async (call, usage) => {
                     diagnostics.calls.push({
@@ -238,6 +245,14 @@ export function createTutorPlaygroundService(options: TutorPlaygroundOptions) {
                     if (property === 'claim') {
                         return () =>
                             target.claimForTurn(submitted.id, access.ownerId);
+                    }
+
+                    // Synthetic one-shot turns have no durable, funded generation stage.
+                    if (
+                        property === 'startGeneration' &&
+                        options.mode !== 'live'
+                    ) {
+                        return undefined;
                     }
 
                     const value: unknown = Reflect.get(
@@ -305,6 +320,7 @@ export function createTutorPlaygroundService(options: TutorPlaygroundOptions) {
                         });
 
                         activeAccounting = {
+                            ...durable,
                             admit: async (call) => {
                                 const result = await durable.admit(call);
                                 await accounting.admit(call);
@@ -337,7 +353,9 @@ export function createTutorPlaygroundService(options: TutorPlaygroundOptions) {
                     return {
                         run: async (input) => {
                             const scoped = {
-                                ...input,
+                                ...(options.mode === 'live'
+                                    ? input
+                                    : withSyntheticPlaygroundAccounting(input)),
                                 onResponseMetadata: async (
                                     metadata: ConversationResponseMetadata,
                                 ) => {
@@ -468,15 +486,23 @@ export function createTutorPlaygroundService(options: TutorPlaygroundOptions) {
             resolveSources: (brief) =>
                 resolveLearningToolSources(input, brief, taskSources),
             readBudget: () => gate.remainingBudget,
+            trackValidatedCalls: true,
+            onCallRejected: (id) => gate.rejectStructuredCall(id),
             generate: (call) =>
-                generateTutorObject({
-                    agent: agents.learningContentAuthor,
-                    prompt: call.prompt,
-                    schema: call.schema,
-                    signal: call.signal,
-                    operationId: input.operationId,
-                    maxOutputTokens: call.maxOutputTokens,
-                }),
+                gate.withStructuredValidation(call.validationId, () =>
+                    generateTutorObject({
+                        agent: agents.learningContentAuthor,
+                        prompt: call.prompt,
+                        schema: call.schema,
+                        signal: call.signal,
+                        operationId: `${input.operationId}:${call.validationId}`,
+                        completedResponse: structuredResponseReader(
+                            gate,
+                            call.validationId,
+                        ),
+                        maxOutputTokens: call.maxOutputTokens,
+                    }),
+                ),
         };
         const activityId = namedExerciseActivityForToolId(direct.id);
         const capability = learningContentRegistry.find(
@@ -566,5 +592,26 @@ export function createTutorPlaygroundService(options: TutorPlaygroundOptions) {
         ) =>
             execute(context, `Direct Studio tool: ${id}`, signal, { id, data }),
         readProposal: sessions.readProposal,
+    };
+}
+
+/** Synthetic validation has no financial receipts. Keep the worker's fenced writes. */
+function withSyntheticPlaygroundAccounting(
+    input: TutorRunInput,
+): TutorRunInput {
+    const { memory, onContentProposal, onContentBatch } = input;
+
+    return {
+        ...input,
+        memory: {
+            ...memory,
+            writeState: (entries) => memory.writeState(entries),
+        },
+        ...(onContentProposal
+            ? { onContentProposal: (proposal) => onContentProposal(proposal) }
+            : {}),
+        ...(onContentBatch
+            ? { onContentBatch: (proposals) => onContentBatch(proposals) }
+            : {}),
     };
 }

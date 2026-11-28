@@ -2,7 +2,7 @@
 feature: admin-text-ai-routing
 title: Admin AI routing and audio transcription configuration
 status: current
-last_verified: 2026-11-10
+last_verified: 2026-11-28
 surfaces:
     - browser
     - admin
@@ -141,8 +141,7 @@ observes these controls and required-field validation without publishing a price
 
 ## API verification
 
-Running a bounded synthetic check accepts an active owner session, including after normal access-token refresh. The owner approves the displayed operator expense for each run. Recovering an unfinished check still requires recent authentication.
-
+Running a bounded synthetic check accepts an active owner session, including after normal access-token refresh. The owner approves the displayed operator expense for each run. Recovering an unfinished check requires recent authentication. If your session expires while a check is queued, sign in again and reload the diagnostic history before starting another check. When the service detects revocation after reserving a check and before dispatch, it records the check as failed with zero provider expense.
 
 Owner-only GET `/api/admin/ai/routing` exposes reviewed catalog and current
 revision. POST the same path publishes with `expectedVersion`, `configuration`

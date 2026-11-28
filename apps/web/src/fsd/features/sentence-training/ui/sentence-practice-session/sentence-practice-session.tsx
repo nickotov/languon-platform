@@ -2,7 +2,7 @@
 import { ActionConsentDialog } from '@/fsd/entities/ai-action';
 import styles from '../styles/sentence-practice-session-common.module.css';
 import { restoreSentenceTopLayer } from '../restore-sentence-top-layer';
-import { useSentenceDisplay } from '../use-sentence-display';
+import { useSentenceDisplay } from '../../hooks/use-sentence-display';
 import { useSentenceCopy } from '../sentence-copy';
 
 import {
@@ -129,6 +129,7 @@ export function SentencePracticeSession({
         c.draft !== c.acknowledgedAnswer;
     const draftLength = Array.from(c.draft).length;
     const draftOverLimit = draftLength > SENTENCE_LIMITS.answerCodePoints;
+    const exerciseId = c.exercise?.id;
     useEffect(() => {
         if (
             !open ||
@@ -140,21 +141,14 @@ export function SentencePracticeSession({
             return;
         }
 
-        if (c.exercise) {
+        if (exerciseId) {
             draftRef.current?.focus();
         } else {
             frameRef.current
                 ?.querySelector<HTMLButtonElement>('button')
                 ?.focus();
         }
-    }, [
-        c.exercise?.id,
-        c.phase,
-        open,
-        preferencesOpen,
-        historyOpen,
-        confirmClose,
-    ]);
+    }, [exerciseId, c.phase, open, preferencesOpen, historyOpen, confirmClose]);
 
     useEffect(() => {
         if (
@@ -366,8 +360,6 @@ export function SentencePracticeSession({
             dismissOnOverlayClick={false}
             onClose={handleDialogClose}
             className={styles.practiceDialog}
-            bodyClassName={styles.practiceBody}
-            footerClassName={styles.practiceFooter}
             footer={
                 preferencesOpen ||
                 historyOpen ||

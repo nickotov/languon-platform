@@ -6,14 +6,7 @@ import {
 } from 'lucide-react';
 import componentStyles from './sentence-row.module.css';
 import type { MouseEvent } from 'react';
-import {
-    Button,
-    Checkbox,
-    Popover,
-    PopoverTrigger,
-    PopoverContent,
-    PopoverItem,
-} from '@/fsd/shared/ui';
+import { Button, Checkbox, Menu } from '@/fsd/shared/ui';
 import { useInterfaceText } from '../../hooks/use-interface-text';
 import type { SavedSentence } from '../../types';
 import {
@@ -57,6 +50,13 @@ export function SentenceRow({
 
     function view(event: MouseEvent<HTMLButtonElement>) {
         onView(sentence.id, event.currentTarget);
+    }
+
+    function viewFromMenu() {
+        // Menu restores the persistent opener before it calls the selected action.
+        if (document.activeElement instanceof HTMLButtonElement) {
+            onView(sentence.id, document.activeElement);
+        }
     }
 
     function archive() {
@@ -116,23 +116,25 @@ export function SentenceRow({
                 </Button>
             </div>
             <div className={componentStyles.mobileActions}>
-                <Popover>
-                    <PopoverTrigger
-                        className={componentStyles.menuButton}
-                        aria-label={L('rowActions', { sentence: preview })}
-                    >
+                <Menu
+                    label={L('rowActions', { sentence: preview })}
+                    trigger={
                         <MoreHorizontalIcon
                             aria-hidden
                             className={componentStyles.icon}
                         />
-                    </PopoverTrigger>
-                    <PopoverContent>
-                        <PopoverItem onClick={view}>{L('view')}</PopoverItem>
-                        <PopoverItem disabled={locked} onClick={archive}>
-                            {archiveLabel}
-                        </PopoverItem>
-                    </PopoverContent>
-                </Popover>
+                    }
+                    triggerClassName={componentStyles.menuButton}
+                    iconOnly
+                    items={[
+                        { label: L('view'), onSelect: viewFromMenu },
+                        {
+                            label: archiveLabel,
+                            disabled: locked,
+                            onSelect: archive,
+                        },
+                    ]}
+                />
             </div>
         </li>
     );

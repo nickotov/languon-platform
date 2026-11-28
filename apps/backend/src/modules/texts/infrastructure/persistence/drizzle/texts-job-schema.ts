@@ -13,7 +13,7 @@ import {
     unique,
     check,
 } from 'drizzle-orm/pg-core';
-import type { TextAiExecutionSnapshot } from '../../../../text-ai/application/text-ai-provider-catalog';
+import type { TextAiExecutionSnapshot } from '../../../../text-ai';
 import type {
     TextJobInput,
     TextJobResult,
@@ -143,6 +143,10 @@ export const textsAiJobsTable = pgTable(
         providerActualOutputTokens: integer('provider_actual_output_tokens'),
     },
     (t) => [
+        check(
+            'texts_ai_jobs_active_accounting',
+            sql`${t.executionState} not in ('queued','running') or public.languon_job_accounting_supported(${t.selectedExecutionSnapshot}, ${t.aiCreditAccounted}, ${t.aiCreditReservationId}, ${t.aiCreditPricingRevision}, false)`,
+        ),
         check(
             'texts_ai_jobs_external_source',
             sql`${t.externalSourceKind} is null or (${t.externalSourceKind} in ('knowledge-block','knowledge-field','knowledge-exercise') and ${t.jobKind}='text-translation' and ${t.folderId} is null and ${t.textId} is null)`,

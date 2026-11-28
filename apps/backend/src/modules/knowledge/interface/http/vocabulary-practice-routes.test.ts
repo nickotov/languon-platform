@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { VocabularyPracticeService } from '../../application/vocabulary-practice-service';
 import type { VocabularyPracticeStore } from '../../application/vocabulary-practice-store';
 import { KnowledgeDomainError } from '../../domain/knowledge';
-import { AuthHttpPolicy } from '../../../authentication/interface/http/auth-http-policy';
+import { AuthHttpPolicy } from '../../../../interface/http/auth-http-policy';
 import { createVocabularyPracticeRoutes } from './vocabulary-practice-routes';
 function fixture() {
     const actor = randomUUID();
@@ -33,17 +33,6 @@ function fixture() {
     } satisfies VocabularyPracticeStore;
     const service = new VocabularyPracticeService({
         store,
-        enabled: true,
-        authenticate: async () => ({ userId: actor }),
-        rateLimiter: {
-            linkSubject: vi.fn(async () => {}),
-            consume: vi.fn(async () => ({
-                allowed: true,
-                limit: 180,
-                remaining: 179,
-                retryAfterSeconds: 0,
-            })),
-        },
     });
     const policy = new AuthHttpPolicy({
         allowedOrigins: ['http://localhost:3000'],
@@ -55,7 +44,23 @@ function fixture() {
         actor,
         store,
         path: `/knowledge/${noteId}/vocabulary/${blockId}/learning`,
-        app: createVocabularyPracticeRoutes({ service, policy }),
+        app: createVocabularyPracticeRoutes({
+            authority: {
+                authenticate: async () => ({ userId: actor }),
+                rateLimiter: {
+                    linkSubject: vi.fn(async () => {}),
+                    consume: vi.fn(async () => ({
+                        allowed: true,
+                        limit: 180,
+                        remaining: 179,
+                        retryAfterSeconds: 0,
+                    })),
+                },
+            },
+            enabled: true,
+            service,
+            policy,
+        }),
     };
 }
 

@@ -28,7 +28,7 @@ import { aiOperatorActionBudgetsTable } from '../../../../src/modules/ai-credits
 import { dictionaryCardsTable } from '../../../../src/modules/dictionaries/infrastructure/persistence/drizzle/schema';
 import { DrizzleDictionaryStore } from '../../../../src/modules/dictionaries/infrastructure/persistence/drizzle/drizzle-dictionary-store';
 import { audioChecksum } from '../../../../src/modules/speech/domain/audio-integrity';
-import { createSpeechInfrastructure } from '../../../../src/modules/speech/infrastructure/composition';
+import { createSpeechInfrastructure } from '../../../../src/modules/speech/composition';
 import { createDictionaryAudioAdapters } from '../../../../src/modules/speech/infrastructure/audio/dictionary-audio-adapters';
 import { loadDictionaryAudioEnvironment } from '../../../../src/modules/speech/infrastructure/audio/dictionary-audio-environment';
 import {

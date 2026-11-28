@@ -1,6 +1,13 @@
-import { randomUUID } from 'node:crypto';
-import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
-import type { Context } from 'hono';
+import { workbookShareAccess } from './workbook-share-access';
+import {
+    knowledgeActorGuard,
+    type KnowledgeHttpAuthority,
+} from './knowledge-actor';
+import {
+    httpError,
+    createModuleApp,
+} from '../../../../interface/http/module-app';
+import { createRoute, z } from '@hono/zod-openapi';
 import { bodyLimit } from 'hono/body-limit';
 import {
     KnowledgePrivateTranslationsResponseSchema,
@@ -10,14 +17,13 @@ import {
 import {
     actionAllowanceErrorResponse,
     actionAllowanceRequestMiddleware,
-} from '../../../ai-credits/infrastructure/action-allowance-consent';
+} from '../../../ai-credits/interface/http/action-allowance';
 import { TextsAiError } from '../../../texts/application/ports/texts-ai-provider';
 import {
     InvalidBearerAuthorizationError,
     InvalidRequestOriginError,
     type AuthHttpPolicy,
-} from '../../../authentication/interface/http/auth-http-policy';
-import { authenticationRequestMetadata } from '../../../authentication/interface/http/auth-http-request';
+} from '../../../../interface/http/auth-http-policy';
 import { mapDictionaryHttpError } from '../../../dictionaries/interface/http/dictionary-http-error-mapping';
 import { KnowledgeDomainError } from '../../domain/knowledge';
 import type { KnowledgePrivateTranslationService } from '../../application/private-translation-service';
@@ -25,9 +31,7 @@ const json = (schema: z.ZodType, description = 'Success') => ({
     description,
     content: { 'application/json': { schema } },
 });
-const error = (code: string, message: string) => ({
-    error: { code, message, correlationId: randomUUID() },
-});
+const error = httpError;
 const failure = json(
     z.object({
         error: z.object({
@@ -55,21 +59,19 @@ const jobParams = params.extend({ jobId: z.uuid() });
 const security = [{ bearerAuth: [] as string[] }];
 export function createKnowledgePrivateTranslationRoutes({
     service,
+    authority,
     policy,
 }: {
     service: KnowledgePrivateTranslationService;
+    authority: KnowledgeHttpAuthority;
     policy: AuthHttpPolicy;
 }) {
-    const app = new OpenAPIHono({
-        defaultHook: (result, c) => {
-            if (!result.success) {
-                return c.json(
-                    error('invalid_request', 'The request is invalid.'),
-                    400,
-                );
-            }
-        },
+    const auth = knowledgeActorGuard(policy, authority, {
+        address: { scope: 'knowledge-private-translation-http', limit: 180 },
+        actor: { scope: 'knowledge-private-translation-actor', limit: 120 },
+        message: 'Too many requests. Try again shortly.',
     });
+    const app = createModuleApp();
 
     app.openAPIRegistry.registerComponent('securitySchemes', 'bearerAuth', {
         type: 'http',
@@ -208,23 +210,6 @@ export function createKnowledgePrivateTranslationRoutes({
         return c.json(error(code, message), status);
     });
 
-    const auth = (c: Context) => {
-        const metadata = authenticationRequestMetadata(c, policy);
-
-        return [
-            policy.parseBearerAuthorization(
-                c.req.header('Authorization') ?? null,
-            ),
-            { signal: metadata.signal, clientAddress: metadata.clientAddress },
-        ] as const;
-    };
-    const access = (c: Context) => {
-        const kind = c.req.header('X-Languon-Share-Kind');
-        const locator = c.req.header('X-Languon-Share-Locator');
-        const key = c.req.header('X-Languon-Share-Key');
-
-        return kind || locator || key ? { kind, locator, key } : undefined;
-    };
     const path = '/knowledge/{noteId}/blocks/{blockId}/private-translations';
     app.openapi(
         createRoute({
@@ -242,10 +227,10 @@ export function createKnowledgePrivateTranslationRoutes({
 
             return c.json(
                 await service.list(
-                    ...auth(c),
+                    await auth(c),
                     input.noteId,
                     input.blockId,
-                    access(c),
+                    workbookShareAccess(c),
                 ),
                 200,
             );
@@ -278,11 +263,11 @@ export function createKnowledgePrivateTranslationRoutes({
 
             return c.json(
                 await service.request(
-                    ...auth(c),
+                    await auth(c),
                     input.noteId,
                     input.blockId,
                     c.req.valid('json'),
-                    access(c),
+                    workbookShareAccess(c),
                 ),
                 200,
             );
@@ -305,11 +290,11 @@ export function createKnowledgePrivateTranslationRoutes({
 
             return c.json(
                 await service.job(
-                    ...auth(c),
+                    await auth(c),
                     input.noteId,
                     input.blockId,
                     input.jobId,
-                    access(c),
+                    workbookShareAccess(c),
                 ),
                 200,
             );
@@ -332,11 +317,11 @@ export function createKnowledgePrivateTranslationRoutes({
 
             return c.json(
                 await service.cancel(
-                    ...auth(c),
+                    await auth(c),
                     input.noteId,
                     input.blockId,
                     input.jobId,
-                    access(c),
+                    workbookShareAccess(c),
                 ),
                 200,
             );

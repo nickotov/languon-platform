@@ -6,7 +6,7 @@ import {
 } from '../../../ai-credits/infrastructure/persistence/drizzle/accounting-schema';
 import { aiCreditHistoryTable as history } from '../../../ai-credits/infrastructure/persistence/drizzle/schema';
 import { purchaseAllocations } from '../../../ai-credits/infrastructure/persistence/drizzle/accounting-persistence-support';
-import { formatFixed } from '../../../ai-credits/domain/accounting';
+import { formatFixed } from '../../../ai-credits';
 import { AdminMcpError } from '../../domain/admin-mcp';
 import type { AdminMcpDatabase } from '../persistence/drizzle/admin-mcp-persistence';
 import {

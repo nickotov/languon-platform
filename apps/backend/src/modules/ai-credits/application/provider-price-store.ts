@@ -1,3 +1,4 @@
+import type { AdminMutationPrincipal } from '../../administration';
 import type {
     ProviderPrice,
     ProviderPricePublishRequest,
@@ -6,7 +7,6 @@ export interface ProviderPriceStore {
     list(): Promise<ProviderPrice[]>;
     publish(
         input: ProviderPricePublishRequest,
-        actorId: string,
-        at: Date,
+        principal: AdminMutationPrincipal,
     ): Promise<ProviderPrice>;
 }

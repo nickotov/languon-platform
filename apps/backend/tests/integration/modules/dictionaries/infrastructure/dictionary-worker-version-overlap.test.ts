@@ -1,3 +1,11 @@
+import { seedLegacyActionFixture } from '../../../../support/legacy-action-fixture';
+import {
+    fixtureRouteFingerprint,
+    seedTextAiRoutingFixture,
+} from '../../../../support/text-ai-routing-fixture';
+import { textAiSelectionObservationId } from '../../../../../src/modules/text-ai/infrastructure/persistence/drizzle/text-ai-worker-readiness';
+import { dictionaryAiWorkerObservationsTable } from '../../../../../src/modules/text-ai/infrastructure/persistence/drizzle/configuration-schema';
+import { textAiModelCatalog as dictionaryAiModelCatalog } from '../../../../../src/modules/text-ai/application/text-ai-provider-catalog';
 import { randomUUID } from 'node:crypto';
 
 import {
@@ -42,6 +50,12 @@ import {
     resetTestDatabase,
 } from '../../../support/test-database';
 
+const managedBudget = dictionaryAiModelCatalog[0]!.aggregateBudget;
+const policy = {
+    routingEnabled: true,
+    routeFingerprint: fixtureRouteFingerprint,
+    credentialConfigured: () => true,
+};
 const run = describe.runIf(isDatabaseIntegrationEnabled());
 const instant = (milliseconds = 0) =>
     new Date(Date.parse('2026-08-21T12:00:00.000Z') + milliseconds);
@@ -59,26 +73,64 @@ run('dictionary worker version overlap', () => {
     let generationStore: DrizzleDictionaryGenerationStore;
     let ownerId: string;
 
+    async function readyWorker(model = dictionaryAiModelCatalog[0]!) {
+        const workerId = `authoring-fixture-${model.providerId}`;
+        await database.insert(dictionaryAiWorkerObservationsTable).values({
+            id: textAiSelectionObservationId(
+                workerId,
+                model.providerId,
+                model.id,
+            ),
+            workerId,
+            providerId: model.providerId,
+            modelId: model.id,
+            adapterRevision: model.adapterRevision,
+            checkedAt: instant(),
+            expiresAt: instant(2 * 86_400_000),
+            status: 'available',
+            message: 'Synthetic reviewed authoring worker',
+            textAiSelectionRevision: 1,
+            textAiCapacityRevision: 1,
+            textsCapacityRevision: 1,
+            conversationCapacityRevision: 1,
+            creditSettlementRevision: 1,
+            textAiSupportedFormats: [...model.supportedFormats],
+        });
+    }
+
     beforeAll(async () => {
         client = createTestPostgresClient();
         database = createDrizzleDatabase(client, databaseSchema);
-        await resetTestDatabase(client);
-        await migrateTestDatabase(client);
         dictionaryStore = new DrizzleDictionaryStore(database, {
             generate: randomUUID,
         });
 
-        generationStore = new DrizzleDictionaryGenerationStore(database, {
-            generate: randomUUID,
+        generationStore = new DrizzleDictionaryGenerationStore(
+            database,
+            { generate: randomUUID },
+            policy,
+            undefined,
+            false,
+        );
+
+        await resetTestDatabase(client);
+        await migrateTestDatabase(client);
+        await seedLegacyActionFixture(database);
+        await seedTextAiRoutingFixture(database, {
+            routeId: 'deepseek/deepseek-flash',
+            replace: true,
+            seedProbes: false,
+            at: instant(),
         });
-    });
+
+        await readyWorker();
+    }, 120_000);
 
     beforeEach(async () => {
         await database.delete(dictionaryGenerationProposalsTable);
         await database.delete(dictionaryCardRevisionsTable);
         await database.delete(dictionaryGenerationJobsTable);
         await database.delete(dictionaryGenerationProviderCircuitTable);
-        await database.delete(usersTable);
         ownerId = randomUUID();
         await database.insert(usersTable).values({
             createdAt: instant(),
@@ -86,7 +138,7 @@ run('dictionary worker version overlap', () => {
             status: 'active',
             updatedAt: instant(),
         });
-    });
+    }, 120_000);
 
     afterAll(async () => client.end());
 
@@ -197,6 +249,8 @@ run('dictionary worker version overlap', () => {
             globalConcurrency: 2,
             leaseDurationMs: 1_000,
             ownerConcurrency: 1,
+            managedRoutingRevision: 1,
+            textAiSelectionRevision: 1,
             supportedFormats: [dictionaryGenerationFormatV1],
             workerId: 'legacy-v1-worker',
         });
@@ -279,6 +333,8 @@ run('dictionary worker version overlap', () => {
             globalConcurrency: 2,
             leaseDurationMs: 1_000,
             ownerConcurrency: 1,
+            managedRoutingRevision: 1,
+            textAiSelectionRevision: 1,
             supportedFormats: [dictionaryGenerationFormat],
             workerId: `worker-${at}`,
         });
@@ -345,38 +401,62 @@ run('dictionary worker version overlap', () => {
         warnings: [],
     };
 
-    it('does not let a worker without credit settlement capability claim a credited job', async () => {
-        const seeded = await seedCard();
-        const job = await enqueue(seeded);
-        await database
-            .update(dictionaryGenerationJobsTable)
-            .set({
-                aiCreditAccounted: true,
-                aiCreditInputCreditsPerMillionTokens: 1_000_000,
-                aiCreditMaxCreditsPerAttempt: 400_000,
-                aiCreditOutputCreditsPerMillionTokens: 3_000_000,
-                aiCreditPricingRevision: 1,
-            })
-            .where(eq(dictionaryGenerationJobsTable.id, job.id));
+    it('requires selection-capable workers for current unbilled admissions and creates no wallet reservation', async () => {
+        const job = await enqueue(await seedCard());
+        const request = {
+            context: context(3),
+            globalConcurrency: 2,
+            ownerConcurrency: 1,
+            leaseDurationMs: 1000,
+            supportedFormats: [dictionaryGenerationFormat],
+            workerId: 'unbilled-worker',
+        };
 
-        await expect(
-            generationStore.claim({
-                context: context(3),
-                globalConcurrency: 2,
-                leaseDurationMs: 1_000,
-                ownerConcurrency: 1,
-                supportedFormats: [dictionaryGenerationFormat],
-                workerId: 'old-worker',
-            }),
-        ).resolves.toBeNull();
+        await expect(generationStore.claim(request)).resolves.toBeNull();
+        const claimed = await generationStore.claim({
+            ...request,
+            managedRoutingRevision: 1,
+            textAiSelectionRevision: 1,
+        });
 
-        const [persisted] = await database
+        expect(claimed?.id).toBe(job.id);
+        const [row] = await database
             .select()
             .from(dictionaryGenerationJobsTable)
             .where(eq(dictionaryGenerationJobsTable.id, job.id));
 
-        expect(persisted?.executionState).toBe('queued');
-        expect(persisted?.attemptCount).toBe(0);
+        expect(row).toMatchObject({
+            aiCreditAccounted: false,
+            aiCreditReservationId: null,
+            aiCreditPricingRevision: null,
+            selectedExecutionVersion: 1,
+        });
+
+        expect(row?.selectedExecutionSnapshot).not.toHaveProperty(
+            'actionAccountingVersion',
+        );
+    });
+
+    it('rejects attempts to convert an unaccounted job into retired per-attempt billing', async () => {
+        const seeded = await seedCard();
+        const job = await enqueue(seeded);
+        await expect(
+            database
+                .update(dictionaryGenerationJobsTable)
+                .set({
+                    aiCreditAccounted: true,
+                    aiCreditInputCreditsPerMillionTokens: 1_000_000,
+                    aiCreditMaxCreditsPerAttempt: 400_000,
+                    aiCreditOutputCreditsPerMillionTokens: 3_000_000,
+                    aiCreditPricingRevision: 1,
+                })
+                .where(eq(dictionaryGenerationJobsTable.id, job.id)),
+        ).rejects.toMatchObject({
+            cause: {
+                code: '23514',
+                constraint_name: 'dictionary_generation_jobs_active_accounting',
+            },
+        });
     });
 
     it('lets only a compatible worker claim, recovers an expired lease, and fences paused stale output', async () => {
@@ -399,6 +479,8 @@ run('dictionary worker version overlap', () => {
             globalConcurrency: 2,
             leaseDurationMs: 1_000,
             ownerConcurrency: 1,
+            managedRoutingRevision: 1,
+            textAiSelectionRevision: 1,
             supportedFormats: [dictionaryGenerationFormat],
             workerId: 'release-r',
         });
@@ -410,6 +492,8 @@ run('dictionary worker version overlap', () => {
             globalConcurrency: 2,
             leaseDurationMs: 1_000,
             ownerConcurrency: 1,
+            managedRoutingRevision: 1,
+            textAiSelectionRevision: 1,
             supportedFormats: [dictionaryGenerationFormat],
             workerId: 'release-r-plus-one',
         });
@@ -466,6 +550,9 @@ run('dictionary worker version overlap', () => {
         const competingStore = new DrizzleDictionaryGenerationStore(
             competingDatabase,
             { generate: randomUUID },
+            policy,
+            undefined,
+            false,
         );
 
         try {
@@ -475,6 +562,8 @@ run('dictionary worker version overlap', () => {
                     globalConcurrency: 2,
                     leaseDurationMs: 1_000,
                     ownerConcurrency: 2,
+                    managedRoutingRevision: 1,
+                    textAiSelectionRevision: 1,
                     supportedFormats: [dictionaryGenerationFormat],
                     workerId: 'independent-worker-a',
                 }),
@@ -483,6 +572,8 @@ run('dictionary worker version overlap', () => {
                     globalConcurrency: 2,
                     leaseDurationMs: 1_000,
                     ownerConcurrency: 2,
+                    managedRoutingRevision: 1,
+                    textAiSelectionRevision: 1,
                     supportedFormats: [dictionaryGenerationFormat],
                     workerId: 'independent-worker-b',
                 }),
@@ -538,6 +629,8 @@ run('dictionary worker version overlap', () => {
                 globalConcurrency: 50,
                 leaseDurationMs: 1_000,
                 ownerConcurrency: 50,
+                managedRoutingRevision: 1,
+                textAiSelectionRevision: 1,
                 supportedFormats: [dictionaryGenerationFormat],
                 workerId: 'cancel-sweep-worker',
             }),
@@ -565,6 +658,8 @@ run('dictionary worker version overlap', () => {
                 globalConcurrency: 50,
                 leaseDurationMs: 1_000,
                 ownerConcurrency: 50,
+                managedRoutingRevision: 1,
+                textAiSelectionRevision: 1,
                 supportedFormats: [dictionaryGenerationFormat],
                 workerId: 'cancel-sweep-worker',
             }),
@@ -835,6 +930,8 @@ run('dictionary worker version overlap', () => {
             globalConcurrency: 2,
             leaseDurationMs: 1_000,
             ownerConcurrency: 1,
+            managedRoutingRevision: 1,
+            textAiSelectionRevision: 1,
             supportedFormats: [dictionaryGenerationFormat],
             workerId: 'validation-worker',
         });
@@ -894,7 +991,7 @@ run('dictionary worker version overlap', () => {
                 (total, job) => total + job.providerReservedCostMicros,
                 0,
             ),
-        ).toBe(150_000);
+        ).toBe(3 * managedBudget.maxCostMicrosPerAttempt);
 
         expect(
             beforeRelease.every(
@@ -943,6 +1040,8 @@ run('dictionary worker version overlap', () => {
                 globalConcurrency: 2,
                 leaseDurationMs: 1_000,
                 ownerConcurrency: 1,
+                managedRoutingRevision: 1,
+                textAiSelectionRevision: 1,
                 supportedFormats: [dictionaryGenerationFormat],
                 workerId: 'mixed-provider-worker',
             }),
@@ -957,6 +1056,8 @@ run('dictionary worker version overlap', () => {
             globalConcurrency: 2,
             leaseDurationMs: 1_000,
             ownerConcurrency: 1,
+            managedRoutingRevision: 1,
+            textAiSelectionRevision: 1,
             supportedFormats: [dictionaryGenerationFormat],
             workerId: 'retry-worker',
         });
@@ -982,7 +1083,7 @@ run('dictionary worker version overlap', () => {
             providerActualCostMicros: null,
             providerReservationState: 'active',
             providerReservedAttempts: 1,
-            providerReservedCostMicros: 50_000,
+            providerReservedCostMicros: managedBudget.maxCostMicrosPerAttempt,
             providerReservedInputTokens:
                 defaultDictionaryGenerationProviderBudgetPolicy.maxInputTokensPerAttempt,
             providerReservedOutputTokens:
@@ -994,6 +1095,8 @@ run('dictionary worker version overlap', () => {
             globalConcurrency: 2,
             leaseDurationMs: 1_000,
             ownerConcurrency: 1,
+            managedRoutingRevision: 1,
+            textAiSelectionRevision: 1,
             supportedFormats: [dictionaryGenerationFormat],
             workerId: 'retry-worker',
         });
@@ -1005,7 +1108,8 @@ run('dictionary worker version overlap', () => {
         expect(afterSecondClaim).toMatchObject({
             providerReservationState: 'active',
             providerReservedAttempts: 2,
-            providerReservedCostMicros: 100_000,
+            providerReservedCostMicros:
+                2 * managedBudget.maxCostMicrosPerAttempt,
             providerReservedInputTokens:
                 defaultDictionaryGenerationProviderBudgetPolicy.maxInputTokensPerAttempt *
                 2,
@@ -1034,7 +1138,8 @@ run('dictionary worker version overlap', () => {
 
         expect(settled).toMatchObject({
             attemptCount: 2,
-            providerActualCostMicros: 50_000,
+            providerActualCostMicros:
+                managedBudget.maxCostMicrosPerAttempt + 690,
             providerActualInputTokens:
                 defaultDictionaryGenerationProviderBudgetPolicy.maxInputTokensPerAttempt +
                 321,
@@ -1043,7 +1148,8 @@ run('dictionary worker version overlap', () => {
                 123,
             providerReservationState: 'settled',
             providerReservedAttempts: 2,
-            providerReservedCostMicros: 100_000,
+            providerReservedCostMicros:
+                2 * managedBudget.maxCostMicrosPerAttempt,
         });
     });
 
@@ -1051,6 +1157,7 @@ run('dictionary worker version overlap', () => {
         const pricedStore = new DrizzleDictionaryGenerationStore(
             database,
             { generate: randomUUID },
+            policy,
             {
                 inputCostMicrosPerMillionTokens: 1_000_000,
                 maxCostMicrosPerAttempt: 100_000,
@@ -1058,6 +1165,7 @@ run('dictionary worker version overlap', () => {
                 maxOutputTokensPerAttempt: 1_024,
                 outputCostMicrosPerMillionTokens: 10_000_000,
             },
+            false,
         );
         const seeded = await seedCard();
         const job = await enqueue(
@@ -1072,17 +1180,13 @@ run('dictionary worker version overlap', () => {
             globalConcurrency: 2,
             leaseDurationMs: 1_000,
             ownerConcurrency: 1,
+            managedRoutingRevision: 1,
+            textAiSelectionRevision: 1,
             supportedFormats: [dictionaryGenerationFormat],
             workerId: 'priced-worker',
         });
 
-        expect(claim?.providerBudget).toEqual({
-            inputCostMicrosPerMillionTokens: 1_000_000,
-            maxCostMicrosPerAttempt: 100_000,
-            maxInputTokensPerAttempt: 65_536,
-            maxOutputTokensPerAttempt: 1_024,
-            outputCostMicrosPerMillionTokens: 10_000_000,
-        });
+        expect(claim?.providerBudget).toEqual(managedBudget);
 
         await expect(
             generationStore.complete({
@@ -1103,14 +1207,15 @@ run('dictionary worker version overlap', () => {
             .where(eq(dictionaryGenerationJobsTable.id, job.id));
 
         expect(settled).toMatchObject({
-            providerActualCostMicros: 1_551,
+            providerActualCostMicros: 690,
             providerActualInputTokens: 321,
             providerActualOutputTokens: 123,
             providerReservationState: 'settled',
             providerReservedAttempts: 1,
-            providerReservedCostMicros: 100_000,
-            providerReservedInputTokens: 65_536,
-            providerReservedOutputTokens: 1_024,
+            providerReservedCostMicros: managedBudget.maxCostMicrosPerAttempt,
+            providerReservedInputTokens: managedBudget.maxInputTokensPerAttempt,
+            providerReservedOutputTokens:
+                managedBudget.maxOutputTokensPerAttempt,
         });
 
         const cheapJob = await enqueue(
@@ -1121,12 +1226,40 @@ run('dictionary worker version overlap', () => {
             generationStore,
         );
 
+        const [current] = await database
+            .select()
+            .from(dictionaryGenerationJobsTable)
+            .where(eq(dictionaryGenerationJobsTable.id, cheapJob.id));
+
+        await generationStore.cancel({
+            context: context(6),
+            jobId: cheapJob.id,
+            ownerId,
+        });
+
+        const oldId = randomUUID();
+
+        await database.insert(dictionaryGenerationJobsTable).values({
+            ...current!,
+            id: oldId,
+            idempotencyKey: randomUUID(),
+            executionRevisionId: null,
+            selectedExecutionVersion: null,
+            selectedExecutionSnapshot: null,
+            providerInputCostMicrosPerMillionTokens: 0,
+            providerOutputCostMicrosPerMillionTokens: 0,
+            providerMaxCostMicrosPerAttempt: 50_000,
+            providerReservedCostMicros: 50_000,
+        });
+
         await expect(
             pricedStore.claim({
                 context: context(6),
                 globalConcurrency: 2,
                 leaseDurationMs: 1_000,
                 ownerConcurrency: 1,
+                managedRoutingRevision: 1,
+                textAiSelectionRevision: 1,
                 supportedFormats: [dictionaryGenerationFormat],
                 workerId: 'incompatible-priced-worker',
             }),
@@ -1135,7 +1268,7 @@ run('dictionary worker version overlap', () => {
         const [stillQueued] = await database
             .select()
             .from(dictionaryGenerationJobsTable)
-            .where(eq(dictionaryGenerationJobsTable.id, cheapJob.id));
+            .where(eq(dictionaryGenerationJobsTable.id, oldId));
 
         expect(stillQueued).toMatchObject({
             executionState: 'queued',
@@ -1160,6 +1293,8 @@ run('dictionary worker version overlap', () => {
                 globalConcurrency: 2,
                 leaseDurationMs: 1_000,
                 ownerConcurrency: 1,
+                managedRoutingRevision: 1,
+                textAiSelectionRevision: 1,
                 supportedFormats: [dictionaryGenerationFormat],
                 workerId: `cancelled-paid-worker-${attempt}`,
             });
@@ -1188,7 +1323,7 @@ run('dictionary worker version overlap', () => {
             expect(settled).toMatchObject({
                 attemptCount: 1,
                 executionState: 'cancelled',
-                providerActualCostMicros: 50_000,
+                providerActualCostMicros: managedBudget.maxCostMicrosPerAttempt,
                 providerActualInputTokens:
                     defaultDictionaryGenerationProviderBudgetPolicy.maxInputTokensPerAttempt,
                 providerActualOutputTokens:
@@ -1215,6 +1350,8 @@ run('dictionary worker version overlap', () => {
             globalConcurrency: 2,
             leaseDurationMs: 1_000,
             ownerConcurrency: 1,
+            managedRoutingRevision: 1,
+            textAiSelectionRevision: 1,
             supportedFormats: [dictionaryGenerationFormat],
             workerId: 'stale-terminal-worker',
         });
@@ -1226,6 +1363,8 @@ run('dictionary worker version overlap', () => {
                 globalConcurrency: 2,
                 leaseDurationMs: 1_000,
                 ownerConcurrency: 1,
+                managedRoutingRevision: 1,
+                textAiSelectionRevision: 1,
                 supportedFormats: [dictionaryGenerationFormat],
                 workerId: 'recovery-worker',
             }),
@@ -1240,7 +1379,7 @@ run('dictionary worker version overlap', () => {
             attemptCount: 1,
             executionState: 'failed',
             failureCategory: 'retry_exhausted',
-            providerActualCostMicros: 50_000,
+            providerActualCostMicros: managedBudget.maxCostMicrosPerAttempt,
             providerActualInputTokens:
                 defaultDictionaryGenerationProviderBudgetPolicy.maxInputTokensPerAttempt,
             providerActualOutputTokens:
@@ -1312,9 +1451,12 @@ run('dictionary worker version overlap', () => {
         await database
             .update(dictionaryGenerationJobsTable)
             .set({
-                providerActualCostMicros: 950_000,
-                providerActualInputTokens: 1_245_184,
-                providerActualOutputTokens: 19_456,
+                providerActualCostMicros:
+                    19 * managedBudget.maxCostMicrosPerAttempt,
+                providerActualInputTokens:
+                    19 * managedBudget.maxInputTokensPerAttempt,
+                providerActualOutputTokens:
+                    19 * managedBudget.maxOutputTokensPerAttempt,
                 providerReservationSettledAt: instant(3),
                 providerReservationState: 'settled',
             })
@@ -1337,6 +1479,9 @@ run('dictionary worker version overlap', () => {
         const competingStore = new DrizzleDictionaryGenerationStore(
             createDrizzleDatabase(competingClient, databaseSchema),
             { generate: randomUUID },
+            policy,
+            undefined,
+            false,
         );
 
         try {
@@ -1384,7 +1529,7 @@ run('dictionary worker version overlap', () => {
                         : job.providerReservedCostMicros),
                 0,
             ),
-        ).toBe(1_000_000);
+        ).toBe(20 * managedBudget.maxCostMicrosPerAttempt);
 
         expect(
             admitted.reduce(
@@ -1395,10 +1540,7 @@ run('dictionary worker version overlap', () => {
                         : job.providerReservedInputTokens),
                 0,
             ),
-        ).toBe(
-            1_245_184 +
-                defaultDictionaryGenerationProviderBudgetPolicy.maxInputTokensPerAttempt,
-        );
+        ).toBe(20 * managedBudget.maxInputTokensPerAttempt);
 
         expect(
             admitted.reduce(
@@ -1409,10 +1551,7 @@ run('dictionary worker version overlap', () => {
                         : job.providerReservedOutputTokens),
                 0,
             ),
-        ).toBe(
-            19_456 +
-                defaultDictionaryGenerationProviderBudgetPolicy.maxOutputTokensPerAttempt,
-        );
+        ).toBe(20 * managedBudget.maxOutputTokensPerAttempt);
     });
 
     it('enforces the owner rolling settled plus active cost and token edge', async () => {
@@ -1427,9 +1566,12 @@ run('dictionary worker version overlap', () => {
         await database
             .update(dictionaryGenerationJobsTable)
             .set({
-                providerActualCostMicros: 100_000,
-                providerActualInputTokens: 131_072,
-                providerActualOutputTokens: 2_048,
+                providerActualCostMicros:
+                    2 * managedBudget.maxCostMicrosPerAttempt,
+                providerActualInputTokens:
+                    2 * managedBudget.maxInputTokensPerAttempt,
+                providerActualOutputTokens:
+                    2 * managedBudget.maxOutputTokensPerAttempt,
                 providerReservationSettledAt: instant(3),
                 providerReservationState: 'settled',
             })
@@ -1470,6 +1612,8 @@ run('dictionary worker version overlap', () => {
                 globalConcurrency: 2,
                 leaseDurationMs: 1_000,
                 ownerConcurrency: 1,
+                managedRoutingRevision: 1,
+                textAiSelectionRevision: 1,
                 supportedFormats: [dictionaryGenerationFormat],
                 workerId: 'circuit-worker',
             });
@@ -1492,6 +1636,8 @@ run('dictionary worker version overlap', () => {
                 globalConcurrency: 2,
                 leaseDurationMs: 1_000,
                 ownerConcurrency: 1,
+                managedRoutingRevision: 1,
+                textAiSelectionRevision: 1,
                 supportedFormats: [dictionaryGenerationFormat],
                 workerId: 'blocked-worker',
             }),
@@ -1512,7 +1658,10 @@ run('dictionary worker version overlap', () => {
 
         await database
             .update(dictionaryGenerationJobsTable)
-            .set({ providerActualCostMicros: 1_000_000 })
+            .set({
+                providerActualCostMicros:
+                    20 * managedBudget.maxCostMicrosPerAttempt,
+            })
             .where(eq(dictionaryGenerationJobsTable.id, failing.id));
 
         await expect(
@@ -1521,6 +1670,8 @@ run('dictionary worker version overlap', () => {
                 globalConcurrency: 2,
                 leaseDurationMs: 1_000,
                 ownerConcurrency: 1,
+                managedRoutingRevision: 1,
+                textAiSelectionRevision: 1,
                 supportedFormats: [dictionaryGenerationFormat],
                 workerId: 'spend-blocked-worker',
             }),
@@ -1561,6 +1712,8 @@ run('dictionary worker version overlap', () => {
             globalConcurrency: 2,
             leaseDurationMs: 1_000,
             ownerConcurrency: 1,
+            managedRoutingRevision: 1,
+            textAiSelectionRevision: 1,
             supportedFormats: [dictionaryGenerationFormat],
             workerId: 'worker-a',
         });
@@ -1628,6 +1781,8 @@ run('dictionary worker version overlap', () => {
             globalConcurrency: 2,
             leaseDurationMs: 1_000,
             ownerConcurrency: 1,
+            managedRoutingRevision: 1,
+            textAiSelectionRevision: 1,
             supportedFormats: [dictionaryGenerationFormat],
             workerId: 'worker-a',
         });
@@ -1730,6 +1885,8 @@ run('dictionary worker version overlap', () => {
             globalConcurrency: 2,
             leaseDurationMs: 1_000,
             ownerConcurrency: 1,
+            managedRoutingRevision: 1,
+            textAiSelectionRevision: 1,
             supportedFormats: [dictionaryGenerationFormat],
             workerId: 'worker-a',
         });

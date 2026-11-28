@@ -13,3 +13,4 @@ export {
     type ConversationUIMessage,
 } from './lib/conversation-ui-message';
 export { CopiedMaterial } from './ui/copied-material/copied-material';
+export { conversationKeys } from './api/query-keys';

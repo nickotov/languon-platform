@@ -9,7 +9,7 @@ acceptance IDs from `FEATURE.md` and check IDs from `EVIDENCE.md`. Record decisi
 with their rationale and ADR impact when they change execution. Update progress,
 next action and blockers at a milestone, material discovery, or handoff. Completed
 milestones require their verification. Feature completion also requires the
-independent verdict in `REVIEW.md` and root Definition of Done.
+independent verdict in `REVIEW.md` and the [Definition of Done](DELIVERY.md#definition-of-done).
 
 Use the [shared procedure](DELIVERY.md) for execution. Corrections and improvements
 use their single active record throughout.

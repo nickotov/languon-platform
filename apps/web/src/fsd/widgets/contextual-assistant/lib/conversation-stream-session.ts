@@ -1,3 +1,5 @@
+import { conversationKeys } from '@/fsd/entities/conversation';
+import { knowledgeKeys } from '@/fsd/entities/knowledge';
 import { Chat } from '@ai-sdk/react';
 import { applyLessonRunEvent } from '@/fsd/features/lesson-generation';
 import type { GenerationRunSummary } from '@languon/contracts';
@@ -31,7 +33,7 @@ export function createConversationStreamSession({
     shareKey: string | undefined;
     client: QueryClient;
 }) {
-    const queryKey = ['conversation', actorId, id];
+    const queryKey = conversationKeys.detail(actorId, id);
     const state = {
         mounted: false,
         active: false,
@@ -125,17 +127,17 @@ export function createConversationStreamSession({
 
                     if (run.state === 'paused' && !run.automation?.enabled) {
                         void client.invalidateQueries({
-                            queryKey: ['lesson-run', actorId, id, run.id],
+                            queryKey: conversationKeys.lessonRun(
+                                actorId,
+                                id,
+                                run.id,
+                            ),
                         });
                     }
 
                     if (run.state === 'completed') {
                         void client.invalidateQueries({
-                            queryKey: [
-                                'knowledge-content-proposals',
-                                actorId,
-                                id,
-                            ],
+                            queryKey: knowledgeKeys.proposals(actorId, id),
                         });
                     }
                 });

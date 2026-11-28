@@ -1,4 +1,4 @@
-import { createSpeechInfrastructure } from '../../../../src/modules/speech/infrastructure/composition';
+import { createSpeechInfrastructure } from '../../../../src/modules/speech/composition';
 import { startAccountingMaintenance } from '../../../../src/infrastructure/text-ai/accounting-maintenance';
 import { loadDictionaryAudioEnvironment } from '../../../../src/modules/speech/infrastructure/audio/dictionary-audio-environment';
 import { FixtureSpeechProvider } from '../../../../src/modules/speech/infrastructure/audio/speech-providers';
@@ -274,6 +274,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
 
             const environment = loadDictionaryAudioEnvironment(
                 {
+                    PATH: process.env.PATH,
                     SPEECH_PLAYBACK_ENABLED: 'true',
                     SPEECH_GENERATION_ENABLED: 'true',
                     DICTIONARY_AUDIO_PROVIDER: 'fixture',

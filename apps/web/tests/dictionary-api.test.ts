@@ -598,6 +598,15 @@ describe('dictionary API', () => {
             new Blob(['explicit terms']),
         );
 
+        expect(fetch).toHaveBeenNthCalledWith(
+            1,
+            upload.url,
+            expect.objectContaining({
+                credentials: 'omit',
+                headers: upload.requiredHeaders,
+            }),
+        );
+
         expect(completion).toEqual({});
         await expect(
             dictionaryApi.completeDocumentUpload(

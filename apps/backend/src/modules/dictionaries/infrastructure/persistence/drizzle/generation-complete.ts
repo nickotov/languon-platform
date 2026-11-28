@@ -19,7 +19,7 @@ import {
 import { and, asc, eq, sql } from 'drizzle-orm';
 import { DictionaryGenerationCompletionConflictError } from '../../../application/dictionary-errors';
 import type { DictionaryGenerationStore } from '../../../application/ports/dictionary-generation-store';
-import { usesLegacyAction } from '../../../../ai-credits/infrastructure/persistence/drizzle/legacy-action-accounting';
+import { isJobActionSnapshot } from '../../../../ai-credits/transactions';
 import { aiCreditActionAttemptsTable } from '../../../../ai-credits/infrastructure/persistence/drizzle/action-accounting-schema';
 import { textAiRouteDispatchesTable } from '../../../../text-ai/infrastructure/persistence/drizzle/route-dispatch-schema';
 import { generationCompletionUsage } from './generation-completion-usage';
@@ -366,7 +366,7 @@ export async function complete(
         }
 
         const snapshot = job.selectedExecutionSnapshot;
-        const [nativeReceipt] = usesLegacyAction(snapshot)
+        const [nativeReceipt] = isJobActionSnapshot(snapshot)
             ? await tx
                   .select({ id: textAiRouteDispatchesTable.attemptId })
                   .from(textAiRouteDispatchesTable)
@@ -419,9 +419,7 @@ export async function complete(
                 completedAt: input.context.now,
                 executionState: 'completed',
                 heartbeatAt: null,
-                aiCreditReservationId: job.aiCreditAccounted
-                    ? null
-                    : job.aiCreditReservationId,
+
                 inputPayload: isSingleCardGenerationInput(jobInput)
                     ? { ...jobInput, instruction: null }
                     : jobInput,

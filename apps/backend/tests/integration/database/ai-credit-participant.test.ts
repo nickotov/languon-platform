@@ -38,7 +38,7 @@ import { DrizzleAccountPurgeStore } from '../../../src/modules/users/infrastruct
 import {
     createTestPostgresClient,
     isDatabaseIntegrationEnabled,
-    migrateTestDatabase,
+    migrateTestDatabaseThrough,
     resetTestDatabase,
 } from '../support/test-database';
 
@@ -59,7 +59,8 @@ run('DrizzleAiCreditTransactionParticipant', () => {
 
     beforeEach(async () => {
         await resetTestDatabase(client);
-        await migrateTestDatabase(client);
+        // This suite exercises persisted per-attempt wallet holds from before migration 0188.
+        await migrateTestDatabaseThrough(client, 187);
         ownerId = randomUUID();
         await database.insert(usersTable).values({
             createdAt: instant(),

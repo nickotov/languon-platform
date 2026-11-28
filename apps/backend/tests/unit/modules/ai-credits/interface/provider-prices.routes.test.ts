@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ProviderPricePublishRequestSchema } from '@languon/contracts';
 import { createProviderPriceRoutes } from '../../../../../src/modules/ai-credits/interface/http/provider-prices.routes';
-import { AuthHttpPolicy } from '../../../../../src/modules/authentication/interface/http/auth-http-policy';
+import { AuthHttpPolicy } from '../../../../../src/interface/http/auth-http-policy';
 const request = {
     providerId: 'test',
     modelId: 'fake',
@@ -27,6 +27,7 @@ describe('provider USD rate authorization', () => {
         });
         const authorizeSensitiveOperation = vi.fn().mockResolvedValue({
             actor: { id: '11111111-1111-4111-8111-111111111111' },
+            sessionId: '22222222-2222-4222-8222-222222222222',
         });
         const app = createProviderPriceRoutes({
             store: { publish, list: vi.fn() },
@@ -82,11 +83,10 @@ describe('provider USD rate authorization', () => {
 
         expect(response.status).toBe(200);
         expect(authorizeSensitiveOperation).toHaveBeenCalledOnce();
-        expect(publish).toHaveBeenCalledWith(
-            request,
-            '11111111-1111-4111-8111-111111111111',
-            expect.any(Date),
-        );
+        expect(publish).toHaveBeenCalledWith(request, {
+            actor: { id: '11111111-1111-4111-8111-111111111111' },
+            sessionId: '22222222-2222-4222-8222-222222222222',
+        });
     });
 
     it('rejects native prices through the existing flat HTTP writer before publication', async () => {

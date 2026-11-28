@@ -8,8 +8,15 @@ import {
     exerciseActivitySequence,
     resolveExerciseActivityAllocations,
 } from './exercise-activity-allocation';
-import { planLearningContentBatches } from './learning-content-batches';
+import {
+    learningContentActionOutputLimit,
+    planLearningContentBatches,
+} from './learning-content-batches';
 import { mergeLearningContentBatchResults } from './learning-content-batch-results';
+import {
+    estimateLearningContentOutput,
+    learningContentOutputEstimateLimit,
+} from './learning-content-output-capacity';
 import { LearningBlockSchema } from '@languon/contracts';
 
 const exercise = (
@@ -151,33 +158,33 @@ describe('named exercise activity allocations', () => {
 });
 
 describe('task-output dependencies and bounded exercise batches', () => {
-    it('allows only earlier material tasks and forces their validated completion before dependent generation', () => {
-        const dependent = exercise({
-            count: 2,
-            activities: [{ activityId: 'V02', count: 2 }],
-            source: { kind: 'task', taskId: 'words' },
-        });
-        const brief = LearningContentBriefSchema.parse({
-            tasks: [vocabulary, dependent],
-        });
+    it.each(['before', 'after'] as const)(
+        'schedules the source before its dependent when declared %s it',
+        (position) => {
+            const dependent = exercise({
+                count: 2,
+                activities: [{ activityId: 'V02', count: 2 }],
+                source: { kind: 'task', taskId: 'words' },
+            });
+            const brief = LearningContentBriefSchema.parse({
+                tasks:
+                    position === 'before'
+                        ? [vocabulary, dependent]
+                        : [dependent, vocabulary],
+            });
 
-        expect(learningContentRequirements(brief)).toBeNull();
-        expect(
-            planLearningContentBatches(brief)?.batches.map((batch) =>
-                batch.brief.tasks.map((task) => task.id),
-            ),
-        ).toEqual([['words'], ['practice']]);
-    });
+            expect(learningContentRequirements(brief)).toBeNull();
+            expect(
+                planLearningContentBatches(brief)?.batches.map((batch) =>
+                    batch.brief.tasks.map((task) => task.id),
+                ),
+            ).toEqual([['words'], ['practice']]);
+        },
+    );
 
     it.each([
         { tasks: [exercise({ source: { kind: 'task', taskId: 'missing' } })] },
         { tasks: [exercise({ source: { kind: 'task', taskId: 'practice' } })] },
-        {
-            tasks: [
-                exercise({ source: { kind: 'task', taskId: 'words' } }),
-                vocabulary,
-            ],
-        },
         {
             tasks: [
                 exercise({ id: 'first', sourceText: 'Text.' }),
@@ -185,7 +192,7 @@ describe('task-output dependencies and bounded exercise batches', () => {
             ],
         },
     ])(
-        'rejects unresolved, self, forward or exercise-output dependencies: %j',
+        'rejects unresolved, self or exercise-output dependencies: %j',
         (brief) => {
             expect(learningContentRequirements(brief)).toMatchObject({
                 status: 'needs-clarification',
@@ -196,6 +203,17 @@ describe('task-output dependencies and bounded exercise batches', () => {
         },
     );
 
+    it('declines a schedule whose exercise and source depend on one another', () => {
+        expect(
+            planLearningContentBatches({
+                tasks: [
+                    { ...vocabulary, dependencies: ['practice'] },
+                    exercise({ source: { kind: 'task', taskId: 'words' } }),
+                ],
+            }),
+        ).toBeNull();
+    });
+
     it('splits an eight-question allocation without changing activities, order or aggregate limits', () => {
         const task = exercise({
             count: 8,
@@ -205,24 +223,52 @@ describe('task-output dependencies and bounded exercise batches', () => {
             ],
         });
         const plan = planLearningContentBatches({ tasks: [task] })!;
-        expect(plan.batches).toHaveLength(2);
+        expect(
+            plan.batches.map(({ exercisePart }) => exercisePart?.offset),
+        ).toEqual([0, 4, 7]);
+
         const sequence = plan.batches.flatMap((batch) =>
             exerciseActivitySequence(batch.brief.tasks[0]!),
         );
 
         expect(sequence).toEqual(exerciseActivitySequence(task));
-        expect(plan.requiredOutputTokens).toBe(5_024);
-        expect(plan.requiredOutputTokens).toBeLessThanOrEqual(10_000);
-        expect(
-            planLearningContentBatches({
-                tasks: [
-                    exercise({
-                        count: 25,
-                        activities: [{ activityId: 'V02', count: 25 }],
-                    }),
-                ],
-            }),
-        ).toBeNull();
+        expect(plan.requiredOutputTokens).toBe(8_736);
+        expect(plan.requiredOutputTokens).toBeLessThanOrEqual(
+            learningContentActionOutputLimit,
+        );
+    });
+
+    it('retains an oversized run as individually bounded, resumable exercise units', () => {
+        const task = exercise({
+            count: 25,
+            activities: [{ activityId: 'V02', count: 25 }],
+        });
+        const plan = planLearningContentBatches(
+            { tasks: [task] },
+            { exerciseUnitSize: 1 },
+        )!;
+
+        expect(plan.requiredOutputTokens).toBeGreaterThan(
+            learningContentActionOutputLimit,
+        );
+
+        expect(plan.batches.map(({ exercisePart }) => exercisePart)).toEqual(
+            Array.from({ length: 25 }, (_, offset) => ({
+                taskId: task.id,
+                offset,
+                total: 25,
+            })),
+        );
+
+        for (const batch of plan.batches) {
+            expect(batch.brief.tasks[0]!.activities).toEqual([
+                { activityId: 'V02', count: 1 },
+            ]);
+
+            expect(
+                estimateLearningContentOutput(batch.brief),
+            ).toBeLessThanOrEqual(learningContentOutputEstimateLimit);
+        }
     });
 
     it('merges validated exercise fragments and exposes only the exact completed prefix allocations', () => {

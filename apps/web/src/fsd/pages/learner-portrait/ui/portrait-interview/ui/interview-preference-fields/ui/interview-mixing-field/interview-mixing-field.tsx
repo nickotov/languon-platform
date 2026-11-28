@@ -17,7 +17,6 @@ export function InterviewMixingField({
     value: string;
     onChange(value: string): void;
 }) {
-    const index = ['en', 'ru', 'fr', 'es'].indexOf(locale);
     function select(event: ChangeEvent<HTMLInputElement>) {
         onChange(event.target.value);
     }
@@ -25,21 +24,24 @@ export function InterviewMixingField({
     const choices = [
         {
             value: 'mixed-language: sometimes',
-            labels: ['Sometimes', 'Иногда', 'Parfois', 'A veces'],
+            label: {
+                en: 'Sometimes',
+                ru: 'Иногда',
+                fr: 'Parfois',
+                es: 'A veces',
+            }[locale],
         },
         {
             value: 'mixed-language: helpful',
-            labels: ['Yes', 'Да', 'Oui', 'Sí'],
+            label: { en: 'Yes', ru: 'Да', fr: 'Oui', es: 'Sí' }[locale],
         },
-        { value: 'mixed-language: avoid', labels: ['No', 'Нет', 'Non', 'No'] },
+        {
+            value: 'mixed-language: avoid',
+            label: { en: 'No', ru: 'Нет', fr: 'Non', es: 'No' }[locale],
+        },
         {
             value: '',
-            labels: [
-                interviewText(locale, 'unknown'),
-                interviewText(locale, 'unknown'),
-                interviewText(locale, 'unknown'),
-                interviewText(locale, 'unknown'),
-            ],
+            label: interviewText(locale, 'unknown'),
         },
     ];
 
@@ -47,19 +49,19 @@ export function InterviewMixingField({
         <fieldset className={styles.fieldset}>
             <legend>
                 {
-                    [
-                        'Are mixed-language explanations helpful?',
-                        'Полезны ли объяснения на нескольких языках?',
-                        'Les explications multilingues sont-elles utiles ?',
-                        '¿Ayudan las explicaciones en varios idiomas?',
-                    ][index]
+                    {
+                        en: 'Are mixed-language explanations helpful?',
+                        ru: 'Полезны ли объяснения на нескольких языках?',
+                        fr: 'Les explications multilingues sont-elles utiles ?',
+                        es: '¿Ayudan las explicaciones en varios idiomas?',
+                    }[locale]
                 }
             </legend>
             <div className={styles.fieldChoices}>
                 {choices.map((choice) => (
                     <InterviewChoice
                         key={choice.value}
-                        label={choice.labels[index]!}
+                        label={choice.label}
                         name='mixed-language'
                         value={choice.value}
                         checked={value === choice.value}

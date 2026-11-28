@@ -40,6 +40,9 @@ export function useBlockFieldAi(
     const mounted = useRef(true);
     const consent = useActionConsent();
     const scope = `${context?.noteId ?? ''}:${context?.branchId ?? ''}`;
+    const noteId = context?.noteId;
+    const branchId = context?.branchId;
+    const requestWithSession = context?.requestWithSession;
     useEffect(() => {
         mounted.current = true;
         const requests = active.current;
@@ -61,10 +64,11 @@ export function useBlockFieldAi(
                 }
             }
 
-            if (context) {
+            if (noteId && branchId && requestWithSession) {
+                const owner = { noteId, branchId, requestWithSession };
                 for (const jobId of jobs) {
                     void blockFieldAiApi
-                        .cancel(context, jobId)
+                        .cancel(owner, jobId)
                         .catch(() => undefined);
                 }
             }
@@ -72,7 +76,7 @@ export function useBlockFieldAi(
             retryJobs.clear();
             requests.clear();
         };
-    }, [context?.noteId, context?.branchId, context?.requestWithSession]);
+    }, [noteId, branchId, requestWithSession]);
 
     async function run(key: string, field: KnowledgeBlockFieldTarget) {
         if (!context || active.current.has(key)) {

@@ -1,5 +1,5 @@
 import { Agent } from '@mastra/core/agent';
-import { noopLogger } from '@mastra/core/logger';
+import { silenceStandaloneAgent } from '../../../../infrastructure/ai/standalone-agent-logger';
 import type { MastraModelConfig } from '@mastra/core/llm';
 import { getLocalPrompt } from '@languon/prompts';
 import type { z } from 'zod';
@@ -53,7 +53,7 @@ export function createTutorRequestAgents(options: {
             defaultStreamOptionsLegacy: { maxSteps: 1, maxRetries: 0 },
         });
 
-        agent.__registerPrimitives({ logger: noopLogger });
+        silenceStandaloneAgent(agent);
 
         return agent;
     };

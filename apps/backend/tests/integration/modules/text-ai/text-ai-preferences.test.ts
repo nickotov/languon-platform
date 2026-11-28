@@ -1,3 +1,4 @@
+import { fixtureTextAiAvailabilityPolicy } from '../../../support/text-ai-availability';
 import { randomUUID } from 'node:crypto';
 import { fixtureRouteFingerprint } from '../../../support/text-ai-routing-fixture';
 import {
@@ -23,6 +24,7 @@ import {
 } from '../../../../src/modules/text-ai/infrastructure/persistence/drizzle/configuration-schema';
 import { textAiPreferencesTable } from '../../../../src/modules/text-ai/infrastructure/persistence/drizzle/schema';
 import { textAiCapacityObservationId } from '../../../../src/modules/text-ai/infrastructure/persistence/drizzle/text-ai-worker-readiness';
+
 import { readTextAiCatalog } from '../../../../src/modules/text-ai/infrastructure/persistence/drizzle/text-ai-catalog-query';
 import { publishTextAiWorkerObservations } from '../../../../src/modules/text-ai/infrastructure/ai/text-ai-worker-observations';
 import { DrizzleTextAiAdmissionParticipant } from '../../../../src/modules/text-ai/infrastructure/persistence/drizzle/text-ai-admission-participant';
@@ -479,7 +481,10 @@ describe.runIf(isDatabaseIntegrationEnabled())(
 
             await expect(
                 database.transaction((transaction) =>
-                    new DrizzleTextAiAdmissionParticipant(transaction).resolve({
+                    new DrizzleTextAiAdmissionParticipant(
+                        transaction,
+                        fixtureTextAiAvailabilityPolicy(),
+                    ).resolve({
                         userId,
                         now: legacyCheckedAt,
                         format: 'single-card:v2',
@@ -646,7 +651,11 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                 .set({ status: 'active' })
                 .where(eq(usersTable.id, userId));
 
-            const store = new DrizzleTextAiPreferenceStore(database);
+            const store = new DrizzleTextAiPreferenceStore(
+                database,
+                fixtureTextAiAvailabilityPolicy(),
+            );
+
             await expect(
                 store.run(userId, async (session) => {
                     await session.save(

@@ -1,3 +1,4 @@
+import { expect, userEvent, within } from 'storybook/test';
 import type { LanguageCatalogEntry } from '@languon/contracts';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 
@@ -82,4 +83,35 @@ export const MobileInput: Story = {
 
 export const UnavailableAi: Story = {
     args: { aiAvailable: false },
+};
+
+export const PreviewRows: Story = {
+    globals: { locale: 'en' },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await userEvent.type(
+            canvas.getByRole('textbox', { name: /Import text/ }),
+            'مصرف,bank',
+        );
+
+        await userEvent.click(
+            canvas.getByRole('button', { name: 'Preview import' }),
+        );
+
+        await expect(
+            await canvas.findByText('مصرف', { selector: '[lang="ar"]' }),
+        ).toBeVisible();
+
+        await expect(
+            canvas.getByText('bank', { selector: '[lang="en"]' }),
+        ).toBeVisible();
+
+        const includeRow = canvas.getByRole('checkbox', {
+            name: 'Enrich row 1',
+        });
+
+        await expect(includeRow).toBeChecked();
+        await userEvent.click(includeRow);
+        await expect(includeRow).not.toBeChecked();
+    },
 };

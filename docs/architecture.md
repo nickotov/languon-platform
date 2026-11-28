@@ -130,7 +130,7 @@ composition own implemented behavior. `design/DESIGN_SYSTEM.md`, Figma Make,
 and `design/main.pen` may provide design input but do not gate ordinary
 implementation. Explicit supplied-design fidelity uses a source-derived
 section/control/state inventory and matched rendered comparisons through
-`ui-ux-composition`; runtime architecture does not justify silent omissions.
+`design-fidelity`; runtime architecture does not justify silent omissions.
 Visual changes synchronize
 runtime code, affected stories/tests, and browser evidence; design artifacts are
 updated only when explicitly in scope. ADR-0016 defines this ownership boundary. [ADR-0054](adr/0054-ui-direction-before-implementation.md) adds an explicit visual-direction decision before substantive new or redesigned UI; small corrections within an approved design remain autonomous.

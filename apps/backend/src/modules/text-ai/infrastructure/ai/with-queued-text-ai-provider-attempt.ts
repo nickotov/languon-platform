@@ -1,5 +1,5 @@
 import type { TextAiProviderLeaseContext } from '../../application/ports/text-ai-provider-lease-context';
-import { legacyProviderAttemptId } from '../../../ai-credits/infrastructure/persistence/drizzle/legacy-action-accounting';
+import { jobProviderAttemptId } from '../../../ai-credits/transactions';
 import { withTextAiProviderAttemptWitness } from './text-ai-provider-attempt-context';
 
 export function withQueuedTextAiProviderAttempt<T>(
@@ -13,7 +13,7 @@ export function withQueuedTextAiProviderAttempt<T>(
 
     return withTextAiProviderAttemptWitness(
         {
-            attemptId: legacyProviderAttemptId(context.jobId, context.attempt),
+            attemptId: jobProviderAttemptId(context.jobId, context.attempt),
             jobId: context.jobId,
             workerId: context.workerId,
             fencingToken: context.fencingToken,

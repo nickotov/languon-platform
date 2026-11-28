@@ -1,4 +1,5 @@
 'use client';
+import { conversationKeys } from '@/fsd/entities/conversation';
 
 import type { PortraitState } from '@languon/contracts';
 import { useQueryClient } from '@tanstack/react-query';
@@ -76,10 +77,10 @@ export function usePortraitEntryEnable({
             setPortraitStateCache(client, ownerId, next);
             await Promise.all([
                 client.invalidateQueries({
-                    queryKey: ['conversations', ownerId],
+                    queryKey: conversationKeys.list(ownerId),
                 }),
                 client.invalidateQueries({
-                    queryKey: ['conversation', ownerId],
+                    queryKey: conversationKeys.detail(ownerId),
                 }),
             ]);
         } catch {

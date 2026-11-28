@@ -1,7 +1,7 @@
 import { and, eq } from 'drizzle-orm';
 import { ProseKnowledgeBodySchema } from '@languon/contracts';
 import { knowledgeNotesTable } from '../../../../knowledge/infrastructure/persistence/drizzle/schema';
-import { KnowledgeDomainError } from '../../../../knowledge/domain/knowledge';
+import { KnowledgeDomainError } from '../../../../knowledge';
 import { conflict } from './conversation-persistence-context';
 import type { ConversationsTransaction } from './conversation-source';
 

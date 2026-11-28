@@ -12,28 +12,24 @@ import {
     readTextAiCapacity,
     textAiProviderBudgetAllows,
 } from '../../../../../infrastructure/text-ai/text-ai-capacity';
+import { isTextAiCircuitOpen } from '../../../../../infrastructure/text-ai/text-ai-circuit';
 import {
-    isTextAiCircuitOpen,
-    recordTextAiCircuitFailure,
-} from '../../../../../infrastructure/text-ai/text-ai-circuit';
-import {
-    admitLegacyAttempt,
-    admittedLegacyExecution,
-    usesLegacyAction,
-} from '../../../../ai-credits/infrastructure/persistence/drizzle/legacy-action-accounting';
+    admitJobAttempt,
+    admittedJobExecution,
+    jobActionCondition,
+    requireJobActionSnapshot,
+} from '../../../../ai-credits/transactions';
 import { modelPricingTransaction } from '../../../../ai-credits/infrastructure/price-aware-transaction';
 import type { SentenceContext } from '../../../application/ports/sentence-practice-store';
 import type {
     ClaimedSentenceJob,
     SentenceWorkerStore,
 } from '../../../application/ports/sentence-worker-store';
-import { SentenceCreditsExhaustedError } from '../../../domain/sentence-errors';
 import type {
     SentenceCheckInput,
     SentenceGenerationInput,
 } from '../../../domain/sentence-types';
 import {
-    reserveSentenceAttempt,
     sentenceBudget,
     settleSentenceAttempt,
 } from './sentence-job-accounting';
@@ -78,6 +74,7 @@ export async function sentenceWorkerClaimNext(
             .from(workerJobs)
             .where(
                 and(
+                    jobActionCondition(workerJobs),
                     eq(workerJobs.executionState, 'running'),
                     lte(workerJobs.leaseDeadline, context.now),
                 ),
@@ -92,6 +89,7 @@ export async function sentenceWorkerClaimNext(
             .from(workerJobs)
             .where(
                 and(
+                    jobActionCondition(workerJobs),
                     eq(workerJobs.executionState, 'queued'),
                     lte(workerJobs.nextAttemptAt, context.now),
                     inArray(workerJobs.format, [...input.supportedFormats]),
@@ -113,6 +111,7 @@ export async function sentenceWorkerClaimNext(
                 .where(
                     and(
                         eq(workerJobs.id, candidate.id),
+                        jobActionCondition(workerJobs),
                         eq(workerJobs.executionState, 'running'),
                         lte(workerJobs.leaseDeadline, context.now),
                     ),
@@ -136,9 +135,8 @@ export async function sentenceWorkerClaimNext(
             }
 
             if (
-                usesLegacyAction(job.selectedExecutionSnapshot) &&
-                (job.aiCreditProviderDispatchedAt ||
-                    job.attemptCount >= job.maxAttempts)
+                job.aiCreditProviderDispatchedAt ||
+                job.attemptCount >= job.maxAttempts
             ) {
                 await sentenceWorkerTerminal(
                     tx,
@@ -159,44 +157,16 @@ export async function sentenceWorkerClaimNext(
                 false,
             );
 
-            if (job.aiCreditProviderDispatchedAt) {
-                await recordTextAiCircuitFailure(tx, {
-                    ...circuitScope(job, context.now),
-                    category: 'provider_timeout',
-                });
-            }
-
-            if (
-                job.cancellationRequestedAt ||
-                job.attemptCount >= job.maxAttempts
-            ) {
-                await tx
-                    .update(jobs)
-                    .set({
-                        ...clearLease,
-                        executionState: job.cancellationRequestedAt
-                            ? 'cancelled'
-                            : 'failed',
-                        failureCategory: job.cancellationRequestedAt
-                            ? null
-                            : 'provider_timeout',
-                        completedAt: context.now,
-                        updatedAt: context.now,
-                    })
-                    .where(eq(jobs.id, job.id));
-            } else {
-                await tx
-                    .update(jobs)
-                    .set({
-                        ...clearLease,
-                        executionState: 'queued',
-                        nextAttemptAt: context.now,
-                        updatedAt: context.now,
-                        aiCreditReservationId: null,
-                        aiCreditProviderDispatchedAt: null,
-                    })
-                    .where(eq(jobs.id, job.id));
-            }
+            await tx
+                .update(jobs)
+                .set({
+                    ...clearLease,
+                    executionState: 'queued',
+                    nextAttemptAt: context.now,
+                    updatedAt: context.now,
+                    aiCreditProviderDispatchedAt: null,
+                })
+                .where(eq(jobs.id, job.id));
         }
 
         const candidates = await tx
@@ -204,6 +174,7 @@ export async function sentenceWorkerClaimNext(
             .from(workerJobs)
             .where(
                 and(
+                    jobActionCondition(workerJobs),
                     eq(workerJobs.executionState, 'queued'),
                     lte(workerJobs.nextAttemptAt, context.now),
                     inArray(workerJobs.format, [...input.supportedFormats]),
@@ -223,6 +194,7 @@ export async function sentenceWorkerClaimNext(
                 .where(
                     and(
                         eq(workerJobs.id, candidate.id),
+                        jobActionCondition(workerJobs),
                         eq(workerJobs.executionState, 'queued'),
                     ),
                 );
@@ -298,49 +270,25 @@ export async function sentenceWorkerClaimNext(
                 throw new Error('Claimed sentence job requires provider input');
             }
 
-            if (job.attemptCount > 0) {
-                try {
-                    await reserveSentenceAttempt(
-                        tx,
-                        job,
-                        job.attemptCount + 1,
-                        context.now,
-                    );
-                } catch (error) {
-                    if (error instanceof SentenceCreditsExhaustedError) {
-                        await sentenceWorkerTerminal(
-                            tx,
-                            job,
-                            context.now,
-                            'ai_credits_exhausted',
-                        );
-
-                        continue;
-                    }
-
-                    throw error;
-                }
-
-                if (job.sourceKind === 'dictionary') {
-                    await tx
-                        .update(jobs)
-                        .set({
-                            providerReservationState: 'active',
-                            providerReservedAttempts:
-                                job.providerReservedAttempts + 1,
-                            providerReservedCostMicros:
-                                (job.providerActualCostMicros ?? 0) +
-                                budget.maxCostMicrosPerAttempt,
-                            providerReservedInputTokens:
-                                (job.providerActualInputTokens ?? 0) +
-                                budget.maxInputTokensPerAttempt,
-                            providerReservedOutputTokens:
-                                (job.providerActualOutputTokens ?? 0) +
-                                budget.maxOutputTokensPerAttempt,
-                            providerReservationSettledAt: null,
-                        })
-                        .where(eq(jobs.id, job.id));
-                }
+            if (job.attemptCount > 0 && job.sourceKind === 'dictionary') {
+                await tx
+                    .update(jobs)
+                    .set({
+                        providerReservationState: 'active',
+                        providerReservedAttempts:
+                            job.providerReservedAttempts + 1,
+                        providerReservedCostMicros:
+                            (job.providerActualCostMicros ?? 0) +
+                            budget.maxCostMicrosPerAttempt,
+                        providerReservedInputTokens:
+                            (job.providerActualInputTokens ?? 0) +
+                            budget.maxInputTokensPerAttempt,
+                        providerReservedOutputTokens:
+                            (job.providerActualOutputTokens ?? 0) +
+                            budget.maxOutputTokensPerAttempt,
+                        providerReservationSettledAt: null,
+                    })
+                    .where(eq(jobs.id, job.id));
             }
 
             const fencingToken = Number(job.fencingToken + 1n);
@@ -370,32 +318,29 @@ export async function sentenceWorkerClaimNext(
             }
 
             let routeUnavailable = false;
-            const actionBudget = usesLegacyAction(job.selectedExecutionSnapshot)
-                ? await admitLegacyAttempt(tx, {
-                      id: job.id,
-                      actionId:
-                          job.selectedExecutionSnapshot.actionParentId ??
-                          job.id,
-                      ownerId: job.learnerId,
-                      workerId: input.workerId,
-                      fencingToken: String(fencingToken),
-                      attempt: job.attemptCount + 1,
-                      budget,
-                      inputPayload: job.inputPayload,
-                      inputOverheadTokens: sentenceActionInputOverhead(
-                          job.inputPayload,
-                      ),
-                      at: context.now,
-                  }).catch((error: unknown) => {
-                      if (error instanceof TextAiSelectionUnavailableError) {
-                          routeUnavailable = true;
+            const snapshot = requireJobActionSnapshot(job);
+            const actionBudget = await admitJobAttempt(tx, {
+                id: job.id,
+                actionId: snapshot.actionParentId ?? job.id,
+                ownerId: job.learnerId,
+                workerId: input.workerId,
+                fencingToken: String(fencingToken),
+                attempt: job.attemptCount + 1,
+                budget,
+                inputPayload: job.inputPayload,
+                inputOverheadTokens: sentenceActionInputOverhead(
+                    job.inputPayload,
+                ),
+                at: context.now,
+            }).catch((error: unknown) => {
+                if (error instanceof TextAiSelectionUnavailableError) {
+                    routeUnavailable = true;
 
-                          return null;
-                      }
+                    return null;
+                }
 
-                      throw error;
-                  })
-                : budget;
+                throw error;
+            });
 
             if (!actionBudget) {
                 await sentenceWorkerTerminal(
@@ -421,17 +366,15 @@ export async function sentenceWorkerClaimNext(
                     ...(capability ? { capability } : {}),
                 },
                 leaseDeadline,
-                execution: usesLegacyAction(job.selectedExecutionSnapshot)
-                    ? {
-                          ...(await admittedLegacyExecution(
-                              tx,
-                              job.selectedExecutionSnapshot,
-                              job.id,
-                              job.attemptCount + 1,
-                          )),
-                          aggregateBudget: actionBudget,
-                      }
-                    : job.selectedExecutionSnapshot,
+                execution: {
+                    ...(await admittedJobExecution(
+                        tx,
+                        snapshot,
+                        job.id,
+                        job.attemptCount + 1,
+                    )),
+                    aggregateBudget: actionBudget,
+                },
                 budget: actionBudget,
                 providerIdempotencyKey: `sentence:${job.id}:${job.attemptCount + 1}`,
                 ...(job.jobKind === 'sentence-generation'

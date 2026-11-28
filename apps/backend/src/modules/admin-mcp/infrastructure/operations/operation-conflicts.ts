@@ -1,9 +1,9 @@
-import { TextAiRoutingConflictError } from '../../../text-ai/domain/text-ai-routing';
-import { TextAiPreferenceConflictError } from '../../../text-ai/domain/text-ai-preference-store';
-import { ModelPriceConflictError } from '../../../ai-credits/infrastructure/persistence/drizzle/drizzle-model-price-participant';
-import { CapabilityPolicyConflictError } from '../../../ai-credits/infrastructure/persistence/drizzle/drizzle-capability-policy-participant';
-import { AccountingConflictError } from '../../../ai-credits/domain/accounting';
-import { AiCreditManagementConflictError } from '../../../ai-credits/domain/ai-credit';
+import { TextAiRoutingConflictError } from '../../../text-ai';
+import { TextAiPreferenceConflictError } from '../../../text-ai';
+import { ModelPriceConflictError } from '../../../ai-credits';
+import { CapabilityPolicyConflictError } from '../../../ai-credits';
+import { AccountingConflictError } from '../../../ai-credits';
+import { AiCreditManagementConflictError } from '../../../ai-credits';
 import { AdminMcpError } from '../../domain/admin-mcp';
 
 /** Keep safe recovery instructions consistent across each established store. */

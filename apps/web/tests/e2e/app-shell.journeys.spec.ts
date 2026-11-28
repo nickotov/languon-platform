@@ -1,3 +1,4 @@
+import { createDictionaryInBrowser } from './support/create-dictionary';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 
 // @user-flow-revision global-app-shell sha256:f0d2870d2e703ee4
@@ -78,21 +79,11 @@ async function signUp(page: Page, testInfo: TestInfo, identity: string) {
 }
 
 async function createDictionary(page: Page, name: string) {
-    await page
-        .locator('#main-content')
-        .getByRole('button', { name: 'New dictionary' })
-        .click();
-
-    await page.getByLabel('Name').fill(name);
-    await page.getByLabel('Translate from').selectOption('en');
-    await page.getByLabel('Translate to').selectOption('es');
-    await page
-        .getByRole('button', { name: 'Create dictionary', exact: true })
-        .click();
-
-    await expect(
-        page.getByRole('heading', { name, exact: true }),
-    ).toBeVisible();
+    await createDictionaryInBrowser(page, {
+        name,
+        sourceLanguage: 'en',
+        targetLanguage: 'es',
+    });
 }
 
 // @user-flow global-app-shell/guest-settings-persistence

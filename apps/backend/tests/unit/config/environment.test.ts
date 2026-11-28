@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { parseEnv } from 'node:util';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -500,6 +502,27 @@ describe('loadEnvironment authentication settings', () => {
 
         expect(validationError).toBeDefined();
         expect(String(validationError)).not.toContain(rejectedSecret);
+    });
+
+    it.each([
+        'AUTH_JWT_SECRET',
+        'AUTH_CODE_HMAC_SECRET',
+        'DICTIONARY_HMAC_SECRET',
+    ])('rejects the shipped production sentinel for %s', (key) => {
+        const template = parseEnv(
+            readFileSync(
+                new URL(
+                    '../../../../../infra/deploy/production.env.example',
+                    import.meta.url,
+                ),
+                'utf8',
+            ),
+        );
+        const placeholder = template[key];
+        expect(placeholder).toBeTruthy();
+        expect(() =>
+            loadEnvironment(values('production', { [key]: placeholder })),
+        ).toThrow();
     });
 
     it('enables staging fixed code only with the exact unsafe acknowledgement', () => {

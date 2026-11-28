@@ -117,8 +117,7 @@ export async function main(args = process.argv.slice(2)) {
                     'utc-rollover-window',
                 );
 
-                const contracts =
-                    await import('../packages/contracts/dist/index.js');
+                const contracts = await import('@languon/contracts');
                 const api = createApi(contracts);
                 try {
                     const login = await api.login(credentials);

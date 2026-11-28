@@ -5,8 +5,7 @@ description: Integrate Magic Patterns designs into Languon web using existing UI
 
 # Magic Patterns CSS integration
 
-Use the root delivery flow, `$frontend-development` and `$ui-ux-composition` fidelity
-mode. Read the selected design revision under `.agent/DESIGN_HANDOFF.md`, inspect
+Use the root delivery flow, `$frontend-development` and `$design-fidelity`. Read the selected design revision under `.agent/DESIGN_HANDOFF.md`, inspect
 its source, and inventory required content/controls/states before coding. ADR-0029
 and the existing runtime UI kit govern implementation, not prototype scaffolding.
 

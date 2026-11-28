@@ -17,7 +17,7 @@ import {
     type PostgresClient,
     type PostgresJsDatabase,
 } from '@languon/database';
-import { eq, sql } from 'drizzle-orm';
+import { desc, eq, sql } from 'drizzle-orm';
 import { textAiCapacityLock } from '../../../../src/infrastructure/text-ai/text-ai-capacity';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
@@ -91,7 +91,7 @@ run('sentence library persistence', () => {
     const shareId = 'c'.repeat(24);
     const keyDigest = `hmac-sha256:v1:${'C'.repeat(43)}`;
 
-    const testNow = new Date();
+    let testNow: Date;
     const context = () => ({
         now: testNow,
         signal: new AbortController().signal,
@@ -251,6 +251,7 @@ run('sentence library persistence', () => {
     beforeEach(async () => {
         await client.unsafe('truncate users cascade');
         await seedLegacyActionFixture(db);
+        testNow = new Date();
         owner = randomUUID();
         reader = randomUUID();
         administrator = randomUUID();
@@ -334,10 +335,18 @@ run('sentence library persistence', () => {
             ],
         };
 
+        const [latestRevision] = await db
+            .select({
+                version: dictionaryAiConfigurationRevisionsTable.version,
+            })
+            .from(dictionaryAiConfigurationRevisionsTable)
+            .orderBy(desc(dictionaryAiConfigurationRevisionsTable.version))
+            .limit(1);
+
         await db.insert(dictionaryAiConfigurationRevisionsTable).values({
             id: executionRevisionId,
             createdByUserId: owner,
-            version: 1,
+            version: (latestRevision?.version ?? 0) + 1,
             catalogSnapshot: snapshot,
         });
 

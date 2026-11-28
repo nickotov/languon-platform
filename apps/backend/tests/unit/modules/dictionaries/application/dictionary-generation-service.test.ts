@@ -12,6 +12,7 @@ import {
     dictionaryPastedTermsGenerationFormat,
 } from '../../../../../src/modules/dictionaries/domain/generation';
 
+const principal = { sessionId: 'session-id', userId: 'owner-id' };
 const requestContext = {
     clientAddress: '127.0.0.1',
     signal: new AbortController().signal,
@@ -55,12 +56,6 @@ describe('DictionaryGenerationService batch dispatch', () => {
             kind: 'document-terms' as const,
         }));
         const service = new DictionaryGenerationService({
-            authentication: {
-                authenticate: async () => ({
-                    sessionId: 'session-id',
-                    userId: 'owner-id',
-                }),
-            },
             capabilities: {
                 acceptableFormats: [],
                 cancellableFormats: [],
@@ -77,7 +72,7 @@ describe('DictionaryGenerationService batch dispatch', () => {
         });
 
         await service.retryDocumentTerms(
-            'token',
+            principal,
             'retry-key',
             'document-job-id',
             {
@@ -105,12 +100,6 @@ describe('DictionaryGenerationService batch dispatch', () => {
             kind: 'pasted-terms' as const,
         }));
         const service = new DictionaryGenerationService({
-            authentication: {
-                authenticate: async () => ({
-                    sessionId: 'session-id',
-                    userId: 'owner-id',
-                }),
-            },
             capabilities: {
                 acceptableFormats: [dictionaryPastedTermsGenerationFormat],
                 cancellableFormats: [dictionaryPastedTermsGenerationFormat],
@@ -127,7 +116,7 @@ describe('DictionaryGenerationService batch dispatch', () => {
         });
 
         await service.retryPastedTerms(
-            'token',
+            principal,
             'retry-key',
             'prior-job-id',
             {
@@ -157,12 +146,6 @@ describe('DictionaryGenerationService batch dispatch', () => {
             kind: 'import-pairs' as const,
         }));
         const service = new DictionaryGenerationService({
-            authentication: {
-                authenticate: async () => ({
-                    sessionId: 'session-id',
-                    userId: 'owner-id',
-                }),
-            },
             capabilities: {
                 acceptableFormats: [dictionaryImportPairsGenerationFormat],
                 cancellableFormats: [dictionaryImportPairsGenerationFormat],
@@ -179,7 +162,7 @@ describe('DictionaryGenerationService batch dispatch', () => {
         });
 
         await service.retryImportPairs(
-            'token',
+            principal,
             'import-retry-key',
             'import-job-id',
             {
@@ -201,12 +184,6 @@ describe('DictionaryGenerationService batch dispatch', () => {
     it('reports pasted-term capability and enqueues a dictionary-scoped job', async () => {
         const enqueuePastedTerms = vi.fn(async () => ({ id: 'job-id' }));
         const service = new DictionaryGenerationService({
-            authentication: {
-                authenticate: async () => ({
-                    sessionId: 'session-id',
-                    userId: 'owner-id',
-                }),
-            },
             capabilities: {
                 acceptableFormats: [dictionaryPastedTermsGenerationFormat],
                 cancellableFormats: [dictionaryPastedTermsGenerationFormat],
@@ -223,7 +200,7 @@ describe('DictionaryGenerationService batch dispatch', () => {
         });
 
         await expect(
-            service.capabilities('token', requestContext),
+            service.capabilities(principal, requestContext),
         ).resolves.toEqual({
             cardAuthoringGeneration: { available: false },
             documentOcr: { available: false },
@@ -234,7 +211,7 @@ describe('DictionaryGenerationService batch dispatch', () => {
         });
 
         await service.enqueuePastedTerms(
-            'token',
+            principal,
             'batch-idempotency-key',
             'dictionary-id',
             {
@@ -264,12 +241,6 @@ describe('DictionaryGenerationService batch dispatch', () => {
             id: 'successor-id',
         }));
         const service = new DictionaryGenerationService({
-            authentication: {
-                authenticate: async () => ({
-                    sessionId: 'session-id',
-                    userId: 'owner-id',
-                }),
-            },
             capabilities: {
                 acceptableFormats: [dictionaryCardAuthoringGenerationFormat],
                 cancellableFormats: [dictionaryCardAuthoringGenerationFormat],
@@ -298,7 +269,7 @@ describe('DictionaryGenerationService batch dispatch', () => {
         ];
 
         await service.regenerateCardAuthoring(
-            'token',
+            principal,
             'prior-job-id',
             'successor-idempotency-key',
             {
@@ -353,12 +324,6 @@ describe('DictionaryGenerationService batch dispatch', () => {
             kind: 'update' as const,
         };
         const service = new DictionaryGenerationService({
-            authentication: {
-                authenticate: async () => ({
-                    sessionId: 'session-id',
-                    userId: 'owner-id',
-                }),
-            },
             capabilities: {
                 acceptableFormats: [dictionaryCardAuthoringGenerationFormatV2],
                 cancellableFormats: [dictionaryCardAuthoringGenerationFormatV2],
@@ -383,7 +348,7 @@ describe('DictionaryGenerationService batch dispatch', () => {
         });
 
         await service.regenerateCardAuthoring(
-            'token',
+            principal,
             'prior-job-id',
             'successor-idempotency-key',
             {
@@ -449,12 +414,6 @@ describe('DictionaryGenerationService batch dispatch', () => {
             },
         };
         const service = new DictionaryGenerationService({
-            authentication: {
-                authenticate: async () => ({
-                    sessionId: 'session-id',
-                    userId: 'owner-id',
-                }),
-            },
             capabilities: {
                 acceptableFormats: [dictionaryPastedTermsGenerationFormat],
                 cancellableFormats: [],
@@ -477,7 +436,7 @@ describe('DictionaryGenerationService batch dispatch', () => {
         });
 
         await service.accept(
-            'token',
+            principal,
             'job-id',
             {
                 format: dictionaryPastedTermsGenerationFormat,

@@ -1,5 +1,5 @@
 import type { AdminAiSettingsResponse } from '@languon/contracts';
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq } from 'drizzle-orm';
 import {
     textAiModelCatalog as dictionaryAiModelCatalog,
     textAiTextFormats as dictionaryAiTextFormats,
@@ -10,20 +10,16 @@ import {
     dictionaryAiConfigurationTable,
     dictionaryAiWorkerObservationsTable,
 } from '../../../../text-ai/infrastructure/persistence/drizzle/configuration-schema';
-import { usersTable } from '../../../../users/infrastructure/persistence/drizzle/schema';
 import {
-    AdminAccessDeniedError,
     AdminAiSettingsConflictError,
     AdminAiSettingsUnavailableError,
 } from '../../../application/administration-errors';
 import type { AdminAiSettingsMutationInput } from '../../../application/ports/administration-store';
 import {
     auditValues,
-    isDictionaryAiCredentialConfigured,
     type AdministrationStoreContext,
 } from './administration-persistence-support';
-import { assertActorCanMutate } from './administration-user-mutations';
-import { activeOwnerMutationLock } from './owner-lock';
+import { authorizeAdminHttpMutation } from './administration-user-mutations';
 import { adminAuditEventsTable } from './schema';
 
 export async function aiSettings(
@@ -122,13 +118,13 @@ export async function updateAiSettings(
         );
     }
 
-    if (!isDictionaryAiCredentialConfigured(selected.providerId)) {
+    if (!persistence.deployment.credentialConfigured[selected.providerId]) {
         throw new AdminAiSettingsUnavailableError(
             `The ${selected.providerId} credential is not configured.`,
         );
     }
 
-    if (process.env.DICTIONARY_AI_MANAGED_ROUTING_ENABLED !== 'true') {
+    if (!persistence.deployment.routingEnabled) {
         throw new AdminAiSettingsUnavailableError(
             'Managed AI routing has not been activated for this deployment.',
         );
@@ -162,25 +158,10 @@ export async function updateAiSettings(
     }
 
     await persistence.database.transaction(async (transaction) => {
-        await transaction.execute(
-            sql`select pg_advisory_xact_lock(${activeOwnerMutationLock})`,
-        );
-
-        const [clock] = await transaction
-            .select({ value: sql<string>`clock_timestamp()::text` })
-            .from(usersTable)
-            .limit(1);
-        const operationTime = new Date(clock?.value ?? Number.NaN);
-        if (Number.isNaN(operationTime.getTime())) {
-            throw new AdminAccessDeniedError();
-        }
-
-        await assertActorCanMutate(
-            persistence,
-            transaction,
-            input,
-            operationTime,
-        );
+        const operationTime = await authorizeAdminHttpMutation(transaction, {
+            actor: { id: input.actorUserId },
+            sessionId: input.actorSessionId,
+        });
 
         const [current] = await transaction
             .select({ version: dictionaryAiConfigurationTable.version })
@@ -285,8 +266,7 @@ export function aiSettingsResponse(
         typeof dictionaryAiWorkerObservationsTable.$inferSelect
     >,
 ): AdminAiSettingsResponse {
-    const routingEnabled =
-        process.env.DICTIONARY_AI_MANAGED_ROUTING_ENABLED === 'true';
+    const routingEnabled = persistence.deployment.routingEnabled;
 
     return {
         providers: (['deepseek', 'kie', 'evolink', 'openrouter'] as const).map(
@@ -295,7 +275,7 @@ export function aiSettingsResponse(
                     (model) => model.providerId === providerId,
                 );
                 const configured =
-                    isDictionaryAiCredentialConfigured(providerId);
+                    persistence.deployment.credentialConfigured[providerId];
                 const observedModelId =
                     row?.snapshot?.providerId === providerId
                         ? row.snapshot.modelId

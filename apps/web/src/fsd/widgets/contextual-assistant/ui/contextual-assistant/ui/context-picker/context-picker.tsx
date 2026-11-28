@@ -1,3 +1,4 @@
+import { conversationKeys } from '@/fsd/entities/conversation';
 import {
     useState,
     useRef,
@@ -56,7 +57,7 @@ export function ContextPicker({
     }, []);
 
     const results = useQuery({
-        queryKey: ['conversation-context', actorId, conversationId, query],
+        queryKey: conversationKeys.context(actorId, conversationId, query),
         queryFn: ({ signal }) =>
             request((token) =>
                 conversationApi.context(

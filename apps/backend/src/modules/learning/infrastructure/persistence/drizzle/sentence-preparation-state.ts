@@ -1,6 +1,6 @@
 import { type SentencePreparationBatch } from '@languon/contracts';
 import { createHash } from 'node:crypto';
-import type { LegacyActionSnapshot } from '../../../../ai-credits/infrastructure/persistence/drizzle/legacy-action-accounting';
+import type { JobActionSnapshot } from '../../../../ai-credits/transactions';
 import type { LearningAccess } from '../../../application/ports/learning-store';
 import type { SentenceContext } from '../../../application/ports/sentence-practice-store';
 import {
@@ -33,7 +33,7 @@ export interface SentencePreparationPersistencePolicy {
             inputPayload: unknown;
         },
         context: SentenceContext,
-    ): Promise<{ snapshot: LegacyActionSnapshot; revisionId: string }>;
+    ): Promise<{ snapshot: JobActionSnapshot; revisionId: string }>;
     admitGeneration(
         tx: SentenceTransaction,
         access: LearningAccess,

@@ -39,7 +39,7 @@ import {
 import { conversationTurnsTable as turns } from './schema';
 import { conversationEvent } from './conversation-events';
 import { remainingGenerationAuthorization } from './generation-run-authorization';
-import { formatCreditMilli } from '../../../../ai-credits/domain/exact-credit-amount';
+import { formatCreditMilli } from '../../../../ai-credits';
 
 export type GenerationRunRow = typeof runs.$inferSelect;
 

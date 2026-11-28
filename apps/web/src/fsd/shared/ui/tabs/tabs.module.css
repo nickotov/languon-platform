@@ -28,7 +28,7 @@
     align-items: center;
     background: transparent;
     border: 0;
-    color: var(--neutral-500);
+    color: var(--text-tertiary);
     cursor: pointer;
     display: inline-flex;
     font-weight: 500;

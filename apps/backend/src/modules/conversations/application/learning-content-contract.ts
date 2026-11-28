@@ -6,7 +6,7 @@ import {
     getExerciseActivity,
     type LearningContentProposalInput,
 } from '@languon/contracts';
-import { serializeLearningContentBrief } from './learning-content-transport';
+import { serializeLearningContentBrief } from './learning-content-serialization';
 import { planLearningContentBatches } from './learning-content-batches';
 
 const language = z.string().regex(/^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*$/u);

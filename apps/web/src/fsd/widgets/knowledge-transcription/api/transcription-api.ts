@@ -5,7 +5,7 @@ import {
     type SubmitKnowledgeTranscriptionRequest,
 } from '@languon/contracts';
 import type { RequestWithSession } from '@/fsd/entities/dictionary';
-import { resolveApiUrl } from '@/fsd/shared/api/api-url';
+import { requestApiResponse } from '@/fsd/shared/api/transport';
 export class TranscriptionApiError extends Error {
     constructor(readonly status: number) {
         super('Transcription is unavailable.');
@@ -28,12 +28,10 @@ export function transcriptionApi(
         z.uuid().parse(operationId);
 
         return request(async (token) => {
-            const response = await fetch(
-                `${resolveApiUrl(process.env.NODE_ENV, process.env.NEXT_PUBLIC_API_URL)}/knowledge/${noteId}/transcriptions${suffix}`,
+            const response = await requestApiResponse(
+                `/knowledge/${noteId}/transcriptions${suffix}`,
                 {
                     method,
-                    credentials: 'include',
-                    cache: 'no-store',
                     ...(signal ? { signal } : {}),
                     headers: {
                         Authorization: `Bearer ${token}`,

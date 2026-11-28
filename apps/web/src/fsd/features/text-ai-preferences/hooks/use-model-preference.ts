@@ -1,3 +1,4 @@
+import { conversationKeys } from '@/fsd/entities/conversation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { validActionBudget } from '../lib/action-budget';
@@ -26,7 +27,7 @@ export function useModelPreference(requestWithSession: SessionRequest) {
     const [online, setOnline] = useState(true);
     const savingRef = useRef(false);
     const pref = useQuery({
-        queryKey: ['text-ai-preference', actor],
+        queryKey: conversationKeys.preferences(actor),
         queryFn: () => requestWithSession(preferencesApi.read),
         enabled: authenticated && actor !== null,
         retry: false,
@@ -43,14 +44,16 @@ export function useModelPreference(requestWithSession: SessionRequest) {
 
         return () => {
             void queryClient.cancelQueries({
-                queryKey: ['text-ai-preference', actor],
+                queryKey: conversationKeys.preferences(actor),
             });
 
             queryClient.removeQueries({
-                queryKey: ['text-ai-preference', actor],
+                queryKey: conversationKeys.preferences(actor),
             });
 
-            queryClient.removeQueries({ queryKey: ['text-ai-catalog', actor] });
+            queryClient.removeQueries({
+                queryKey: conversationKeys.catalog(actor),
+            });
         };
     }, [actor, authenticated, queryClient]);
 

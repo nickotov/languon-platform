@@ -1,3 +1,5 @@
+import { expect, userEvent, within } from 'storybook/test';
+import { exerciseActivityExamples } from '../../examples';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import type {
     ExerciseLearningBlock,
@@ -261,5 +263,45 @@ export const JapaneseClassificationRussianUi: Story = {
                 ],
             },
         },
+    },
+};
+
+export const OpenRecallHint: Story = {
+    args: { block: { ...block, hint: 'You return the item after using it.' } },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await userEvent.click(canvas.getByRole('button', { name: 'Hint' }));
+        await expect(
+            await canvas.findByText('You return the item after using it.'),
+        ).toBeVisible();
+    },
+};
+
+export const DictationCorrection: Story = {
+    args: {
+        block: exerciseActivityExamples('en').find(
+            (example) => example.activity.id === 'L02',
+        )!.block,
+        learnerState: {
+            attempted: true,
+            revealed: false,
+            hintUsed: false,
+            correct: false,
+            answer: 'Of course. Please return it on Monday.',
+        },
+    },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        const submitted = canvas.getByText('Monday', {
+            selector: 'del',
+            exact: false,
+        });
+        const expected = canvas.getByText('Friday', {
+            selector: 'ins',
+            exact: false,
+        });
+
+        await expect(submitted).toBeVisible();
+        await expect(expected).toBeVisible();
     },
 };

@@ -1,9 +1,6 @@
 import { useState } from 'react';
 import { Button } from '@/fsd/shared/ui';
 import { LessonProposalReview } from '../lesson-proposal-review/lesson-proposal-review';
-import { I18nProvider } from '@/fsd/shared/i18n';
-import { en } from '@/fsd/shared/i18n/messages/en';
-import { ru } from '@/fsd/shared/i18n/messages/ru';
 import styles from './content-proposal-preview.stories.module.css';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { KnowledgeContentProposalSchema } from '@languon/contracts';
@@ -87,23 +84,11 @@ const proposal = KnowledgeContentProposalSchema.parse({
 });
 const meta = {
     decorators: [
-        (Story, context) => {
-            const locale =
-                (context.parameters.locale ?? context.globals.locale) === 'ru'
-                    ? 'ru'
-                    : 'en';
-
-            return (
-                <I18nProvider
-                    locale={locale}
-                    messages={locale === 'ru' ? ru : en}
-                >
-                    <div className={styles.canvas}>
-                        <Story />
-                    </div>
-                </I18nProvider>
-            );
-        },
+        (Story) => (
+            <div className={styles.canvas}>
+                <Story />
+            </div>
+        ),
     ],
     title: 'Features/Knowledge/Complete mixed proposal',
     component: ContentProposalPreview,

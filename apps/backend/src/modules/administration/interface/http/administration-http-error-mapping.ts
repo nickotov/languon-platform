@@ -3,7 +3,7 @@ import { SentenceLibraryDeletionBusyError } from '../../../learning/application/
 import {
     SentenceConflictError,
     SentenceUnavailableError,
-} from '../../../learning/domain/sentence-errors';
+} from '../../../learning';
 import { RecentAuthenticationRequiredError } from '../../../authentication/application/authentication-errors';
 import { mapAuthenticationHttpError } from '../../../authentication/interface/http/auth-http-error-mapping';
 import {

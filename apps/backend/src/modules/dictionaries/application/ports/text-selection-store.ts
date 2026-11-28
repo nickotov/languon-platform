@@ -10,7 +10,7 @@ import type {
 import type {
     TextAiExecutionSnapshot,
     TextAiProviderBudgetPolicy,
-} from '../../../text-ai/application/text-ai-provider-catalog';
+} from '../../../text-ai';
 export type SelectionSourceAuthority =
     | {
           kind: 'text';

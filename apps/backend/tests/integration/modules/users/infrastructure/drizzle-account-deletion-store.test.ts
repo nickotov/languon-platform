@@ -1,3 +1,4 @@
+import { loadAdministrationEnvironment } from '../../../../../src/config/administration-environment';
 import { waitForBlockedWriters } from '../../../support/wait-for-blocked-writers';
 import { DrizzleAuthStore } from '../../../../../src/modules/authentication/infrastructure/persistence/drizzle/drizzle-auth-store';
 import { randomUUID } from 'node:crypto';
@@ -343,8 +344,10 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                 updatedAt: now,
             });
 
-            const admin = new DrizzleAdministrationStore(database, {
-                recordCancellation: async () => {},
+            const admin = new DrizzleAdministrationStore({
+                database,
+                cancellationJournal: { recordCancellation: async () => {} },
+                deployment: loadAdministrationEnvironment({}),
             });
 
             await admin.cancelUserDeletion({

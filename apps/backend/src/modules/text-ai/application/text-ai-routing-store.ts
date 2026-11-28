@@ -1,3 +1,4 @@
+import type { AdminMutationPrincipal } from '../../administration';
 import type { z } from 'zod';
 import type {
     TextAiRoutingCatalogEntrySchema,
@@ -11,14 +12,12 @@ export interface TextAiRoutingStore {
     catalog(): Promise<Array<z.infer<typeof TextAiRoutingCatalogEntrySchema>>>;
     publish(
         input: TextAiRoutingPublishRequest,
-        actorId: string,
-        at: Date,
-        correlationId?: string,
+        principal: AdminMutationPrincipal,
+        correlationId: string,
     ): Promise<TextAiRoutingRevision>;
     disable(
         input: TextAiRoutingDisableRequest,
-        actorId: string,
-        at: Date,
-        correlationId?: string,
+        principal: AdminMutationPrincipal,
+        correlationId: string,
     ): Promise<TextAiRoutingRevision>;
 }

@@ -1,4 +1,6 @@
-import { createRoute, OpenAPIHono } from '@hono/zod-openapi';
+import { createModuleApp } from '../../../../interface/http/module-app';
+import type { OpenAPIHono } from '@hono/zod-openapi';
+import { createRoute } from '@hono/zod-openapi';
 import {
     AuthCapabilitiesResponseSchema,
     AuthErrorResponseSchema,
@@ -29,8 +31,8 @@ import { mapAuthenticationHttpError } from './auth-http-error-mapping';
 import {
     InvalidRequestOriginError,
     type AuthHttpPolicy,
-} from './auth-http-policy';
-import { authenticationRequestMetadata } from './auth-http-request';
+} from '../../../../interface/http/auth-http-policy';
+import { requestMetadata } from '../../../../interface/http/request-metadata';
 import type { AuthenticationHttpOperations } from './authentication-http-operations';
 
 const errorResponse = {
@@ -75,24 +77,18 @@ export function createPasswordAuthRoutes(input: {
     operations: AuthenticationHttpOperations;
     policy: AuthHttpPolicy;
 }): OpenAPIHono {
-    const app = new OpenAPIHono({
-        defaultHook: (result, context) => {
-            if (!result.success) {
-                return context.json(
-                    new AuthHttpError(
-                        'invalid_request',
-                        'The request is invalid.',
-                        400,
-                    ).response(
-                        safeCorrelationId(
-                            context.req.header('X-Correlation-ID'),
-                        ),
-                    ),
-                    400,
-                );
-            }
-        },
-    });
+    const app = createModuleApp((context) =>
+        context.json(
+            new AuthHttpError(
+                'invalid_request',
+                'The request is invalid.',
+                400,
+            ).response(
+                safeCorrelationId(context.req.header('X-Correlation-ID')),
+            ),
+            400,
+        ),
+    );
     const { operations, policy } = input;
 
     app.openAPIRegistry.registerComponent('securitySchemes', 'bearerAuth', {
@@ -222,7 +218,7 @@ export function createPasswordAuthRoutes(input: {
             return context.json(
                 await operations.signUp(
                     context.req.valid('json'),
-                    authenticationRequestMetadata(context, policy),
+                    requestMetadata(context, policy),
                 ),
                 202,
             );
@@ -251,7 +247,7 @@ export function createPasswordAuthRoutes(input: {
             return context.json(
                 await operations.resendEmailVerification(
                     context.req.valid('json'),
-                    authenticationRequestMetadata(context, policy),
+                    requestMetadata(context, policy),
                 ),
                 202,
             );
@@ -278,7 +274,7 @@ export function createPasswordAuthRoutes(input: {
             assertOrigin(context.req.header('Origin'));
             const result = await operations.verifyEmail(
                 context.req.valid('json'),
-                authenticationRequestMetadata(context, policy),
+                requestMetadata(context, policy),
             );
 
             context.header(
@@ -308,7 +304,7 @@ export function createPasswordAuthRoutes(input: {
             assertOrigin(context.req.header('Origin'));
             const result = await operations.loginWithPassword(
                 context.req.valid('json'),
-                authenticationRequestMetadata(context, policy),
+                requestMetadata(context, policy),
             );
 
             if (
@@ -371,7 +367,7 @@ function registerSessionRoutes(input: SessionRouteDependencies): void {
             assertOrigin(context.req.header('Origin'));
             const result = await operations.refresh(
                 refreshCredential(context.req.header('Cookie')),
-                authenticationRequestMetadata(context, policy),
+                requestMetadata(context, policy),
             );
 
             context.header(
@@ -404,7 +400,7 @@ function registerSessionRoutes(input: SessionRouteDependencies): void {
                     context.req.header('Cookie'),
                     policy.refreshCookieName(),
                 ),
-                authenticationRequestMetadata(context, policy),
+                requestMetadata(context, policy),
             );
 
             context.header('Set-Cookie', policy.clearRefreshCookie());
@@ -436,7 +432,7 @@ function registerSessionRoutes(input: SessionRouteDependencies): void {
                     context.req.header('Cookie'),
                     policy.refreshCookieName(),
                 ),
-                authenticationRequestMetadata(context, policy),
+                requestMetadata(context, policy),
             );
 
             context.header('Set-Cookie', policy.clearRefreshCookie());
@@ -473,7 +469,7 @@ function registerPasswordManagementRoutes(
             return context.json(
                 await operations.forgotPassword(
                     context.req.valid('json'),
-                    authenticationRequestMetadata(context, policy),
+                    requestMetadata(context, policy),
                 ),
                 202,
             );
@@ -498,7 +494,7 @@ function registerPasswordManagementRoutes(
             assertOrigin(context.req.header('Origin'));
             const response = await operations.resetPassword(
                 context.req.valid('json'),
-                authenticationRequestMetadata(context, policy),
+                requestMetadata(context, policy),
             );
 
             context.header('Set-Cookie', policy.clearRefreshCookie());
@@ -527,7 +523,7 @@ function registerPasswordManagementRoutes(
             const result = await operations.changePassword(
                 bearer(context.req.header('Authorization')),
                 context.req.valid('json'),
-                authenticationRequestMetadata(context, policy),
+                requestMetadata(context, policy),
             );
 
             context.header(
@@ -557,7 +553,7 @@ function registerPasswordManagementRoutes(
             context.json(
                 await operations.currentUser(
                     bearer(context.req.header('Authorization')),
-                    authenticationRequestMetadata(context, policy),
+                    requestMetadata(context, policy),
                 ),
                 200,
             ),

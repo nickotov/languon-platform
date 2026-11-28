@@ -4,7 +4,7 @@ import {
     adminMcpReasonSchema,
 } from '@languon/contracts';
 import type { AdminMcpCredentialService } from './admin-mcp-credential-service';
-import type { TextAiProbeService } from '../../text-ai/application/text-ai-probe-service';
+import type { TextAiProbeService } from '../../text-ai';
 import {
     AdminMcpError,
     amountUnits,

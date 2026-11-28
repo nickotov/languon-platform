@@ -1,4 +1,5 @@
 'use client';
+import { dictionaryKeys } from '@/fsd/entities/dictionary';
 import type { ChatPreferences } from '@languon/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { dictionaryApi, languageLabel } from '@/fsd/entities/dictionary';
@@ -30,7 +31,7 @@ export function ConversationPreferences({
     const copy = conversationCopy(locale);
     const portraitCopy = portraitSettingsCopy(locale);
     const languages = useQuery({
-        queryKey: ['dictionary-languages'],
+        queryKey: dictionaryKeys.languages(),
         queryFn: ({ signal }) => dictionaryApi.listLanguages(signal),
         staleTime: Infinity,
     });

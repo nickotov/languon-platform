@@ -1,3 +1,4 @@
+import { expect, within } from 'storybook/test';
 import type {
     DictionaryPastedTermsGenerationJob,
     LanguageCatalogEntry,
@@ -197,7 +198,17 @@ export const Input: Story = {};
 
 export const Progress: Story = { args: { job: progressJob } };
 
-export const Review: Story = { args: { job: cleanReviewJob } };
+export const Review: Story = {
+    args: { job: cleanReviewJob },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await expect(
+            await canvas.findByDisplayValue('distinction'),
+        ).toBeEnabled();
+
+        await expect(canvas.getByDisplayValue('تمييز')).toBeEnabled();
+    },
+};
 
 export const PartialFailure: Story = { args: { job: reviewJob } };
 

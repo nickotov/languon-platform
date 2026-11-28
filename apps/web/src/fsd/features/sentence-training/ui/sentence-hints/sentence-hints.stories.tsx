@@ -1,3 +1,4 @@
+import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import type { SentenceExercise } from '@languon/contracts';
 import { SentenceWithHints } from './sentence-hints';
@@ -48,4 +49,23 @@ const meta = {
 export default meta;
 export const Default: StoryObj<typeof meta> = {
     args: { exercise, revealedHintIds: [], onReveal() {} },
+};
+
+export const OpenDictionaryHint: StoryObj<typeof meta> = {
+    args: { ...Default.args, onReveal: fn() },
+    globals: { locale: 'en' },
+    play: async ({ args, canvasElement }) => {
+        const canvas = within(canvasElement);
+        const [first] = canvas.getAllByRole('button', {
+            name: /book: show hint/i,
+        });
+
+        await userEvent.click(first!);
+        const dialog = await within(
+            canvasElement.ownerDocument.body,
+        ).findByRole('dialog', { name: 'Hint: book' });
+
+        await expect(within(dialog).getByText('libro')).toBeVisible();
+        await expect(args.onReveal).toHaveBeenCalled();
+    },
 };

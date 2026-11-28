@@ -4,17 +4,18 @@ import type {
     AccountingRefundContext,
     AccountingReport,
 } from '@languon/contracts';
-import type {
-    AccountingCredits,
-    AccountingStore,
-} from '../../../application/accounting-store';
+import type { AccountingCredits } from '../../../application/accounting-store';
 import {
     type Database,
     type Transaction,
 } from './accounting-persistence-support';
-import { list, record, refundContext } from './accounting-record-operations';
+import {
+    list,
+    recordInTransaction,
+    refundContext,
+} from './accounting-record-operations';
 import { refreshNextReport, report } from './accounting-report-operations';
-export class DrizzleAccountingStore implements AccountingStore {
+export class DrizzleAccountingStore {
     constructor(
         private readonly database: Database,
         private readonly credits: (tx: Transaction) => AccountingCredits,
@@ -25,7 +26,19 @@ export class DrizzleAccountingStore implements AccountingStore {
         actorId: string,
         at: Date,
     ): Promise<AccountingRecord> {
-        return record(
+        return this.database.transaction((tx) =>
+            this.recordInTransaction(tx, input, actorId, at),
+        );
+    }
+
+    async recordInTransaction(
+        tx: Transaction,
+        input: AccountingRecordRequest,
+        actorId: string,
+        at: Date,
+    ) {
+        return recordInTransaction(
+            tx,
             { database: this.database, credits: this.credits },
             input,
             actorId,

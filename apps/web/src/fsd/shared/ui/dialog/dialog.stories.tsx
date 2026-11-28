@@ -61,10 +61,20 @@ export const Viewport: StoryObj = {
 
 export const UrgentDecision: StoryObj = {
     render: () => <DialogExample kind='alert' />,
+    play: async ({ canvas, userEvent }) => {
+        await userEvent.click(
+            canvas.getByRole('button', { name: 'Open alert' }),
+        );
+    },
 };
 
 export const CompactBottomSheet: StoryObj = {
     render: () => <DialogExample kind='sheet' />,
+    play: async ({ canvas, userEvent }) => {
+        await userEvent.click(
+            canvas.getByRole('button', { name: 'Open sheet' }),
+        );
+    },
 };
 
 function FooterExample({

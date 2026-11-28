@@ -8,7 +8,7 @@ import { ConversationService } from '../../../../src/modules/conversations/appli
 import type { ConversationStore } from '../../../../src/modules/conversations/application/ports/conversation-store';
 import { ConversationError } from '../../../../src/modules/conversations/domain/conversation';
 import { createConversationRoutes } from '../../../../src/modules/conversations/interface/http/conversation.routes';
-import { AuthHttpPolicy } from '../../../../src/modules/authentication/interface/http/auth-http-policy';
+import { AuthHttpPolicy } from '../../../../src/interface/http/auth-http-policy';
 import { AuthenticationRequiredError } from '../../../../src/modules/authentication/application/authentication-errors';
 import {
     RateLimitUnavailableError,
@@ -82,7 +82,6 @@ function fixture(
     } as unknown as ConversationStore;
     const service = new ConversationService(
         store,
-        authenticate,
         {
             consume,
             linkSubject: async () => {},
@@ -90,6 +89,7 @@ function fixture(
         { acquireLease },
     );
     const app = createConversationRoutes({
+        authenticate,
         service,
         policy: new AuthHttpPolicy({
             allowedOrigins: ['http://localhost:3333'],

@@ -14,7 +14,7 @@ import { eq } from 'drizzle-orm';
 import { beforeAll, afterAll, describe, expect, it } from 'vitest';
 import { databaseSchema } from '../../../../src/infrastructure/database/schema';
 import { usersTable } from '../../../../src/modules/users/infrastructure/persistence/drizzle/schema';
-import { DrizzleTextAiRoutingStore } from '../../../../src/modules/text-ai/infrastructure/persistence/drizzle/drizzle-text-ai-routing-store';
+import { FixtureRoutingStore } from '../../../support/fixture-routing-store';
 import { textAiRoutingRevisionsTable } from '../../../../src/modules/text-ai/infrastructure/persistence/drizzle/routing-schema';
 import { dictionaryAiConfigurationRevisionsTable } from '../../../../src/modules/text-ai/infrastructure/persistence/drizzle/configuration-schema';
 import {
@@ -48,7 +48,7 @@ run('immutable admin routing publication', () => {
     let client: PostgresClient;
     let database: PostgresJsDatabase<typeof databaseSchema>;
     let actor: string;
-    let store: DrizzleTextAiRoutingStore;
+    let store: FixtureRoutingStore;
     async function seedPrice(providerId: string, modelId: string) {
         await database.insert(aiProviderPriceRevisionsTable).values({
             id: randomUUID(),
@@ -100,7 +100,7 @@ run('immutable admin routing publication', () => {
         });
 
         await seedPrice('deepseek', 'deepseek-flash');
-        store = new DrizzleTextAiRoutingStore(database, () => true);
+        store = new FixtureRoutingStore(database, () => true);
     });
 
     afterAll(async () => {
@@ -255,7 +255,7 @@ run('immutable admin routing publication', () => {
         };
 
         await expect(
-            new DrizzleTextAiRoutingStore(database, () => false).publish(
+            new FixtureRoutingStore(database, () => false).publish(
                 publication,
                 actor,
                 at,

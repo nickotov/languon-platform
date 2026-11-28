@@ -1,12 +1,17 @@
 import { getPasskey } from '@languon/browser-auth';
-import type { AdminActor } from '@languon/contracts';
 import type { AuthProvider } from '@refinedev/core';
 
 import { AdminApiError, adminApi } from '../api/admin-api';
-import { accessTokenStore } from './access-token-store';
+import {
+    accessTokenStore,
+    AdminPrincipalChangedError,
+} from './access-token-store';
 import { adminRefreshCoordinator } from './admin-refresh-coordinator';
 
-let actor: AdminActor | null = null;
+async function loadActor() {
+    const { actor } = await adminApi.me();
+    accessTokenStore.acceptActor(actor);
+}
 
 export const adminAuthProvider: AuthProvider = {
     login: async (params: {
@@ -15,13 +20,16 @@ export const adminAuthProvider: AuthProvider = {
         providerName?: 'passkey';
     }) => {
         try {
-            const response = await adminRefreshCoordinator.runExclusive(() =>
-                params.providerName === 'passkey'
-                    ? passkeyLogin()
-                    : adminApi.passwordLogin({
-                          email: params.email ?? '',
-                          password: params.password ?? '',
-                      }),
+            const response = await adminRefreshCoordinator.authenticate(
+                () =>
+                    params.providerName === 'passkey'
+                        ? passkeyLogin()
+                        : adminApi.passwordLogin({
+                              email: params.email ?? '',
+                              password: params.password ?? '',
+                          }),
+                (result) =>
+                    result.status === 'authenticated' ? result : undefined,
             );
 
             if (response.status !== 'authenticated') {
@@ -31,18 +39,14 @@ export const adminAuthProvider: AuthProvider = {
                 };
             }
 
-            accessTokenStore.set(
-                response.accessToken,
-                response.accessTokenExpiresAt,
-            );
+            if (response.user.id !== accessTokenStore.current().ownerId) {
+                throw new AdminPrincipalChangedError();
+            }
 
-            adminRefreshCoordinator.publishAuthenticated(response);
-            actor = (await adminApi.me()).actor;
+            await loadActor();
 
             return { redirectTo: '/', success: true };
         } catch (error) {
-            accessTokenStore.clear();
-
             return {
                 error: normalizeError(error),
                 success: false,
@@ -50,22 +54,32 @@ export const adminAuthProvider: AuthProvider = {
         }
     },
     logout: async () => {
+        const { revision } = accessTokenStore.current();
         try {
-            await adminRefreshCoordinator.runExclusive(() => adminApi.logout());
-        } finally {
-            actor = null;
-            accessTokenStore.clear();
-            adminRefreshCoordinator.publishSignedOut();
-        }
+            await adminRefreshCoordinator.signOut(() =>
+                revokeAdminSession(revision),
+            );
 
-        return { redirectTo: '/login', success: true };
+            return { redirectTo: '/login', success: true };
+        } catch (error) {
+            return { error: normalizeError(error), success: false };
+        }
     },
     check: async () => {
         try {
-            actor = (await adminApi.me()).actor;
+            await loadActor();
 
             return { authenticated: true };
         } catch (error) {
+            if (
+                error instanceof AdminPrincipalChangedError ||
+                (error instanceof AdminApiError &&
+                    error.principalRevision !==
+                        accessTokenStore.current().revision)
+            ) {
+                return { authenticated: false };
+            }
+
             if (
                 accessTokenStore.get() &&
                 error instanceof AdminApiError &&
@@ -74,8 +88,6 @@ export const adminAuthProvider: AuthProvider = {
                 return { authenticated: true, error };
             }
 
-            actor = null;
-            accessTokenStore.clear();
             adminRefreshCoordinator.publishSignedOut();
 
             return {
@@ -85,16 +97,15 @@ export const adminAuthProvider: AuthProvider = {
             };
         }
     },
-    getIdentity: async () => actor,
-    getPermissions: async () => actor?.role ?? null,
+    getIdentity: async () => accessTokenStore.current().actor,
+    getPermissions: async () => accessTokenStore.current().actor?.role ?? null,
     onError: async (error: unknown) => {
         if (
             error instanceof AdminApiError &&
+            error.principalRevision === accessTokenStore.current().revision &&
             (error.status === 401 ||
                 error.detail.code === 'admin_access_denied')
         ) {
-            actor = null;
-            accessTokenStore.clear();
             adminRefreshCoordinator.publishSignedOut();
 
             return { logout: true, redirectTo: '/login' };
@@ -103,6 +114,22 @@ export const adminAuthProvider: AuthProvider = {
         return {};
     },
 };
+
+async function revokeAdminSession(revision: number) {
+    // The queue may have finished signing in another owner before this turn.
+    accessTokenStore.assertRevision(revision);
+    try {
+        await adminApi.logout();
+    } catch (error) {
+        // Preserve a session received while this cookie request was in flight.
+        accessTokenStore.assertRevision(revision);
+        adminRefreshCoordinator.publishSignedOut();
+
+        throw error;
+    }
+
+    accessTokenStore.assertRevision(revision);
+}
 
 async function passkeyLogin() {
     const challenge = await adminApi.passkeyOptions();

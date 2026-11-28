@@ -20,7 +20,6 @@ function fixture() {
         .mockResolvedValueOnce({ release: globalRelease });
     const service = new ConversationService(
         {} as never,
-        async () => ({ userId: 'user-1' }),
         { consume } as unknown as RateLimiter,
         { acquireLease } as ConcurrentRequestLimiter,
     );

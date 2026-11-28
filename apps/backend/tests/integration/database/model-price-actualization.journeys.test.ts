@@ -1,3 +1,5 @@
+import { createAdminBrowserSession } from '../support/admin-browser-session';
+import { authorizeAdminHttpMutation } from '../../../src/modules/administration/composition';
 // @user-flow-revision model-price-actualization sha256:6f1fe9b76691a115
 // @user-flow-revision model-price-coverage-and-onboarding sha256:4a4be486f2203e09
 import { randomUUID } from 'node:crypto';
@@ -134,7 +136,14 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                 grantReason: 'Synthetic price journey owner',
             });
 
-            const store = new DrizzleAdminMcpStore(database);
+            const principal = await createAdminBrowserSession(
+                database,
+                ownerId,
+            );
+            const store = new DrizzleAdminMcpStore(
+                database,
+                authorizeAdminHttpMutation,
+            );
             const credentials = new AdminMcpCredentialService(store);
             const legacyCredentials = new AdminMcpCredentialService(
                 store,
@@ -152,7 +161,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                 permissions: AdminMcpPermission[] = ['provider-prices.write'],
                 legacy = false,
             ) =>
-                (legacy ? legacyCredentials : credentials).issue(ownerId, {
+                (legacy ? legacyCredentials : credentials).issue(principal, {
                     name: 'Synthetic pricing journey client',
                     expiresInDays: 1,
                     permissions,
@@ -353,6 +362,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                 call<ProviderPrice>('admin_apply', { previewId, operationKey });
 
             return {
+                principal,
                 ownerId,
                 credentials,
                 issued,
@@ -741,7 +751,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
             expect(first.value?.results[0]?.status).toBe('preview');
             const before = f.requests;
             await f.credentials.revoke(
-                f.ownerId,
+                f.principal,
                 f.issued.token.id,
                 'Contain synthetic pricing token',
             );

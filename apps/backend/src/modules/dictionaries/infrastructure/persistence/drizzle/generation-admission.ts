@@ -2,9 +2,9 @@ import {
     findTextAiModel,
     textAiExecutionLimits,
 } from '../../../../text-ai/application/text-ai-provider-catalog';
-import { OperatorBudgetUnavailableError } from '../../../../ai-credits/infrastructure/persistence/drizzle/drizzle-operator-budget-participant';
-import { ProviderCostAdmissionUnavailableError } from '../../../../ai-credits/domain/provider-cost-admission';
-import { prepareLegacyAction } from '../../../../ai-credits/infrastructure/persistence/drizzle/legacy-action-accounting';
+import { OperatorBudgetUnavailableError } from '../../../../ai-credits';
+import { ProviderCostAdmissionUnavailableError } from '../../../../ai-credits';
+import { prepareJobAction } from '../../../../ai-credits/transactions';
 import {
     textAiProviderBudgetAllows as dictionaryGenerationProviderBudgetAllows,
     type TextAiProviderBudgetUsage as DictionaryGenerationProviderBudgetUsage,
@@ -82,7 +82,7 @@ export async function assertGenerationAdmission(
         };
 
         try {
-            providerExecution.snapshot = await prepareLegacyAction(
+            providerExecution.snapshot = await prepareJobAction(
                 tx,
                 ownerId,
                 'dictionary-generation',
@@ -179,7 +179,10 @@ export async function activeProviderExecution(
     now: Date,
 ) {
     try {
-        return await new DrizzleTextAiAdmissionParticipant(tx).resolve({
+        return await new DrizzleTextAiAdmissionParticipant(
+            tx,
+            context.selectionPolicy,
+        ).resolve({
             userId: ownerId,
             format,
             now,

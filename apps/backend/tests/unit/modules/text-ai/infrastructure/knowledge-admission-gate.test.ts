@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-    knowledgeTextAiAdmissionsEnabled,
-    textsAiAdmissionsEnabled,
-} from '../../../../../src/modules/text-ai/infrastructure/text-ai-composition';
+import { loadTextsAdmissionEnvironment } from '../../../../../src/config/texts-admission-environment';
 
 describe('knowledge structured-action rollout isolation', () => {
     const existing =
@@ -15,8 +12,8 @@ describe('knowledge structured-action rollout isolation', () => {
     };
 
     it('keeps existing Texts available while the new knowledge format is not deployed', () => {
-        expect(textsAiAdmissionsEnabled(production)).toBe(true);
-        expect(knowledgeTextAiAdmissionsEnabled(production)).toBe(false);
+        expect(loadTextsAdmissionEnvironment(production).texts).toBe(true);
+        expect(loadTextsAdmissionEnvironment(production).knowledge).toBe(false);
     });
 
     it('requires both API and workers to accept the new format in production', () => {
@@ -25,28 +22,28 @@ describe('knowledge structured-action rollout isolation', () => {
             DICTIONARY_JOB_API_ENQUEUED_FORMATS: `${existing},text-translation:v4`,
         };
 
-        expect(knowledgeTextAiAdmissionsEnabled(apiOnly)).toBe(false);
+        expect(loadTextsAdmissionEnvironment(apiOnly).knowledge).toBe(false);
         expect(
-            knowledgeTextAiAdmissionsEnabled({
+            loadTextsAdmissionEnvironment({
                 ...apiOnly,
                 DICTIONARY_JOB_WORKER_PROCESSABLE_FORMATS: `${existing},text-translation:v4`,
-            }),
+            }).knowledge,
         ).toBe(true);
     });
 
     it('never bypasses the main generation off switch', () => {
         expect(
-            knowledgeTextAiAdmissionsEnabled({
+            loadTextsAdmissionEnvironment({
                 APP_ENV: 'test',
                 TEXTS_AI_ENABLED: 'false',
-            }),
+            }).knowledge,
         ).toBe(false);
 
         expect(
-            knowledgeTextAiAdmissionsEnabled({
+            loadTextsAdmissionEnvironment({
                 APP_ENV: 'test',
                 TEXTS_AI_ENABLED: 'true',
-            }),
+            }).knowledge,
         ).toBe(true);
     });
 });

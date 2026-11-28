@@ -8,7 +8,7 @@ import {
 import { lockOwner } from '../../../../src/modules/ai-credits/infrastructure/persistence/drizzle/ai-credit-wallet-access';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { databaseSchema } from '../../../../src/infrastructure/database/schema';
-import { createLearnerAiCreditBalanceModule } from '../../../../src/modules/ai-credits/infrastructure/learner-ai-credit-balance-composition';
+import { createLearnerAiCreditBalanceModule } from '../../../../src/modules/ai-credits/composition';
 import { DrizzleAiCreditTransactionParticipant } from '../../../../src/modules/ai-credits/infrastructure/persistence/drizzle/drizzle-ai-credit-participant';
 import {
     aiCreditAccountsTable,
@@ -22,11 +22,11 @@ import {
 import { usersTable } from '../../../../src/modules/users/infrastructure/persistence/drizzle/schema';
 import type { AuthenticationService } from '../../../../src/modules/authentication/application/authentication-service';
 import type { AccessTokenSigner } from '../../../../src/modules/authentication/application/ports/access-token';
-import { AuthHttpPolicy } from '../../../../src/modules/authentication/interface/http/auth-http-policy';
+import { AuthHttpPolicy } from '../../../../src/interface/http/auth-http-policy';
 import {
     createTestPostgresClient,
     isDatabaseIntegrationEnabled,
-    migrateTestDatabase,
+    migrateTestDatabaseThrough,
     resetTestDatabase,
 } from '../../support/test-database';
 
@@ -43,7 +43,8 @@ describe.runIf(isDatabaseIntegrationEnabled())(
             client = createTestPostgresClient();
             database = createDrizzleDatabase(client, databaseSchema);
             await resetTestDatabase(client);
-            await migrateTestDatabase(client);
+            // This suite exercises persisted per-attempt wallet holds from before migration 0188.
+            await migrateTestDatabaseThrough(client, 187);
             await database.insert(usersTable).values([
                 { id: ownerId, status: 'active' },
                 { id: otherId, status: 'active' },

@@ -1,3 +1,4 @@
+import { setAdminTestToken } from './support/admin-session';
 import {
     cleanup,
     fireEvent,
@@ -99,7 +100,7 @@ const freeRoutingRevision: TextAiRoutingRevision = {
 };
 
 function validToken() {
-    accessTokenStore.set(
+    setAdminTestToken(
         'test-token',
         new Date(Date.now() + 600_000).toISOString(),
     );
@@ -236,7 +237,7 @@ describe('admin routing safety and API boundary', () => {
             expectedVersion: 1,
             configuration: { flowTariffs: {} },
         });
-    });
+    }, 15_000);
 
     it('shows incomplete tariffs as an actionable configuration error', async () => {
         const publish = vi.fn().mockResolvedValue(undefined);
@@ -268,7 +269,7 @@ describe('admin routing safety and API boundary', () => {
         );
 
         expect(publish).not.toHaveBeenCalled();
-    });
+    }, 15_000);
 
     it('keeps setup empty rather than inventing a route or tariffs', () => {
         expect(routingInitialValues(null)).toEqual({

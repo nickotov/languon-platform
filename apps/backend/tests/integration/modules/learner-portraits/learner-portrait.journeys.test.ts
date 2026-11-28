@@ -1,5 +1,9 @@
 import { seedInterviewAccountingFixture } from '../../../support/ai-accounting-fixture';
 import {
+    fixtureRouteFingerprint,
+    seedTextAiRoutingFixture,
+} from '../../../support/text-ai-routing-fixture';
+import {
     aiCreditActionsTable,
     aiCreditActionAttemptsTable,
     aiCreditActionAllocationsTable,
@@ -15,6 +19,7 @@ import {
     PortraitInterviewOperationResponseSchema,
     PortraitStateSchema,
     SignUpResponseSchema,
+    SubmitPortraitInterviewSchema,
 } from '@languon/contracts';
 import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -24,7 +29,7 @@ import { loadEnvironment } from '../../../../src/config/environment';
 import {
     createAuthenticationComposition,
     type AuthenticationComposition,
-} from '../../../../src/modules/authentication/infrastructure/authentication-composition';
+} from '../../../../src/modules/authentication/composition';
 import {
     aiCreditAccountsTable,
     aiCreditGrantsTable,
@@ -44,7 +49,7 @@ import { DrizzleAiCreditTransactionParticipant } from '../../../../src/modules/a
 import { maximumTextPrice } from '../../../../src/modules/ai-credits/domain/model-price';
 import { interviewInputTokenLimit } from '../../../../src/modules/learner-portraits/infrastructure/ai/interview-request';
 import { createInterviewAccounting } from '../../../../src/modules/learner-portraits/infrastructure/interview-accounting';
-import { createLearnerPortraitModule } from '../../../../src/modules/learner-portraits/infrastructure/learner-portrait-composition';
+import { createLearnerPortraitModule } from '../../../../src/modules/learner-portraits/composition';
 import { portraitInterviewProviderCallsTable } from '../../../../src/modules/learner-portraits/infrastructure/persistence/drizzle/provider-call-schema';
 import {
     eraseOwnerLearnerPortrait,
@@ -57,11 +62,7 @@ import { learnerPortraitInterviewOperationsTable } from '../../../../src/modules
 import { usersTable } from '../../../../src/modules/users/infrastructure/persistence/drizzle/schema';
 import { createLearnerPortraitRoutes } from '../../../../src/modules/learner-portraits/interface/http/learner-portrait.routes';
 import { textAiModelCatalog } from '../../../../src/modules/text-ai/application/text-ai-provider-catalog';
-import {
-    dictionaryAiConfigurationRevisionsTable,
-    dictionaryAiConfigurationTable,
-    dictionaryAiWorkerObservationsTable,
-} from '../../../../src/modules/text-ai/infrastructure/persistence/drizzle/configuration-schema';
+import { dictionaryAiWorkerObservationsTable } from '../../../../src/modules/text-ai/infrastructure/persistence/drizzle/configuration-schema';
 import { portraitInterviewExecutionObservationId } from '../../../../src/modules/text-ai/infrastructure/persistence/drizzle/text-ai-worker-readiness';
 import {
     createTestPostgresClient,
@@ -169,6 +170,11 @@ run('real learner portrait HTTP and accounting journey', () => {
 
         const module = createLearnerPortraitModule({
             database: authentication.productDependencies.database,
+            selectionPolicy: {
+                routingEnabled: true,
+                routeFingerprint: fixtureRouteFingerprint,
+                credentialConfigured: (provider) => provider === 'deepseek',
+            },
         });
         const app = createApp({
             authentication: authentication.options,
@@ -233,34 +239,18 @@ run('real learner portrait HTTP and accounting journey', () => {
         return { token: result.accessToken, userId: result.user.id };
     }
 
-    async function configure(ownerId: string) {
+    async function configureInterviewRoute() {
         const model = textAiModelCatalog.find(
             (candidate) => candidate.id === 'deepseek-flash',
         )!;
         const now = new Date();
-        const revision = randomUUID();
         const database = authentication.productDependencies.database;
-        await database.insert(dictionaryAiConfigurationRevisionsTable).values({
-            id: revision,
-            createdByUserId: ownerId,
-            version: 1,
-            catalogSnapshot: {
-                adapterRevision: model.adapterRevision,
-                aggregateBudget: model.aggregateBudget,
-                credentialReference: model.credentialReference,
-                creditPricing: model.creditPricing,
-                enabledModelIds: [model.id],
-                modelId: model.id,
-                perCallMaxInputTokens: model.perCallMaxInputTokens,
-                perCallMaxOutputTokens: model.perCallMaxOutputTokens,
-                providerId: model.providerId,
-                supportedFormats: [...model.supportedFormats],
-            },
+        await seedTextAiRoutingFixture(database, {
+            routeId: `${model.providerId}/${model.id}`,
+            at: now,
+            replace: true,
+            seedProbes: false,
         });
-
-        await database
-            .insert(dictionaryAiConfigurationTable)
-            .values({ id: 'global', activeRevisionId: revision, version: 1 });
 
         await database.insert(dictionaryAiWorkerObservationsTable).values({
             id: portraitInterviewExecutionObservationId(
@@ -343,6 +333,16 @@ run('real learner portrait HTTP and accounting journey', () => {
             paidAcknowledged,
             input: { kind: 'answer', topic: 'languages', text: 'Spanish' },
         };
+
+        return submitPortraitResponse(app, token, requestBody);
+    }
+
+    async function submitPortraitResponse(
+        app: ReturnType<typeof createApp>,
+        token: string,
+        input: unknown,
+    ) {
+        const requestBody = SubmitPortraitInterviewSchema.parse(input);
         let submitted = await request(
             app,
             '/learner-portrait/interview/responses',
@@ -511,7 +511,7 @@ run('real learner portrait HTTP and accounting journey', () => {
                 .where(eq(aiCreditReservationsTable.ownerId, owner.userId)),
         ).toEqual([]);
 
-        await configure(owner.userId);
+        await configureInterviewRoute();
         await grantCredits(owner.userId);
 
         const draft = await request(paid.app, '/learner-portrait/draft', {
@@ -643,7 +643,12 @@ run('real learner portrait HTTP and accounting journey', () => {
         };
 
         await accounting.admit(call);
-        await expect(accounting.admit(call)).rejects.toThrow('replayed');
+        await expect(accounting.admit(call)).rejects.toMatchObject({
+            cause: {
+                message: 'Ambiguous running provider answer cannot be retried',
+            },
+        });
+
         await accounting.settle(call, { inputTokens: 50, outputTokens: 12 });
         const [active] = await database
             .select()
@@ -915,34 +920,23 @@ run('real learner portrait HTTP and accounting journey', () => {
                         })
                     ).json(),
                 );
-                const submitted = await request(
+                const next = await submitPortraitResponse(
                     paid.app,
-                    '/learner-portrait/interview/responses',
+                    learner.token,
                     {
-                        method: 'POST',
-                        token: learner.token,
-                        body: {
-                            interviewId: operation.interviewId,
-                            expectedVersion: state.version,
-                            expectedGeneration: state.generation,
-                            idempotencyKey: randomUUID(),
-                            paidAcknowledged: true,
-                            input: {
-                                kind: 'answer',
-                                topic: 'explanation-languages',
-                                text: 'English',
-                            },
+                        interviewId: operation.interviewId,
+                        expectedVersion: state.version,
+                        expectedGeneration: state.generation,
+                        idempotencyKey: randomUUID(),
+                        paidAcknowledged: true,
+                        input: {
+                            kind: 'answer',
+                            topic: 'explanation-languages',
+                            text: 'English',
                         },
                     },
                 );
 
-                expect(submitted.status, await submitted.clone().text()).toBe(
-                    202,
-                );
-
-                const next = PortraitInterviewOperationResponseSchema.parse(
-                    await submitted.json(),
-                );
                 const nextProvider = scriptedTutorModel([
                     JSON.stringify({
                         message: 'What will you use Spanish for?',
@@ -1128,10 +1122,13 @@ run('real learner portrait HTTP and accounting journey', () => {
             // Keep this regression runnable independently of earlier scenarios.
             const configured = await authentication.productDependencies.database
                 .select()
-                .from(dictionaryAiConfigurationTable);
+                .from(dictionaryAiWorkerObservationsTable)
+                .where(
+                    eq(dictionaryAiWorkerObservationsTable.workerId, workerId),
+                );
 
             if (configured.length === 0) {
-                await configure(learner.userId);
+                await configureInterviewRoute();
             }
 
             if (amount !== null) {
@@ -1236,6 +1233,7 @@ run('real learner portrait HTTP and accounting journey', () => {
             const callTemplate = legacyCallTemplate(template!);
             const execution = { ...template!.execution };
             delete execution.actionAccountingVersion;
+            delete execution.interviewOutputTokenLimit;
             if (pin === undefined) {
                 delete execution.interviewInputTokenLimit;
             } else {
@@ -1322,6 +1320,7 @@ run('real learner portrait HTTP and accounting journey', () => {
             const callTemplate = legacyCallTemplate(template!);
             const execution = { ...template!.execution };
             delete execution.actionAccountingVersion;
+            delete execution.interviewInputTokenLimit;
             if ('modelLimit' in model) {
                 execution.snapshot = {
                     ...(execution.snapshot as Record<string, unknown>),

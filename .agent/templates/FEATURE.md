@@ -20,7 +20,7 @@ Describe the observable behavior after completion.
 ## Supplied-design coverage
 
 Required only for supplied-design fidelity; otherwise remove this section. Use
-`$ui-ux-composition` fidelity mode to inventory the source independently of what
+`$design-fidelity` to inventory the source independently of what
 is already implemented. Before coding, record source revision, required rows,
 local owners, planned verification, and initial dispositions. Add evidence IDs
 and observed deviations/outcomes during implementation and rendered comparison;

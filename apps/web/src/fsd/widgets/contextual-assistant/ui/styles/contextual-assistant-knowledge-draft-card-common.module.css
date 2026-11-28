@@ -121,14 +121,6 @@
     }
 }
 
-/* Exact inherited Magic Patterns Button fallback values, scoped to tutor. */
-.draft,
-.editor {
-    --tutor-control-primary: #0f172a;
-    --tutor-control-primary-hover: #1e293b;
-    --tutor-control-primary-active: #020617;
-    --tutor-control-on-primary: #ffffff;
-}
 .primaryAction {
     --primary-default: var(--tutor-control-primary);
     --primary-hover: var(--tutor-control-primary-hover);

@@ -1,4 +1,4 @@
-import type { AuthenticationService } from '../../authentication/application/authentication-service';
+import type { AuthenticationService } from '../../authentication';
 
 import type { AccountDeletionRecoveryJournal } from './ports/account-deletion-recovery-journal';
 import type {

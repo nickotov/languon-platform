@@ -1,4 +1,4 @@
-import { formatCreditMilli } from '../../../../ai-credits/domain/exact-credit-amount';
+import { formatCreditMilli } from '../../../../ai-credits';
 import { dictionaryAiWorkerObservationsTable as workers } from '../../../../text-ai/infrastructure/persistence/drizzle/configuration-schema';
 import { and, eq, gt, sql } from 'drizzle-orm';
 import {
@@ -29,7 +29,7 @@ import {
     knowledgeTranscriptionConfigRevisionsTable as configs,
 } from './transcription-accounting-schema';
 import { aiProviderPriceRevisionsTable as prices } from '../../../../ai-credits/infrastructure/persistence/drizzle/provider-price-schema';
-import { evaluateNativeProviderCost } from '../../../../ai-credits/domain/native-provider-pricing';
+import { evaluateNativeProviderCost } from '../../../../ai-credits';
 
 export interface TranscriptionContext {
     database: KnowledgeDatabase;

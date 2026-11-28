@@ -1,3 +1,4 @@
+import { setAdminTestToken } from './support/admin-session';
 import { AdminUsersResponseSchema } from '@languon/contracts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -8,6 +9,7 @@ import {
     resolveAdminApiUrl,
 } from '../src/shared/api/admin-api';
 import { accessTokenStore } from '../src/shared/auth/access-token-store';
+import { adminRefreshCoordinator } from '../src/shared/auth/admin-refresh-coordinator';
 import { adminAuthProvider } from '../src/shared/auth/admin-auth-provider';
 import { adminI18nProvider } from '../src/shared/i18n/admin-i18n-provider';
 
@@ -17,15 +19,203 @@ afterEach(() => {
 });
 
 describe('admin API boundary', () => {
+    it('clears the actor for a peer owner switch and preserves it for same-owner refresh', async () => {
+        const session = authenticationResponse();
+        adminRefreshCoordinator.publishAuthenticated(session);
+        const actor = {
+            id: session.user.id,
+            primaryEmail: session.user.primaryEmail,
+            role: 'owner',
+        };
+
+        vi.stubGlobal(
+            'fetch',
+            vi.fn().mockResolvedValue(jsonResponse({ actor })),
+        );
+
+        expect(await adminAuthProvider.check()).toMatchObject({
+            authenticated: true,
+        });
+
+        const revision = accessTokenStore.current().revision;
+        adminRefreshCoordinator.publishAuthenticated({
+            ...session,
+            accessToken: 'new.bbb.ccc',
+        });
+
+        expect(accessTokenStore.current()).toMatchObject({ actor, revision });
+        const other = otherOwnerSession();
+        adminRefreshCoordinator.publishAuthenticated(other);
+        expect(accessTokenStore.current()).toMatchObject({
+            actor: null,
+            ownerId: other.user.id,
+            accessToken: other.accessToken,
+            revision: revision + 1,
+        });
+
+        adminRefreshCoordinator.publishSignedOut();
+        expect(accessTokenStore.current()).toMatchObject({
+            actor: null,
+            ownerId: null,
+            accessToken: null,
+            revision: revision + 2,
+        });
+    });
+
+    it('discards a delayed /me and leaves the replacement session usable', async () => {
+        const session = authenticationResponse();
+        adminRefreshCoordinator.publishAuthenticated(session);
+        let finish!: (response: Response) => void;
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(
+                () =>
+                    new Promise<Response>((resolve) => {
+                        finish = resolve;
+                    }),
+            ),
+        );
+
+        const check = adminAuthProvider.check();
+        adminRefreshCoordinator.publishAuthenticated(otherOwnerSession());
+        finish(
+            jsonResponse({
+                actor: {
+                    id: session.user.id,
+                    primaryEmail: session.user.primaryEmail,
+                    role: 'owner',
+                },
+            }),
+        );
+
+        expect(await check).toMatchObject({ authenticated: false });
+        expect(accessTokenStore.current()).toMatchObject({
+            ownerId: otherOwnerSession().user.id,
+            actor: null,
+        });
+    });
+
+    it.each(['switch', 'logout'])(
+        'prevents a late denied mutation from retrying after peer %s',
+        async (operation) => {
+            adminRefreshCoordinator.publishAuthenticated(
+                authenticationResponse(),
+            );
+
+            let finish!: (response: Response) => void;
+            const fetchMock = vi.fn(
+                () =>
+                    new Promise<Response>((resolve) => {
+                        finish = resolve;
+                    }),
+            );
+
+            vi.stubGlobal('fetch', fetchMock);
+            const save = adminApi.mutateUser(
+                '0198c600-52bb-7e53-8ac3-3102668e32ab',
+                'disable',
+                { expectedVersion: 2, reason: 'Synthetic owner change check' },
+            );
+
+            if (operation === 'switch') {
+                adminRefreshCoordinator.publishAuthenticated(
+                    otherOwnerSession(),
+                );
+            } else {
+                adminRefreshCoordinator.publishSignedOut();
+            }
+
+            finish(
+                jsonResponse(
+                    {
+                        error: {
+                            code: 'authentication_required',
+                            message: 'Sign in again.',
+                            correlationId: 'denied',
+                        },
+                    },
+                    401,
+                ),
+            );
+
+            await expect(save).rejects.toThrow('administrator changed');
+            expect(fetchMock).toHaveBeenCalledTimes(1);
+        },
+    );
+
+    it('keeps the new owner signed in when an old logout waits behind a login', async () => {
+        adminRefreshCoordinator.publishAuthenticated(authenticationResponse());
+        let finishLogin!: () => void;
+        const gate = new Promise<void>((resolve) => {
+            finishLogin = resolve;
+        });
+        const login = adminRefreshCoordinator.authenticate(
+            async () => {
+                await gate;
+
+                return otherOwnerSession();
+            },
+            (session) => session,
+        );
+        const fetchMock = vi.fn();
+        vi.stubGlobal('fetch', fetchMock);
+        const logout = adminAuthProvider.logout({});
+        finishLogin();
+        await login;
+        await expect(logout).resolves.toMatchObject({
+            success: false,
+            error: {
+                message: expect.stringContaining('administrator changed'),
+            },
+        });
+
+        expect(fetchMock).not.toHaveBeenCalled();
+        expect(accessTokenStore.current().ownerId).toBe(
+            otherOwnerSession().user.id,
+        );
+    });
+
+    it('prevents a mutation retry when the cookie refresh yields a different owner', async () => {
+        adminRefreshCoordinator.publishAuthenticated(authenticationResponse());
+        const fetchMock = vi.fn(async (url: RequestInfo | URL) =>
+            String(url).endsWith('/refresh')
+                ? jsonResponse(otherOwnerSession())
+                : jsonResponse(
+                      {
+                          error: {
+                              code: 'authentication_required',
+                              message: 'Sign in again.',
+                              correlationId: 'expired',
+                          },
+                      },
+                      401,
+                  ),
+        );
+
+        vi.stubGlobal('fetch', fetchMock);
+        await expect(
+            adminApi.mutateUser(
+                '0198c600-52bb-7e53-8ac3-3102668e32ab',
+                'disable',
+                { expectedVersion: 2, reason: 'Synthetic cookie change check' },
+            ),
+        ).rejects.toThrow('administrator changed');
+
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+        expect(accessTokenStore.current().ownerId).toBe(
+            otherOwnerSession().user.id,
+        );
+    });
+
     it('retains expiry in memory and refreshes before its safety window', () => {
-        accessTokenStore.set(
+        setAdminTestToken(
             'valid-token',
             new Date(Date.now() + 60_000).toISOString(),
         );
 
         expect(accessTokenStore.getUsable()).toBe('valid-token');
 
-        accessTokenStore.set(
+        setAdminTestToken(
             'near-expiry',
             new Date(Date.now() + 10_000).toISOString(),
         );
@@ -33,7 +223,7 @@ describe('admin API boundary', () => {
         expect(accessTokenStore.getUsable()).toBeNull();
         expect(accessTokenStore.get()).toBe('near-expiry');
 
-        accessTokenStore.set('bad-expiry', 'invalid');
+        setAdminTestToken('bad-expiry', 'invalid');
         expect(accessTokenStore.getUsable()).toBeNull();
         accessTokenStore.clear();
         expect(accessTokenStore.getUsable()).toBeNull();
@@ -62,7 +252,7 @@ describe('admin API boundary', () => {
         );
 
         vi.stubGlobal('fetch', fetchMock);
-        accessTokenStore.set(
+        setAdminTestToken(
             'expired-token',
             new Date(Date.now() - 1000).toISOString(),
         );
@@ -131,7 +321,7 @@ describe('admin API boundary', () => {
         );
 
         vi.stubGlobal('fetch', fetchMock);
-        accessTokenStore.set(
+        setAdminTestToken(
             'expired-token',
             new Date(Date.now() - 1000).toISOString(),
         );
@@ -180,7 +370,7 @@ describe('admin API boundary', () => {
         );
 
         vi.stubGlobal('fetch', fetchMock);
-        accessTokenStore.set(
+        setAdminTestToken(
             'valid-token',
             new Date(Date.now() + 60_000).toISOString(),
         );
@@ -208,6 +398,7 @@ describe('admin API boundary', () => {
             async (input: RequestInfo | URL, init?: RequestInit) => {
                 if (String(input).endsWith('/admin/auth/refresh')) {
                     calls.push('refresh');
+
                     return jsonResponse(authenticationResponse());
                 }
 
@@ -239,8 +430,9 @@ describe('admin API boundary', () => {
                 );
             },
         );
+
         vi.stubGlobal('fetch', fetchMock);
-        accessTokenStore.set('expired-token');
+        setAdminTestToken('expired-token');
 
         await expect(
             adminApi.runTextAiProbe({
@@ -249,6 +441,7 @@ describe('admin API boundary', () => {
                 approvedMaximumCostUsd: '0.01',
             }),
         ).rejects.toMatchObject({ status: 429 });
+
         expect(calls).toEqual([
             'Bearer expired-token',
             'refresh',
@@ -289,7 +482,7 @@ describe('admin API boundary', () => {
         );
 
         vi.stubGlobal('fetch', fetchMock);
-        accessTokenStore.set(
+        setAdminTestToken(
             'expired-token',
             new Date(Date.now() - 1000).toISOString(),
         );
@@ -388,7 +581,7 @@ describe('admin API boundary', () => {
         );
 
         vi.stubGlobal('fetch', fetchMock);
-        accessTokenStore.set('expired-token');
+        setAdminTestToken('expired-token');
 
         await Promise.all([
             adminApi.users({ page: 1, pageSize: 25 }),
@@ -436,7 +629,7 @@ describe('admin API boundary', () => {
         );
 
         vi.stubGlobal('fetch', fetchMock);
-        accessTokenStore.set('expired-token');
+        setAdminTestToken('expired-token');
 
         await expect(
             adminApi.users({ page: 1, pageSize: 25 }),
@@ -466,7 +659,7 @@ describe('admin API boundary', () => {
         );
 
         vi.stubGlobal('fetch', fetchMock);
-        accessTokenStore.set('admin-access-token');
+        setAdminTestToken('admin-access-token');
 
         await expect(
             adminApi.users({ page: 1, pageSize: 25 }),
@@ -519,7 +712,7 @@ describe('admin API boundary', () => {
         );
 
         vi.stubGlobal('fetch', fetchMock);
-        accessTokenStore.set('expired-token');
+        setAdminTestToken('expired-token');
 
         await expect(
             adminApi.mutateUser(userId, 'disable', {
@@ -553,7 +746,7 @@ describe('admin API boundary', () => {
         );
 
         vi.stubGlobal('fetch', fetchMock);
-        accessTokenStore.set('admin-access-token');
+        setAdminTestToken('admin-access-token');
 
         await adminApi.users({ page: 2, pageSize: 10, status: 'disabled' });
 
@@ -590,7 +783,7 @@ describe('admin API boundary', () => {
             ),
         );
 
-        accessTokenStore.set('admin-access-token');
+        setAdminTestToken('admin-access-token');
 
         await expect(
             adminApi.mutateUser(
@@ -626,7 +819,7 @@ describe('admin API boundary', () => {
         );
 
         vi.stubGlobal('fetch', fetchMock);
-        accessTokenStore.set('admin-access-token');
+        setAdminTestToken('admin-access-token');
 
         await expect(
             adminApi.mutateUser(
@@ -693,7 +886,7 @@ describe('admin API boundary', () => {
             .mockImplementation(async () => jsonResponse(settings));
 
         vi.stubGlobal('fetch', fetchMock);
-        accessTokenStore.set('admin-access-token');
+        setAdminTestToken('admin-access-token');
 
         await expect(adminApi.aiSettings()).resolves.toEqual(settings);
         await expect(
@@ -731,7 +924,7 @@ describe('admin API boundary', () => {
             .mockImplementation(async () => jsonResponse(response));
 
         vi.stubGlobal('fetch', fetchMock);
-        accessTokenStore.set('admin-access-token');
+        setAdminTestToken('admin-access-token');
         const userId = '0198c600-52bb-7e53-8ac3-3102668e32ab';
 
         await expect(
@@ -772,7 +965,7 @@ describe('admin API boundary', () => {
 
     it('keeps an active in-memory session available during a transient network failure', async () => {
         vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
-        accessTokenStore.set('aaa.bbb.ccc');
+        setAdminTestToken('aaa.bbb.ccc');
 
         await expect(adminAuthProvider.check()).resolves.toMatchObject({
             authenticated: true,
@@ -831,6 +1024,20 @@ function authenticationResponse() {
             id: '0198c500-2f03-792c-a68d-d6dc0247bba7',
             primaryEmail: 'owner@example.com',
             status: 'active',
+        },
+    } as const;
+}
+
+function otherOwnerSession() {
+    const session = authenticationResponse();
+
+    return {
+        ...session,
+        accessToken: 'other.bbb.ccc',
+        user: {
+            ...session.user,
+            id: '0198c600-52bb-7e53-8ac3-3102668e32ac',
+            primaryEmail: 'other@example.test',
         },
     };
 }

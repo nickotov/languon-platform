@@ -17,3 +17,4 @@ export {
     toggleDeletionTarget,
     toggleLoadedDeletionTargets,
 } from './lib/dictionary-deletion-selection';
+export { dictionaryKeys } from './api/query-keys';

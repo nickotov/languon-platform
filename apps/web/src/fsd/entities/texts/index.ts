@@ -6,3 +6,4 @@ export type TextsApi = typeof textsApi;
 export { TextsApiError, type RequestWithTextSession } from './api/transport';
 
 export { TextStatusBadge } from './ui/text-status-badge/text-status-badge';
+export { textsKeys } from './api/query-keys';

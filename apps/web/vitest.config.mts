@@ -12,6 +12,9 @@ export default defineConfig({
         },
     },
     test: {
+        // Each jsdom worker loads the editor and UI modules. Bound simultaneous
+        // renders when Turbo also runs the backend and admin suites.
+        maxWorkers: 2,
         environment: 'jsdom',
         globals: true,
         include: ['tests/**/*.test.{ts,tsx}'],

@@ -2,7 +2,7 @@ import { StrictMode } from 'react';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { Save } from 'lucide-react';
-import { useDesktopTooltip } from '@/fsd/shared/ui/tooltip/use-desktop-tooltip';
+import { useDesktopTooltip } from '@/fsd/shared/ui/tooltip/hooks/use-desktop-tooltip';
 import { Button, ButtonLink } from '@/fsd/shared/ui';
 import { render } from './render';
 

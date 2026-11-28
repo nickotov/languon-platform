@@ -1,3 +1,4 @@
+import { fixtureTextAiAvailabilityPolicy } from '../../../../support/text-ai-availability';
 import { randomUUID } from 'node:crypto';
 
 import {
@@ -660,9 +661,13 @@ run('DrizzleDictionaryStore', () => {
             },
         ]);
 
-        const generationStore = new DrizzleDictionaryGenerationStore(database, {
-            generate: randomUUID,
-        });
+        const generationStore = new DrizzleDictionaryGenerationStore(
+            database,
+            {
+                generate: randomUUID,
+            },
+            fixtureTextAiAvailabilityPolicy(),
+        );
 
         await expect(
             generationStore.enqueue({
@@ -1356,9 +1361,13 @@ run('DrizzleDictionaryStore', () => {
             { actualCostMicros: 41, id: jobId, inputPayload: null },
         ]);
 
-        const readable = await new DrizzleDictionaryGenerationStore(database, {
-            generate: randomUUID,
-        }).read({ context: context(), jobId, ownerId });
+        const readable = await new DrizzleDictionaryGenerationStore(
+            database,
+            {
+                generate: randomUUID,
+            },
+            fixtureTextAiAvailabilityPolicy(),
+        ).read({ context: context(), jobId, ownerId });
 
         expect(readable).toMatchObject({
             id: jobId,

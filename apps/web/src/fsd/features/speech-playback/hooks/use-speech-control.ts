@@ -1,4 +1,5 @@
 'use client';
+import { conversationKeys } from '@/fsd/entities/conversation';
 import { useEffect, useId, useRef, useSyncExternalStore } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { SpeechSource } from '@languon/contracts';
@@ -27,7 +28,7 @@ export function useSpeechControl(
         speechPlayer.serverSnapshot,
     );
     const availability = useQuery({
-        queryKey: ['speech-availability', userId, key],
+        queryKey: conversationKeys.speechAvailability(userId, key),
         queryFn: () => speechAvailability(source, requestWithSession),
         staleTime: 30_000,
         gcTime: 0,

@@ -3,7 +3,7 @@ import { useId } from 'react';
 import { Inbox } from 'lucide-react';
 import type { PortraitItems } from '@languon/contracts';
 import type { Locale } from '@/fsd/shared/i18n';
-import { labels, copy } from '../../lib/copy';
+import { labels } from '../../lib/copy';
 import { hasMeaningfulPortraitItems } from '../../lib/items';
 import { previewPortraitSummary } from '../../lib/summary';
 import common from '../styles/common-common.module.css';
@@ -30,28 +30,10 @@ export function PortraitSummaryPanel({
     const languageName =
         new Intl.DisplayNames([locale], { type: 'language' }).of(locale) ??
         locale;
-    const updates = copy(
-        locale,
-        'Updates as you edit',
-        'Обновляется при редактировании',
-        'Actualisé pendant la modification',
-        'Se actualiza al editar',
-    );
-    const written = copy(
-        locale,
-        'Written in',
-        'Язык описания:',
-        'Rédigé en',
-        'Escrito en',
-    );
+    const updates = text.liveSummary;
+    const written = text.writtenIn;
     const metadata = `${written} ${languageName} · ${updates}`;
-    const emptyHelp = copy(
-        locale,
-        'Add at least one item — a language, goal, or preference — and a summary will appear here. We won’t invent one for you.',
-        'Добавьте хотя бы один пункт — язык, цель или предпочтение — и здесь появится описание. Мы не придумываем сведения о вас.',
-        'Ajoutez au moins une langue, un objectif ou une préférence. Le résumé apparaîtra ici sans rien inventer.',
-        'Añade al menos un idioma, objetivo o preferencia y aparecerá un resumen. No inventaremos información.',
-    );
+    const emptyHelp = text.emptySummaryHelp;
     const sectionClass = compact ? styles.compact : common.section;
 
     return (

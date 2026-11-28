@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { RateLimitExceededError } from '../../../../../../src/modules/authentication/application/authentication-errors';
-import { AuthHttpPolicy } from '../../../../../../src/modules/authentication/interface/http/auth-http-policy';
+import { AuthHttpPolicy } from '../../../../../../src/interface/http/auth-http-policy';
 import { createPasskeyAuthRoutes } from '../../../../../../src/modules/authentication/interface/http/passkey-auth.routes';
 import type { PasskeyHttpOperations } from '../../../../../../src/modules/authentication/interface/http/passkey-http-operations';
 

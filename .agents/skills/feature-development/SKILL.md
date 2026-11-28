@@ -12,7 +12,7 @@ Use the unnumbered slug for the branch and guide. See
 [workspace numbering](../../../.agent/features/README.md) for collisions.
 
 - **FEATURE.md** owns scope and stable acceptance IDs. For supplied designs,
-  include the source inventory from `$ui-ux-composition`. Identify applicable
+  include the source inventory from `$design-fidelity`. Identify applicable
   user-flow guides or explain why no executable journey exists.
 - **EXEC_PLAN.md** follows [PLANS.md](../../../.agent/PLANS.md). Link acceptance
   IDs to verifiable milestones. Keep decisions, progress and the next action current.
@@ -24,4 +24,4 @@ Use the unnumbered slug for the branch and guide. See
 Follow [shared delivery](../../../.agent/DELIVERY.md) for implementation,
 focused preflight, specialist triggers, remediation and final evidence approval.
 Complete the feature when its four records reflect the verified final state
-and the root Definition of Done is met.
+and the [Definition of Done](../../../.agent/DELIVERY.md#definition-of-done) is met.

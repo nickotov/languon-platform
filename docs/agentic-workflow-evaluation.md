@@ -12,18 +12,12 @@ source_paths:
 Use this optional pilot when changing delivery instructions or investigating
 repeated omissions and repair cycles. It is not a per-task delivery gate.
 [Delivery rules](../.agent/DELIVERY.md) remain authoritative;
-[design fidelity](../.agents/skills/ui-ux-composition/references/design-fidelity.md)
+[design fidelity](../.agents/skills/design-fidelity/references/comparison.md)
 defines the supplied-design workflow.
 
-## Lightweight learning after accepted delivery
+## Learning at handoff
 
-The [shared delivery procedure](../.agent/DELIVERY.md#after-user-acceptance) owns
-the short retrospective after user acceptance. Keep it in the existing work
-record; this optional evaluation protocol does not add a completion gate or a
-second artifact. Separate investigation, implementation, environment/setup,
-test execution and rework time, labeling estimates or unavailable measurements.
-Choose one concrete prevention action for the largest evidenced avoidable cost;
-do not manufacture a new checklist when no recurring problem was observed.
+Follow the [handoff criteria](../.agent/DELIVERY.md#definition-of-done) for ordinary delivery. Record recurring avoidable costs when evidenced. A controlled evaluation can also track subsequent repair requests without requiring every completed task to reopen its record at acceptance.
 
 For workflow experiments, record the planned exact checks, their reasons and
 duration estimates alongside actual selections and setup/body timings. Compare
@@ -104,7 +98,7 @@ Actual visual tasks require rendered comparisons, and security tasks require
 their normal specialist and integration checks.
 
 Record full delivery through acceptance and subsequent repairs using the
-optional [metrics template](../.agent/templates/WORKFLOW_METRICS.md). Include
+optional [metrics template](../.agent/evals/workflow/WORKFLOW_METRICS.md). Include
 all agents, retries, and repair requests in both arms. Unknown usage is
 `unavailable`, never zero. A single run or a shorter instruction file is not
 evidence of token efficiency. Probe cost and actual delivery cost are separate

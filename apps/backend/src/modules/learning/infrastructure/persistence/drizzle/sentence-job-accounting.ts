@@ -1,19 +1,12 @@
 import { sentenceActionInputOverhead } from '../../ai/sentence-provider-envelope';
-import { OperatorBudgetUnavailableError } from '../../../../ai-credits/infrastructure/persistence/drizzle/drizzle-operator-budget-participant';
+import { OperatorBudgetUnavailableError } from '../../../../ai-credits';
 import {
-    usesLegacyAction,
-    reserveLegacyAction,
-    recordLegacyAttempt,
-    settleLegacyAction,
-} from '../../../../ai-credits/infrastructure/persistence/drizzle/legacy-action-accounting';
-import {
-    actionChargeNumerator,
-    roundActionChargeMilli,
-} from '../../../../ai-credits/domain/action-pricing';
-import { randomUUID } from 'node:crypto';
+    requireJobActionSnapshot,
+    reserveJobAction,
+    settleJobExecution,
+} from '../../../../ai-credits/transactions';
 import { eq, sql } from 'drizzle-orm';
-import { DrizzleAiCreditTransactionParticipant } from '../../../../ai-credits/infrastructure/persistence/drizzle/drizzle-ai-credit-participant';
-import { AiCreditInsufficientBalanceError } from '../../../../ai-credits/domain/ai-credit';
+import { AiCreditInsufficientBalanceError } from '../../../../ai-credits';
 import {
     SentenceCreditsExhaustedError,
     SentenceCapacityUnavailableError,
@@ -36,81 +29,40 @@ export function sentenceBudget(job: SentenceJobRow) {
     };
 }
 
-export async function reserveSentenceAttempt(
+export async function reserveSentenceAction(
     tx: SentenceTransaction,
     job: SentenceJobRow,
-    attempt: number,
     now: Date,
 ) {
-    if (usesLegacyAction(job.selectedExecutionSnapshot)) {
-        if (!job.inputPayload) {
-            throw new Error(
-                'Active sentence admission requires its retained input',
-            );
-        }
-
-        try {
-            if (
-                attempt === 1 &&
-                !job.selectedExecutionSnapshot.actionParentId
-            ) {
-                await reserveLegacyAction(tx, {
-                    id: job.id,
-                    requestKey: job.operationId,
-                    fingerprint: job.requestFingerprint,
-                    scope: job.jobKind,
-                    ownerId: job.learnerId,
-                    kind: job.jobKind,
-                    snapshot: job.selectedExecutionSnapshot,
-                    inputPayload: job.inputPayload,
-                    inputOverheadTokens: sentenceActionInputOverhead(
-                        job.inputPayload,
-                    ),
-                    at: now,
-                });
-            }
-        } catch (error) {
-            if (error instanceof OperatorBudgetUnavailableError) {
-                throw new SentenceCapacityUnavailableError();
-            }
-
-            if (error instanceof AiCreditInsufficientBalanceError) {
-                throw new SentenceCreditsExhaustedError();
-            }
-
-            throw error;
-        }
-
-        return;
+    const snapshot = requireJobActionSnapshot(job);
+    if (!job.inputPayload) {
+        throw new Error(
+            'Active sentence admission requires its retained input',
+        );
     }
 
-    if (!job.aiCreditAccounted) {
-        return;
-    }
-
-    const id = randomUUID();
     try {
-        const result = await new DrizzleAiCreditTransactionParticipant(
-            tx,
-        ).reserveAttempt({
-            at: now,
-            attempt,
-            jobId: job.id,
-            jobKind: job.jobKind,
-            maximumCredits: BigInt(job.aiCreditMaxCreditsPerAttempt!),
-            ownerId: job.learnerId,
-            reservationId: id,
-        });
-
-        await tx
-            .update(jobs)
-            .set({
-                aiCreditReservationId: id,
-                aiCreditPolicyMode: result.policy.mode,
-                aiCreditProviderDispatchedAt: null,
-            })
-            .where(eq(jobs.id, job.id));
+        if (!snapshot.actionParentId) {
+            await reserveJobAction(tx, {
+                id: job.id,
+                requestKey: job.operationId,
+                fingerprint: job.requestFingerprint,
+                scope: job.jobKind,
+                ownerId: job.learnerId,
+                kind: job.jobKind,
+                snapshot,
+                inputPayload: job.inputPayload,
+                inputOverheadTokens: sentenceActionInputOverhead(
+                    job.inputPayload,
+                ),
+                at: now,
+            });
+        }
     } catch (error) {
+        if (error instanceof OperatorBudgetUnavailableError) {
+            throw new SentenceCapacityUnavailableError();
+        }
+
         if (error instanceof AiCreditInsufficientBalanceError) {
             throw new SentenceCreditsExhaustedError();
         }
@@ -132,27 +84,18 @@ export async function settleSentenceAttempt(
     outcome: 'success' | 'stopped' | 'failure' = 'failure',
     terminal = true,
 ) {
-    if (usesLegacyAction(job.selectedExecutionSnapshot)) {
-        await recordLegacyAttempt(tx, {
-            id: job.id,
-            ownerId: job.learnerId,
-            attempt: job.attemptCount,
-            snapshot: job.selectedExecutionSnapshot,
-            successful: outcome !== 'failure',
-            dispatched: job.aiCreditProviderDispatchedAt !== null,
-            ...(usage ? { usage } : {}),
-            at: now,
-        });
-
-        if (terminal && !job.selectedExecutionSnapshot.actionParentId) {
-            await settleLegacyAction(tx, {
-                id: job.id,
-                ownerId: job.learnerId,
-                outcome,
-                at: now,
-            });
-        }
-    }
+    const snapshot = requireJobActionSnapshot(job);
+    await settleJobExecution(tx, {
+        id: job.id,
+        ownerId: job.learnerId,
+        attempt: job.attemptCount,
+        snapshot,
+        outcome,
+        terminal,
+        dispatched: job.aiCreditProviderDispatchedAt !== null,
+        ...(usage ? { usage } : {}),
+        at: now,
+    });
 
     if (job.sourceKind === 'knowledge-vocabulary') {
         await tx.execute(
@@ -176,48 +119,6 @@ export async function settleSentenceAttempt(
             usage.outputTokens > job.providerMaxOutputTokensPerAttempt)
     ) {
         throw new Error('Sentence provider usage exceeds reservation');
-    }
-
-    if (job.aiCreditAccounted && job.aiCreditReservationId) {
-        const credits = new DrizzleAiCreditTransactionParticipant(tx);
-        if (!job.aiCreditProviderDispatchedAt) {
-            await credits.releaseUndispatchedAttempt({
-                ownerId: job.learnerId,
-                releasedAt: now,
-                reservationId: job.aiCreditReservationId,
-            });
-        } else {
-            // Customer eligibility is independent of incurred provider usage.
-            const measured =
-                outcome !== 'failure' && usage
-                    ? roundActionChargeMilli(
-                          actionChargeNumerator(usage, {
-                              inputCreditsPerMillionTokens: String(
-                                  job.aiCreditInputCreditsPerMillionTokens!,
-                              ),
-                              outputCreditsPerMillionTokens: String(
-                                  job.aiCreditOutputCreditsPerMillionTokens!,
-                              ),
-                          }),
-                      )
-                    : 0n;
-
-            if (outcome === 'failure' || !usage) {
-                await credits.settleFailedAttempt({
-                    ownerId: job.learnerId,
-                    reservationId: job.aiCreditReservationId,
-                    settledAt: now,
-                });
-            } else {
-                await credits.settleAttempt({
-                    ownerId: job.learnerId,
-                    reservationId: job.aiCreditReservationId,
-                    settledAt: now,
-                    measuredCredits: measured,
-                    measurement: 'provider_reported',
-                });
-            }
-        }
     }
 
     const dispatched = job.aiCreditProviderDispatchedAt !== null;

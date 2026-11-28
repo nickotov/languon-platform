@@ -1,3 +1,4 @@
+import { aiActionKeys } from '@/fsd/entities/ai-action';
 import { useQuery } from '@tanstack/react-query';
 import { useSessionStore } from '@/fsd/entities/session';
 import { useAuth } from '@/fsd/features/auth';
@@ -11,7 +12,7 @@ export function useCreditBalance() {
     const { requestWithSession } = useAuth();
 
     return useQuery({
-        queryKey: ['learner-credit-balance', ownerId],
+        queryKey: aiActionKeys.balance(ownerId),
         queryFn: ({ signal }) =>
             requestWithSession((token) => creditBalanceApi.read(token, signal)),
         enabled: authenticated && ownerId !== null,

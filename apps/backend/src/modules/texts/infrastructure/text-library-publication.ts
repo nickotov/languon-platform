@@ -1,4 +1,4 @@
-import { createTextsCryptography } from './texts-composition';
+import { createTextsCryptography } from '../composition';
 import {
     TextLanguageSchema,
     type CopyKnowledgeTextRequest,

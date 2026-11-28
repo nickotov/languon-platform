@@ -8,52 +8,82 @@ import styles from '../../../styles/portrait-interview-common.module.css';
 const dimensions = [
     {
         key: 'tone',
-        labels: ['Tone', 'Тон', 'Ton', 'Tono'],
+        labels: { en: 'Tone', ru: 'Тон', fr: 'Ton', es: 'Tono' },
         values: [
-            ['Friendly', 'Дружелюбный', 'Amical', 'Amable'],
-            ['Balanced', 'Сбалансированный', 'Équilibré', 'Equilibrado'],
-            ['Formal', 'Формальный', 'Formel', 'Formal'],
+            { en: 'Friendly', ru: 'Дружелюбный', fr: 'Amical', es: 'Amable' },
+            {
+                en: 'Balanced',
+                ru: 'Сбалансированный',
+                fr: 'Équilibré',
+                es: 'Equilibrado',
+            },
+            { en: 'Formal', ru: 'Формальный', fr: 'Formel', es: 'Formal' },
         ],
     },
     {
         key: 'detail',
-        labels: ['Explanation length', 'Подробность', 'Longueur', 'Extensión'],
+        labels: {
+            en: 'Explanation length',
+            ru: 'Подробность',
+            fr: 'Longueur',
+            es: 'Extensión',
+        },
         values: [
-            ['Concise', 'Кратко', 'Concis', 'Conciso'],
-            ['Detailed', 'Подробно', 'Détaillé', 'Detallado'],
+            { en: 'Concise', ru: 'Кратко', fr: 'Concis', es: 'Conciso' },
+            { en: 'Detailed', ru: 'Подробно', fr: 'Détaillé', es: 'Detallado' },
         ],
     },
     {
         key: 'wording',
-        labels: ['Wording', 'Сложность языка', 'Vocabulaire', 'Vocabulario'],
+        labels: {
+            en: 'Wording',
+            ru: 'Сложность языка',
+            fr: 'Vocabulaire',
+            es: 'Vocabulario',
+        },
         values: [
-            ['Simple', 'Простой', 'Simple', 'Sencillo'],
-            ['Balanced', 'Сбалансированный', 'Équilibré', 'Equilibrado'],
-            ['Academic', 'Академический', 'Académique', 'Académico'],
+            { en: 'Simple', ru: 'Простой', fr: 'Simple', es: 'Sencillo' },
+            {
+                en: 'Balanced',
+                ru: 'Сбалансированный',
+                fr: 'Équilibré',
+                es: 'Equilibrado',
+            },
+            {
+                en: 'Academic',
+                ru: 'Академический',
+                fr: 'Académique',
+                es: 'Académico',
+            },
         ],
     },
     {
         key: 'approach',
-        labels: [
-            'Examples or theory',
-            'Примеры или теория',
-            'Exemples ou théorie',
-            'Ejemplos o teoría',
-        ],
+        labels: {
+            en: 'Examples or theory',
+            ru: 'Примеры или теория',
+            fr: 'Exemples ou théorie',
+            es: 'Ejemplos o teoría',
+        },
         values: [
-            [
-                'Examples first',
-                'Сначала примеры',
-                'Exemples d’abord',
-                'Ejemplos primero',
-            ],
-            [
-                'Theory first',
-                'Сначала теория',
-                'Théorie d’abord',
-                'Teoría primero',
-            ],
-            ['Balanced', 'Сбалансированно', 'Équilibré', 'Equilibrado'],
+            {
+                en: 'Examples first',
+                ru: 'Сначала примеры',
+                fr: 'Exemples d’abord',
+                es: 'Ejemplos primero',
+            },
+            {
+                en: 'Theory first',
+                ru: 'Сначала теория',
+                fr: 'Théorie d’abord',
+                es: 'Teoría primero',
+            },
+            {
+                en: 'Balanced',
+                ru: 'Сбалансированно',
+                fr: 'Équilibré',
+                es: 'Equilibrado',
+            },
         ],
     },
 ];
@@ -67,7 +97,6 @@ export function InterviewPreferenceFields({
     values: Record<string, string>;
     onChange(values: Record<string, string>): void;
 }) {
-    const index = ['en', 'ru', 'fr', 'es'].indexOf(locale);
     function select(event: ChangeEvent<HTMLInputElement>) {
         onChange({ ...values, [event.target.name]: event.target.value });
     }
@@ -76,17 +105,17 @@ export function InterviewPreferenceFields({
         <div className={styles.preferenceFields}>
             {dimensions.map((dimension) => (
                 <fieldset key={dimension.key} className={styles.fieldset}>
-                    <legend>{dimension.labels[index]}</legend>
+                    <legend>{dimension.labels[locale]}</legend>
                     <div className={styles.fieldChoices}>
                         {dimension.values.map((labels) => (
                             <InterviewChoice
-                                key={labels[0]}
-                                label={labels[index]!}
+                                key={labels.en}
+                                label={labels[locale]}
                                 name={dimension.key}
-                                value={`${dimension.key}: ${labels[0]}`}
+                                value={`${dimension.key}: ${labels.en}`}
                                 checked={
                                     values[dimension.key] ===
-                                    `${dimension.key}: ${labels[0]}`
+                                    `${dimension.key}: ${labels.en}`
                                 }
                                 onChange={select}
                             />

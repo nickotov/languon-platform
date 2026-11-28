@@ -3,21 +3,21 @@ type: diagram
 title: Texts and contextual vocabulary
 summary: Translation becomes saved aligned text only on Save; selected-phrase Add authorizes atomic dictionary publication.
 source_paths:
-    - apps/backend/src/modules/texts/infrastructure/texts-composition.ts
+    - apps/backend/src/modules/texts/composition.ts
     - apps/backend/src/modules/texts/application/texts-job-service.ts
     - apps/backend/src/modules/texts/application/texts-worker-service.ts
     - apps/backend/src/modules/texts/infrastructure/persistence/drizzle/drizzle-text-content-store.ts
-    - apps/backend/src/modules/dictionaries/infrastructure/text-selection-composition.ts
+    - apps/backend/src/modules/dictionaries/composition/text-selection.ts
     - apps/backend/src/modules/dictionaries/infrastructure/persistence/drizzle/text-selection-source.ts
     - apps/backend/src/modules/dictionaries/infrastructure/persistence/drizzle/text-selection-target.ts
     - apps/web/src/fsd/pages/texts/hooks/use-text-workspace-session.ts
-    - apps/backend/src/modules/text-ai/infrastructure/text-ai-composition.ts
+    - apps/backend/src/modules/text-ai/composition.ts
     - docs/adr/0035-texts-and-contextual-vocabulary-publication.md
     - docs/adr/0036-task-specific-text-translation-capacity.md
     - apps/web/src/fsd/entities/texts/api/jobs.ts
     - apps/backend/tests/unit/modules/texts/texts-worker.test.ts
     - docs/adr/0045-action-accounting-and-provider-expenses.md
-    - apps/backend/src/modules/ai-credits/infrastructure/persistence/drizzle/legacy-action-accounting.ts
+    - apps/backend/src/modules/ai-credits/infrastructure/persistence/drizzle/job-action-accounting.ts
     - apps/backend/src/modules/texts/infrastructure/persistence/drizzle/drizzle-texts-job-store.ts
     - apps/backend/src/modules/dictionaries/infrastructure/persistence/drizzle/drizzle-text-selection-store.ts
     - apps/backend/src/modules/knowledge/application/private-translation-service.ts
@@ -28,8 +28,8 @@ source_paths:
     - apps/backend/src/modules/texts/infrastructure/persistence/drizzle/texts-job-admission.ts
     - apps/backend/src/modules/texts/infrastructure/persistence/drizzle/texts-job-lifecycle.ts
     - apps/backend/src/modules/texts/infrastructure/persistence/drizzle/texts-job-transaction.ts
-source_fingerprint: sha256:e2fc7c46c3e92c8c9695ce78274b2d20df6d683bd5f39e9904e9ad748b84c10e
-reviewed: 2026-11-19
+source_fingerprint: sha256:ad44a84991133a724183694f0d8d69e303c235b571c0409b477b3a355f7e9600
+reviewed: 2026-11-28
 ---
 
 # Texts and contextual vocabulary
@@ -107,15 +107,15 @@ These internal boundaries preserve the explicit Save and Add publication edges.
 
 ## Sources
 
-- [apps/backend/src/modules/texts/infrastructure/texts-composition.ts](../../apps/backend/src/modules/texts/infrastructure/texts-composition.ts)
+- [apps/backend/src/modules/texts/composition.ts](../../apps/backend/src/modules/texts/composition.ts)
 - [apps/backend/src/modules/texts/application/texts-job-service.ts](../../apps/backend/src/modules/texts/application/texts-job-service.ts)
 - [apps/backend/src/modules/texts/application/texts-worker-service.ts](../../apps/backend/src/modules/texts/application/texts-worker-service.ts)
 - [apps/backend/src/modules/texts/infrastructure/persistence/drizzle/drizzle-text-content-store.ts](../../apps/backend/src/modules/texts/infrastructure/persistence/drizzle/drizzle-text-content-store.ts)
-- [apps/backend/src/modules/dictionaries/infrastructure/text-selection-composition.ts](../../apps/backend/src/modules/dictionaries/infrastructure/text-selection-composition.ts)
+- [apps/backend/src/modules/dictionaries/composition/text-selection.ts](../../apps/backend/src/modules/dictionaries/composition/text-selection.ts)
 - [apps/backend/src/modules/dictionaries/infrastructure/persistence/drizzle/text-selection-source.ts](../../apps/backend/src/modules/dictionaries/infrastructure/persistence/drizzle/text-selection-source.ts)
 - [apps/backend/src/modules/dictionaries/infrastructure/persistence/drizzle/text-selection-target.ts](../../apps/backend/src/modules/dictionaries/infrastructure/persistence/drizzle/text-selection-target.ts)
 - [apps/web/src/fsd/pages/texts/hooks/use-text-workspace-session.ts](../../apps/web/src/fsd/pages/texts/hooks/use-text-workspace-session.ts)
-- [apps/backend/src/modules/text-ai/infrastructure/text-ai-composition.ts](../../apps/backend/src/modules/text-ai/infrastructure/text-ai-composition.ts)
+- [apps/backend/src/modules/text-ai/composition.ts](../../apps/backend/src/modules/text-ai/composition.ts)
 - [docs/adr/0035-texts-and-contextual-vocabulary-publication.md](../../docs/adr/0035-texts-and-contextual-vocabulary-publication.md)
 - [docs/adr/0036-task-specific-text-translation-capacity.md](../../docs/adr/0036-task-specific-text-translation-capacity.md)
 - [apps/web/src/fsd/entities/texts/api/jobs.ts](../../apps/web/src/fsd/entities/texts/api/jobs.ts)
@@ -123,7 +123,7 @@ These internal boundaries preserve the explicit Save and Add publication edges.
 
 - [docs/adr/0045-action-accounting-and-provider-expenses.md](../adr/0045-action-accounting-and-provider-expenses.md)
 
-- [apps/backend/src/modules/ai-credits/infrastructure/persistence/drizzle/legacy-action-accounting.ts](../../apps/backend/src/modules/ai-credits/infrastructure/persistence/drizzle/legacy-action-accounting.ts)
+- [apps/backend/src/modules/ai-credits/infrastructure/persistence/drizzle/job-action-accounting.ts](../../apps/backend/src/modules/ai-credits/infrastructure/persistence/drizzle/job-action-accounting.ts)
 
 - [apps/backend/src/modules/texts/infrastructure/persistence/drizzle/drizzle-texts-job-store.ts](../../apps/backend/src/modules/texts/infrastructure/persistence/drizzle/drizzle-texts-job-store.ts)
 

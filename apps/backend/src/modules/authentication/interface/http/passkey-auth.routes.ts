@@ -1,4 +1,6 @@
-import { createRoute, OpenAPIHono } from '@hono/zod-openapi';
+import { createModuleApp } from '../../../../interface/http/module-app';
+import type { OpenAPIHono } from '@hono/zod-openapi';
+import { createRoute } from '@hono/zod-openapi';
 import {
     AuthErrorResponseSchema,
     PasskeyAuthenticationOptionsRequestSchema,
@@ -20,8 +22,8 @@ import type { z } from 'zod';
 import { authHttpBodyLimit, safeCorrelationId } from './auth-http-body-limit';
 import { AuthHttpError } from './auth-http-error';
 import { mapAuthenticationHttpError } from './auth-http-error-mapping';
-import type { AuthHttpPolicy } from './auth-http-policy';
-import { authenticationRequestMetadata } from './auth-http-request';
+import type { AuthHttpPolicy } from '../../../../interface/http/auth-http-policy';
+import { requestMetadata } from '../../../../interface/http/request-metadata';
 import type { PasskeyHttpOperations } from './passkey-http-operations';
 
 const errorResponse = {
@@ -53,24 +55,18 @@ export function createPasskeyAuthRoutes(input: {
     operations: PasskeyHttpOperations;
     policy: AuthHttpPolicy;
 }): OpenAPIHono {
-    const app = new OpenAPIHono({
-        defaultHook: (result, context) => {
-            if (!result.success) {
-                return context.json(
-                    new AuthHttpError(
-                        'invalid_request',
-                        'The request is invalid.',
-                        400,
-                    ).response(
-                        safeCorrelationId(
-                            context.req.header('X-Correlation-ID'),
-                        ),
-                    ),
-                    400,
-                );
-            }
-        },
-    });
+    const app = createModuleApp((context) =>
+        context.json(
+            new AuthHttpError(
+                'invalid_request',
+                'The request is invalid.',
+                400,
+            ).response(
+                safeCorrelationId(context.req.header('X-Correlation-ID')),
+            ),
+            400,
+        ),
+    );
     const bearer = (authorization: string | undefined) =>
         input.policy.parseBearerAuthorization(authorization ?? null);
     const assertOrigin = (origin: string | undefined) =>
@@ -139,7 +135,7 @@ export function createPasskeyAuthRoutes(input: {
             return context.json(
                 await input.operations.registrationOptions(
                     bearer(context.req.header('Authorization')),
-                    authenticationRequestMetadata(context, input.policy),
+                    requestMetadata(context, input.policy),
                 ),
                 200,
             );
@@ -168,7 +164,7 @@ export function createPasskeyAuthRoutes(input: {
                 await input.operations.verifyRegistration(
                     bearer(context.req.header('Authorization')),
                     context.req.valid('json'),
-                    authenticationRequestMetadata(context, input.policy),
+                    requestMetadata(context, input.policy),
                 ),
                 200,
             );
@@ -194,7 +190,7 @@ export function createPasskeyAuthRoutes(input: {
 
             return context.json(
                 await input.operations.authenticationOptions(
-                    authenticationRequestMetadata(context, input.policy),
+                    requestMetadata(context, input.policy),
                 ),
                 200,
             );
@@ -219,7 +215,7 @@ export function createPasskeyAuthRoutes(input: {
             assertOrigin(context.req.header('Origin'));
             const result = await input.operations.verifyAuthentication(
                 context.req.valid('json'),
-                authenticationRequestMetadata(context, input.policy),
+                requestMetadata(context, input.policy),
             );
 
             context.header(
@@ -263,7 +259,7 @@ function registerManagementRoutes(
             context.json(
                 await input.operations.list(
                     bearer(context.req.header('Authorization')),
-                    authenticationRequestMetadata(context, input.policy),
+                    requestMetadata(context, input.policy),
                 ),
                 200,
             ),
@@ -292,7 +288,7 @@ function registerManagementRoutes(
                     bearer(context.req.header('Authorization')),
                     context.req.valid('param').passkeyId,
                     context.req.valid('json'),
-                    authenticationRequestMetadata(context, input.policy),
+                    requestMetadata(context, input.policy),
                 ),
                 200,
             );
@@ -318,7 +314,7 @@ function registerManagementRoutes(
                 await input.operations.revoke(
                     bearer(context.req.header('Authorization')),
                     context.req.valid('param').passkeyId,
-                    authenticationRequestMetadata(context, input.policy),
+                    requestMetadata(context, input.policy),
                 ),
                 200,
             );

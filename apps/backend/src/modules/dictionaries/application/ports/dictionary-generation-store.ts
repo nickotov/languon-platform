@@ -26,7 +26,7 @@ import type {
 } from '../../domain/generation';
 import type { DictionaryOperationContext } from './dictionary-store';
 import type { DictionaryGenerationProviderBudgetPolicy } from './dictionary-generation-provider-policy';
-import type { TextAiExecutionSnapshot as DictionaryAiExecutionSnapshot } from '../../../text-ai/application/text-ai-provider-catalog';
+import type { TextAiExecutionSnapshot as DictionaryAiExecutionSnapshot } from '../../../text-ai';
 
 export type DictionaryGenerationPublicState =
     | 'accepted'

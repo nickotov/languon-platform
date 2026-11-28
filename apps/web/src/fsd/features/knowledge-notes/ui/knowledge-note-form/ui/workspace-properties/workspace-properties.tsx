@@ -88,6 +88,8 @@ function Property({
     icon: ReactNode;
     children: ReactNode;
 }) {
+    const { t } = useI18n();
+
     return (
         <Popover>
             <PopoverTrigger asChild>
@@ -101,6 +103,7 @@ function Property({
                 </button>
             </PopoverTrigger>
             <PopoverContent
+                aria-label={t(`knowledge.${kind}`)}
                 side='bottom'
                 align='start'
                 className={styles.propertyPopover}

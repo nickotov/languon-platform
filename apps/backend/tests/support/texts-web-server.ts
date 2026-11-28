@@ -1,17 +1,18 @@
+import { createSessionAuthenticator } from '../../src/modules/authentication';
 import { fixtureRouteFingerprint } from './text-ai-routing-fixture';
-import { createLearnerAiCreditBalanceModule } from '../../src/modules/ai-credits/infrastructure/learner-ai-credit-balance-composition';
+import { createLearnerAiCreditBalanceModule } from '../../src/modules/ai-credits/composition';
 import { seedLegacyActionFixture } from './legacy-action-fixture';
-import { createTextAiModule } from '../../src/modules/text-ai/infrastructure/text-ai-composition';
+import { createTextAiModule } from '../../src/modules/text-ai/composition';
 import { RedisGenerationBurstLimiter } from '../../src/modules/text-ai/infrastructure/generation-burst-limiter';
 import { randomUUID } from 'node:crypto';
-import { createLearnerPortraitModule } from '../../src/modules/learner-portraits/infrastructure/learner-portrait-composition';
+import { createLearnerPortraitModule } from '../../src/modules/learner-portraits/composition';
 import { createLearnerPortraitRoutes } from '../../src/modules/learner-portraits/interface/http/learner-portrait.routes';
-import { createNavigationService } from '../../src/modules/navigation/infrastructure/navigation-composition';
+import { createNavigationDependencies } from '../../src/modules/navigation/composition';
 import { createNavigationRoutes } from '../../src/modules/navigation/interface/http/navigation.routes';
-import { createKnowledgeService } from '../../src/modules/knowledge/infrastructure/knowledge-composition';
+import { createKnowledgeService } from '../../src/modules/knowledge/composition';
 import { createKnowledgeRoutes } from '../../src/modules/knowledge/interface/http/knowledge.routes';
-import { createLearningComposition } from '../../src/modules/learning/infrastructure/learning-composition';
-import { createSentenceComposition } from '../../src/modules/learning/infrastructure/sentence-composition';
+import { createLearningComposition } from '../../src/modules/learning/composition';
+import { createSentenceComposition } from '../../src/modules/learning/composition/sentence';
 import {
     AuthenticationSuccessResponseSchema,
     SignUpResponseSchema,
@@ -20,7 +21,7 @@ import { max } from 'drizzle-orm';
 import { serve } from '@hono/node-server';
 import { setTimeout as delay } from 'node:timers/promises';
 import { DrizzleAiCreditTransactionParticipant } from '../../src/modules/ai-credits/infrastructure/persistence/drizzle/drizzle-ai-credit-participant';
-import { createDictionaryComposition } from '../../src/modules/dictionaries/infrastructure/dictionary-composition';
+import { createDictionaryComposition } from '../../src/modules/dictionaries/composition';
 import { UserProfileService } from '../../src/modules/users/application/user-profile-service';
 import { DrizzleUsersUnitOfWork } from '../../src/modules/users/infrastructure/persistence/drizzle/drizzle-users-unit-of-work';
 import { createApp } from '../../src/app';
@@ -28,18 +29,18 @@ import { loadEnvironment } from '../../src/config/environment';
 import {
     createAuthenticationComposition,
     type AuthenticationComposition,
-} from '../../src/modules/authentication/infrastructure/authentication-composition';
-import { createTextsContentComposition } from '../../src/modules/texts/infrastructure/texts-composition';
+} from '../../src/modules/authentication/composition';
+import { createTextsContentComposition } from '../../src/modules/texts/composition';
 import {
     createTextsAiComposition,
     createTextsWorkerComposition,
-} from '../../src/modules/texts/infrastructure/texts-ai-composition';
+} from '../../src/modules/texts/composition/texts-ai';
 import {
     loadTextTranslationProposal,
     resolveTextTranslationProposal,
 } from '../../src/modules/texts/infrastructure/persistence/drizzle/texts-job-support';
 import { createTextsJobRoutes } from '../../src/modules/texts/interface/http/texts-job.routes';
-import { createTextSelectionModule } from '../../src/modules/dictionaries/infrastructure/text-selection-composition';
+import { createTextSelectionModule } from '../../src/modules/dictionaries/composition/text-selection';
 import { createTextSelectionRoutes } from '../../src/modules/dictionaries/interface/http/text-selection.routes';
 import { BoundedDictionaryRateLimiter } from '../../src/modules/dictionaries/infrastructure/rate-limit/bounded-dictionary-rate-limiter';
 import { DrizzleTextAiAdmissionParticipant } from '../../src/modules/text-ai/infrastructure/persistence/drizzle/text-ai-admission-participant';
@@ -153,12 +154,7 @@ async function start() {
                     : input.limit,
         });
 
-    const authenticate = async (token: string) => {
-        const claims = await d.accessTokens.verify(token);
-        await d.authentication.requireActiveSession(claims);
-
-        return { userId: claims.userId, sessionId: claims.sessionId };
-    };
+    const authenticate = createSessionAuthenticator(d);
 
     content = createTextsContentComposition({
         ...d,
@@ -184,7 +180,7 @@ async function start() {
         database: d.database,
         enabled: true,
         fingerprintSecret: secret,
-        authenticate,
+
         clock: d.clock,
         budget: defaultTextAiProviderBudgetPolicy,
         admissionParticipant: (tx) =>
@@ -269,7 +265,6 @@ async function start() {
     worker = execution.worker;
     selection = createTextSelectionModule({
         database: d.database,
-        authentication: { authenticate },
         admissionsEnabled: true,
         selectionPolicy,
         globalConcurrency: 10,
@@ -378,6 +373,7 @@ async function start() {
             policy: authentication.options.policy,
         }).routes,
         textAi: createTextAiModule({
+            textAiPolicy: selectionPolicy,
             ...d,
             policy: authentication.options.policy,
         }).routes,
@@ -396,13 +392,14 @@ async function start() {
             policy: authentication.options.policy,
         }).routes,
         sentenceLearning: createSentenceComposition({
+            textAiPolicy: selectionPolicy,
             ...d,
             dictionaryHmacSecret: secret,
             enabled: false,
             policy: authentication.options.policy,
         }).routes,
         navigation: createNavigationRoutes({
-            service: createNavigationService({
+            ...createNavigationDependencies({
                 database: d.database,
                 authenticate,
                 rateLimiter: d.rateLimiter,
@@ -410,9 +407,9 @@ async function start() {
             policy: authentication.options.policy,
         }),
         knowledge: createKnowledgeRoutes({
+            authority: { authenticate, rateLimiter: d.rateLimiter },
             service: createKnowledgeService({
                 database: d.database,
-                authenticate,
                 rateLimiter: d.rateLimiter,
                 shareSecret: secret,
                 limits: { referenceChars: 20000, editorChars: 40000 },
@@ -423,6 +420,7 @@ async function start() {
         authentication: authentication.options,
         texts: content.routes,
         dictionaries: createDictionaryComposition({
+            textAiPolicy: selectionPolicy,
             ...d,
             dictionaryHmacSecret: secret,
             policy: authentication.options.policy,
@@ -437,9 +435,11 @@ async function start() {
         },
         textsAi: createTextsJobRoutes({
             service: ai.service,
+            authenticate: authenticate,
             policy: authentication.options.policy,
         }),
         textSelections: createTextSelectionRoutes({
+            authenticate,
             service: selection.service,
             policy: authentication.options.policy,
             rateLimiter: {

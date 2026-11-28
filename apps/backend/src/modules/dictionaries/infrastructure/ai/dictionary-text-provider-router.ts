@@ -1,4 +1,4 @@
-import type { TextAiExecutionSnapshot as DictionaryAiExecutionSnapshot } from '../../../text-ai/application/text-ai-provider-catalog';
+import type { TextAiExecutionSnapshot as DictionaryAiExecutionSnapshot } from '../../../text-ai';
 import {
     resolveTextAiExecutionSnapshot,
     resolveTextAiProviderOptions,

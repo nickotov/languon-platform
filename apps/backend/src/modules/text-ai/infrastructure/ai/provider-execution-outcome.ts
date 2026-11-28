@@ -36,6 +36,7 @@ export class ProviderExecutionError extends Error {
         this.rateLimited =
             sentenceProviderFailure(source, providerId).reason ===
             'rate_limited';
+
         this.executionOutcome = providerExecutionOutcome(source, providerId);
     }
 }

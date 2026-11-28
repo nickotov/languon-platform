@@ -1,5 +1,7 @@
+import { streamDictionaryExport } from './use-cases/export-dictionary';
+import { importDictionaryRows } from './use-cases/import-dictionary';
 import { LANGUAGE_CATALOG, LANGUAGE_CATALOG_VERSION } from '@languon/languages';
-import { RecentAuthenticationRequiredError } from '../../authentication/application/authentication-errors';
+import { RecentAuthenticationRequiredError } from '../../authentication';
 import type {
     CreateDictionaryCardRequest,
     CreateDictionaryRequest,
@@ -21,20 +23,18 @@ import type {
 import { dictionaryInterchangeLimitsV1 } from '@languon/contracts';
 
 import {
-    DictionaryGenerationNotAvailableError,
     DictionaryRateLimitError,
-    InvalidDictionaryRequestError,
     SharedDictionaryNotFoundError,
 } from './dictionary-errors';
-import type { DictionaryAuthentication } from './ports/dictionary-authentication';
+import type { DictionaryPrincipal } from './dictionary-principal';
 import type { DictionaryCryptography } from './ports/dictionary-cryptography';
-import type { DictionaryRateLimiter } from './ports/dictionary-rate-limiter';
+import type {
+    DictionaryRateLimiter,
+    DictionaryRateLimitScope,
+} from './ports/dictionary-rate-limiter';
 import type { DictionaryStore } from './ports/dictionary-store';
 import type { DictionaryGenerationStore } from './ports/dictionary-generation-store';
-import {
-    createDictionaryInterchangeSerializer,
-    parseDictionaryInterchange,
-} from '../domain/interchange';
+import { parseDictionaryInterchange } from '../domain/interchange';
 
 export interface DictionaryClock {
     now(): Date;
@@ -46,17 +46,15 @@ export interface DictionaryRequestContext {
 }
 
 export interface DictionaryServiceDependencies {
-    authentication: DictionaryAuthentication;
+    requireRecentlyAuthenticatedSession?(
+        principal: DictionaryPrincipal,
+    ): Promise<unknown>;
     clock: DictionaryClock;
     cryptography: DictionaryCryptography;
     generationStore?: Pick<DictionaryGenerationStore, 'enqueueImportPairs'>;
     rateLimiter: DictionaryRateLimiter;
     store: DictionaryStore;
 }
-
-// The 320 MiB envelope must remain viable at a deliberately modest 512 KiB/s
-// client throughput, with additional time for snapshot reads and serialization.
-const dictionaryExportDeadlineMs = 15 * 60_000;
 
 export class DictionaryService {
     private activeImportPreviews = 0;
@@ -77,11 +75,11 @@ export class DictionaryService {
     }
 
     public async listDictionaries(
-        accessToken: string,
+        principal: DictionaryPrincipal,
         query: ListDictionariesQuery,
         context: DictionaryRequestContext,
     ) {
-        const ownerId = await this.owner(accessToken, context);
+        const ownerId = await this.owner(principal, context);
 
         return this.dependencies.store.listDictionaries({
             context: this.context(context),
@@ -91,10 +89,10 @@ export class DictionaryService {
     }
 
     public async previewDictionaryDeletion(
-        accessToken: string,
+        principal: DictionaryPrincipal,
         context: DictionaryRequestContext,
     ) {
-        const ownerId = await this.owner(accessToken, context);
+        const ownerId = await this.owner(principal, context);
 
         return this.dependencies.store.previewDictionaryDeletion({
             context: this.context(context),
@@ -103,13 +101,13 @@ export class DictionaryService {
     }
 
     public async deleteDictionaries(
-        accessToken: string,
+        principal: DictionaryPrincipal,
         idempotencyKey: string,
         request: DeleteDictionariesRequest,
         context: DictionaryRequestContext,
     ) {
         const ownerId = await this.recentlyAuthenticatedOwner(
-            accessToken,
+            principal,
             context,
         );
 
@@ -128,11 +126,11 @@ export class DictionaryService {
     }
 
     public async previewDictionaryCardDeletion(
-        accessToken: string,
+        principal: DictionaryPrincipal,
         dictionaryId: string,
         context: DictionaryRequestContext,
     ) {
-        const ownerId = await this.owner(accessToken, context);
+        const ownerId = await this.owner(principal, context);
 
         return this.dependencies.store.previewDictionaryCardDeletion({
             context: this.context(context),
@@ -142,14 +140,14 @@ export class DictionaryService {
     }
 
     public async deleteDictionaryCards(
-        accessToken: string,
+        principal: DictionaryPrincipal,
         dictionaryId: string,
         idempotencyKey: string,
         request: DeleteDictionaryCardsRequest,
         context: DictionaryRequestContext,
     ) {
         const ownerId = await this.recentlyAuthenticatedOwner(
-            accessToken,
+            principal,
             context,
         );
 
@@ -170,11 +168,11 @@ export class DictionaryService {
     }
 
     public async previewDictionaryImport(
-        accessToken: string,
+        principal: DictionaryPrincipal,
         request: PreviewDictionaryImportRequest,
         context: DictionaryRequestContext,
     ) {
-        const ownerId = await this.owner(accessToken, context);
+        const ownerId = await this.owner(principal, context);
         await this.limit('import-preview-owner', ownerId, context);
         await this.limit('import-preview-global', 'global', context);
         if (this.activeImportPreviews >= 4) {
@@ -231,12 +229,12 @@ export class DictionaryService {
     }
 
     public async importDictionary(
-        accessToken: string,
+        principal: DictionaryPrincipal,
         idempotencyKey: string,
         request: ImportDictionaryRequest,
         context: DictionaryRequestContext,
     ) {
-        const ownerId = await this.owner(accessToken, context);
+        const ownerId = await this.owner(principal, context);
         await this.dependencies.store.authorizeDictionaryImportTarget({
             context: this.context(context),
             ownerId,
@@ -252,152 +250,40 @@ export class DictionaryService {
             context,
         );
 
-        const generationStore =
-            request.enrichment.mode === 'ai'
-                ? (this.dependencies.generationStore ??
-                  (() => {
-                      throw new DictionaryGenerationNotAvailableError();
-                  })())
-                : null;
-        const parsed = parseDictionaryInterchange({
-            bytes: new TextEncoder().encode(request.content),
-            options: request.options,
-        });
-        const fingerprint = this.dependencies.cryptography.fingerprint(request);
-        if (request.enrichment.mode === 'ai') {
-            const parsedByIndex = new Map(
-                parsed.rows.map((row) => [row.rowIndex, row] as const),
-            );
-            const rows = [...request.enrichment.selectedRowIndexes]
-                .sort((left, right) => left - right)
-                .map((rowIndex) => {
-                    const row = parsedByIndex.get(rowIndex);
-                    if (!row) {
-                        throw new InvalidDictionaryRequestError();
-                    }
-
-                    return row;
-                });
-
-            return generationStore!.enqueueImportPairs({
-                context: this.context(context),
-                fingerprint,
-                idempotencyKey,
-                importFingerprint: this.dependencies.cryptography.fingerprint({
-                    options: request.options,
-                    rows: parsed.rows,
-                }),
-                instruction: request.enrichment.instruction,
-                ownerId,
-                rows,
-                target: request.target,
-            });
-        }
-
-        return this.dependencies.store.importDictionary({
-            context: this.context(context),
-            fingerprint,
-            idempotencyKey,
+        return importDictionaryRows(
+            this.dependencies,
             ownerId,
-            rows: parsed.rows,
-            target: request.target,
-        });
+            idempotencyKey,
+            request,
+            context.signal,
+        );
     }
 
     public async exportDictionary(
-        accessToken: string,
+        principal: DictionaryPrincipal,
         dictionaryId: string,
         format: DictionaryExportFormat,
         context: DictionaryRequestContext,
     ) {
-        const ownerId = await this.owner(accessToken, context);
-        const deadlineSignal = AbortSignal.timeout(dictionaryExportDeadlineMs);
-        const signal = AbortSignal.any([context.signal, deadlineSignal]);
-        const body = new TransformStream<Uint8Array, Uint8Array>();
-        const writer = body.writable.getWriter();
-        const abortWriter = () => {
-            void writer.abort(signal.reason).catch(() => undefined);
-        };
+        const ownerId = await this.owner(principal, context);
 
-        signal.addEventListener('abort', abortWriter, { once: true });
-        let serializer: ReturnType<
-            typeof createDictionaryInterchangeSerializer
-        > | null = null;
-        let settleMetadata: (() => void) | null = null;
-        let rejectMetadata: ((error: unknown) => void) | null = null;
-        const metadataReady = new Promise<void>((resolve, reject) => {
-            settleMetadata = resolve;
-            rejectMetadata = reject;
-        });
-        const writeChunks = async (chunks: readonly Uint8Array[]) => {
-            for (const chunk of chunks) {
-                signal.throwIfAborted();
-                await writer.ready;
-                await writer.write(chunk);
-            }
-        };
-
-        void this.dependencies.store
-            .streamDictionaryExport({
-                context: { now: this.dependencies.clock.now(), signal },
-                dictionaryId,
-                format,
-                onCards: async (cards) => {
-                    if (!serializer) {
-                        throw new Error('Export metadata was not initialized.');
-                    }
-
-                    await writeChunks(serializer.serializeCards(cards).chunks);
-                },
-                onMetadata: async (metadata) => {
-                    serializer =
-                        createDictionaryInterchangeSerializer(metadata);
-
-                    settleMetadata?.();
-                },
-                ownerId,
-            })
-            .then(async () => {
-                if (!serializer) {
-                    throw new Error('Export metadata was not initialized.');
-                }
-
-                await writeChunks(serializer.finish().chunks);
-                await writer.close();
-                signal.removeEventListener('abort', abortWriter);
-            })
-            .catch(async (error: unknown) => {
-                signal.removeEventListener('abort', abortWriter);
-                rejectMetadata?.(error);
-                await writer.abort(error).catch(() => undefined);
-            });
-
-        await metadataReady;
-        const extension = format === 'quizlet-text' ? 'txt' : 'csv';
-
-        return {
-            body: body.readable,
-            headers: {
-                'cache-control': 'private, no-store' as const,
-                'content-disposition':
-                    `attachment; filename="dictionary-${dictionaryId}.${extension}"` as const,
-                'content-type':
-                    format === 'quizlet-text'
-                        ? ('text/plain; charset=utf-8' as const)
-                        : ('text/csv; charset=utf-8' as const),
-                'referrer-policy': 'no-referrer' as const,
-                'x-content-type-options': 'nosniff' as const,
-            },
-        };
+        return streamDictionaryExport(
+            this.dependencies.store,
+            this.dependencies.clock,
+            ownerId,
+            dictionaryId,
+            format,
+            context.signal,
+        );
     }
 
     public async createDictionary(
-        accessToken: string,
+        principal: DictionaryPrincipal,
         idempotencyKey: string,
         request: CreateDictionaryRequest,
         context: DictionaryRequestContext,
     ) {
-        const ownerId = await this.owner(accessToken, context);
+        const ownerId = await this.owner(principal, context);
 
         return this.dependencies.store.createDictionary({
             context: this.context(context),
@@ -409,11 +295,11 @@ export class DictionaryService {
     }
 
     public async readDictionary(
-        accessToken: string,
+        principal: DictionaryPrincipal,
         dictionaryId: string,
         context: DictionaryRequestContext,
     ) {
-        const ownerId = await this.owner(accessToken, context);
+        const ownerId = await this.owner(principal, context);
 
         return this.dependencies.store.readDictionary({
             context: this.context(context),
@@ -423,12 +309,12 @@ export class DictionaryService {
     }
 
     public async updateDictionary(
-        accessToken: string,
+        principal: DictionaryPrincipal,
         dictionaryId: string,
         request: UpdateDictionaryRequest,
         context: DictionaryRequestContext,
     ) {
-        const ownerId = await this.owner(accessToken, context);
+        const ownerId = await this.owner(principal, context);
 
         return this.dependencies.store.updateDictionary({
             context: this.context(context),
@@ -439,12 +325,12 @@ export class DictionaryService {
     }
 
     public async archiveDictionary(
-        accessToken: string,
+        principal: DictionaryPrincipal,
         dictionaryId: string,
         request: DictionaryLifecycleMutationRequest,
         context: DictionaryRequestContext,
     ) {
-        const ownerId = await this.owner(accessToken, context);
+        const ownerId = await this.owner(principal, context);
 
         return this.dependencies.store.archiveDictionary({
             context: this.context(context),
@@ -455,12 +341,12 @@ export class DictionaryService {
     }
 
     public async restoreDictionary(
-        accessToken: string,
+        principal: DictionaryPrincipal,
         dictionaryId: string,
         request: DictionaryLifecycleMutationRequest,
         context: DictionaryRequestContext,
     ) {
-        const ownerId = await this.owner(accessToken, context);
+        const ownerId = await this.owner(principal, context);
 
         return this.dependencies.store.restoreDictionary({
             context: this.context(context),
@@ -471,12 +357,12 @@ export class DictionaryService {
     }
 
     public async listCards(
-        accessToken: string,
+        principal: DictionaryPrincipal,
         dictionaryId: string,
         query: ListDictionaryCardsQuery,
         context: DictionaryRequestContext,
     ) {
-        const ownerId = await this.owner(accessToken, context);
+        const ownerId = await this.owner(principal, context);
 
         return this.dependencies.store.listCards({
             context: this.context(context),
@@ -487,12 +373,12 @@ export class DictionaryService {
     }
 
     public async createCard(
-        accessToken: string,
+        principal: DictionaryPrincipal,
         dictionaryId: string,
         request: CreateDictionaryCardRequest,
         context: DictionaryRequestContext,
     ) {
-        const ownerId = await this.owner(accessToken, context);
+        const ownerId = await this.owner(principal, context);
         await this.limit('card-write', ownerId, context);
 
         return this.dependencies.store.createCard({
@@ -504,12 +390,12 @@ export class DictionaryService {
     }
 
     public async readCard(
-        accessToken: string,
+        principal: DictionaryPrincipal,
         dictionaryId: string,
         cardId: string,
         context: DictionaryRequestContext,
     ) {
-        const ownerId = await this.owner(accessToken, context);
+        const ownerId = await this.owner(principal, context);
 
         return this.dependencies.store.readCard({
             context: this.context(context),
@@ -520,13 +406,13 @@ export class DictionaryService {
     }
 
     public async updateCard(
-        accessToken: string,
+        principal: DictionaryPrincipal,
         dictionaryId: string,
         cardId: string,
         request: UpdateDictionaryCardRequest,
         context: DictionaryRequestContext,
     ) {
-        const ownerId = await this.owner(accessToken, context);
+        const ownerId = await this.owner(principal, context);
         await this.limit('card-write', ownerId, context);
 
         return this.dependencies.store.updateCard({
@@ -539,13 +425,13 @@ export class DictionaryService {
     }
 
     public async archiveCard(
-        accessToken: string,
+        principal: DictionaryPrincipal,
         dictionaryId: string,
         cardId: string,
         request: DictionaryCardLifecycleMutationRequest,
         context: DictionaryRequestContext,
     ) {
-        const ownerId = await this.owner(accessToken, context);
+        const ownerId = await this.owner(principal, context);
 
         return this.dependencies.store.archiveCard({
             context: this.context(context),
@@ -557,13 +443,13 @@ export class DictionaryService {
     }
 
     public async restoreCard(
-        accessToken: string,
+        principal: DictionaryPrincipal,
         dictionaryId: string,
         cardId: string,
         request: DictionaryCardLifecycleMutationRequest,
         context: DictionaryRequestContext,
     ) {
-        const ownerId = await this.owner(accessToken, context);
+        const ownerId = await this.owner(principal, context);
 
         return this.dependencies.store.restoreCard({
             context: this.context(context),
@@ -575,12 +461,12 @@ export class DictionaryService {
     }
 
     public async reorderCards(
-        accessToken: string,
+        principal: DictionaryPrincipal,
         dictionaryId: string,
         request: ReorderDictionaryCardsRequest,
         context: DictionaryRequestContext,
     ) {
-        const ownerId = await this.owner(accessToken, context);
+        const ownerId = await this.owner(principal, context);
 
         return this.dependencies.store.reorderCards({
             context: this.context(context),
@@ -591,12 +477,12 @@ export class DictionaryService {
     }
 
     public async rotateShare(
-        accessToken: string,
+        principal: DictionaryPrincipal,
         dictionaryId: string,
         expectedDictionaryVersion: number,
         context: DictionaryRequestContext,
     ) {
-        const ownerId = await this.owner(accessToken, context);
+        const ownerId = await this.owner(principal, context);
         const share = this.dependencies.cryptography.issueShare(1);
         const dictionary = await this.dependencies.store.rotateShare({
             context: this.context(context),
@@ -654,14 +540,14 @@ export class DictionaryService {
     }
 
     public async forkShared(
-        accessToken: string,
+        principal: DictionaryPrincipal,
         shareId: string,
         shareKey: string,
         idempotencyKey: string,
         request: ForkSharedDictionaryRequest,
         context: DictionaryRequestContext,
     ) {
-        const ownerId = await this.owner(accessToken, context);
+        const ownerId = await this.owner(principal, context);
         await this.limit('public', context.clientAddress, context);
         await this.limit('fork-owner', ownerId, context);
         await this.limit('fork-global', 'all-forks', context);
@@ -713,12 +599,10 @@ export class DictionaryService {
     }
 
     private async owner(
-        accessToken: string,
+        principal: DictionaryPrincipal,
         context: DictionaryRequestContext,
     ): Promise<string> {
         context.signal.throwIfAborted();
-        const principal =
-            await this.dependencies.authentication.authenticate(accessToken);
 
         await this.limit('owner', principal.userId, context);
         context.signal.throwIfAborted();
@@ -727,15 +611,12 @@ export class DictionaryService {
     }
 
     private async recentlyAuthenticatedOwner(
-        accessToken: string,
+        principal: DictionaryPrincipal,
         context: DictionaryRequestContext,
     ): Promise<string> {
         context.signal.throwIfAborted();
-        const principal =
-            await this.dependencies.authentication.authenticate(accessToken);
         const requireRecent =
-            this.dependencies.authentication
-                .requireRecentlyAuthenticatedSession;
+            this.dependencies.requireRecentlyAuthenticatedSession;
 
         if (!requireRecent) {
             throw new RecentAuthenticationRequiredError();
@@ -748,16 +629,7 @@ export class DictionaryService {
     }
 
     private async limit(
-        scope:
-            | 'card-write'
-            | 'fork-global'
-            | 'fork-owner'
-            | 'generation-enqueue'
-            | 'import-preview-global'
-            | 'import-preview-owner'
-            | 'owner'
-            | 'public'
-            | 'shared-read',
+        scope: DictionaryRateLimitScope,
         key: string,
         context: DictionaryRequestContext,
     ): Promise<void> {

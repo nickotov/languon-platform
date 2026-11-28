@@ -1,5 +1,12 @@
-import { randomUUID } from 'node:crypto';
-import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
+import {
+    knowledgeActorGuard,
+    type KnowledgeHttpAuthority,
+} from './knowledge-actor';
+import {
+    httpError,
+    createModuleApp,
+} from '../../../../interface/http/module-app';
+import { createRoute, z } from '@hono/zod-openapi';
 import { bodyLimit } from 'hono/body-limit';
 import {
     CopyKnowledgeBlocksRequestSchema,
@@ -13,13 +20,10 @@ import {
     InvalidBearerAuthorizationError,
     InvalidRequestOriginError,
     type AuthHttpPolicy,
-} from '../../../authentication/interface/http/auth-http-policy';
-import { authenticationRequestMetadata } from '../../../authentication/interface/http/auth-http-request';
+} from '../../../../interface/http/auth-http-policy';
 import { mapDictionaryHttpError } from '../../../dictionaries/interface/http/dictionary-http-error-mapping';
 
-const error = (code: KnowledgeErrorCode, message: string) => ({
-    error: { code, message, correlationId: randomUUID() },
-});
+const error = httpError<KnowledgeErrorCode>;
 const failed = {
     description: 'Copy failed',
     content: { 'application/json': { schema: KnowledgeErrorResponseSchema } },
@@ -27,21 +31,18 @@ const failed = {
 
 export function createKnowledgeBlockCopyRoutes({
     service,
+    authority,
     policy,
 }: {
     service: KnowledgeBlockCopyService;
+    authority: KnowledgeHttpAuthority;
     policy: AuthHttpPolicy;
 }) {
-    const app = new OpenAPIHono({
-        defaultHook: (result, c) => {
-            if (!result.success) {
-                return c.json(
-                    error('invalid_request', 'The copy request is invalid.'),
-                    400,
-                );
-            }
-        },
+    const auth = knowledgeActorGuard(policy, authority, {
+        actor: { scope: 'knowledge-block-copy', limit: 60 },
+        message: 'Too many copy requests.',
     });
+    const app = createModuleApp('The copy request is invalid.');
 
     app.use(
         '/knowledge/notes/*/blocks/copy',
@@ -179,15 +180,8 @@ export function createKnowledgeBlockCopyRoutes({
             },
         }),
         async (c) => {
-            const metadata = authenticationRequestMetadata(c, policy);
             const result = await service.copy(
-                policy.parseBearerAuthorization(
-                    c.req.header('Authorization') ?? null,
-                ),
-                {
-                    signal: metadata.signal,
-                    clientAddress: metadata.clientAddress,
-                },
+                await auth(c),
                 c.req.valid('param').noteId,
                 c.req.valid('json'),
             );

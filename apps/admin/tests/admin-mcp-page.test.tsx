@@ -1,3 +1,4 @@
+import { setAdminTestToken } from './support/admin-session';
 import {
     cleanup,
     fireEvent,
@@ -33,7 +34,7 @@ const response = (body: unknown) =>
     });
 
 beforeEach(() => {
-    accessTokenStore.set('admin-session');
+    setAdminTestToken('admin-session');
     vi.stubGlobal(
         'matchMedia',
         vi.fn().mockReturnValue({

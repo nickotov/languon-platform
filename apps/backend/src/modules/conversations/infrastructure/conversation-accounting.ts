@@ -1,16 +1,16 @@
-import type { TextAiProviderBudgetPolicy } from '../../text-ai/application/text-ai-provider-catalog';
+import type { TextAiProviderBudgetPolicy } from '../../text-ai';
 import { forecastLessonEnvelope } from './persistence/drizzle/generation-lesson-envelope';
 import type { prospectiveLessonCalls } from './ai/generation-admission-input';
 import { learningContentActionOutputLimit } from '../application/learning-content-batches';
 import { prepareAdminTextAiRouting } from '../../text-ai/infrastructure/persistence/drizzle/routing-admission';
-import { defaultTextAiAvailabilityPolicy } from '../../text-ai/infrastructure/persistence/drizzle/text-ai-catalog-query';
+import type { TextAiAvailabilityPolicy } from '../../text-ai';
 import {
     reviewedTextProviderBudget,
     ProviderCostAdmissionUnavailableError,
     providerAffordableOutputTokens,
-} from '../../ai-credits/domain/provider-cost-admission';
-import { parseFixed } from '../../ai-credits/domain/accounting';
-import { OperatorBudgetUnavailableError } from '../../ai-credits/infrastructure/persistence/drizzle/drizzle-operator-budget-participant';
+} from '../../ai-credits';
+import { parseFixed } from '../../ai-credits';
+import { OperatorBudgetUnavailableError } from '../../ai-credits';
 import { DrizzleActionAccountingParticipant } from '../../ai-credits/infrastructure/persistence/drizzle/drizzle-action-accounting-participant';
 import { DrizzleCapabilityPolicyParticipant } from '../../ai-credits/infrastructure/persistence/drizzle/drizzle-capability-policy-participant';
 import { pinProviderPrice } from '../../ai-credits/infrastructure/persistence/drizzle/drizzle-provider-prices';
@@ -18,12 +18,9 @@ import {
     maximumActionChargeNumerator,
     roundActionChargeMilli,
     affordableActionOutput,
-} from '../../ai-credits/domain/action-pricing';
+} from '../../ai-credits';
 import { aiCreditActionQuotesTable as quotes } from '../../ai-credits/infrastructure/persistence/drizzle/action-accounting-schema';
-import {
-    formatCreditMilli,
-    parseCreditMilli,
-} from '../../ai-credits/domain/exact-credit-amount';
+import { formatCreditMilli, parseCreditMilli } from '../../ai-credits';
 import { textAiPreferencesTable } from '../../text-ai/infrastructure/persistence/drizzle/schema';
 import { createHash, randomUUID } from 'node:crypto';
 import {
@@ -48,7 +45,7 @@ import {
     TextAiSelectionUnavailableError,
     type TextAiAdmissionExecution,
 } from '../../text-ai/application/text-ai-admission-participant';
-import type { TextAiAvailabilityPolicy } from '../../text-ai/infrastructure/persistence/drizzle/text-ai-catalog-query';
+
 import type { TutorAccountingPort } from '../application/ports/tutor-runner';
 import type { conversationTurnsTable as turns } from './persistence/drizzle/schema';
 import { ConversationError } from '../domain/conversation';
@@ -60,7 +57,9 @@ type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
 // A quote binds reviewed rates, limits and execution options. Each admission
 // evaluates those rates again; its clock reading is not a new configuration.
 function quoteBudgetIdentity(budget: TextAiProviderBudgetPolicy) {
-    if (!budget.nativeExecutionFacts) {return budget;}
+    if (!budget.nativeExecutionFacts) {
+        return budget;
+    }
 
     const { dispatchedAt: _evaluatedAt, ...facts } =
         budget.nativeExecutionFacts;
@@ -76,8 +75,7 @@ function speechShare(total: bigint, requiredText: bigint): bigint {
     return remaining < half ? remaining : half;
 }
 
-export function conversationAdmission(policy?: TextAiAvailabilityPolicy) {
-    const availability = policy ?? defaultTextAiAvailabilityPolicy();
+export function conversationAdmission(availability: TextAiAvailabilityPolicy) {
     const admit = async (
         tx: Transaction,
         input: {

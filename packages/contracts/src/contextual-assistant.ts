@@ -553,9 +553,6 @@ export const ListKnowledgeResponseSchema = z.object({
 export const KnowledgeRevisionsResponseSchema = z.object({
     revisions: z.array(KnowledgeNoteRevisionSchema),
 });
-export const KnowledgeDeletedResponseSchema = z.object({
-    deleted: z.literal(true),
-});
 export const KnowledgeWorkingBranchSchema = z.object({
     id: z.uuid(),
     noteId: z.uuid(),
@@ -651,9 +648,6 @@ export const SaveKnowledgeCopyRequestSchema = z
 export const KnowledgeShareResponseSchema = z.object({
     locator: z.string().min(1).max(200),
     key: z.string().min(1).max(200),
-});
-export const KnowledgeShareDisabledResponseSchema = z.object({
-    disabled: z.literal(true),
 });
 export const SharedKnowledgeNoteResponseSchema = KnowledgeNoteResponseSchema;
 export const CopySharedKnowledgeRequestSchema = z
@@ -1224,7 +1218,4 @@ export const ConversationTextReferenceResponseSchema = z.object({
 });
 export const KnowledgeDraftResponseSchema = z.object({
     draft: KnowledgeDraftSchema,
-});
-export const ConversationDeletedResponseSchema = z.object({
-    deleted: z.literal(true),
 });

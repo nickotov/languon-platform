@@ -1,5 +1,7 @@
+import { createModuleApp } from '../../../../interface/http/module-app';
 import { randomUUID } from 'node:crypto';
-import { createRoute, OpenAPIHono } from '@hono/zod-openapi';
+import type { OpenAPIHono } from '@hono/zod-openapi';
+import { createRoute } from '@hono/zod-openapi';
 import { z } from 'zod';
 import {
     adminMcpIssueTokenSchema,
@@ -9,36 +11,26 @@ import {
     adminMcpAuditQuerySchema,
     adminMcpAuditResponseSchema,
 } from '@languon/contracts';
-import type { AdministrationService } from '../../../administration/application/administration-service';
+import type { AdministrationHttpOperations } from '../../../administration';
 import { mapAdministrationHttpError } from '../../../administration/interface/http/administration-http-error-mapping';
-import type { AuthHttpPolicy } from '../../../authentication/interface/http/auth-http-policy';
-import { InvalidRequestOriginError } from '../../../authentication/interface/http/auth-http-policy';
+import type { AuthHttpPolicy } from '../../../../interface/http/auth-http-policy';
+import { InvalidRequestOriginError } from '../../../../interface/http/auth-http-policy';
 import { authHttpBodyLimit } from '../../../authentication/interface/http/auth-http-body-limit';
 import type { AdminMcpCredentialService } from '../../application/admin-mcp-credential-service';
 import { AdminMcpError } from '../../domain/admin-mcp';
 
 export function createAdminMcpTokenRoutes(input: {
     appEnvironment: 'development' | 'test' | 'staging' | 'production';
-    administration: AdministrationService;
+    administration: Pick<
+        AdministrationHttpOperations,
+        'authorizeSensitiveOperation' | 'authorizeOperation'
+    >;
     policy: AuthHttpPolicy;
     credentials: AdminMcpCredentialService;
 }): OpenAPIHono {
-    const app = new OpenAPIHono({
-        defaultHook: (result, c) =>
-            result.success
-                ? undefined
-                : c.json(
-                      {
-                          error: {
-                              code: 'invalid_request',
-                              message:
-                                  'Review the token fields and finite permission limits.',
-                              correlationId: randomUUID(),
-                          },
-                      },
-                      400,
-                  ),
-    });
+    const app = createModuleApp(
+        'Review the token fields and finite permission limits.',
+    );
 
     if (
         input.appEnvironment !== 'development' &&
@@ -173,7 +165,7 @@ export function createAdminMcpTokenRoutes(input: {
                 true,
             );
             const result = await input.credentials.issue(
-                principal.actor.id,
+                principal,
                 c.req.valid('json'),
             );
 
@@ -205,7 +197,7 @@ export function createAdminMcpTokenRoutes(input: {
             );
 
             await input.credentials.revoke(
-                principal.actor.id,
+                principal,
                 c.req.valid('param').tokenId,
                 c.req.valid('json').reason,
             );

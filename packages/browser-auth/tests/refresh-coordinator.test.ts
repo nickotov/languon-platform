@@ -65,7 +65,7 @@ describe('BrowserRefreshCoordinator', () => {
         let concurrent = 0;
         let maximum = 0;
         const action = () =>
-            coordinator.runExclusive(async () => {
+            coordinator.signOut(async () => {
                 concurrent += 1;
                 maximum = Math.max(maximum, concurrent);
                 await new Promise((resolve) => setTimeout(resolve, 2));

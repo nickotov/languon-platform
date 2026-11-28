@@ -6,7 +6,7 @@ import {
 } from '../../../text-ai/infrastructure/ai/provider-execution-outcome';
 import { validateReusablePortraitItems } from '../../domain/portrait-policy';
 import { Agent } from '@mastra/core/agent';
-import { noopLogger } from '@mastra/core/logger';
+import { silenceStandaloneAgent } from '../../../../infrastructure/ai/standalone-agent-logger';
 import { MastraError } from '@mastra/core/error';
 import {
     resolveModelConfig,
@@ -22,7 +22,7 @@ import {
     createTutorModelGate,
     type TutorProviderModel,
 } from '../../../conversations/infrastructure/ai/accounted-tutor-model';
-import type { TutorAccountingPort } from '../../../conversations/application/ports/tutor-runner';
+import type { TutorAccountingPort } from '../../../conversations';
 import {
     PortraitInterviewInvalidModelOutputError,
     type InterviewRunner,
@@ -46,7 +46,7 @@ export function createLearnerInterviewerAgent(model: MastraModelConfig) {
         },
     });
 
-    agent.__registerPrimitives({ logger: noopLogger });
+    silenceStandaloneAgent(agent);
 
     return agent;
 }

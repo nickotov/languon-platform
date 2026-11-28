@@ -4,7 +4,7 @@ import {
     aiCreditActionsTable as accountingActions,
     aiCreditActionAttemptsTable as accountingAttempts,
 } from '../../../../ai-credits/infrastructure/persistence/drizzle/action-accounting-schema';
-import { settleLegacyAction } from '../../../../ai-credits/infrastructure/persistence/drizzle/legacy-action-accounting';
+import { settleJobAction } from '../../../../ai-credits/transactions';
 import type { SentenceContext } from '../../../application/ports/sentence-practice-store';
 import { type SentenceTransaction } from './sentence-persistence-support';
 import {
@@ -133,7 +133,7 @@ export async function sentencePreparationSettleParent(
         .set({ terminalOutcome: outcome })
         .where(eq(parentActions.actionId, parent.id));
 
-    await settleLegacyAction(tx, {
+    await settleJobAction(tx, {
         id: parent.id,
         ownerId: row.learnerId,
         outcome,

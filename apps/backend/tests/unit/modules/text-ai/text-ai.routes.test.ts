@@ -2,7 +2,7 @@ import { AuthenticationRequiredError } from '../../../../src/modules/authenticat
 import { describe, expect, it, vi } from 'vitest';
 import type { AuthenticationService } from '../../../../src/modules/authentication/application/authentication-service';
 import { AccessTokenClaims } from '../../../../src/modules/authentication/domain/access-token-claims';
-import { AuthHttpPolicy } from '../../../../src/modules/authentication/interface/http/auth-http-policy';
+import { AuthHttpPolicy } from '../../../../src/interface/http/auth-http-policy';
 import {
     TextAiModelUnavailableError,
     TextAiPreferenceConflictError,

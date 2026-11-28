@@ -5,7 +5,7 @@ import {
     RateLimitExceededError,
     RecentAuthenticationRequiredError,
 } from '../../../../../../src/modules/authentication/application/authentication-errors';
-import { AuthHttpPolicy } from '../../../../../../src/modules/authentication/interface/http/auth-http-policy';
+import { AuthHttpPolicy } from '../../../../../../src/interface/http/auth-http-policy';
 import type { AuthenticationHttpOperations } from '../../../../../../src/modules/authentication/interface/http/authentication-http-operations';
 import { createPasswordAuthRoutes } from '../../../../../../src/modules/authentication/interface/http/password-auth.routes';
 

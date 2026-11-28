@@ -6,7 +6,7 @@ import type {
 import { sql, type SQL } from 'drizzle-orm';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
-import type { TextAiAdmissionExecution } from '../../../../text-ai/application/text-ai-admission-participant';
+import type { TextAiAdmissionExecution } from '../../../../text-ai';
 import type { LearningAccess } from '../../../application/ports/learning-store';
 import type { SentenceContext } from '../../../application/ports/sentence-practice-store';
 import {

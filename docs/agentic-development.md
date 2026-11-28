@@ -71,8 +71,7 @@ The agent owns normal in-repository execution:
 
 - reading applicable instructions, ADRs, and existing code;
 - exploring analogous behavior and identifying affected boundaries;
-- maintaining one correction or improvement plan for bounded work, or the full
-  ExecPlan for explicitly requested feature work;
+- selecting the delivery record or small-fix handoff and keeping its evidence current;
 - implementing, testing, running the app, and collecting evidence;
 - requesting independent review and fixing valid findings;
 - stopping only for a genuine blocker or a decision reserved for the developer.
@@ -193,7 +192,7 @@ props and controlled callbacks; a whole chat/editor page, login, backend or mode
 call is not needed to preview one block. Use meaningful compact/expanded,
 selection, long-content and pending/error states plus global theme/viewport
 controls. Material UI composition uses the project `ui-designer` role and
-[`$ui-ux-composition`](../.agents/skills/ui-ux-composition/SKILL.md) before coding
+[`$ui-composition`](../.agents/skills/ui-composition/SKILL.md) before coding
 and for a rendered critique. Small corrections remain lightweight.
 
 Backend and Next.js host processes bind to `127.0.0.1` by default. Compose also
@@ -281,63 +280,9 @@ clearly authorizes in-scope repository edits and non-destructive validation.
 
 ## Choosing correction, improvement, or feature development
 
-All three flows use [shared delivery](../.agent/DELIVERY.md): scope and risk,
-implementation with narrow checks, focused preflight, source review where required,
-final required gates and evidence approval. See the [workflow audit](./agentic-workflow-audit.md)
-for the rationale and [evaluation protocol](./agentic-workflow-evaluation.md) for
-behavioral cases and quality/cost measurement.
+Use the [root classifier](../AGENTS.md#correction-improvement-or-feature-classification) and [shared delivery procedure](../.agent/DELIVERY.md). A single label typo can use a rendered observation and record-free handoff. A dev-port change affecting commands uses a correction record and verifies the new port. A repository-wide formatting tool uses an improvement record. Changes to authorization policy require explicit feature authorization and security review.
 
-Codex classifies the request before creating a branch or feature workspace. The
-decision is based on conceptual behavior, risk, and reversibility—not the number
-of edited files. Tests, docs, and matching configuration can support one small
-correction or focused improvement without turning it into a feature.
-
-| Use correction development               | Use improvement development                               | Use feature development                                       |
-| ---------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------- |
-| Adjust an established behavior or defect | Deliver one cohesive developer or UX enhancement          | User explicitly asks to create a feature/lifecycle            |
-| Low-risk, reversible, existing pattern   | Existing product contract and architecture stay unchanged | New capability, journey, or feature milestones                |
-| No dependency or abstraction change      | May add a development-only dependency or local tooling    | Public API/schema, data, security, deployment, ADR            |
-| Targeted verification is reliable        | A focused record and proportional proof are sufficient    | Feature artifacts, review, and risk-selected proof are needed |
-
-Examples:
-
-- Correction: move the established local web port and update matching config,
-  tests, and docs.
-- Correction: update a button label/style on one existing screen or fix a narrow
-  established-behavior bug.
-- Improvement: make a focused web-dev-panel UI enhancement or add Prettier for
-  repository formatting.
-- Explicit feature: add signup, OAuth, a database-backed user setting, a new
-  API, introduce a design system, change production topology, or alter an
-  authorization rule.
-
-Use `$correction-development` for the lightweight flow. It creates one document
-under `.agent/corrections/`, implements one bounded patch, runs targeted checks,
-and updates only affected documentation. It does not automatically create a
-branch, commit, run the full repository gate, execute E2E, or request independent
-review. Those remain available when the actual correction risk requires them.
-
-```text
-Use $correction-development to move the normal local web port from 3000 to 3333.
-Keep deployed topology unchanged. Update matching local config, focused tests,
-and developer instructions, then verify the dev command binds on 3333.
-```
-
-Use `$improvement-development` when an enhancement is too broad for a correction
-but remains within its documented safety boundaries. It creates one record under
-`.agent/improvements/`, makes one focused patch, and runs proportional checks.
-It does not automatically create a branch, commit, run the full repository gate,
-execute E2E, or request independent review.
-
-If correction scope grows while improvement conditions still hold, Codex can
-continue as an improvement and link the records. If investigation reaches a
-feature boundary, Codex records the discovery and
-asks the user to explicitly authorize `$feature-development` before expanding
-implementation. The examples are not exhaustive; no lightweight flow may bypass
-public contracts, integrations, persisted data or migrations, sensitive-data or
-auth/security rules, billing/legal behavior, production dependencies or
-cross-cutting architecture, deployment, material product ambiguity,
-coordination needs, or a new user journey.
+To locate active work, run `pnpm records:active`. Use `pnpm record:new -- <correction|improvement> <slug> [title]` to start recorded lightweight work. Validate records with `pnpm records:check`. The [feature workflow](../.agents/skills/feature-development/SKILL.md) owns feature scaffolding and records.
 
 ## Prompting feature work
 
@@ -357,14 +302,13 @@ its source link/export. The agent inventories in-scope sections, controls, and
 states before coding, accounts for deviations, and compares matching rendered
 states before completion. Unsupported product capabilities require an explicit
 disposition, not silent omission or invented working behavior. See the
-[fidelity contract](../.agents/skills/ui-ux-composition/references/design-fidelity.md).
+[fidelity contract](../.agents/skills/design-fidelity/references/comparison.md).
 
 For a feature, explicitly invoke `$feature-development` or say that you want to
 create a feature. Codex will
 create or update `.agent/features/<NNN>-<slug>/`, maintain the ExecPlan, run
 proportional verification, request review, remediate findings, and record
-evidence. Bounded low-risk fixes should use `$correction-development`; focused
-engineering or UX enhancements should use `$improvement-development` instead.
+evidence. Use `$lightweight-delivery` for bounded corrections and improvements.
 
 Example:
 
@@ -418,7 +362,7 @@ and any useful evidence. Explicitly say whether Codex should only diagnose or
 also implement the fix.
 
 A narrow bug that restores established behavior normally uses
-`$correction-development`. A bug that exposes a missing product capability,
+`$lightweight-delivery`. A bug that exposes a missing product capability,
 public-contract change, migration, authorization redesign, or multi-boundary
 refactor escalates to feature development.
 
@@ -565,15 +509,6 @@ and live-verified separately; missing credentials or an exhausted budget remain
 explicit gaps. Optional diagnostic history never blocks routing publication or
 generation, and prompt/schema changes do not require paid rechecks. Automated
 tests never make paid provider calls.
-
-### Learn after acceptance
-
-After the user accepts the result, add a few lines to the existing work record:
-separate investigation, coding, environment/setup, test execution and rework time
-(label estimates), the largest avoidable delay or escaped defect, and one concrete
-prevention action when evidenced. Technical handoff need not wait for this later
-entry. The [evaluation protocol](./agentic-workflow-evaluation.md) provides optional
-controlled measurement; it adds no per-task artifact or checklist.
 
 ### Agent browser verification
 
@@ -729,8 +664,7 @@ Create a feature workspace manually when useful:
 pnpm feature:new -- user-profile "User profile"
 ```
 
-For a correction, create one document from
-`.agent/templates/CORRECTION.md`; no generator or feature workspace is needed.
+For a recorded correction or improvement, use the [record commands](#choosing-correction-improvement-or-feature-development).
 
 To continue after a pause or context compaction, point Codex at durable state:
 

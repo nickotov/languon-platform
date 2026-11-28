@@ -1,8 +1,11 @@
+import { readFileSync } from 'node:fs';
+import { parseEnv } from 'node:util';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { loadDictionaryWorkerEnvironment } from '../../../../src/infrastructure/worker/dictionary-worker-environment';
 
 const base = {
+    DICTIONARY_HMAC_SECRET: 'synthetic-dictionary-secret-for-worker-tests',
     APP_ENV: 'test',
     DICTIONARY_WORKER_DATABASE_URL:
         'postgres://user:pass@localhost:5432/languon',
@@ -102,6 +105,50 @@ describe('dictionary worker AI timeout configuration', () => {
 });
 
 describe('dictionary worker environment', () => {
+    it('passes the exact dictionary key independently of the audio fingerprint key', () => {
+        const dictionaryHmacSecret = 'é'.repeat(16);
+        expect(
+            loadDictionaryWorkerEnvironment({
+                ...base,
+                DICTIONARY_HMAC_SECRET: dictionaryHmacSecret,
+                DICTIONARY_AUDIO_FINGERPRINT_SECRET:
+                    'another-secret-used-only-for-audio-fingerprints',
+            }).dictionaryHmacSecret,
+        ).toBe(dictionaryHmacSecret);
+    });
+
+    it('rejects a production dictionary key placeholder', () => {
+        expect(() =>
+            loadDictionaryWorkerEnvironment({
+                ...base,
+                APP_ENV: 'production',
+                DICTIONARY_HMAC_SECRET:
+                    'development-only-dictionary-secret-for-local-use',
+            }),
+        ).toThrow(/DICTIONARY_HMAC_SECRET/);
+    });
+
+    it('rejects the production deployment template dictionary key', () => {
+        const template = parseEnv(
+            readFileSync(
+                new URL(
+                    '../../../../../../infra/deploy/production.env.example',
+                    import.meta.url,
+                ),
+                'utf8',
+            ),
+        );
+
+        expect(template.DICTIONARY_HMAC_SECRET).toBeTruthy();
+        expect(() =>
+            loadDictionaryWorkerEnvironment({
+                ...base,
+                APP_ENV: 'production',
+                DICTIONARY_HMAC_SECRET: template.DICTIONARY_HMAC_SECRET,
+            }),
+        ).toThrow(/DICTIONARY_HMAC_SECRET/);
+    });
+
     it('loads a worker-only bounded configuration', () => {
         expect(
             loadDictionaryWorkerEnvironment({

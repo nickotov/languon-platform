@@ -105,9 +105,11 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                 await client`insert into users(id,status) values(${ownerId},'active')`;
                 await client`insert into text_folders(id,owner_id,name,created_at,updated_at) values(${folderId},${ownerId},'Synthetic',now(),now())`;
                 await client`insert into dictionary_ai_configuration_revisions(id,version,created_by_user_id,catalog_snapshot) values(${revisionId},1,${ownerId},'{}'::jsonb)`;
+                // The later whole-credit cutover accepts only drained jobs.
+                // Keep the retained execution identity in a terminal row.
                 await client.begin(async (tx) => {
                     await tx`select set_config('languon.texts_execution_revision','1',true),set_config('languon.texts_capacity_revision','1',true),set_config('languon.text_ai_selection_revision','1',true),set_config('languon.ai_credit_settlement_revision','1',true)`;
-                    await tx`insert into texts_ai_jobs(id,owner_id,folder_id,operation_id,request_fingerprint,job_kind,format,expires_at,selected_execution_snapshot,execution_revision_id,provider_max_cost_micros_per_attempt,provider_max_input_tokens_per_attempt,provider_max_output_tokens_per_attempt) values(${jobId},${ownerId},${folderId},${randomUUID()},'synthetic','text-translation','text-translation:v1',now()+interval '1 hour','{}'::jsonb,${revisionId},1,8192,8192)`;
+                    await tx`insert into texts_ai_jobs(id,owner_id,folder_id,operation_id,request_fingerprint,job_kind,format,execution_state,completed_at,expires_at,selected_execution_snapshot,execution_revision_id,provider_max_cost_micros_per_attempt,provider_max_input_tokens_per_attempt,provider_max_output_tokens_per_attempt) values(${jobId},${ownerId},${folderId},${randomUUID()},'synthetic','text-translation','text-translation:v1','cancelled',now(),now()+interval '1 hour','{}'::jsonb,${revisionId},1,8192,8192)`;
                 });
 
                 await migrateTestDatabase(client);

@@ -1,6 +1,7 @@
+import type { TextAiAvailabilityPolicy } from '../../../../text-ai';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type { databaseSchema } from '../../../../../infrastructure/database/schema';
-import type { TextAiExecutionSnapshot as DictionaryAiExecutionSnapshot } from '../../../../text-ai/application/text-ai-provider-catalog';
+import type { TextAiExecutionSnapshot as DictionaryAiExecutionSnapshot } from '../../../../text-ai';
 import type { DictionaryOperationContext } from '../../../application/ports/dictionary-store';
 import { type DictionaryGenerationProviderBudgetPolicy } from '../../../application/ports/dictionary-generation-provider-policy';
 import type {
@@ -56,6 +57,7 @@ export interface DictionaryGenerationIdGenerator {
 }
 
 export interface GenerationStoreContext {
+    readonly selectionPolicy: TextAiAvailabilityPolicy;
     database: Database;
     ids: DictionaryGenerationIdGenerator;
     providerBudget: DictionaryGenerationProviderBudgetPolicy;

@@ -1,3 +1,4 @@
+import { createErrorResponseSchema } from '../http-results';
 import { z } from 'zod';
 
 import {
@@ -57,17 +58,10 @@ export const AdminErrorCodeSchema = z.enum([
     'internal_error',
 ]);
 
-export const AdminErrorResponseSchema = z
-    .object({
-        error: z
-            .object({
-                code: AdminErrorCodeSchema,
-                message: z.string().min(1).max(300),
-                correlationId: z.string().min(1).max(128),
-            })
-            .strict(),
-    })
-    .strict();
+export const AdminErrorResponseSchema = createErrorResponseSchema(
+    AdminErrorCodeSchema,
+    {},
+);
 
 export const AdminUserIdParamsSchema = z
     .object({ userId: AdminIdSchema })

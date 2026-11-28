@@ -1,5 +1,5 @@
 import { Agent } from '@mastra/core/agent';
-import { noopLogger } from '@mastra/core/logger';
+import { silenceStandaloneAgent } from '../../../../infrastructure/ai/standalone-agent-logger';
 import type {
     ModelRouterModelId,
     OpenAICompatibleConfig,
@@ -32,7 +32,7 @@ export function createKnowledgeActionAgents(options: {
             defaultOptions: { maxSteps: 1 },
         });
 
-        agent.__registerPrimitives({ logger: noopLogger });
+        silenceStandaloneAgent(agent);
 
         return agent;
     };

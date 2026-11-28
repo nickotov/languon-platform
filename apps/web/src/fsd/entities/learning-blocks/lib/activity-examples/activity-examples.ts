@@ -380,11 +380,10 @@ export function exerciseActivityExamples(
     locale: string,
 ): ExerciseActivityExample[] {
     const language = exampleLocale(locale);
-    const localeIndex = ['en', 'ru', 'fr', 'es'].indexOf(language);
 
     return exerciseActivityCatalog.map((activity, index) => {
         const spec = exampleSpecs[activity.id];
-        const explanation = spec.reason[localeIndex]!;
+        const explanation = spec.reason[language];
         const source = frozenSource(activity);
         const block = interaction(activity, spec, index, explanation);
         if (source.frozen.kind === 'audio') {

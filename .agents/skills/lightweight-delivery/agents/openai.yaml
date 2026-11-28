@@ -1,0 +1,4 @@
+interface:
+    display_name: 'Lightweight Delivery'
+    short_description: 'Deliver a bounded correction or improvement'
+    default_prompt: 'Use $lightweight-delivery to deliver a bounded correction or improvement.'

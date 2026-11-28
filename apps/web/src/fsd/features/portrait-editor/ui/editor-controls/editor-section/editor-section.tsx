@@ -1,7 +1,7 @@
 'use client';
 import { useId, type ReactNode } from 'react';
 import type { Locale } from '@/fsd/shared/i18n';
-import { labels, copy } from '../../../lib/copy';
+import { labels } from '../../../lib/copy';
 import styles from '../../styles/common-common.module.css';
 
 export function EditorSection({
@@ -22,21 +22,9 @@ export function EditorSection({
     const id = useId();
     const text = labels[locale];
     const countLabel =
-        count === 0
-            ? copy(
-                  locale,
-                  'Nothing added',
-                  'Ничего не добавлено',
-                  'Aucun élément',
-                  'Ningún elemento',
-              )
-            : copy(
-                  locale,
-                  `${count} item${count === 1 ? '' : 's'}`,
-                  `Пунктов: ${count}`,
-                  `${count} élément${count === 1 ? '' : 's'}`,
-                  `${count} elemento${count === 1 ? '' : 's'}`,
-              );
+        count === undefined || count === 0
+            ? text.nothingAdded
+            : text.itemCount(count);
 
     return (
         <section className={styles.section} aria-labelledby={id}>

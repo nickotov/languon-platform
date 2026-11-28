@@ -1,5 +1,5 @@
 import { currentTextAiProviderAttemptWitness } from '../../../../../src/modules/text-ai/infrastructure/ai/text-ai-provider-attempt-context';
-import { legacyProviderAttemptId } from '../../../../../src/modules/ai-credits/infrastructure/persistence/drizzle/legacy-action-accounting';
+import { jobProviderAttemptId } from '../../../../../src/modules/ai-credits/transactions';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ProviderPrice } from '@languon/contracts';
 import { DictionaryTextProviderRouter } from '../../../../../src/modules/dictionaries/infrastructure/ai/dictionary-text-provider-router';
@@ -336,7 +336,7 @@ describe('production DictionaryTextProviderRouter gateway composition', () => {
         expect(f.onProviderFailure).toHaveBeenCalledOnce();
         expect(f.witnesses).toEqual([
             {
-                attemptId: legacyProviderAttemptId(
+                attemptId: jobProviderAttemptId(
                     '00000000-0000-4000-8000-000000000020',
                     1,
                 ),

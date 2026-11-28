@@ -1,3 +1,4 @@
+import { conversationKeys } from '@/fsd/entities/conversation';
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
@@ -105,7 +106,7 @@ export function useConversation(
         lastActionFailure?.conversationId === id ? lastActionFailure : null;
     const actionError = Boolean(actionFailure);
     const detail = useQuery({
-        queryKey: ['conversation', actorId, id],
+        queryKey: conversationKeys.detail(actorId, id),
         queryFn: ({ signal }) =>
             request((token) =>
                 conversationApi.detail(token, id!, shareKey, signal),
@@ -139,7 +140,7 @@ export function useConversation(
         await Promise.all([
             client.invalidateQueries({ queryKey: listKey }),
             client.invalidateQueries({
-                queryKey: ['conversation', actorId, conversationId],
+                queryKey: conversationKeys.detail(actorId, conversationId),
             }),
         ]);
     }
@@ -322,7 +323,7 @@ export function useConversation(
         );
 
         client.removeQueries({
-            queryKey: ['conversation', actorId, conversationId],
+            queryKey: conversationKeys.detail(actorId, conversationId),
             exact: true,
         });
 

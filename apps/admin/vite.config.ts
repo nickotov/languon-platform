@@ -48,6 +48,8 @@ export default defineConfig({
         strictPort: true,
     },
     test: {
+        // Avoid running every jsdom renderer alongside the web and backend suites.
+        maxWorkers: 2,
         environment: 'jsdom',
         exclude: [...configDefaults.exclude, 'tests/e2e/**'],
         setupFiles: ['./tests/setup.ts'],

@@ -1,3 +1,4 @@
+import { setAdminTestToken } from './support/admin-session';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { adminApi } from '../src/shared/api/admin-api';
 import { accessTokenStore } from '../src/shared/auth/access-token-store';
@@ -17,7 +18,7 @@ const error = (status: number, code: string) =>
 
 beforeEach(() => {
     vi.restoreAllMocks();
-    accessTokenStore.set('admin-token');
+    setAdminTestToken('admin-token');
 });
 
 afterEach(() => {

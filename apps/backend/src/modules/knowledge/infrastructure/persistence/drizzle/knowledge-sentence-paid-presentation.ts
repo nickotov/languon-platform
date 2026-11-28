@@ -5,7 +5,7 @@ import type {
     SentenceJobRow,
     SentenceTransaction,
 } from '../../../../learning/infrastructure/persistence/drizzle/sentence-persistence-support';
-import { SentenceUnavailableError } from '../../../../learning/domain/sentence-errors';
+import { SentenceUnavailableError } from '../../../../learning';
 import {
     knowledgeSentenceExercisesTable as exercises,
     knowledgeSentenceAttemptsTable as attempts,

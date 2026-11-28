@@ -1,5 +1,10 @@
+import {
+    createModuleApp,
+    bearerToken,
+    assertRequestOrigin,
+} from '../../../../interface/http/module-app';
 import { randomUUID } from 'node:crypto';
-import { createRoute, OpenAPIHono } from '@hono/zod-openapi';
+import { createRoute } from '@hono/zod-openapi';
 import { z } from 'zod';
 import {
     AccountingRecordRequestSchema,
@@ -20,27 +25,21 @@ import {
     AccountingInvalidRecordError,
     AccountingReportPendingError,
 } from '../../domain/accounting';
-import type { AdministrationService } from '../../../administration/application/administration-service';
+import type { AdministrationHttpOperations } from '../../../administration';
 import { mapAdministrationHttpError } from '../../../administration/interface/http/administration-http-error-mapping';
-import {
-    InvalidRequestOriginError,
-    type AuthHttpPolicy,
-} from '../../../authentication/interface/http/auth-http-policy';
+import { type AuthHttpPolicy } from '../../../../interface/http/auth-http-policy';
 
 export function createAccountingRoutes(options: {
     store: AccountingStore;
-    administration: AdministrationService;
+    administration: AdministrationHttpOperations;
     policy: AuthHttpPolicy;
 }) {
     const errorResponse = (message: string, code = 'invalid_request') => ({
         error: { code, message, correlationId: randomUUID() },
     });
-    const app = new OpenAPIHono({
-        defaultHook: (result, c) =>
-            result.success
-                ? undefined
-                : c.json(errorResponse('The request is invalid.'), 400),
-    });
+    const app = createModuleApp((c) =>
+        c.json(errorResponse('The request is invalid.'), 400),
+    );
 
     app.use('/admin/ai/accounting/*', async (c, next) => {
         c.header('Cache-Control', 'no-store');
@@ -151,26 +150,15 @@ export function createAccountingRoutes(options: {
             },
         }),
         async (c) => {
-            const origin = c.req.header('Origin');
-            if (!origin) {
-                throw new InvalidRequestOriginError();
-            }
-
-            options.policy.assertCookieRequestOrigin(origin);
+            assertRequestOrigin(c, options.policy);
             const principal =
                 await options.administration.authorizeSensitiveOperation(
-                    options.policy.parseBearerAuthorization(
-                        c.req.header('Authorization') ?? null,
-                    ),
+                    bearerToken(c, options.policy),
                     randomUUID(),
                 );
 
             return c.json(
-                await options.store.record(
-                    c.req.valid('json'),
-                    principal.actor.id,
-                    new Date(),
-                ),
+                await options.store.record(c.req.valid('json'), principal),
                 200,
             );
         },
@@ -204,9 +192,7 @@ export function createAccountingRoutes(options: {
         }),
         async (c) => {
             await options.administration.authorizeOperation(
-                options.policy.parseBearerAuthorization(
-                    c.req.header('Authorization') ?? null,
-                ),
+                bearerToken(c, options.policy),
                 randomUUID(),
             );
 
@@ -246,9 +232,7 @@ export function createAccountingRoutes(options: {
         }),
         async (c) => {
             await options.administration.authorizeOperation(
-                options.policy.parseBearerAuthorization(
-                    c.req.header('Authorization') ?? null,
-                ),
+                bearerToken(c, options.policy),
                 randomUUID(),
             );
 
@@ -286,9 +270,7 @@ export function createAccountingRoutes(options: {
         }),
         async (c) => {
             await options.administration.authorizeOperation(
-                options.policy.parseBearerAuthorization(
-                    c.req.header('Authorization') ?? null,
-                ),
+                bearerToken(c, options.policy),
                 randomUUID(),
             );
 

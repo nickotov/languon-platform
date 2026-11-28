@@ -1,3 +1,4 @@
+import { conversationKeys } from '@/fsd/entities/conversation';
 import { useRef, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type {
@@ -83,13 +84,12 @@ export function LessonRun({
         open: previewOpen && !finalProposalId,
     });
     const detail = useQuery({
-        queryKey: [
-            'lesson-run',
+        queryKey: conversationKeys.lessonRun(
             actorId,
             run.conversationId,
             run.id,
             run.revision,
-        ],
+        ),
         queryFn: ({ signal }) =>
             lessonRunsApi.detail(request, run.conversationId, run.id, signal),
         enabled:

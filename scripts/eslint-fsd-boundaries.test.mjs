@@ -41,10 +41,46 @@ test('web source and test fixtures report unsafe hook calls and stale effects', 
             .map(({ ruleId, severity }) => [ruleId, severity]);
 
         assert.deepEqual(hooks, [
-            ['react-hooks/exhaustive-deps', 1],
+            ['react-hooks/exhaustive-deps', path.includes('/src/') ? 2 : 1],
             ['react-hooks/rules-of-hooks', 2],
         ]);
     }
+});
+
+test('web source checks query client lifetime and accessible fallback markup', async () => {
+    const source = `
+        import { QueryClient } from '@tanstack/react-query';
+        export function Root() {
+            const client = new QueryClient();
+            return <html><body><img src="/avatar" /></body></html>;
+        }
+    `;
+    const messages = await lintSource(
+        'apps/web/src/app/global-error.tsx',
+        source,
+    );
+
+    assert.ok(
+        messages.some(
+            (item) => item.ruleId === '@tanstack/query/stable-query-client',
+        ),
+    );
+
+    assert.equal(
+        messages.filter((item) => item.ruleId === 'no-restricted-syntax')
+            .length,
+        2,
+    );
+
+    const labels = await lintSource(
+        'apps/web/src/app/global-error.tsx',
+        'export default () => <html lang="en"><body><img src="/avatar" alt="" /></body></html>;',
+    );
+
+    assert.equal(
+        labels.filter((item) => item.ruleId === 'no-restricted-syntax').length,
+        0,
+    );
 });
 
 test('allows imports toward lower FSD layers through TypeScript aliases', async () => {

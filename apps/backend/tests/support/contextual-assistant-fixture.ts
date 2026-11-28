@@ -1,3 +1,4 @@
+import { fixtureTextAiAvailabilityPolicy } from './text-ai-availability';
 import {
     fixtureRequestResolution,
     fixtureAuthoringOutput,
@@ -7,7 +8,7 @@ import {
     markdownGrammarProposal,
     mentionedBlockIds,
 } from './contextual-block-proposal-fixture';
-import { createKnowledgeSentenceComposition } from '../../src/modules/knowledge/infrastructure/knowledge-sentence-composition';
+import { createKnowledgeSentenceComposition } from '../../src/modules/knowledge/composition/knowledge-sentence';
 import { eraseKnowledgeSentenceJobs } from '../../src/modules/knowledge/infrastructure/persistence/drizzle/knowledge-sentence-cleanup';
 import { createKnowledgeSpeechBrowserFixture } from './knowledge-speech-browser-fixture';
 import { createKnowledgePrivateTranslationFixture } from './knowledge-private-translation-fixture';
@@ -22,16 +23,16 @@ import { KnowledgeShareCrypto } from '../../src/modules/knowledge/infrastructure
 import { LearnerService } from '../../src/modules/knowledge/application/learner-service';
 import { DrizzleLearnerStore } from '../../src/modules/knowledge/infrastructure/persistence/drizzle/learner-store';
 import { createLearnerRoutes } from '../../src/modules/knowledge/interface/http/learner-routes';
-import { createKnowledgeTranscriptionService } from '../../src/modules/knowledge/infrastructure/transcription-job-composition';
+import { createKnowledgeTranscriptionService } from '../../src/modules/knowledge/composition/transcription-job';
 import { createKnowledgeTranscriptionJobRoutes } from '../../src/modules/knowledge/interface/http/transcription-job-routes';
 import { KnowledgeMediaService } from '../../src/modules/knowledge/application/media-service';
 import { DrizzleKnowledgeMediaStore } from '../../src/modules/knowledge/infrastructure/persistence/drizzle/media-store';
 import { verifyKnowledgeAudio } from '../../src/modules/knowledge/infrastructure/media-audio-validation';
 import { createKnowledgeMediaRoutes } from '../../src/modules/knowledge/interface/http/media.routes';
-import { createKnowledgeLibraryCopyComposition } from '../../src/modules/knowledge/infrastructure/library-copy-composition';
+import { createKnowledgeLibraryCopyComposition } from '../../src/modules/knowledge/composition/library-copy';
 import { fixtureRouteFingerprint } from './text-ai-routing-fixture';
-import { createLearnerAiCreditBalanceModule } from '../../src/modules/ai-credits/infrastructure/learner-ai-credit-balance-composition';
-import { createLearnerPortraitModule } from '../../src/modules/learner-portraits/infrastructure/learner-portrait-composition';
+import { createLearnerAiCreditBalanceModule } from '../../src/modules/ai-credits/composition';
+import { createLearnerPortraitModule } from '../../src/modules/learner-portraits/composition';
 import { createLearnerPortraitRoutes } from '../../src/modules/learner-portraits/interface/http/learner-portrait.routes';
 import { seedContextualAssistantAccountingFixture } from './contextual-assistant-accounting-fixture';
 import { randomUUID } from 'node:crypto';
@@ -46,16 +47,16 @@ import {
     type DictionaryChatSnippetInput,
 } from '@languon/contracts';
 import { createApp } from '../../src/app';
-import { createNavigationService } from '../../src/modules/navigation/infrastructure/navigation-composition';
+import { createNavigationDependencies } from '../../src/modules/navigation/composition';
 import { createNavigationRoutes } from '../../src/modules/navigation/interface/http/navigation.routes';
 import { loadEnvironment } from '../../src/config/environment';
-import { createAuthenticationComposition } from '../../src/modules/authentication/infrastructure/authentication-composition';
-import { createDictionaryComposition } from '../../src/modules/dictionaries/infrastructure/dictionary-composition';
-import { createTextsContentComposition } from '../../src/modules/texts/infrastructure/texts-composition';
+import { createAuthenticationComposition } from '../../src/modules/authentication/composition';
+import { createDictionaryComposition } from '../../src/modules/dictionaries/composition';
+import { createTextsContentComposition } from '../../src/modules/texts/composition';
 import { loadTextTranslationProposal } from '../../src/modules/texts/infrastructure/persistence/drizzle/texts-job-support';
-import { createConversationsComposition } from '../../src/modules/conversations/infrastructure/conversations-composition';
-import { createLearningComposition } from '../../src/modules/learning/infrastructure/learning-composition';
-import { createSentenceComposition } from '../../src/modules/learning/infrastructure/sentence-composition';
+import { createConversationsComposition } from '../../src/modules/conversations/composition';
+import { createLearningComposition } from '../../src/modules/learning/composition';
+import { createSentenceComposition } from '../../src/modules/learning/composition/sentence';
 import {
     conversationAdmission,
     createConversationAccounting,
@@ -67,10 +68,10 @@ import type {
     TutorAccountingPort,
     TutorCallPurpose,
 } from '../../src/modules/conversations/application/ports/tutor-runner';
-import { createKnowledgeService } from '../../src/modules/knowledge/infrastructure/knowledge-composition';
+import { createKnowledgeService } from '../../src/modules/knowledge/composition';
 import { createKnowledgeRoutes } from '../../src/modules/knowledge/interface/http/knowledge.routes';
 import { eraseConversationSource } from '../../src/modules/conversations/infrastructure/persistence/drizzle/conversation-deletion-participant';
-import { createTextAiModule } from '../../src/modules/text-ai/infrastructure/text-ai-composition';
+import { createTextAiModule } from '../../src/modules/text-ai/composition';
 import {
     textAiModelCatalog,
     type TextAiExecutionSnapshot,
@@ -795,6 +796,7 @@ export async function createContextualAssistantFixture(
 
     const namespace = uniqueAuthRedisNamespace('contextual-assistant');
     const secret = 'synthetic-assistant-dictionary-secret-at-least-forty-bytes';
+    const textAiPolicy = fixtureTextAiAvailabilityPolicy();
     const authentication = await createAuthenticationComposition(
         loadEnvironment({
             APP_ENV: 'test',
@@ -945,7 +947,6 @@ export async function createContextualAssistantFixture(
             database: d.database,
             shareSecret: secret,
             limits: { referenceChars: 40_000, editorChars: 40_000 },
-            authenticate,
             rateLimiter: d.rateLimiter,
             lifecycle: {
                 async beforeNoteDeletion(tx, input) {
@@ -971,6 +972,7 @@ export async function createContextualAssistantFixture(
             },
         });
         const learnerPortraits = createLearnerPortraitModule({
+            selectionPolicy: textAiPolicy,
             database: d.database,
         });
         const app = createApp({
@@ -979,17 +981,19 @@ export async function createContextualAssistantFixture(
             knowledgeBlockFields: privateTranslation.fieldRoutes,
             knowledgeExerciseEvaluations: privateTranslation.evaluationRoutes,
             workbooks: createWorkbookRoutes({
+                authority: { authenticate, rateLimiter: d.rateLimiter },
                 service: new WorkbookService({
                     store: new DrizzleWorkbookStore(
                         d.database,
                         new KnowledgeShareCrypto(secret),
                     ),
-                    authenticate,
+
                     rateLimiter: d.rateLimiter,
                 }),
                 policy: authentication.options.policy,
             }),
             knowledgeSentences: createKnowledgeSentenceComposition({
+                textAiPolicy,
                 database: d.database,
                 secret,
                 enabled: true,
@@ -999,45 +1003,42 @@ export async function createContextualAssistantFixture(
                 policy: authentication.options.policy,
             }).routes,
             knowledgeVocabulary: createVocabularyPracticeRoutes({
+                authority: { authenticate, rateLimiter: d.rateLimiter },
+                enabled: true,
                 service: new VocabularyPracticeService({
                     store: new DrizzleVocabularyPracticeStore(
                         d.database,
                         new KnowledgeShareCrypto(secret),
                     ),
-                    authenticate,
-                    rateLimiter: d.rateLimiter,
-                    enabled: true,
                 }),
                 policy: authentication.options.policy,
             }),
             workbookLearning: createLearnerRoutes({
+                authority: { authenticate, rateLimiter: d.rateLimiter },
                 service: new LearnerService({
                     store: new DrizzleLearnerStore(
                         d.database,
                         new KnowledgeShareCrypto(secret),
                     ),
-                    authenticate,
-                    rateLimiter: d.rateLimiter,
                 }),
                 policy: authentication.options.policy,
             }),
             knowledgeTranscription: createKnowledgeTranscriptionJobRoutes({
+                authority: { authenticate, rateLimiter: d.rateLimiter },
                 service: createKnowledgeTranscriptionService({
                     database: d.database,
-                    authenticate,
-                    rateLimiter: d.rateLimiter,
                     executionReady: false,
                 }),
                 policy: authentication.options.policy,
             }),
             knowledgeMedia: createKnowledgeMediaRoutes({
+                authority: { authenticate, rateLimiter: d.rateLimiter },
                 service: new KnowledgeMediaService({
                     store: new DrizzleKnowledgeMediaStore(
                         d.database,
                         new KnowledgeShareCrypto(secret),
                     ),
-                    authenticate,
-                    rateLimiter: d.rateLimiter,
+
                     verify: verifyKnowledgeAudio,
                     readSpeech: speech.readSpeech,
                 }),
@@ -1060,7 +1061,7 @@ export async function createContextualAssistantFixture(
                 policy: authentication.options.policy,
             }),
             navigation: createNavigationRoutes({
-                service: createNavigationService({
+                ...createNavigationDependencies({
                     database: d.database,
                     authenticate,
                     rateLimiter: d.rateLimiter,
@@ -1075,12 +1076,14 @@ export async function createContextualAssistantFixture(
                 policy: authentication.options.policy,
             }).routes,
             sentenceLearning: createSentenceComposition({
+                textAiPolicy,
                 ...d,
                 dictionaryHmacSecret: secret,
                 enabled: false,
                 policy: authentication.options.policy,
             }).routes,
             dictionaries: createDictionaryComposition({
+                textAiPolicy,
                 ...d,
                 dictionaryHmacSecret: secret,
                 policy: authentication.options.policy,
@@ -1093,6 +1096,7 @@ export async function createContextualAssistantFixture(
             }).routes,
             conversations: conversations.routes,
             knowledge: createKnowledgeRoutes({
+                authority: { authenticate, rateLimiter: d.rateLimiter },
                 service: knowledge,
                 policy: authentication.options.policy,
             }),
@@ -1101,6 +1105,7 @@ export async function createContextualAssistantFixture(
                 policy: authentication.options.policy,
             }).routes,
             textAi: createTextAiModule({
+                textAiPolicy,
                 ...d,
                 policy: authentication.options.policy,
             }).routes,

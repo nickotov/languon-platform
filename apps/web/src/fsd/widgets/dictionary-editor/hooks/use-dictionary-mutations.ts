@@ -1,3 +1,4 @@
+import { dictionaryKeys } from '@/fsd/entities/dictionary';
 import { dictionaryApi } from '@/fsd/entities/dictionary';
 import type { DictionarySettingsForm } from '@/fsd/features/dictionary-settings';
 import type {
@@ -45,9 +46,11 @@ export function useDictionaryMutations({
             queryClient.setQueryData(['dictionary', dictionaryId], response);
             await Promise.all([
                 queryClient.invalidateQueries({
-                    queryKey: ['dictionary-cards', dictionaryId],
+                    queryKey: dictionaryKeys.cards(dictionaryId),
                 }),
-                queryClient.invalidateQueries({ queryKey: ['dictionaries'] }),
+                queryClient.invalidateQueries({
+                    queryKey: dictionaryKeys.list(),
+                }),
             ]);
         },
     });
@@ -72,7 +75,10 @@ export function useDictionaryMutations({
         },
         onSuccess: (response, next) => {
             queryClient.setQueryData(['dictionary', dictionaryId], response);
-            void queryClient.invalidateQueries({ queryKey: ['dictionaries'] });
+            void queryClient.invalidateQueries({
+                queryKey: dictionaryKeys.list(),
+            });
+
             setOutcome(
                 next === 'archived'
                     ? t('dictionary.library.archivedOutcome')
@@ -111,7 +117,9 @@ export function useDictionaryMutations({
                 { dictionary: response.dictionary },
             );
 
-            void queryClient.invalidateQueries({ queryKey: ['dictionaries'] });
+            void queryClient.invalidateQueries({
+                queryKey: dictionaryKeys.list(),
+            });
         },
     });
 

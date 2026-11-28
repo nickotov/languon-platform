@@ -94,9 +94,10 @@ export function TextWorkspace({
 
     const guard = useDirtyNavigation();
     const dirty = ws.unsaved || ws.aiActive || ws.saving;
+    const { setDirty: setNavigationDirty } = guard;
     useEffect(() => {
-        guard.setDirty(dirty);
-    }, [dirty, guard.setDirty]);
+        setNavigationDirty(dirty);
+    }, [dirty, setNavigationDirty]);
 
     function leave() {
         const destination = ws.document?.folderId ?? folderId;

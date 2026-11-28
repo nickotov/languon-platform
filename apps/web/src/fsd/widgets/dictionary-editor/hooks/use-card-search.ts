@@ -1,3 +1,4 @@
+import { dictionaryKeys } from '@/fsd/entities/dictionary';
 import type { DictionaryLifecycle } from '@languon/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
@@ -20,12 +21,11 @@ export function useCardSearch(
             // A new filter starts at page one, including a previously cached term.
             queryClient.removeQueries({
                 exact: true,
-                queryKey: [
-                    'dictionary-cards',
+                queryKey: dictionaryKeys.cards(
                     dictionaryId,
                     cardLifecycle,
                     normalizedSearch,
-                ],
+                ),
             });
 
             setCommittedSearch(normalizedSearch);

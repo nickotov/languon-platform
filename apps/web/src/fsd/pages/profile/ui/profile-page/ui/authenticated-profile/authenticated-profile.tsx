@@ -3,10 +3,7 @@
 import { Coins, CreditCard, ShieldCheck, User } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
-import type {
-    AccountDeletionScheduleResponse,
-    AuthUser,
-} from '@languon/contracts';
+import type { AuthUser } from '@languon/contracts';
 import { useAuth } from '@/fsd/features/auth';
 import { useI18n } from '@/fsd/shared/i18n';
 import { preferenceCopy } from '@/fsd/features/text-ai-preferences';
@@ -20,20 +17,19 @@ import styles from '../../../styles/profile-page-common.module.css';
 
 export function AuthenticatedProfile({
     activeTab,
-    onScheduled,
     user,
 }: {
     activeTab: ProfileTab;
-    onScheduled(receipt: AccountDeletionScheduleResponse): void;
     user: AuthUser;
 }) {
     const { href, t, locale } = useI18n();
     const preferenceNavigation = useModelPreferenceNavigation();
     const [modelDirty, setModelDirty] = useState(false);
     const [chatDirty, setChatDirty] = useState(false);
+    const { setDirty: setPreferenceDirty } = preferenceNavigation;
     useEffect(
-        () => preferenceNavigation.setDirty(modelDirty || chatDirty),
-        [modelDirty, chatDirty, preferenceNavigation.setDirty],
+        () => setPreferenceDirty(modelDirty || chatDirty),
+        [modelDirty, chatDirty, setPreferenceDirty],
     );
 
     const modelCopy = preferenceCopy(locale);
@@ -42,7 +38,7 @@ export function AuthenticatedProfile({
 
     const searchParams = useSearchParams();
 
-    const { clearLocalSession, requestWithSession } = useAuth();
+    const { requestWithSession, clearLocalSession } = useAuth();
 
     const comingSoon = (area: string) => {
         showToast({
@@ -83,11 +79,7 @@ export function AuthenticatedProfile({
             content: (
                 <AccountTab
                     onComingSoon={comingSoon}
-                    onScheduled={(receipt) => {
-                        onScheduled(receipt);
-
-                        clearLocalSession();
-                    }}
+                    onScheduled={clearLocalSession}
                     requestWithSession={requestWithSession}
                     onModelDirtyChange={setModelDirty}
                     onChatDirtyChange={setChatDirty}

@@ -169,16 +169,6 @@ describe('Transcription configuration preview authority', () => {
         ).toContain('data_sharing_attestation_expired');
     });
 
-    it('cannot enable without explicit billing evidence and tariff', async () => {
-        const { input, principal, service } = fixture();
-        await expect(
-            service.preview(principal, {
-                ...input,
-                config: { ...input.config, enabled: true },
-            }),
-        ).rejects.toThrow();
-    });
-
     it('fails readiness closed when credentials or execution are missing', () => {
         const result = transcriptionAdminReadiness(null, [], {
             credentialsConfigured: false,

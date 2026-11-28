@@ -1,3 +1,4 @@
+import { authorizeAdminHttpMutation } from '../../../src/modules/administration/composition';
 import { formatFixed } from '../../../src/modules/ai-credits/domain/accounting';
 import { createFixtureAudio } from '../../../src/modules/speech/domain/audio-integrity';
 import {
@@ -61,6 +62,7 @@ import {
     getTestDatabaseUrl,
     isDatabaseIntegrationEnabled,
     migrateTestDatabase,
+    migrateTestDatabaseThrough,
     resetTestDatabase,
 } from '../support/test-database';
 
@@ -88,9 +90,14 @@ run('manual AI accounting persisted facts', () => {
         );
     });
 
-    beforeEach(async () => {
+    beforeEach(async ({ task }) => {
         await resetTestDatabase(client);
-        await migrateTestDatabase(client);
+        if (task.name.startsWith('historical per-attempt holds:')) {
+            await migrateTestDatabaseThrough(client, 187);
+        } else {
+            await migrateTestDatabase(client);
+        }
+
         ownerId = randomUUID();
         await database.insert(usersTable).values({
             id: ownerId,
@@ -219,6 +226,7 @@ run('manual AI accounting persisted facts', () => {
 
         const storage = new PostgresAudioObjectStorage(database),
             speech = new DrizzleSpeechStore({
+                authorizeAdminMutation: authorizeAdminHttpMutation,
                 database,
                 fingerprintSecret: 'synthetic-financial-report-speech',
                 profileResolver: {
@@ -382,7 +390,7 @@ run('manual AI accounting persisted facts', () => {
         );
     });
 
-    it('refunds cannot claw back reserved or previously consumed credits', async () => {
+    it('historical per-attempt holds: refunds cannot claw back reserved or previously consumed credits', async () => {
         const paid = await payment();
         const firstReservation = randomUUID();
         const firstJob = await creditJob(3000n);
@@ -755,7 +763,7 @@ run('manual AI accounting persisted facts', () => {
         }
     });
 
-    it('preserves anonymous historical paid consumption while purging private credit attribution and allowing later cash-only refunds', async () => {
+    it('historical per-attempt holds: preserves anonymous historical paid consumption while purging private credit attribution and allowing later cash-only refunds', async () => {
         const paid = await payment();
         const jobId = await creditJob(3000n);
         await database.transaction(async (tx) => {
@@ -1008,6 +1016,7 @@ run('manual AI accounting persisted facts', () => {
 
         let speechText = 'bonjour';
         const speech = new DrizzleSpeechStore({
+            authorizeAdminMutation: authorizeAdminHttpMutation,
             database,
             fingerprintSecret: 'synthetic-financial-purge-speech-secret',
             profileResolver: speechProvider,

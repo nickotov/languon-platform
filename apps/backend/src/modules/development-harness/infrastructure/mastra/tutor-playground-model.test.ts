@@ -103,30 +103,51 @@ describe('synthetic tutor playground provider boundary', () => {
             const published: unknown[] = [];
             const model = createPlaygroundModel(() => undefined);
             const source =
-                activity.category === 'vocabulary'
-                    ? playgroundBlock({
-                          id: 'seed',
-                          kind: 'vocabulary',
-                          instruction: 'Synthetic source.',
-                          language: 'en',
-                          translationLanguage: 'es',
-                          count: 1,
-                      })
-                    : activity.category === 'grammar'
+                activity.category === 'listening'
+                    ? [
+                          LearningBlockSchema.parse({
+                              type: 'audio',
+                              id: randomUUID(),
+                              assetId: randomUUID(),
+                              transcript: {
+                                  language: 'en',
+                                  segments: [
+                                      {
+                                          id: randomUUID(),
+                                          text: 'The library opens on Monday.',
+                                          timing: {
+                                              startSeconds: 0,
+                                              endSeconds: 2,
+                                          },
+                                      },
+                                  ],
+                              },
+                          }),
+                      ]
+                    : activity.category === 'vocabulary'
                       ? playgroundBlock({
                             id: 'seed',
-                            kind: 'grammar',
-                            instruction: 'Synthetic source.',
-                            language: 'en',
-                        })
-                      : playgroundBlock({
-                            id: 'seed',
-                            kind: 'bilingual-text',
+                            kind: 'vocabulary',
                             instruction: 'Synthetic source.',
                             language: 'en',
                             translationLanguage: 'es',
-                            sourceText: 'A river runs beside the garden.',
-                        });
+                            count: 1,
+                        })
+                      : activity.category === 'grammar'
+                        ? playgroundBlock({
+                              id: 'seed',
+                              kind: 'grammar',
+                              instruction: 'Synthetic source.',
+                              language: 'en',
+                          })
+                        : playgroundBlock({
+                              id: 'seed',
+                              kind: 'bilingual-text',
+                              instruction: 'Synthetic source.',
+                              language: 'en',
+                              translationLanguage: 'es',
+                              sourceText: 'A river runs beside the garden.',
+                          });
             const tools = createNamedExerciseTools({
                 signal: new AbortController().signal,
                 authorizedSources: source,

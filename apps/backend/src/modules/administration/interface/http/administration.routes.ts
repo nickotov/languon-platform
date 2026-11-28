@@ -1,9 +1,12 @@
-import type { TextAiProbeService } from '../../../text-ai/application/text-ai-probe-service';
+import { createModuleApp } from '../../../../interface/http/module-app';
+import type { TextAiProbeService } from '../../../text-ai';
+import type { AdminMutationPrincipal } from '../../application/admin-mutation-principal';
 import { registerAdminTextAiProbeRoutes } from './admin-text-ai-probe.routes';
 import { registerAdminAiCatalogRoutes } from './admin-ai-catalog.routes';
 import { randomUUID } from 'node:crypto';
 
-import { createRoute, OpenAPIHono } from '@hono/zod-openapi';
+import type { OpenAPIHono } from '@hono/zod-openapi';
+import { createRoute } from '@hono/zod-openapi';
 import {
     AdminAiSettingsMutationRequestSchema,
     AdminAiSettingsMutationResponseSchema,
@@ -46,12 +49,12 @@ import { z } from 'zod';
 
 import type { AuthenticationHttpOperations } from '../../../authentication/interface/http/authentication-http-operations';
 import { authHttpBodyLimit } from '../../../authentication/interface/http/auth-http-body-limit';
-import type { AuthHttpPolicy } from '../../../authentication/interface/http/auth-http-policy';
-import { InvalidRequestOriginError } from '../../../authentication/interface/http/auth-http-policy';
-import { authenticationRequestMetadata } from '../../../authentication/interface/http/auth-http-request';
+import type { AuthHttpPolicy } from '../../../../interface/http/auth-http-policy';
+import { InvalidRequestOriginError } from '../../../../interface/http/auth-http-policy';
+import { requestMetadata } from '../../../../interface/http/request-metadata';
 import type { PasskeyHttpOperations } from '../../../authentication/interface/http/passkey-http-operations';
 import { AdminUserNotFoundError } from '../../application/administration-errors';
-import type { AdministrationService } from '../../application/administration-service';
+import type { AdministrationHttpOperations } from './administration-http-operations';
 import type { AdminAiCatalogQueries } from '../../application/ports/admin-ai-catalog';
 import { AdministrationHttpError } from './administration-http-error';
 import { mapAdministrationHttpError } from './administration-http-error-mapping';
@@ -73,10 +76,24 @@ const errors = {
 } as const;
 const bearerSecurity = [{ bearerAuth: [] as string[] }];
 
+export interface AdminProbeHttpOperations {
+    list(): ReturnType<TextAiProbeService['list']>;
+    run(
+        principal: AdminMutationPrincipal,
+        request: Parameters<TextAiProbeService['run']>[1],
+        signal: AbortSignal,
+    ): ReturnType<TextAiProbeService['run']>;
+    recover(
+        principal: AdminMutationPrincipal,
+        probeId: string,
+        request: Parameters<TextAiProbeService['recover']>[2],
+    ): ReturnType<TextAiProbeService['recover']>;
+}
+
 export interface AdministrationRouteDependencies {
-    administration: AdministrationService;
+    administration: AdministrationHttpOperations;
     aiCatalog: AdminAiCatalogQueries;
-    textAiProbes?: TextAiProbeService;
+    textAiProbes?: AdminProbeHttpOperations;
     authentication: AuthenticationHttpOperations;
     passkeys: PasskeyHttpOperations;
     policy: AuthHttpPolicy;
@@ -85,24 +102,16 @@ export interface AdministrationRouteDependencies {
 export function createAdministrationRoutes(
     dependencies: AdministrationRouteDependencies,
 ): OpenAPIHono {
-    const app = new OpenAPIHono({
-        defaultHook: (result, context) => {
-            if (result.success) {
-                return;
-            }
-
-            return context.json(
-                new AdministrationHttpError(
-                    'invalid_request',
-                    'The request is invalid.',
-                    400,
-                ).response(
-                    correlationId(context.req.header('X-Correlation-ID')),
-                ),
+    const app = createModuleApp((context) =>
+        context.json(
+            new AdministrationHttpError(
+                'invalid_request',
+                'The request is invalid.',
                 400,
-            );
-        },
-    });
+            ).response(correlationId(context.req.header('X-Correlation-ID'))),
+            400,
+        ),
+    );
 
     app.openAPIRegistry.registerComponent('securitySchemes', 'AdminJWT', {
         bearerFormat: 'JWT',
@@ -157,9 +166,8 @@ export function createAdministrationRoutes(
 
         dependencies.policy.assertCookieRequestOrigin(origin);
     };
-    const metadata = (
-        context: Parameters<typeof authenticationRequestMetadata>[0],
-    ) => authenticationRequestMetadata(context, dependencies.policy);
+    const metadata = (context: Parameters<typeof requestMetadata>[0]) =>
+        requestMetadata(context, dependencies.policy);
     const bearer = (value: string | undefined) =>
         dependencies.policy.parseBearerAuthorization(value ?? null);
 

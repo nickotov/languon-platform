@@ -1,5 +1,5 @@
 import { and, eq, sql } from 'drizzle-orm';
-import { EmailAddress } from '../../../../users/domain/email-address';
+import { EmailAddress } from '../../../../users';
 import {
     userEmailsTable,
     usersTable,

@@ -1,29 +1,22 @@
 'use client';
+import { useSharedDictionary } from '../../hooks/use-shared-dictionary';
 
 import type {
     LanguageCatalogEntry,
     PublicDictionary,
     SpeechSource,
 } from '@languon/contracts';
-import {
-    useInfiniteQuery,
-    useMutation,
-    useQuery,
-    useQueryClient,
-} from '@tanstack/react-query';
-import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+
+import { type ReactNode } from 'react';
 
 import {
     authorshipMessageKey,
-    dictionaryApi,
     DictionaryApiError,
     languageForRole,
     languageDirection,
     languageLabel,
 } from '@/fsd/entities/dictionary';
-import { useSessionStore } from '@/fsd/entities/session';
-import { useAuth } from '@/fsd/features/auth';
+
 import { SpeechControl } from '@/fsd/features/speech-playback';
 import { DictionaryTraining } from '@/fsd/widgets/dictionary-training';
 import { ContextualAssistant } from '@/fsd/widgets/contextual-assistant';
@@ -40,94 +33,21 @@ import {
 
 import styles from './shared-dictionary-page.module.css';
 
-function readFragmentKey(): string {
-    return window.location.hash.startsWith('#')
-        ? window.location.hash.slice(1)
-        : '';
-}
-
 export function SharedDictionaryPage({ shareId }: { shareId: string }) {
     const { href, locale, t } = useI18n();
 
-    const router = useRouter();
-
-    const queryClient = useQueryClient();
-
-    const { requestWithSession } = useAuth();
-
-    const sessionStatus = useSessionStore((state) => state.status);
-
-    const learnerId = useSessionStore((state) => state.user?.id);
-
-    const [capability, setCapability] = useState<{
-        key: string;
-        revision: number;
-    } | null>(null);
-
-    const shareKey = capability?.key ?? null;
-
-    const sharedQueryKey = [
-        'shared-dictionary',
-        shareId,
-        capability?.revision ?? 0,
-    ] as const;
-
-    const forkIdempotencyKey = useRef(crypto.randomUUID());
-
-    useEffect(() => {
-        const update = () =>
-            setCapability((current) => ({
-                key: readFragmentKey(),
-                revision: (current?.revision ?? 0) + 1,
-            }));
-
-        update();
-
-        window.addEventListener('hashchange', update);
-
-        return () => window.removeEventListener('hashchange', update);
-    }, []);
-
-    const shared = useInfiniteQuery({
-        queryKey: sharedQueryKey,
-        initialPageParam: undefined as string | undefined,
-        queryFn: ({ pageParam, signal }) =>
-            dictionaryApi.readSharedDictionary(
-                shareId,
-                shareKey!,
-                {
-                    limit: 25,
-                    ...(pageParam ? { cursor: pageParam } : {}),
-                },
-                signal,
-            ),
-        getNextPageParam: (page) => page.nextCursor ?? undefined,
-        enabled: Boolean(shareKey),
-        retry: false,
-        staleTime: 0,
-        gcTime: 0,
-    });
-
-    const languages = useQuery({
-        queryKey: ['dictionary-languages'],
-        queryFn: ({ signal }) => dictionaryApi.listLanguages(signal),
-        staleTime: Infinity,
-    });
-
-    const fork = useMutation({
-        mutationFn: () =>
-            requestWithSession((token) =>
-                dictionaryApi.forkSharedDictionary(
-                    token,
-                    shareId,
-                    shareKey!,
-                    {},
-                    forkIdempotencyKey.current,
-                ),
-            ),
-        onSuccess: ({ dictionary }) =>
-            router.push(href(`/dictionaries/${dictionary.id}`)),
-    });
+    const {
+        queryClient,
+        requestWithSession,
+        sessionStatus,
+        learnerId,
+        capability,
+        shareKey,
+        sharedQueryKey,
+        shared,
+        languages,
+        fork,
+    } = useSharedDictionary(shareId);
 
     if (
         shareKey === null ||
@@ -228,6 +148,21 @@ export function SharedDictionaryPage({ shareId }: { shareId: string }) {
     );
     const companion = signedIn ? assistant : null;
 
+    function forkDictionary() {
+        fork.mutate();
+    }
+
+    function loadMoreCards() {
+        void shared.fetchNextPage();
+    }
+
+    function reloadDictionary() {
+        void queryClient.resetQueries({
+            exact: true,
+            queryKey: sharedQueryKey,
+        });
+    }
+
     return (
         <CompanionLayout companion={companion}>
             <main className={styles.main}>
@@ -284,7 +219,7 @@ export function SharedDictionaryPage({ shareId }: { shareId: string }) {
                     {sessionStatus === 'authenticated' ? (
                         <Button
                             loading={fork.isPending}
-                            onClick={() => fork.mutate()}
+                            onClick={forkDictionary}
                             type='button'
                         >
                             {t('dictionary.public.fork')}
@@ -314,7 +249,7 @@ export function SharedDictionaryPage({ shareId }: { shareId: string }) {
                 {shared.hasNextPage ? (
                     <Button
                         loading={shared.isFetchingNextPage}
-                        onClick={() => void shared.fetchNextPage()}
+                        onClick={loadMoreCards}
                         type='button'
                         variant='secondary'
                     >
@@ -327,12 +262,7 @@ export function SharedDictionaryPage({ shareId }: { shareId: string }) {
                         {shared.error instanceof DictionaryApiError &&
                         shared.error.detail.code === 'version_conflict' ? (
                             <Button
-                                onClick={() =>
-                                    void queryClient.resetQueries({
-                                        exact: true,
-                                        queryKey: sharedQueryKey,
-                                    })
-                                }
+                                onClick={reloadDictionary}
                                 type='button'
                                 variant='secondary'
                             >

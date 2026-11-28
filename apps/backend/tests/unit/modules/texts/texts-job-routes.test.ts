@@ -1,12 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
-import { AuthHttpPolicy } from '../../../../src/modules/authentication/interface/http/auth-http-policy';
+import { AuthHttpPolicy } from '../../../../src/interface/http/auth-http-policy';
 import { TextsJobService } from '../../../../src/modules/texts/application/texts-job-service';
 import type { TextsJobStore } from '../../../../src/modules/texts/application/ports/texts-job-store';
 import { TextsCreditsExhaustedError } from '../../../../src/modules/texts/application/ports/texts-ai-provider';
 import { createTextsJobRoutes } from '../../../../src/modules/texts/interface/http/texts-job.routes';
 import { GenerationBurstUnavailableError } from '../../../../src/modules/text-ai/application/generation-burst-limiter';
-function fixture() {
+function fixture(enabled = true) {
     const consume = vi.fn(async () => ({ allowed: true }));
     const store: TextsJobStore = {
         enqueue: vi.fn(),
@@ -15,12 +15,12 @@ function fixture() {
     };
     const authenticate = vi.fn(async () => ({ userId: randomUUID() }));
     const app = createTextsJobRoutes({
+        authenticate,
         service: new TextsJobService({
             burstLimiter: { consume },
             store,
-            authenticate,
             clock: { now: () => new Date() },
-            enabled: true,
+            enabled,
         }),
         policy: new AuthHttpPolicy({
             allowedOrigins: ['http://localhost:3000'],
@@ -54,7 +54,7 @@ describe('Texts AI HTTP boundary', () => {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    Authorization: 'Bearer synthetic',
+                    Authorization: 'Bearer header.payload.signature',
                 },
                 body: JSON.stringify({
                     folderId: randomUUID(),
@@ -81,13 +81,40 @@ describe('Texts AI HTTP boundary', () => {
         const response = await app.request(`/texts/ai/jobs/${randomUUID()}`, {
             headers: {
                 Origin: 'https://untrusted.example',
-                Authorization: 'Bearer synthetic',
+                Authorization: 'Bearer header.payload.signature',
             },
         });
 
         expect(response.status).toBe(403);
         expect((await response.json()).error.code).toBe('invalid_request');
         expect(response.headers.get('Cache-Control')).toBe('private, no-store');
+        expect(authenticate).not.toHaveBeenCalled();
+        expect(store.get).not.toHaveBeenCalled();
+    });
+
+    it('preserves the unavailable response on disabled routes before checking credentials', async () => {
+        const { app, store, authenticate } = fixture(false);
+        const response = await app.request(`/texts/ai/jobs/${randomUUID()}`);
+        expect(response.status).toBe(503);
+        expect((await response.json()).error.code).toBe(
+            'generation_not_available',
+        );
+
+        expect(authenticate).not.toHaveBeenCalled();
+        expect(store.get).not.toHaveBeenCalled();
+    });
+
+    it('rejects malformed bearer credentials at the interface', async () => {
+        const { app, store, authenticate } = fixture();
+        const response = await app.request(`/texts/ai/jobs/${randomUUID()}`, {
+            headers: { Authorization: 'Bearer invalid' },
+        });
+
+        expect(response.status).toBe(401);
+        expect((await response.json()).error.code).toBe(
+            'authentication_required',
+        );
+
         expect(authenticate).not.toHaveBeenCalled();
         expect(store.get).not.toHaveBeenCalled();
     });
@@ -113,7 +140,7 @@ describe('Texts AI HTTP boundary', () => {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                Authorization: 'Bearer synthetic',
+                Authorization: 'Bearer header.payload.signature',
             },
             body: JSON.stringify({
                 folderId: randomUUID(),

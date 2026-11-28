@@ -41,14 +41,18 @@ export function Avatar({
 
     const fallback = initials ?? getInitials(name);
 
+    function handleImageError() {
+        setFailed(true);
+    }
+
     function resolveAvatarContent() {
         if (showImage) {
             return (
                 <img
                     className={styles.image}
                     src={src}
-                    alt={name ? `${name}'s avatar` : 'User avatar'}
-                    onError={() => setFailed(true)}
+                    alt={name ?? ''}
+                    onError={handleImageError}
                 />
             );
         }
@@ -67,8 +71,9 @@ export function Avatar({
             className={[styles.avatar, styles[size], className]
                 .filter(Boolean)
                 .join(' ')}
-            role={showImage ? undefined : 'img'}
-            aria-label={showImage ? undefined : name || 'User avatar'}
+            role={!showImage && name ? 'img' : undefined}
+            aria-hidden={name ? undefined : true}
+            aria-label={showImage ? undefined : name}
         >
             {resolvedAvatarContent}
         </span>

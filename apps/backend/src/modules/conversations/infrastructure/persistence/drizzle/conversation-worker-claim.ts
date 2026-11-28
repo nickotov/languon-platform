@@ -4,7 +4,7 @@ import { ChatPreferencesSchema } from '@languon/contracts';
 import { and, asc, eq, inArray, lt, sql } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { readTextAiCapacity } from '../../../../../infrastructure/text-ai/text-ai-capacity';
-import type { TextAiAdmissionExecution } from '../../../../text-ai/application/text-ai-admission-participant';
+import type { TextAiAdmissionExecution } from '../../../../text-ai';
 import { defaultTextAiProviderBudgetPolicy } from '../../../../text-ai/application/text-ai-provider-catalog';
 import { ConversationError } from '../../../domain/conversation';
 import { conversationEvent } from './conversation-events';

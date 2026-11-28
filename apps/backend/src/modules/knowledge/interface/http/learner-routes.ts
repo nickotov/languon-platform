@@ -1,5 +1,13 @@
-import { randomUUID } from 'node:crypto';
-import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
+import { workbookShareAccess } from './workbook-share-access';
+import {
+    knowledgeActorGuard,
+    type KnowledgeHttpAuthority,
+} from './knowledge-actor';
+import {
+    httpError,
+    createModuleApp,
+} from '../../../../interface/http/module-app';
+import { createRoute, z } from '@hono/zod-openapi';
 import { bodyLimit } from 'hono/body-limit';
 import {
     KnowledgeErrorResponseSchema,
@@ -21,21 +29,18 @@ import {
     InvalidBearerAuthorizationError,
     InvalidRequestOriginError,
     type AuthHttpPolicy,
-} from '../../../authentication/interface/http/auth-http-policy';
-import { authenticationRequestMetadata } from '../../../authentication/interface/http/auth-http-request';
+} from '../../../../interface/http/auth-http-policy';
 import { mapDictionaryHttpError } from '../../../dictionaries/interface/http/dictionary-http-error-mapping';
 
 const json = (schema: z.ZodType, description = 'Success') => ({
     content: { 'application/json': { schema } },
     description,
 });
-const body = (schema: z.ZodType) => ({
+const body = <Schema extends z.ZodType>(schema: Schema) => ({
     content: { 'application/json': { schema } },
     required: true as const,
 });
-const envelope = (code: KnowledgeErrorCode, message: string) => ({
-    error: { code, message, correlationId: randomUUID() },
-});
+const envelope = httpError<KnowledgeErrorCode>;
 const failure = json(KnowledgeErrorResponseSchema, 'Request failed');
 const errors = {
     400: failure,
@@ -64,20 +69,13 @@ const headers = z.object({
 export function createLearnerRoutes({
     service,
     policy,
+    authority,
 }: {
     service: LearnerService;
     policy: AuthHttpPolicy;
+    authority: KnowledgeHttpAuthority;
 }) {
-    const app = new OpenAPIHono({
-        defaultHook: (result, c) => {
-            if (!result.success) {
-                return c.json(
-                    envelope('invalid_request', 'The request is invalid.'),
-                    400,
-                );
-            }
-        },
-    });
+    const app = createModuleApp();
 
     app.openAPIRegistry.registerComponent('securitySchemes', 'bearerAuth', {
         type: 'http',
@@ -165,31 +163,11 @@ export function createLearnerRoutes({
         return c.json(envelope(code, message), status);
     });
 
-    const auth = (c: Parameters<typeof authenticationRequestMetadata>[0]) => {
-        const metadata = authenticationRequestMetadata(c, policy);
-
-        return [
-            policy.parseBearerAuthorization(
-                c.req.header('Authorization') ?? null,
-            ),
-            { signal: metadata.signal, clientAddress: metadata.clientAddress },
-        ] as const;
-    };
-    const access = (input: z.infer<typeof headers>) => {
-        if (
-            !input['x-languon-share-kind'] &&
-            !input['x-languon-share-locator'] &&
-            !input['x-languon-share-key']
-        ) {
-            return undefined;
-        }
-
-        return {
-            kind: input['x-languon-share-kind'],
-            locator: input['x-languon-share-locator'],
-            key: input['x-languon-share-key'],
-        };
-    };
+    const auth = knowledgeActorGuard(policy, authority, {
+        address: { scope: 'workbook-learning-http', limit: 180 },
+        actor: { scope: 'workbook-learning-actor', limit: 180 },
+        message: 'Too many requests. Please try again shortly.',
+    });
 
     app.openapi(
         createRoute({
@@ -202,9 +180,9 @@ export function createLearnerRoutes({
         async (c) =>
             c.json(
                 await service.workbookProgress(
-                    ...auth(c),
+                    await auth(c),
                     c.req.valid('param').workbookId,
-                    access(c.req.valid('header')),
+                    workbookShareAccess(c),
                 ),
                 200,
             ),
@@ -222,9 +200,9 @@ export function createLearnerRoutes({
         async (c) =>
             c.json(
                 await service.read(
-                    ...auth(c),
+                    await auth(c),
                     c.req.valid('param').noteId,
-                    access(c.req.valid('header')),
+                    workbookShareAccess(c),
                 ),
                 200,
             ),
@@ -245,10 +223,10 @@ export function createLearnerRoutes({
             c.json(
                 {
                     attempt: await service.attempt(
-                        ...auth(c),
+                        await auth(c),
                         c.req.valid('param').noteId,
                         c.req.valid('json'),
-                        access(c.req.valid('header')),
+                        workbookShareAccess(c),
                     ),
                 },
                 200,
@@ -273,10 +251,10 @@ export function createLearnerRoutes({
             c.json(
                 {
                     event: await service.event(
-                        ...auth(c),
+                        await auth(c),
                         c.req.valid('param').noteId,
                         c.req.valid('json'),
-                        access(c.req.valid('header')),
+                        workbookShareAccess(c),
                     ),
                 },
                 200,
@@ -301,10 +279,10 @@ export function createLearnerRoutes({
             c.json(
                 {
                     completion: await service.complete(
-                        ...auth(c),
+                        await auth(c),
                         c.req.valid('param').noteId,
                         c.req.valid('json'),
-                        access(c.req.valid('header')),
+                        workbookShareAccess(c),
                     ),
                 },
                 200,

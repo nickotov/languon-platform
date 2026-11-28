@@ -9,7 +9,7 @@ import { PaletteRow } from './ui/palette-row/palette-row';
 export function CommandPalette({ onClose }: { onClose(): void }) {
     const { t } = useI18n();
     const palette = usePalette(onClose);
-    const listRef = useRef<HTMLUListElement>(null);
+    const listRef = useRef<HTMLDivElement>(null);
     const activeId = palette.selected
         ? `palette-${palette.selected.id}`
         : undefined;
@@ -57,7 +57,7 @@ export function CommandPalette({ onClose }: { onClose(): void }) {
                     value={palette.query}
                 />
             </div>
-            <ul
+            <div
                 aria-label={t('shell.search')}
                 aria-colcount={2}
                 className={styles.list}
@@ -66,7 +66,7 @@ export function CommandPalette({ onClose }: { onClose(): void }) {
                 role='grid'
             >
                 {palette.resources.isPending ? (
-                    <li role='row'>
+                    <div role='row'>
                         <div
                             aria-colspan={2}
                             className={styles.message}
@@ -74,10 +74,10 @@ export function CommandPalette({ onClose }: { onClose(): void }) {
                         >
                             {t('shell.loading')}
                         </div>
-                    </li>
+                    </div>
                 ) : null}
                 {palette.resources.isError ? (
-                    <li role='row'>
+                    <div role='row'>
                         <div
                             aria-colspan={2}
                             className={styles.message}
@@ -88,12 +88,12 @@ export function CommandPalette({ onClose }: { onClose(): void }) {
                                 {t('shell.retry')}
                             </button>
                         </div>
-                    </li>
+                    </div>
                 ) : null}
                 {!palette.resources.isPending &&
                 !palette.resources.isError &&
                 !palette.resources.data?.resources.length ? (
-                    <li role='row'>
+                    <div role='row'>
                         <div
                             aria-colspan={2}
                             className={styles.message}
@@ -105,13 +105,13 @@ export function CommandPalette({ onClose }: { onClose(): void }) {
                                     : 'shell.noRecent',
                             )}
                         </div>
-                    </li>
+                    </div>
                 ) : null}
                 {palette.items.map((item, index) => (
                     <Fragment key={item.id}>
                         {index === 0 ||
                         palette.items[index - 1]?.group !== item.group ? (
-                            <li role='row'>
+                            <div role='row'>
                                 <div
                                     aria-colspan={2}
                                     className={styles.heading}
@@ -119,7 +119,7 @@ export function CommandPalette({ onClose }: { onClose(): void }) {
                                 >
                                     {t(`shell.${item.group}`)}
                                 </div>
-                            </li>
+                            </div>
                         ) : null}
                         <PaletteRow
                             active={item === palette.selected}
@@ -129,7 +129,7 @@ export function CommandPalette({ onClose }: { onClose(): void }) {
                         />
                     </Fragment>
                 ))}
-            </ul>
+            </div>
             <div className={styles.footer}>
                 <span>
                     <kbd>↑</kbd>

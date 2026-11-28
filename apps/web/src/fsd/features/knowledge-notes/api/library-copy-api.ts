@@ -1,7 +1,11 @@
 import * as c from '@languon/contracts';
 import type { RequestWithSession } from '@/fsd/entities/dictionary';
 import { KnowledgeApiError } from '@/fsd/entities/knowledge';
-import { resolveApiUrl } from '@/fsd/shared/api/api-url';
+import {
+    requestApiResponse,
+    apiDeadline,
+    shareAccessHeaders,
+} from '@/fsd/shared/api/transport';
 
 export type KnowledgeLibraryContext = {
     requestWithSession: RequestWithSession;
@@ -32,24 +36,16 @@ async function request<T>(
 ): Promise<T> {
     return context.requestWithSession(async (token) => {
         const access = context.access;
-        const response = await fetch(
-            `${resolveApiUrl(process.env.NODE_ENV, process.env.NEXT_PUBLIC_API_URL)}/knowledge/library/${path}`,
+        const response = await requestApiResponse(
+            `/knowledge/library/${path}`,
             {
                 method: 'POST',
-                credentials: 'include',
-                cache: 'no-store',
-                signal: AbortSignal.timeout(30_000),
+                signal: apiDeadline(),
                 headers: {
                     Authorization: `Bearer ${token}`,
                     'Content-Type': 'application/json',
                     Accept: 'application/json',
-                    ...(access
-                        ? {
-                              'X-Languon-Share-Kind': access.kind,
-                              'X-Languon-Share-Locator': access.locator,
-                              'X-Languon-Share-Key': access.key,
-                          }
-                        : {}),
+                    ...shareAccessHeaders(access),
                 },
                 body: JSON.stringify(body),
             },

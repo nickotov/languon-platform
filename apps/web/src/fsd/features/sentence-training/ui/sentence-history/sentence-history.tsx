@@ -1,7 +1,7 @@
 'use client';
 import styles from './sentence-history.module.css';
 import { useSentenceCopy } from '../sentence-copy';
-import { useCompactPresentation } from '../use-compact-presentation';
+import { useCompactPresentation } from '../../hooks/use-compact-presentation';
 
 import { useState, type ReactNode, type SyntheticEvent } from 'react';
 import type { SentenceAttempt, SentenceManualReview } from '@languon/contracts';
@@ -180,8 +180,8 @@ export function SentenceHistory({
 
     return (
         <Dialog
-            variant={compact ? 'sheet' : 'dialog'}
-            className={compact ? styles.compactDialog : ''}
+            variant={compact ? 'bottomSheet' : 'dialog'}
+
             open={open}
             onClose={onClose}
             size='lg'

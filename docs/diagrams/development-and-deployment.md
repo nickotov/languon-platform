@@ -25,14 +25,18 @@ source_paths:
     - apps/backend/src/index.ts
     - apps/backend/src/infrastructure/text-ai/accounting-maintenance.ts
     - apps/backend/src/modules/ai-credits/infrastructure/accounting-report-worker.ts
-    - apps/backend/src/modules/knowledge/infrastructure/transcription-job-composition.ts
+    - apps/backend/src/modules/knowledge/composition/transcription-job.ts
     - apps/backend/src/modules/knowledge/infrastructure/transcription-worker-readiness.ts
     - infra/deploy/lib/worker-database-privileges.mjs
     - apps/backend/package.json
     - scripts/dev-all.mjs
     - scripts/dev-worker-watch.test.mjs
-source_fingerprint: sha256:02d36157e89e60c5fcba2244b9234f26ca8ebd656e6853ec3999c821681d6a66
-reviewed: 2026-11-24
+    - apps/backend/src/config/dictionary-secret.ts
+    - apps/backend/src/config/speech-rollout-environment.ts
+    - turbo.json
+    - apps/backend/src/infrastructure/server/api-maintenance.ts
+source_fingerprint: sha256:d07030bf281e3987865ac5ce0edb009bfce9c02e34e956082054a99ce748298c
+reviewed: 2026-11-28
 ---
 
 # Development and deployment tooling
@@ -49,7 +53,7 @@ flowchart TB
         Separate["Explicit worker command"] --> Worker["Dictionary + learning + texts + chat + speech\noptional transcription worker"]
         Separate --> Purge["Account purge worker command"]
         API --> PG[("PostgreSQL 17")]
-        API --> Accounting["In-process accounting timers
+        API --> Accounting["API maintenance lifecycle
 report refresh + bounded maintenance"]
         Accounting -->|"dedicated single-connection clients"| PG
         API --> Redis[("Redis 8")]
@@ -128,6 +132,8 @@ production-only worker credential check, allowed privileges and fail-closed
 validation before slot activation. Worker document-adapter selection and release
 argument parsing remain inside their existing process/CLI boundaries.
 
+The API and worker validate their shared dictionary HMAC key at startup. Worker configuration fails before opening database clients when this key is missing or invalid. Separate loaders validate the speech rollout revisions. During local development Turbo watches the shared package builds that the running apps consume.
+
 ## Sources
 
 - [compose.yaml](../../compose.yaml)
@@ -156,7 +162,11 @@ argument parsing remain inside their existing process/CLI boundaries.
 - [apps/backend/src/infrastructure/text-ai/accounting-maintenance.ts](../../apps/backend/src/infrastructure/text-ai/accounting-maintenance.ts)
 
 - [apps/backend/src/modules/ai-credits/infrastructure/accounting-report-worker.ts](../../apps/backend/src/modules/ai-credits/infrastructure/accounting-report-worker.ts)
-- [apps/backend/src/modules/knowledge/infrastructure/transcription-job-composition.ts](../../apps/backend/src/modules/knowledge/infrastructure/transcription-job-composition.ts)
+- [apps/backend/src/modules/knowledge/composition/transcription-job.ts](../../apps/backend/src/modules/knowledge/composition/transcription-job.ts)
 - [apps/backend/src/modules/knowledge/infrastructure/transcription-worker-readiness.ts](../../apps/backend/src/modules/knowledge/infrastructure/transcription-worker-readiness.ts)
 
 - [infra/deploy/lib/worker-database-privileges.mjs](../../infra/deploy/lib/worker-database-privileges.mjs)
+- [apps/backend/src/config/dictionary-secret.ts](../../apps/backend/src/config/dictionary-secret.ts)
+- [apps/backend/src/config/speech-rollout-environment.ts](../../apps/backend/src/config/speech-rollout-environment.ts)
+- [turbo.json](../../turbo.json)
+- [API maintenance and resource shutdown](../../apps/backend/src/infrastructure/server/api-maintenance.ts)

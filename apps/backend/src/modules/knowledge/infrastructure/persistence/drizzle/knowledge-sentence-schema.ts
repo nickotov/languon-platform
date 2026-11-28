@@ -12,7 +12,7 @@ import {
     check,
 } from 'drizzle-orm/pg-core';
 import type { SentenceExercise, SentenceFeedback } from '@languon/contracts';
-import type { SentenceEntry } from '../../../../learning/domain/sentence-types';
+import type { SentenceEntry } from '../../../../learning';
 import { usersTable } from '../../../../users/infrastructure/persistence/drizzle/schema';
 import { knowledgeNotesTable } from './schema';
 const date = () =>

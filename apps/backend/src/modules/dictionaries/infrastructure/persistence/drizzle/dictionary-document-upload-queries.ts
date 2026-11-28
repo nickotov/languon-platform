@@ -1,6 +1,4 @@
 import { and, asc, eq, lte } from 'drizzle-orm';
-import { DrizzleAiCreditTransactionParticipant } from '../../../../ai-credits/infrastructure/persistence/drizzle/drizzle-ai-credit-participant';
-import { usesLegacyAction } from '../../../../ai-credits/infrastructure/persistence/drizzle/legacy-action-accounting';
 import { DictionaryDocumentUploadNotFoundError } from '../../../application/dictionary-errors';
 import type { DictionaryDocumentStore } from '../../../application/ports/dictionary-document-store';
 import { type DictionaryDocumentMediaType } from '../../../domain/document-ingestion';
@@ -50,18 +48,8 @@ export async function expireUploadAuthorizations(
                 .where(eq(dictionaryGenerationJobsTable.id, upload.jobId))
                 .for('update');
 
-            if (job && usesLegacyAction(job.selectedExecutionSnapshot)) {
+            if (job) {
                 await settleAiCreditAttempt(tx, job, input.context.now);
-            }
-
-            if (job?.aiCreditReservationId) {
-                await new DrizzleAiCreditTransactionParticipant(
-                    tx,
-                ).releaseUndispatchedAttempt({
-                    ownerId: job.ownerId,
-                    releasedAt: input.context.now,
-                    reservationId: job.aiCreditReservationId,
-                });
             }
 
             await tx
@@ -78,9 +66,6 @@ export async function expireUploadAuthorizations(
             await tx
                 .update(dictionaryGenerationJobsTable)
                 .set({
-                    aiCreditReservationId: job?.aiCreditAccounted
-                        ? null
-                        : job?.aiCreditReservationId,
                     awaitingUploadAt: null,
                     completedAt: input.context.now,
                     executionState: 'expired',

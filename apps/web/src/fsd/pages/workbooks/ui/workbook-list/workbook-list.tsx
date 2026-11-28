@@ -1,39 +1,18 @@
 'use client';
-import { useRef, useState, type FormEvent, type ChangeEvent } from 'react';
-import { useInfiniteQuery } from '@tanstack/react-query';
-import { useRouter } from 'next/navigation';
+import { useState, type FormEvent, type ChangeEvent } from 'react';
 import Link from 'next/link';
-import { useAuth } from '@/fsd/features/auth';
-import { useSessionStore } from '@/fsd/entities/session';
-import { workbookApi, workbookLabels } from '@/fsd/features/workbooks';
+import { workbookLabels } from '@/fsd/features/workbooks';
 import { useI18n } from '@/fsd/shared/i18n';
 import { Button, Input, InlineAlert, LoadingState } from '@/fsd/shared/ui';
-import { WorkbookResults } from './workbook-results';
+import { WorkbookResults } from '../workbook-results/workbook-results';
+import { useWorkbookList } from '../../hooks/use-workbook-list';
 import styles from '../styles/workbook-layout-common.module.css';
 
 export function WorkbookList() {
-    const { requestWithSession } = useAuth();
-    const actorId = useSessionStore((state) => state.user?.id);
+    const { query, workbooks, creation } = useWorkbookList();
     const { locale, href } = useI18n();
     const labels = workbookLabels(locale);
-    const router = useRouter();
     const [title, setTitle] = useState('');
-    const [busy, setBusy] = useState(false);
-    const [error, setError] = useState(false);
-    const operation = useRef(crypto.randomUUID());
-    const query = useInfiniteQuery({
-        queryKey: ['workbooks', actorId],
-        initialPageParam: undefined as string | undefined,
-        queryFn: ({ signal, pageParam }) =>
-            requestWithSession((token) =>
-                workbookApi.list(token, pageParam, signal),
-            ),
-        getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
-        retry: false,
-        gcTime: 0,
-    });
-
-    const workbooks = query.data?.pages.flatMap((page) => page.workbooks);
 
     function change(event: ChangeEvent<HTMLInputElement>) {
         setTitle(event.target.value);
@@ -43,25 +22,15 @@ export function WorkbookList() {
         void query.refetch();
     }
 
-    async function create(event: FormEvent<HTMLFormElement>) {
+    function create(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (busy) {
-            return;
+        if (!creation.isPending) {
+            creation.mutate(title);
         }
+    }
 
-        setBusy(true);
-        setError(false);
-        try {
-            const result = await requestWithSession((token) =>
-                workbookApi.create(token, { id: operation.current, title }),
-            );
-
-            router.push(href(`/workbooks/${result.workbook.id}`));
-        } catch {
-            setError(true);
-        } finally {
-            setBusy(false);
-        }
+    function more() {
+        void query.fetchNextPage();
     }
 
     return (
@@ -81,11 +50,13 @@ export function WorkbookList() {
                     maxLength={200}
                     required
                 />
-                <Button type='submit' loading={busy}>
+                <Button type='submit' loading={creation.isPending}>
                     {labels.create}
                 </Button>
             </form>
-            {error && <InlineAlert tone='error'>{labels.error}</InlineAlert>}
+            {creation.isError && (
+                <InlineAlert tone='error'>{labels.error}</InlineAlert>
+            )}
             {query.isPending && <LoadingState>{labels.loading}</LoadingState>}
             {query.isError && !query.isFetchNextPageError && (
                 <InlineAlert
@@ -101,7 +72,7 @@ export function WorkbookList() {
                     failed={query.isFetchNextPageError}
                     hasMore={query.hasNextPage}
                     loading={query.isFetchingNextPage}
-                    onMore={() => void query.fetchNextPage()}
+                    onMore={more}
                 />
             )}
         </main>

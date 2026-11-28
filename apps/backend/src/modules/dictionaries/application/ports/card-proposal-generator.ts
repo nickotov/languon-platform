@@ -1,10 +1,10 @@
-import type { TextAiProviderLeaseContext } from '../../../text-ai/application/ports/text-ai-provider-lease-context';
+import type { TextAiProviderLeaseContext } from '../../../text-ai';
 import type {
     DictionarySingleCardGenerationInputPayload,
     DictionaryGenerationProposalPayload,
 } from '../../domain/generation';
 import type { DictionaryGenerationProviderBudgetPolicy } from './dictionary-generation-provider-policy';
-import type { TextAiExecutionSnapshot as DictionaryAiExecutionSnapshot } from '../../../text-ai/application/text-ai-provider-catalog';
+import type { TextAiExecutionSnapshot as DictionaryAiExecutionSnapshot } from '../../../text-ai';
 
 export interface CardProposalGeneratorRequest {
     providerAttempt?: TextAiProviderLeaseContext;

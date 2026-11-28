@@ -1,6 +1,11 @@
+import type { TextActor } from '../../application/text-actor';
+import {
+    createModuleApp,
+    bearerToken,
+} from '../../../../interface/http/module-app';
 import type { MiddlewareHandler } from 'hono';
 import { randomUUID } from 'node:crypto';
-import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
+import { createRoute, z } from '@hono/zod-openapi';
 import { bodyLimit } from 'hono/body-limit';
 import {
     CreateTextFolderRequestSchema,
@@ -30,12 +35,12 @@ import {
 import type { TextContentService } from '../../application/text-content-service';
 import { TextDomainError } from '../../domain/text';
 import { TextsAiError } from '../../application/ports/texts-ai-provider';
-import type { AuthHttpPolicy } from '../../../authentication/interface/http/auth-http-policy';
+import type { AuthHttpPolicy } from '../../../../interface/http/auth-http-policy';
 import {
     InvalidBearerAuthorizationError,
     InvalidRequestOriginError,
-} from '../../../authentication/interface/http/auth-http-policy';
-import { authenticationRequestMetadata } from '../../../authentication/interface/http/auth-http-request';
+} from '../../../../interface/http/auth-http-policy';
+import { requestMetadata } from '../../../../interface/http/request-metadata';
 import { mapDictionaryHttpError } from '../../../dictionaries/interface/http/dictionary-http-error-mapping';
 const json = (schema: z.ZodType, description = 'Success') => ({
     content: { 'application/json': { schema } },
@@ -60,27 +65,14 @@ const errors = {
 const security = [{ bearerAuth: [] as string[] }];
 export function createTextContentRoutes({
     service,
+    authenticate,
     policy,
 }: {
     service: TextContentService;
+    authenticate: (token: string) => Promise<TextActor>;
     policy: AuthHttpPolicy;
 }) {
-    const app = new OpenAPIHono({
-        defaultHook: (result, c) => {
-            if (!result.success) {
-                return c.json(
-                    {
-                        error: {
-                            code: 'invalid_request',
-                            message: 'The request is invalid.',
-                            correlationId: randomUUID(),
-                        },
-                    },
-                    400,
-                );
-            }
-        },
-    });
+    const app = createModuleApp();
 
     app.openAPIRegistry.registerComponent('securitySchemes', 'bearerAuth', {
         type: 'http',
@@ -207,17 +199,20 @@ export function createTextContentRoutes({
         );
     });
 
-    const token = (c: Parameters<typeof authenticationRequestMetadata>[0]) =>
-        policy.parseBearerAuthorization(c.req.header('Authorization') ?? null);
-    const context = (
-        c: Parameters<typeof authenticationRequestMetadata>[0],
-    ) => {
-        const metadata = authenticationRequestMetadata(c, policy);
+    const context = (c: Parameters<typeof requestMetadata>[0]) => {
+        const metadata = requestMetadata(c, policy);
 
         return {
             clientAddress: metadata.clientAddress,
             signal: metadata.signal,
         };
+    };
+
+    const resolveActor = async (c: Parameters<typeof requestMetadata>[0]) => {
+        const token = bearerToken(c, policy);
+        await service.admitPublicRequest(context(c));
+
+        return authenticate(token);
     };
 
     app.openapi(
@@ -230,7 +225,7 @@ export function createTextContentRoutes({
         }),
         async (c) => {
             const r = await service.listFolders(
-                token(c),
+                await resolveActor(c),
                 context(c),
                 c.req.valid('query'),
             );
@@ -249,7 +244,7 @@ export function createTextContentRoutes({
         }),
         async (c) => {
             const result = await service.listTexts(
-                token(c),
+                await resolveActor(c),
                 context(c),
                 null,
                 c.req.valid('query'),
@@ -279,7 +274,7 @@ export function createTextContentRoutes({
             c.json(
                 {
                     job: await service.pendingJob(
-                        token(c),
+                        await resolveActor(c),
                         context(c),
                         c.req.valid('param').textId,
                     ),
@@ -303,7 +298,7 @@ export function createTextContentRoutes({
             c.json(
                 {
                     text: await service.moveText(
-                        token(c),
+                        await resolveActor(c),
                         context(c),
                         c.req.valid('param').textId,
                         MoveTextRequestSchema.parse(c.req.valid('json')),
@@ -325,7 +320,7 @@ export function createTextContentRoutes({
             c.json(
                 {
                     folder: await service.createFolder(
-                        token(c),
+                        await resolveActor(c),
                         context(c),
                         CreateTextFolderRequestSchema.parse(
                             c.req.valid('json'),
@@ -351,7 +346,7 @@ export function createTextContentRoutes({
             c.json(
                 {
                     folder: await service.updateFolder(
-                        token(c),
+                        await resolveActor(c),
                         context(c),
                         c.req.valid('param').folderId,
                         UpdateTextFolderRequestSchema.parse(
@@ -380,7 +375,7 @@ export function createTextContentRoutes({
                 c.json(
                     {
                         folder: await service.folderLifecycle(
-                            token(c),
+                            await resolveActor(c),
                             context(c),
                             c.req.valid('param').folderId,
                             TextVersionRequestSchema.parse(c.req.valid('json'))
@@ -407,7 +402,7 @@ export function createTextContentRoutes({
                 c.json(
                     {
                         text: await service.textLifecycle(
-                            token(c),
+                            await resolveActor(c),
                             context(c),
                             c.req.valid('param').textId,
                             TextVersionRequestSchema.parse(c.req.valid('json'))
@@ -433,7 +428,7 @@ export function createTextContentRoutes({
         }),
         async (c) => {
             const r = await service.listTexts(
-                token(c),
+                await resolveActor(c),
                 context(c),
                 c.req.valid('param').folderId,
                 c.req.valid('query'),
@@ -455,7 +450,7 @@ export function createTextContentRoutes({
             c.json(
                 {
                     text: await service.createText(
-                        token(c),
+                        await resolveActor(c),
                         context(c),
                         CreateTextRequestSchema.parse(c.req.valid('json')),
                     ),
@@ -476,7 +471,7 @@ export function createTextContentRoutes({
             c.json(
                 {
                     text: await service.getText(
-                        token(c),
+                        await resolveActor(c),
                         context(c),
                         c.req.valid('param').textId,
                     ),
@@ -500,7 +495,7 @@ export function createTextContentRoutes({
             c.json(
                 {
                     text: await service.saveText(
-                        token(c),
+                        await resolveActor(c),
                         context(c),
                         c.req.valid('param').textId,
                         SaveTextRequestSchema.parse(c.req.valid('json')),
@@ -524,7 +519,7 @@ export function createTextContentRoutes({
             }),
             async (c) => {
                 const share = await service.issueShare(
-                    token(c),
+                    await resolveActor(c),
                     context(c),
                     kind,
                     c.req.valid('param').id,
@@ -552,7 +547,7 @@ export function createTextContentRoutes({
             }),
             async (c) => {
                 await service.revokeShare(
-                    token(c),
+                    await resolveActor(c),
                     context(c),
                     kind,
                     c.req.valid('param').id,
@@ -659,7 +654,7 @@ export function createTextContentRoutes({
                               };
                           })();
                 const result = await service.copyShared(
-                    token(c),
+                    await resolveActor(c),
                     context(c),
                     {
                         kind,
@@ -693,7 +688,7 @@ export function createTextContentRoutes({
 
             return c.json(
                 await service.copyShared(
-                    token(c),
+                    await resolveActor(c),
                     context(c),
                     {
                         kind: 'folder',

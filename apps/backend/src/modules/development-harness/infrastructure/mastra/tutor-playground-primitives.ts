@@ -13,7 +13,7 @@ import {
     LearningContentToolResultSchema,
     namedExerciseToolDefinitions,
 } from '../../../conversations/infrastructure/ai/learning-content-tools';
-import type { LearningContentTask } from '../../../conversations/application/learning-content-contract';
+import type { LearningContentTask } from '../../../conversations';
 import { learningContentRegistry } from '../../../conversations/application/learning-content-registry';
 import {
     createTutorPlaygroundService,

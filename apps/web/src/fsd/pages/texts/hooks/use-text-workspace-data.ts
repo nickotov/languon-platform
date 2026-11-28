@@ -1,3 +1,5 @@
+import { textsKeys } from '@/fsd/entities/texts';
+import { dictionaryKeys } from '@/fsd/entities/dictionary';
 import { useQuery } from '@tanstack/react-query';
 import { dictionaryApi } from '@/fsd/entities/dictionary';
 import { textsApi, type RequestWithTextSession } from '@/fsd/entities/texts';
@@ -9,7 +11,7 @@ export function useTextWorkspaceData(
     actorId: string,
 ) {
     const remote = useQuery({
-        queryKey: ['text', actorId, textId],
+        queryKey: textsKeys.document(actorId, textId),
         queryFn: ({ signal }) =>
             request((token) => textsApi.getText(token, textId!, signal)),
         enabled: Boolean(textId),
@@ -17,7 +19,7 @@ export function useTextWorkspaceData(
     });
 
     const pendingJob = useQuery({
-        queryKey: ['texts-pending-job', actorId, textId],
+        queryKey: textsKeys.pendingJob(actorId, textId),
         queryFn: ({ signal }) =>
             request((token) =>
                 textsApi.getPendingAiJob(token, textId!, signal),
@@ -32,7 +34,7 @@ export function useTextWorkspaceData(
     });
     const membership = remote.data ? remote.data.text.folderId : folderId;
     const folder = useQuery({
-        queryKey: ['texts-workspace-folder', actorId, membership],
+        queryKey: textsKeys.workspaceFolder(actorId, membership),
         enabled: membership !== null,
         queryFn: async ({ signal }) => {
             let cursor: string | undefined;
@@ -60,7 +62,7 @@ export function useTextWorkspaceData(
     });
 
     const languages = useQuery({
-        queryKey: ['dictionary-languages'],
+        queryKey: dictionaryKeys.languages(),
         queryFn: ({ signal }) => dictionaryApi.listLanguages(signal),
         staleTime: Infinity,
     });

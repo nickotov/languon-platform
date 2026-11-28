@@ -11,7 +11,7 @@ import {
     DrizzleProviderPriceStore,
     pinProviderPrice,
 } from '../../../../src/modules/ai-credits/infrastructure/persistence/drizzle/drizzle-provider-prices';
-import { DrizzleTextAiRoutingStore } from '../../../../src/modules/text-ai/infrastructure/persistence/drizzle/drizzle-text-ai-routing-store';
+import { FixtureRoutingStore } from '../../../support/fixture-routing-store';
 import { TextAiRoutingUnavailableError } from '../../../../src/modules/text-ai/domain/text-ai-routing';
 import { seedLegacyActionFixture } from '../../../support/legacy-action-fixture';
 import { fixtureRouteFingerprint } from '../../../support/text-ai-routing-fixture';
@@ -83,7 +83,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
         }
 
         it('takes no advisory route fence during preparation and rejects a route disabled before capacity admission', async () => {
-            const store = new DrizzleTextAiRoutingStore(db, () => true);
+            const store = new FixtureRoutingStore(db, () => true);
             const current = (await store.current())!;
             const [authority] =
                 await client`select created_by as actor from text_ai_routing_revisions where id=${current.id}`;

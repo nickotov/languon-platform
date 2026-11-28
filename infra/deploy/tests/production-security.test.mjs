@@ -160,7 +160,12 @@ test('dictionary worker reuses the backend image without HTTP or auth/cache auth
     assert.match(workerComposition, /createSpeechInfrastructure\(\{/);
     assert.match(
         workerComposition,
-        /dictionaryHmacSecret:\s*process\.env\.DICTIONARY_HMAC_SECRET/,
+        /dictionaryHmacSecret:\s*environment\.dictionaryHmacSecret/,
+    );
+
+    assert.doesNotMatch(
+        workerComposition,
+        /process\.env\.DICTIONARY_HMAC_SECRET/,
     );
 
     assert.doesNotMatch(backend, /DICTIONARY_GENERATION_MODEL_API_KEY/);

@@ -100,7 +100,7 @@ export function Dialog({
             // Restore the captured opener after that commit, unless reopened.
             queueMicrotask(() => {
                 if (
-                    !ref.current?.open &&
+                    !dialog.open &&
                     opener instanceof HTMLElement &&
                     opener.isConnected
                 ) {
@@ -112,6 +112,40 @@ export function Dialog({
 
     if (!open) {
         return null;
+    }
+
+    function handleNativeCancel(
+        event: React.SyntheticEvent<HTMLDialogElement>,
+    ) {
+        event.preventDefault();
+
+        if (canDismissWithEscape) {
+            onClose();
+        }
+    }
+
+    function handleBackdropClick(event: React.MouseEvent<HTMLDialogElement>) {
+        if (
+            dismissible &&
+            dismissOnOverlayClick &&
+            event.target === event.currentTarget
+        ) {
+            onClose();
+        }
+    }
+
+    function handleNativeClose(event: React.SyntheticEvent<HTMLDialogElement>) {
+        // Native close events are queued. Ignore cleanup events
+        // arriving after Strict Mode reopened or replaced the node.
+        if (
+            event.currentTarget.isConnected &&
+            !event.currentTarget.open &&
+            open &&
+            dismissible &&
+            !closingNative.current
+        ) {
+            onClose();
+        }
     }
 
     return (
@@ -134,35 +168,9 @@ export function Dialog({
                 ]
                     .filter(Boolean)
                     .join(' ')}
-                onCancel={(event) => {
-                    event.preventDefault();
-
-                    if (canDismissWithEscape) {
-                        onClose();
-                    }
-                }}
-                onClick={(event) => {
-                    if (
-                        dismissible &&
-                        dismissOnOverlayClick &&
-                        event.target === event.currentTarget
-                    ) {
-                        onClose();
-                    }
-                }}
-                onClose={(event) => {
-                    // Native close events are queued. Ignore cleanup events
-                    // arriving after Strict Mode reopened or replaced the node.
-                    if (
-                        event.currentTarget.isConnected &&
-                        !event.currentTarget.open &&
-                        open &&
-                        dismissible &&
-                        !closingNative.current
-                    ) {
-                        onClose();
-                    }
-                }}
+                onCancel={handleNativeCancel}
+                onClick={handleBackdropClick}
+                onClose={handleNativeClose}
                 ref={ref}
                 role={role}
             >
@@ -197,7 +205,7 @@ export function Dialog({
                                 aria-label={closeLabel}
                                 className={styles.close}
                                 disabled={!dismissible}
-                                onClick={() => onClose()}
+                                onClick={onClose}
                                 type='button'
                             >
                                 <XIcon size={20} aria-hidden />

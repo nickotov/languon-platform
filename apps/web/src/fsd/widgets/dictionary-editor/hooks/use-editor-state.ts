@@ -1,3 +1,4 @@
+import { dictionaryKeys } from '@/fsd/entities/dictionary';
 import { useActionConsent } from '@/fsd/entities/ai-action';
 import type { RequestWithSession } from '@/fsd/entities/dictionary';
 import { type CardAuthoringIdempotencyAttempt } from '@/fsd/features/dictionary-card-authoring';
@@ -26,10 +27,8 @@ export function useEditorState(
 ) {
     const { href, locale, t } = useI18n();
     const actionConsent = useActionConsent();
-    useEffect(
-        () => actionConsent.cancel(),
-        [dictionaryId, actionConsent.cancel],
-    );
+    const { cancel: cancelConsent } = actionConsent;
+    useEffect(() => cancelConsent(), [dictionaryId, cancelConsent]);
 
     const queryClient = useQueryClient();
 
@@ -126,12 +125,11 @@ export function useEditorState(
         null,
     );
 
-    const cardsQueryKey = [
-        'dictionary-cards',
+    const cardsQueryKey = dictionaryKeys.cards(
         dictionaryId,
         cardLifecycle,
         committedSearch,
-    ] as const;
+    );
 
     useEffect(() => {
         const url = new URL(window.location.href);

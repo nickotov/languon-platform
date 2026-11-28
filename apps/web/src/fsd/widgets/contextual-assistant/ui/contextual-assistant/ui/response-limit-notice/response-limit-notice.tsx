@@ -10,20 +10,24 @@ export function ResponseLimitNotice({
     disabled: boolean;
 }) {
     const { locale } = useI18n();
-    const at = Math.max(0, ['en', 'ru', 'fr', 'es'].indexOf(locale));
-    const label = [
-        'Response limit reached',
-        'Достигнут лимит ответа',
-        'Limite de réponse atteinte',
-        'Límite de respuesta alcanzado',
-    ][at]!;
-    const help = [
-        'Continuing starts a new action within your saved maximum budget.',
-        'Продолжение — новое действие в пределах сохранённого максимального бюджета.',
-        'Continuer démarre une nouvelle action dans votre budget maximum enregistré.',
-        'Continuar inicia una acción nueva dentro de tu presupuesto máximo guardado.',
-    ][at]!;
-    const action = ['Continue', 'Продолжить', 'Continuer', 'Continuar'][at]!;
+    const label = {
+        en: 'Response limit reached',
+        ru: 'Достигнут лимит ответа',
+        fr: 'Limite de réponse atteinte',
+        es: 'Límite de respuesta alcanzado',
+    }[locale];
+    const help = {
+        en: 'Continuing starts a new action within your saved maximum budget.',
+        ru: 'Продолжение — новое действие в пределах сохранённого максимального бюджета.',
+        fr: 'Continuer démarre une nouvelle action dans votre budget maximum enregistré.',
+        es: 'Continuar inicia una acción nueva dentro de tu presupuesto máximo guardado.',
+    }[locale];
+    const action = {
+        en: 'Continue',
+        ru: 'Продолжить',
+        fr: 'Continuer',
+        es: 'Continuar',
+    }[locale];
 
     return (
         <section className={styles.incomplete} aria-label={label}>

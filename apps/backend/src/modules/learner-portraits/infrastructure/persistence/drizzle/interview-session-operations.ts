@@ -1,3 +1,4 @@
+import { readPortraitState } from './read-portrait-state';
 import {
     PortraitInterviewerOutputSchema,
     PortraitInterviewSubmissionSchema,
@@ -15,11 +16,7 @@ import {
     PortraitDraftUnavailableError,
 } from '../../../application/ports/portrait-store';
 import { settleInterviewAction } from '../../interview-action-accounting';
-import {
-    lockPortraitOwner,
-    readPortraitState,
-    savePortraitState,
-} from './drizzle-portrait-store';
+import { lockPortraitOwner, savePortraitState } from './drizzle-portrait-store';
 import {
     emptyContext,
     expireOwner,

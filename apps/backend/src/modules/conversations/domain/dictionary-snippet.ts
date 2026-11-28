@@ -4,7 +4,7 @@ import {
     type DictionaryChatGenerationContext,
     type DictionaryChatSnippetInput,
 } from '@languon/contracts';
-import { normalizeCardValues } from '../../dictionaries/domain/limits';
+import { normalizeCardValues } from '../../dictionaries';
 
 /** Frozen authoring settings determine completeness; later application uses current write rules. */
 export function validateDictionaryChatSnippet(

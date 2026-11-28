@@ -1,3 +1,12 @@
+---
+type: reference
+title: Dictionary jobs and document operations
+source_paths:
+    - apps/backend/src/infrastructure/worker/dictionary-worker-command.ts
+    - apps/backend/src/infrastructure/worker/dictionary-worker-environment.ts
+    - infra/deploy/compose/apps.compose.yaml
+---
+
 # Dictionary jobs and document operations
 
 This document is the operations contract for dictionary AI jobs and transient
@@ -61,6 +70,13 @@ worker-local parser child <------ bounded IPC ------------------------+
   multi-key verification and data-migration procedure.
 
 ## Deployment contract
+
+- Supply the same dedicated `DICTIONARY_HMAC_SECRET` to the API and every
+  dictionary worker. Both `run` and `healthcheck` require at least 32 UTF-8
+  bytes before opening database connections. A missing or short key produces
+  a configuration error naming the setting. Restore the API's configured key
+  in the worker environment and restart it. Audio and document fingerprints
+  use separately configured keys.
 
 - Keep the four-image ADR-0009 manifest. Start a dictionary worker service from
   the exact backend digest in each blue/green slot after the singleton migration.

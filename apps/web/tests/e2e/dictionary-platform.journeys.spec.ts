@@ -8,7 +8,7 @@ import {
 import { readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 
-// @user-flow-revision dictionary-platform sha256:030f8261e4e687ef
+// @user-flow-revision dictionary-platform sha256:b21caff630e43b0d
 
 const password = 'E2e!Dictionary-password-2026';
 const runId =
@@ -132,14 +132,18 @@ async function createDictionary(page: Page, name: string): Promise<void> {
         .getByRole('button', { name: 'New dictionary', exact: true })
         .click();
 
-    await page.getByLabel('Name').fill(name);
-    await page
+    const dialog = page.getByRole('dialog').filter({
+        has: page.getByRole('heading', { name: 'Create a dictionary' }),
+    });
+
+    await dialog.getByLabel('Name').fill(name);
+    await dialog
         .getByLabel('Description')
         .fill('Vocabulary used in an art studio.');
 
-    await page.getByLabel('Translate from').selectOption('en');
-    await page.getByLabel('Translate to').selectOption('es');
-    await page.getByRole('button', { name: 'Create dictionary' }).click();
+    await dialog.getByLabel('Translate from').selectOption('en');
+    await dialog.getByLabel('Translate to').selectOption('es');
+    await dialog.getByRole('button', { name: 'Create', exact: true }).click();
     const dictionaryHeading = page.getByRole('heading', { name });
     await expect(dictionaryHeading).toBeVisible();
     await expect(
@@ -168,7 +172,7 @@ async function addPopulatedCard(
     await settings.getByLabel('Definition').check();
     await settings.getByLabel('Context example').check();
     await settings.getByLabel('Example translation').check();
-    await settings.getByRole('button', { name: 'Save settings' }).click();
+    await settings.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByText('Dictionary settings saved.')).toBeVisible();
     await settings
         .getByRole('button', { name: 'Cancel', exact: true })
@@ -252,9 +256,7 @@ async function chooseDictionaryLibraryAction(
         .getByRole('button', { name: `Actions for ${name}`, exact: true })
         .click();
 
-    await dictionary
-        .getByRole('menuitem', { name: action, exact: true })
-        .click();
+    await page.getByRole('menuitem', { name: action, exact: true }).click();
 }
 
 async function chooseCardAction(
@@ -486,40 +488,20 @@ async function expectOwnerWordPair(
         'en',
     );
 
-    for (const row of singleExample
-        ? [example]
-        : [example, exampleTranslation]) {
-        const audioButtons = row.getByRole('button');
-        if (!audioExpected) {
-            await expect(audioButtons).toHaveCount(0);
-            continue;
+    await expect(example.getByRole('button')).toHaveCount(0);
+    await expect(exampleTranslation.getByRole('button')).toHaveCount(0);
+
+    const wordAudio = [
+        sourceWord.getByRole('button', { name: 'Play Source phrase' }),
+        translatedWord.getByRole('button', { name: 'Play Translation' }),
+    ];
+
+    for (const action of wordAudio) {
+        if (audioExpected) {
+            await expect(action).toBeVisible();
+        } else {
+            await expect(action).toHaveCount(0);
         }
-
-        await expect(audioButtons.first()).toBeVisible();
-        await expect
-            .poll(async () => {
-                const rowBounds = await row.boundingBox();
-                const buttonBounds = await Promise.all(
-                    (await audioButtons.all()).map((button) =>
-                        button.boundingBox(),
-                    ),
-                );
-
-                if (!rowBounds || buttonBounds.some((bounds) => !bounds)) {
-                    return false;
-                }
-
-                return buttonBounds.every(
-                    (bounds) =>
-                        bounds!.x >= rowBounds.x - 1 &&
-                        bounds!.y >= rowBounds.y - 1 &&
-                        bounds!.x + bounds!.width <=
-                            rowBounds.x + rowBounds.width + 1 &&
-                        bounds!.y + bounds!.height <=
-                            rowBounds.y + rowBounds.height + 1,
-                );
-            }, 'example audio controls should fit completely inside their row')
-            .toBe(true);
     }
 }
 
@@ -536,11 +518,7 @@ test.describe('dictionary platform journeys', () => {
         });
 
         await sidebar
-            .getByRole('button', { name: 'Dictionaries', exact: true })
-            .click();
-
-        await sidebar
-            .getByRole('link', { name: 'All dictionaries', exact: true })
+            .getByRole('link', { name: 'Dictionaries', exact: true })
             .click();
 
         await expect(
@@ -690,7 +668,7 @@ test.describe('dictionary platform journeys', () => {
 
         await expect(discardDraft).toBeVisible();
         await discardDraft
-            .getByRole('button', { name: 'Keep writing' })
+            .getByRole('button', { name: 'Continue', exact: true })
             .click();
 
         await expect(compactEditor).toBeVisible();
@@ -703,7 +681,7 @@ test.describe('dictionary platform journeys', () => {
 
         await expect(discardDraft).toBeVisible();
         await discardDraft
-            .getByRole('button', { name: 'Keep writing' })
+            .getByRole('button', { name: 'Continue', exact: true })
             .click();
 
         await expect(draftSource).toHaveValue('temporary draft');
@@ -739,7 +717,7 @@ test.describe('dictionary platform journeys', () => {
         const singleExampleSettings = await openDictionarySettings(page);
         await singleExampleSettings.getByLabel('Example translation').uncheck();
         await singleExampleSettings
-            .getByRole('button', { name: 'Save settings' })
+            .getByRole('button', { name: 'Save', exact: true })
             .click();
 
         await expect(
@@ -792,7 +770,7 @@ test.describe('dictionary platform journeys', () => {
         const pairedExampleSettings = await openDictionarySettings(page);
         await pairedExampleSettings.getByLabel('Example translation').check();
         await pairedExampleSettings
-            .getByRole('button', { name: 'Save settings' })
+            .getByRole('button', { name: 'Save', exact: true })
             .click();
 
         await expect(
@@ -1672,7 +1650,7 @@ test.describe('dictionary platform journeys', () => {
             .selectOption('de');
 
         await concurrentSettings
-            .getByRole('button', { name: 'Save settings' })
+            .getByRole('button', { name: 'Save', exact: true })
             .click();
 
         await expect(
@@ -2035,7 +2013,10 @@ test.describe('dictionary platform journeys', () => {
         await settings.getByLabel('Definition').check();
         await settings.getByLabel('Context example').check();
         await settings.getByLabel('Example translation').check();
-        await settings.getByRole('button', { name: 'Save settings' }).click();
+        await settings
+            .getByRole('button', { name: 'Save', exact: true })
+            .click();
+
         await expect(
             page.getByText('Dictionary settings saved.'),
         ).toBeVisible();

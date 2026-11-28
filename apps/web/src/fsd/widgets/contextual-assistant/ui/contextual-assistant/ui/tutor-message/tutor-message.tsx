@@ -266,25 +266,31 @@ export const TutorMessage = memo(function TutorMessage({
                 canonical.responseMetadata.readingChoices?.length ? (
                     <div className={styles.readingChoices}>
                         {canonical.responseMetadata.readingChoices.map(
-                            (title) => (
-                                <Button
-                                    key={title}
-                                    type='button'
-                                    variant='secondary'
-                                    size='compact'
-                                    leadingIcon={
-                                        <BookOpen size={14} aria-hidden />
-                                    }
-                                    onClick={() => onChooseReading(title)}
-                                >
-                                    <span
-                                        dir='auto'
-                                        className={styles.readingTitle}
+                            (title) => {
+                                function chooseSuggestedReading() {
+                                    onChooseReading?.(title);
+                                }
+
+                                return (
+                                    <Button
+                                        key={title}
+                                        type='button'
+                                        variant='secondary'
+                                        size='compact'
+                                        leadingIcon={
+                                            <BookOpen size={14} aria-hidden />
+                                        }
+                                        onClick={chooseSuggestedReading}
                                     >
-                                        {title}
-                                    </span>
-                                </Button>
-                            ),
+                                        <span
+                                            dir='auto'
+                                            className={styles.readingTitle}
+                                        >
+                                            {title}
+                                        </span>
+                                    </Button>
+                                );
+                            },
                         )}
                     </div>
                 ) : null}

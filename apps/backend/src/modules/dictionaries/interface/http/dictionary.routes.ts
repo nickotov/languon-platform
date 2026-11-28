@@ -1,10 +1,16 @@
 import {
+    dictionaryActorGuard,
+    type AuthenticateDictionaryActor,
+} from './dictionary-actor';
+import { createModuleApp } from '../../../../interface/http/module-app';
+import {
     actionAllowanceRequestMiddleware,
     actionAllowanceErrorResponse,
-} from '../../../ai-credits/infrastructure/action-allowance-consent';
+} from '../../../ai-credits/interface/http/action-allowance';
 import { randomUUID } from 'node:crypto';
 
-import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
+import type { OpenAPIHono } from '@hono/zod-openapi';
+import { createRoute, z } from '@hono/zod-openapi';
 import {
     CreateDictionaryCardRequestSchema,
     CreateDictionaryRequestSchema,
@@ -47,8 +53,8 @@ import {
 import { bodyLimit } from 'hono/body-limit';
 
 import type { DictionaryService } from '../../application/dictionary-service';
-import type { AuthHttpPolicy } from '../../../authentication/interface/http/auth-http-policy';
-import { authenticationRequestMetadata } from '../../../authentication/interface/http/auth-http-request';
+import type { AuthHttpPolicy } from '../../../../interface/http/auth-http-policy';
+import { requestMetadata } from '../../../../interface/http/request-metadata';
 import { DictionaryHttpError } from './dictionary-http-error';
 import { mapDictionaryHttpError } from './dictionary-http-error-mapping';
 
@@ -87,42 +93,34 @@ function correlationId(value: string | undefined): string {
 }
 
 export interface DictionaryRouteDependencies {
+    authenticate: AuthenticateDictionaryActor;
     policy: AuthHttpPolicy;
     service: DictionaryService;
 }
 
 export function createDictionaryRoutes({
+    authenticate,
     policy,
     service,
 }: DictionaryRouteDependencies): OpenAPIHono {
-    const requestContext = (
-        context: Parameters<typeof authenticationRequestMetadata>[0],
-    ) => {
-        const metadata = authenticationRequestMetadata(context, policy);
+    const requestContext = (context: Parameters<typeof requestMetadata>[0]) => {
+        const metadata = requestMetadata(context, policy);
 
         return {
             clientAddress: metadata.clientAddress,
             signal: metadata.signal,
         };
     };
-    const app = new OpenAPIHono({
-        defaultHook: (result, context) => {
-            if (result.success) {
-                return;
-            }
-
-            return context.json(
-                new DictionaryHttpError(
-                    'invalid_request',
-                    'The request is invalid.',
-                    400,
-                ).response(
-                    correlationId(context.req.header('X-Correlation-ID')),
-                ),
+    const app = createModuleApp((context) =>
+        context.json(
+            new DictionaryHttpError(
+                'invalid_request',
+                'The request is invalid.',
                 400,
-            );
-        },
-    });
+            ).response(correlationId(context.req.header('X-Correlation-ID'))),
+            400,
+        ),
+    );
 
     app.openAPIRegistry.registerComponent('securitySchemes', 'bearerAuth', {
         bearerFormat: 'JWT',
@@ -192,8 +190,7 @@ export function createDictionaryRoutes({
         );
     });
 
-    const bearer = (value: string | undefined) =>
-        policy.parseBearerAuthorization(value ?? null);
+    const actor = dictionaryActorGuard(policy, authenticate);
 
     app.openapi(
         createRoute({
@@ -211,7 +208,7 @@ export function createDictionaryRoutes({
         async (context) =>
             context.json(
                 await service.previewDictionaryDeletion(
-                    bearer(context.req.header('Authorization')),
+                    await actor(context),
                     requestContext(context),
                 ),
                 200,
@@ -238,7 +235,7 @@ export function createDictionaryRoutes({
         async (context) =>
             context.json(
                 await service.deleteDictionaries(
-                    bearer(context.req.header('Authorization')),
+                    await actor(context),
                     context.req.valid('header')['idempotency-key'],
                     context.req.valid('json'),
                     requestContext(context),
@@ -264,7 +261,7 @@ export function createDictionaryRoutes({
         async (context) =>
             context.json(
                 await service.previewDictionaryCardDeletion(
-                    bearer(context.req.header('Authorization')),
+                    await actor(context),
                     context.req.valid('param').dictionaryId,
                     requestContext(context),
                 ),
@@ -293,7 +290,7 @@ export function createDictionaryRoutes({
         async (context) =>
             context.json(
                 await service.deleteDictionaryCards(
-                    bearer(context.req.header('Authorization')),
+                    await actor(context),
                     context.req.valid('param').dictionaryId,
                     context.req.valid('header')['idempotency-key'],
                     context.req.valid('json'),
@@ -322,7 +319,7 @@ export function createDictionaryRoutes({
         async (context) =>
             context.json(
                 await service.previewDictionaryImport(
-                    bearer(context.req.header('Authorization')),
+                    await actor(context),
                     context.req.valid('json'),
                     requestContext(context),
                 ),
@@ -350,7 +347,7 @@ export function createDictionaryRoutes({
         async (context) =>
             context.json(
                 await service.importDictionary(
-                    bearer(context.req.header('Authorization')),
+                    await actor(context),
                     context.req.valid('header')['idempotency-key'],
                     context.req.valid('json'),
                     requestContext(context),
@@ -386,7 +383,7 @@ export function createDictionaryRoutes({
         }),
         async (context) => {
             const result = await service.exportDictionary(
-                bearer(context.req.header('Authorization')),
+                await actor(context),
                 context.req.valid('param').dictionaryId,
                 context.req.valid('query').format,
                 requestContext(context),
@@ -468,7 +465,7 @@ export function createDictionaryRoutes({
         async (context) =>
             context.json(
                 await service.listDictionaries(
-                    bearer(context.req.header('Authorization')),
+                    await actor(context),
                     context.req.valid('query'),
                     requestContext(context),
                 ),
@@ -498,7 +495,7 @@ export function createDictionaryRoutes({
             context.json(
                 {
                     dictionary: await service.createDictionary(
-                        bearer(context.req.header('Authorization')),
+                        await actor(context),
                         context.req.valid('header')['idempotency-key'],
                         context.req.valid('json'),
                         requestContext(context),
@@ -524,7 +521,7 @@ export function createDictionaryRoutes({
             context.json(
                 {
                     dictionary: await service.readDictionary(
-                        bearer(context.req.header('Authorization')),
+                        await actor(context),
                         context.req.valid('param').dictionaryId,
                         requestContext(context),
                     ),
@@ -555,7 +552,7 @@ export function createDictionaryRoutes({
             context.json(
                 {
                     dictionary: await service.updateDictionary(
-                        bearer(context.req.header('Authorization')),
+                        await actor(context),
                         context.req.valid('param').dictionaryId,
                         context.req.valid('json'),
                         requestContext(context),
@@ -585,19 +582,19 @@ export function createDictionaryRoutes({
                 tags: ['Dictionaries'],
             }),
             async (context) => {
-                const token = bearer(context.req.header('Authorization'));
+                const principal = await actor(context);
                 const id = context.req.valid('param').dictionaryId;
                 const input = context.req.valid('json');
                 const dictionary =
                     lifecycle === 'archive'
                         ? await service.archiveDictionary(
-                              token,
+                              principal,
                               id,
                               input,
                               requestContext(context),
                           )
                         : await service.restoreDictionary(
-                              token,
+                              principal,
                               id,
                               input,
                               requestContext(context),
@@ -629,7 +626,7 @@ export function createDictionaryRoutes({
         async (context) =>
             context.json(
                 await service.listCards(
-                    bearer(context.req.header('Authorization')),
+                    await actor(context),
                     context.req.valid('param').dictionaryId,
                     context.req.valid('query'),
                     requestContext(context),
@@ -659,7 +656,7 @@ export function createDictionaryRoutes({
         async (context) =>
             context.json(
                 await service.createCard(
-                    bearer(context.req.header('Authorization')),
+                    await actor(context),
                     context.req.valid('param').dictionaryId,
                     context.req.valid('json'),
                     requestContext(context),
@@ -683,7 +680,7 @@ export function createDictionaryRoutes({
         async (context) =>
             context.json(
                 await service.readCard(
-                    bearer(context.req.header('Authorization')),
+                    await actor(context),
                     context.req.valid('param').dictionaryId,
                     context.req.valid('param').cardId,
                     requestContext(context),
@@ -713,7 +710,7 @@ export function createDictionaryRoutes({
         async (context) =>
             context.json(
                 await service.updateCard(
-                    bearer(context.req.header('Authorization')),
+                    await actor(context),
                     context.req.valid('param').dictionaryId,
                     context.req.valid('param').cardId,
                     context.req.valid('json'),
@@ -745,20 +742,20 @@ export function createDictionaryRoutes({
                 tags: ['Dictionary cards'],
             }),
             async (context) => {
-                const token = bearer(context.req.header('Authorization'));
+                const principal = await actor(context);
                 const params = context.req.valid('param');
                 const input = context.req.valid('json');
                 const response =
                     lifecycle === 'archive'
                         ? await service.archiveCard(
-                              token,
+                              principal,
                               params.dictionaryId,
                               params.cardId,
                               input,
                               requestContext(context),
                           )
                         : await service.restoreCard(
-                              token,
+                              principal,
                               params.dictionaryId,
                               params.cardId,
                               input,
@@ -791,7 +788,7 @@ export function createDictionaryRoutes({
         async (context) =>
             context.json(
                 await service.reorderCards(
-                    bearer(context.req.header('Authorization')),
+                    await actor(context),
                     context.req.valid('param').dictionaryId,
                     context.req.valid('json'),
                     requestContext(context),
@@ -821,7 +818,7 @@ export function createDictionaryRoutes({
         async (context) =>
             context.json(
                 await service.rotateShare(
-                    bearer(context.req.header('Authorization')),
+                    await actor(context),
                     context.req.valid('param').dictionaryId,
                     context.req.valid('json').expectedDictionaryVersion,
                     requestContext(context),
@@ -886,7 +883,7 @@ export function createDictionaryRoutes({
             context.json(
                 {
                     dictionary: await service.forkShared(
-                        bearer(context.req.header('Authorization')),
+                        await actor(context),
                         context.req.valid('param').shareId,
                         context.req.valid('header')['x-languon-share-key'] ??
                             '',

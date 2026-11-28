@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 
-import { SignupPage } from '@/fsd/pages/signup/ui/signup-page/signup-page';
+import { SignupPage } from '@/fsd/pages/signup';
 import { localizedMetadata } from '@/fsd/shared/i18n/metadata';
 
 export async function generateMetadata(): Promise<Metadata> {

@@ -1,8 +1,7 @@
-import { useQuery } from '@tanstack/react-query';
+import { useWorkbookReader } from '../../../../hooks/use-workbook-reader';
+
 import type { Workbook } from '@languon/contracts';
-import { knowledgeApi } from '@/fsd/entities/knowledge';
-import { useSessionStore } from '@/fsd/entities/session';
-import { useAuth } from '@/fsd/features/auth';
+
 import { LearningNote } from '../../../learning-note/learning-note';
 import type { WorkbookLabels } from '@/fsd/features/workbooks';
 import { Button, InlineAlert, LoadingState } from '@/fsd/shared/ui';
@@ -19,24 +18,10 @@ export function WorkbookReader({
     onSelect: (id: string) => void;
     labels: WorkbookLabels;
 }) {
-    const { requestWithSession } = useAuth();
-    const actorId = useSessionStore((state) => state.user?.id);
-    const notes = workbook.notes.filter((note) => note.status === 'saved');
-    const index = Math.max(
-        0,
-        notes.findIndex((note) => note.id === selectedId),
+    const { index, notes, selected, query } = useWorkbookReader(
+        workbook,
+        selectedId,
     );
-    const selected = notes[index];
-    const query = useQuery({
-        queryKey: ['workbook-note', actorId, selected?.id, workbook.version],
-        queryFn: ({ signal }) =>
-            requestWithSession((token) =>
-                knowledgeApi.read(token, selected!.id, signal),
-            ),
-        enabled: Boolean(selected),
-        retry: false,
-        gcTime: 0,
-    });
 
     function previous() {
         const note = notes[index - 1];

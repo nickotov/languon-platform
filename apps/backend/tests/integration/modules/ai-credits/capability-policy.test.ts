@@ -11,10 +11,8 @@ import {
 import { usersTable } from '../../../../src/modules/users/infrastructure/persistence/drizzle/schema';
 import { adminMembershipsTable } from '../../../../src/modules/administration/infrastructure/persistence/drizzle/schema';
 import { capabilityPolicyRevisionsTable } from '../../../../src/modules/ai-credits/infrastructure/persistence/drizzle/capability-policy-schema';
-import {
-    CapabilityPolicyConflictError,
-    DrizzleCapabilityPolicyParticipant,
-} from '../../../../src/modules/ai-credits/infrastructure/persistence/drizzle/drizzle-capability-policy-participant';
+import { DrizzleCapabilityPolicyParticipant } from '../../../../src/modules/ai-credits/infrastructure/persistence/drizzle/drizzle-capability-policy-participant';
+import { CapabilityPolicyConflictError } from '../../../../src/modules/ai-credits/domain/charging-policy-errors';
 import { AdminAccessDeniedError } from '../../../../src/modules/administration/application/administration-errors';
 
 describe.runIf(isDatabaseIntegrationEnabled())(

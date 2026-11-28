@@ -14,6 +14,7 @@ import {
 describe('bounded learning-content capability registry', () => {
     it('binds every advertised kind to schemas, validation, source authority and a compact context policy', () => {
         expect(learningContentRegistry.map(({ kind }) => kind)).toEqual([
+            'audio',
             'prose',
             'vocabulary',
             'grammar',

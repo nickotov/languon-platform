@@ -1,3 +1,13 @@
+import { loadTextRoutingEnvironment } from './text-routing-environment';
+import { loadTextAiProviderCredentials } from './text-ai-provider-environment';
+import { loadTextsAdmissionEnvironment } from './texts-admission-environment';
+import { enabledFlag, sentenceGenerationFormat } from './generation-flags';
+import { loadAdministrationEnvironment } from './administration-environment';
+import {
+    dictionarySecretSchema,
+    isObviousPlaceholder,
+} from './dictionary-secret';
+import { loadSpeechRolloutEnvironment } from './speech-rollout-environment';
 import { knowledgeTranscriptionEnvironmentShape } from './knowledge-transcription-environment';
 import { Buffer } from 'node:buffer';
 import { isIP } from 'node:net';
@@ -36,15 +46,6 @@ const SecretSchema = z.string().superRefine((secret, context) => {
         context.addIssue({
             code: 'custom',
             message: `Authentication secrets must contain at least ${minimumSecretBytes} bytes.`,
-        });
-    }
-});
-
-const DictionarySecretSchema = z.string().superRefine((secret, context) => {
-    if (Buffer.byteLength(secret, 'utf8') < minimumSecretBytes) {
-        context.addIssue({
-            code: 'custom',
-            message: `Dictionary secrets must contain at least ${minimumSecretBytes} bytes.`,
         });
     }
 });
@@ -109,10 +110,7 @@ const RawEnvironmentSchema = z
         DICTIONARY_JOB_API_DISCARDABLE_FORMATS: z.string().default(''),
         DICTIONARY_JOB_API_ENQUEUED_FORMATS: z.string().default(''),
         DICTIONARY_JOB_API_READABLE_FORMATS: z.string().default(''),
-        DICTIONARY_AI_CREDIT_ENFORCEMENT_ENABLED: z
-            .enum(['true', 'false'])
-            .default('false'),
-        DICTIONARY_HMAC_SECRET: DictionarySecretSchema,
+        DICTIONARY_HMAC_SECRET: dictionarySecretSchema,
         KNOWLEDGE_REFERENCE_CHAR_LIMIT: z.coerce
             .number()
             .int()
@@ -125,21 +123,13 @@ const RawEnvironmentSchema = z
             .min(1)
             .max(80_000)
             .default(40_000),
-        LEARNING_SENTENCE_GENERATION_FORMAT: z
-            .enum(['sentence-generation:v1', 'sentence-generation:v2'])
-            .default('sentence-generation:v1'),
+        LEARNING_SENTENCE_GENERATION_FORMAT: sentenceGenerationFormat,
         LEARNING_SENTENCES_ENABLED: z
             .enum(['true', 'false'])
             .default('false')
             .transform((value) => value === 'true'),
-        SPEECH_PLAYBACK_ENABLED: z
-            .enum(['true', 'false'])
-            .default('false')
-            .transform((value) => value === 'true'),
-        SPEECH_GENERATION_ENABLED: z
-            .enum(['true', 'false'])
-            .default('false')
-            .transform((value) => value === 'true'),
+        SPEECH_PLAYBACK_ENABLED: enabledFlag,
+        SPEECH_GENERATION_ENABLED: enabledFlag,
         LEARNING_FLASHCARDS_ENABLED: z
             .enum(['true', 'false'])
             .default('true')
@@ -261,9 +251,12 @@ export type Environment = Omit<
     | 'DICTIONARY_JOB_API_DISCARDABLE_FORMATS'
     | 'DICTIONARY_JOB_API_ENQUEUED_FORMATS'
     | 'DICTIONARY_JOB_API_READABLE_FORMATS'
-    | 'DICTIONARY_AI_CREDIT_ENFORCEMENT_ENABLED'
 > & {
     ADMIN_BASE_URL: string;
+    textsAdmissions: ReturnType<typeof loadTextsAdmissionEnvironment>;
+    textRouting: ReturnType<typeof loadTextRoutingEnvironment>;
+    administration: ReturnType<typeof loadAdministrationEnvironment>;
+    speechRollout: ReturnType<typeof loadSpeechRolloutEnvironment>;
     AUTH_ACCESS_TOKEN_TTL: number;
     AUTH_ALLOWED_ORIGINS: string[];
     AUTH_EMAIL_DELIVERY_MODE: AuthEmailDeliveryMode;
@@ -442,7 +435,6 @@ export function loadEnvironment(
         DICTIONARY_JOB_API_DISCARDABLE_FORMATS: _rawDiscardableFormats,
         DICTIONARY_JOB_API_ENQUEUED_FORMATS: _rawEnqueuedFormats,
         DICTIONARY_JOB_API_READABLE_FORMATS: _rawReadableFormats,
-        DICTIONARY_AI_CREDIT_ENFORCEMENT_ENABLED: _rawAiCreditEnforcement,
         ...environment
     } = raw;
     const dictionaryJobCapabilities = {
@@ -530,8 +522,23 @@ export function loadEnvironment(
         'LEARNING_SENTENCES_ENABLED',
     ]);
 
+    const credentials = loadTextAiProviderCredentials(values);
+    const administration = loadAdministrationEnvironment(values, credentials);
+
     return {
         ...environment,
+        textsAdmissions: loadTextsAdmissionEnvironment(values),
+        administration,
+        textRouting: loadTextRoutingEnvironment(
+            values,
+            administration,
+            credentials,
+        ),
+        speechRollout: loadSpeechRolloutEnvironment(values, {
+            role: 'api',
+            deployed,
+            generationEnabled: raw.SPEECH_GENERATION_ENABLED,
+        }),
         ADMIN_BASE_URL: adminBaseUrl,
         AUTH_ACCESS_TOKEN_TTL: accessTokenTtl,
         AUTH_ALLOWED_ORIGINS: allowedOrigins,
@@ -555,7 +562,7 @@ export function loadEnvironment(
         DICTIONARY_GENERATION_PROVIDER_BUDGET:
             dictionaryGenerationProviderBudget,
         DICTIONARY_AI_CREDIT_ENFORCEMENT_ENABLED:
-            _rawAiCreditEnforcement === 'true',
+            administration.creditEnforcementEnabled,
         DICTIONARY_DOCUMENT_LIFECYCLE_ENABLED: documentTermsLifecycleEnabled,
         DICTIONARY_DOCUMENT_STORAGE: dictionaryDocumentStorage,
         DICTIONARY_DOCUMENT_UPLOAD_AUTHORIZATION_ENABLED:
@@ -743,21 +750,4 @@ function configurationError(path: string, message: string): z.ZodError {
             path: [path],
         },
     ]);
-}
-
-function isObviousPlaceholder(secret: string): boolean {
-    const normalized = secret.toLowerCase();
-    const placeholderFragments = [
-        'change-me',
-        'development-only',
-        'example',
-        'local-only',
-        'placeholder',
-    ];
-
-    return (
-        placeholderFragments.some((fragment) =>
-            normalized.includes(fragment),
-        ) || new Set(secret).size < 8
-    );
 }

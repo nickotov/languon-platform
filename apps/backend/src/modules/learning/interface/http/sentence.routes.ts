@@ -1,7 +1,12 @@
 import {
+    learningTargetGuard,
+    type AuthenticateLearner,
+} from './learning-target';
+import { createModuleApp } from '../../../../interface/http/module-app';
+import {
     actionAllowanceRequestMiddleware,
     actionAllowanceErrorResponse,
-} from '../../../ai-credits/infrastructure/action-allowance-consent';
+} from '../../../ai-credits/interface/http/action-allowance';
 import {
     SentenceLibraryQuerySchema,
     SentenceLibraryListResponseSchema,
@@ -18,7 +23,8 @@ import {
     SentencePreparationBatchSchema,
 } from '@languon/contracts';
 import { randomUUID } from 'node:crypto';
-import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
+import type { OpenAPIHono } from '@hono/zod-openapi';
+import { createRoute, z } from '@hono/zod-openapi';
 import {
     DictionaryIdParamsSchema,
     DictionaryShareKeyHeadersSchema,
@@ -46,8 +52,8 @@ import { bodyLimit } from 'hono/body-limit';
 import { HTTPException } from 'hono/http-exception';
 import type { Context } from 'hono';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
-import type { AuthHttpPolicy } from '../../../authentication/interface/http/auth-http-policy';
-import { authenticationRequestMetadata } from '../../../authentication/interface/http/auth-http-request';
+import type { AuthHttpPolicy } from '../../../../interface/http/auth-http-policy';
+import { requestMetadata } from '../../../../interface/http/request-metadata';
 import { mapDictionaryHttpError } from '../../../dictionaries/interface/http/dictionary-http-error-mapping';
 import {
     SentenceConflictError,
@@ -63,10 +69,7 @@ import {
     LearningInvalidRequestError,
     LearningUnavailableError,
 } from '../../domain/errors';
-import type {
-    SentencePracticeService,
-    LearningTarget,
-} from '../../application/sentence-practice-service';
+import type { SentencePracticeService } from '../../application/sentence-practice-service';
 
 const json = (schema: z.ZodType, description: string) => ({
     content: { 'application/json': { schema } },
@@ -121,23 +124,17 @@ const failure = (
 };
 
 export function createSentenceRoutes({
+    authenticate,
     policy,
     service,
 }: {
+    authenticate: AuthenticateLearner;
     policy: AuthHttpPolicy;
     service: SentencePracticeService;
 }): OpenAPIHono {
-    const app = new OpenAPIHono({
-        defaultHook: (result, context) =>
-            result.success
-                ? undefined
-                : failure(
-                      context,
-                      'invalid_request',
-                      400,
-                      'The request is invalid.',
-                  ),
-    });
+    const app = createModuleApp((context) =>
+        failure(context, 'invalid_request', 400, 'The request is invalid.'),
+    );
 
     app.openAPIRegistry.registerComponent('securitySchemes', 'bearerAuth', {
         type: 'http',
@@ -350,28 +347,13 @@ export function createSentenceRoutes({
             params,
             ...(shared ? { headers: DictionaryShareKeyHeadersSchema } : {}),
         };
-        const target = (context: Context): LearningTarget => {
-            const authorization = context.req.header('Authorization');
-            const accessToken =
-                authorization === undefined
-                    ? undefined
-                    : policy.parseBearerAuthorization(authorization);
-
-            return shared
-                ? {
-                      kind: 'shared',
-                      shareId: context.req.param('shareId')!,
-                      shareKey: context.req.header('x-languon-share-key')!,
-                      ...(accessToken ? { accessToken } : {}),
-                  }
-                : {
-                      kind: 'owner',
-                      dictionaryId: context.req.param('dictionaryId')!,
-                      ...(accessToken ? { accessToken } : {}),
-                  };
-        };
-        const metadata = (context: Context) =>
-            authenticationRequestMetadata(context, policy);
+        const target = learningTargetGuard(
+            policy,
+            service.admission,
+            authenticate,
+            shared,
+        );
+        const metadata = (context: Context) => requestMetadata(context, policy);
         const security = [{ bearerAuth: [] as string[] }];
         app.openapi(
             createRoute({
@@ -390,7 +372,7 @@ export function createSentenceRoutes({
             async (c) =>
                 c.json(
                     await service.listLibrary(
-                        target(c),
+                        await target(c),
                         c.req.valid('query'),
                         metadata(c),
                     ),
@@ -418,7 +400,7 @@ export function createSentenceRoutes({
             async (c) =>
                 c.json(
                     await service.detailLibrary(
-                        target(c),
+                        await target(c),
                         c.req.param('exerciseId'),
                         metadata(c),
                     ),
@@ -446,7 +428,7 @@ export function createSentenceRoutes({
             async (c) =>
                 c.json(
                     await service.snapshotLibrary(
-                        target(c),
+                        await target(c),
                         c.req.valid('json'),
                         metadata(c),
                     ),
@@ -474,7 +456,7 @@ export function createSentenceRoutes({
             async (c) =>
                 c.json(
                     await service.mutateLibrary(
-                        target(c),
+                        await target(c),
                         c.req.valid('json'),
                         metadata(c),
                     ),
@@ -502,7 +484,7 @@ export function createSentenceRoutes({
             async (c) =>
                 c.json(
                     await service.startPreparation(
-                        target(c),
+                        await target(c),
                         c.req.valid('json'),
                         metadata(c),
                     ),
@@ -530,7 +512,7 @@ export function createSentenceRoutes({
             async (c) =>
                 c.json(
                     await service.getPreparation(
-                        target(c),
+                        await target(c),
                         c.req.param('preparationId'),
                         metadata(c),
                     ),
@@ -559,7 +541,7 @@ export function createSentenceRoutes({
             async (c) =>
                 c.json(
                     await service.commandPreparation(
-                        target(c),
+                        await target(c),
                         c.req.param('preparationId'),
                         c.req.valid('json'),
                         metadata(c),
@@ -589,7 +571,7 @@ export function createSentenceRoutes({
             async (c) =>
                 c.json(
                     await service.preparationBatches(
-                        target(c),
+                        await target(c),
                         c.req.param('preparationId'),
                         c.req.valid('query'),
                         metadata(c),
@@ -618,7 +600,7 @@ export function createSentenceRoutes({
             async (c) =>
                 c.json(
                     await service.preparedBatch(
-                        target(c),
+                        await target(c),
                         c.req.param('batchId'),
                         metadata(c),
                     ),
@@ -646,7 +628,7 @@ export function createSentenceRoutes({
             async (c) =>
                 c.json(
                     await service.prepare(
-                        target(c),
+                        await target(c),
                         SentencePrepareRequestSchema.parse(c.req.valid('json')),
                         metadata(c),
                     ),
@@ -674,7 +656,7 @@ export function createSentenceRoutes({
             }),
             async (c) => {
                 const result = await service.next(
-                    target(c),
+                    await target(c),
                     SentenceNextRequestSchema.parse(c.req.valid('json')),
                     metadata(c),
                 );
@@ -698,7 +680,7 @@ export function createSentenceRoutes({
             async (c) =>
                 c.json(
                     await service.getJob(
-                        target(c),
+                        await target(c),
                         c.req.param('jobId')!,
                         metadata(c),
                     ),
@@ -720,7 +702,7 @@ export function createSentenceRoutes({
             async (c) =>
                 c.json(
                     await service.cancelJob(
-                        target(c),
+                        await target(c),
                         c.req.param('jobId')!,
                         metadata(c),
                     ),
@@ -749,7 +731,7 @@ export function createSentenceRoutes({
             async (c) =>
                 c.json(
                     await service.enqueueCheck(
-                        target(c),
+                        await target(c),
                         c.req.param('exerciseId')!,
                         SentenceCheckRequestSchema.parse(c.req.valid('json')),
                         metadata(c),
@@ -775,7 +757,7 @@ export function createSentenceRoutes({
             async (c) =>
                 c.json(
                     await service.attempts(
-                        target(c),
+                        await target(c),
                         SentenceAttemptsQuerySchema.parse(c.req.valid('query')),
                         metadata(c),
                     ),
@@ -800,7 +782,7 @@ export function createSentenceRoutes({
             async (c) =>
                 c.json(
                     await service.progress(
-                        target(c),
+                        await target(c),
                         SentenceProgressQuerySchema.parse(c.req.valid('query')),
                         metadata(c),
                     ),
@@ -829,7 +811,7 @@ export function createSentenceRoutes({
             async (c) =>
                 c.json(
                     await service.revealReference(
-                        target(c),
+                        await target(c),
                         c.req.param('exerciseId')!,
                         SentenceReferenceRevealRequestSchema.parse(
                             c.req.valid('json'),
@@ -860,7 +842,7 @@ export function createSentenceRoutes({
             async (c) =>
                 c.json(
                     await service.manualReviews(
-                        target(c),
+                        await target(c),
                         SentenceManualReviewsQuerySchema.parse(
                             c.req.valid('query'),
                         ),

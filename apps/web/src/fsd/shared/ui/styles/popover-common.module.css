@@ -42,7 +42,7 @@
 }
 
 .header {
-    color: var(--neutral-500);
+    color: var(--text-tertiary);
     font-size: var(--size-11);
     font-weight: 600;
     letter-spacing: 0.05em;

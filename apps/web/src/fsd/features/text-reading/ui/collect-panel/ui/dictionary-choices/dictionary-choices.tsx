@@ -1,6 +1,7 @@
-import { useEffect, useState, type ChangeEvent } from 'react';
+import { useDictionaryVisibility } from '../../../../hooks/use-dictionary-visibility';
+import { useState, type ChangeEvent } from 'react';
 import { BookMarked, Check, Info, Search } from 'lucide-react';
-import { dictionaryApi } from '@/fsd/entities/dictionary';
+
 import type { RequestWithTextSession } from '@/fsd/entities/texts';
 import { Input } from '@/fsd/shared/ui';
 import { useReadingCopy } from '../../../../hooks/use-reading-copy';
@@ -13,7 +14,7 @@ export function DictionaryChoices({
     setChosen,
     requestWithSession,
 }: {
-    c: CollectController;
+    c: Pick<CollectController, 'direction' | 'dictionaries'>;
     chosen: string;
     setChosen: (id: string) => void;
     requestWithSession?: RequestWithTextSession | undefined;
@@ -21,30 +22,7 @@ export function DictionaryChoices({
     const t = useReadingCopy();
     const [from, to] = c.direction;
     const [query, setQuery] = useState('');
-    const [hidden, setHidden] = useState(false);
-    useEffect(() => {
-        setHidden(false);
-        if (!chosen || !requestWithSession) {
-            return;
-        }
-
-        const control = new AbortController();
-        void requestWithSession((token) =>
-            dictionaryApi.readDictionary(token, chosen, control.signal),
-        )
-            .then((response) => {
-                if (!control.signal.aborted) {
-                    setHidden(
-                        !response.dictionary.settings.values
-                            .definitionEnabled ||
-                            !response.dictionary.settings.values.exampleEnabled,
-                    );
-                }
-            })
-            .catch(() => undefined);
-
-        return () => control.abort();
-    }, [chosen, requestWithSession]);
+    const { hidden } = useDictionaryVisibility(chosen, requestWithSession);
 
     const normalizedQuery = query.trim().toLocaleLowerCase();
     const matchingDictionaries = c.dictionaries.filter((dictionary) =>

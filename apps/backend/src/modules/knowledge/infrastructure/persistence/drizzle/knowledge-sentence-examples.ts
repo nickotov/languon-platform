@@ -4,9 +4,9 @@ import type { KnowledgeSentenceIdentity } from '../../../application/knowledge-s
 import type {
     SentenceEntry,
     SentenceGeneratedContent,
-} from '../../../../learning/domain/sentence-types';
-import { sentenceLanguageMatches } from '../../../../learning/domain/sentence-language';
-import { sentenceGraphemeBoundaries } from '../../../../learning/domain/sentence-content';
+} from '../../../../learning';
+import { sentenceLanguageMatches } from '../../../../learning';
+import { sentenceGraphemeBoundaries } from '../../../../learning';
 import { DrizzleKnowledgeSentenceTransaction } from './knowledge-sentence-transaction';
 import type { KnowledgeTransaction } from './knowledge-transaction';
 import type { VocabularyPracticeContent } from './vocabulary-practice-source';

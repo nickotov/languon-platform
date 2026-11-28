@@ -1,3 +1,4 @@
+import type { HttpRequestMetadata } from '../../../../interface/http/request-metadata';
 import type {
     AuthenticationSuccessResponse,
     CurrentUserResponse,
@@ -6,13 +7,12 @@ import type {
 import type { AccessTokenSigner } from '../../application/ports/access-token';
 import type { AuthenticationService } from '../../application/authentication-service';
 import type {
-    AuthHttpRequestMetadata,
     AuthenticationHttpOperations,
     AuthenticationHttpResult,
     PasswordLoginHttpResult,
 } from './authentication-http-operations';
 
-function context(metadata: AuthHttpRequestMetadata) {
+function context(metadata: HttpRequestMetadata) {
     return {
         clientAddress: metadata.clientAddress,
         correlationId: metadata.correlationId,
@@ -84,7 +84,7 @@ export class AuthenticationHttpController implements AuthenticationHttpOperation
 
     public async signUp(
         input: Parameters<AuthenticationHttpOperations['signUp']>[0],
-        metadata: AuthHttpRequestMetadata,
+        metadata: HttpRequestMetadata,
     ) {
         const result = await this.authentication.signUp({
             ...input,
@@ -101,7 +101,7 @@ export class AuthenticationHttpController implements AuthenticationHttpOperation
         input: Parameters<
             AuthenticationHttpOperations['resendEmailVerification']
         >[0],
-        metadata: AuthHttpRequestMetadata,
+        metadata: HttpRequestMetadata,
     ) {
         const result = await this.authentication.resendEmailVerification({
             ...input,
@@ -116,7 +116,7 @@ export class AuthenticationHttpController implements AuthenticationHttpOperation
 
     public async verifyEmail(
         input: Parameters<AuthenticationHttpOperations['verifyEmail']>[0],
-        metadata: AuthHttpRequestMetadata,
+        metadata: HttpRequestMetadata,
     ) {
         return authenticatedResult(
             await this.authentication.verifyEmail({
@@ -128,7 +128,7 @@ export class AuthenticationHttpController implements AuthenticationHttpOperation
 
     public async loginWithPassword(
         input: Parameters<AuthenticationHttpOperations['loginWithPassword']>[0],
-        metadata: AuthHttpRequestMetadata,
+        metadata: HttpRequestMetadata,
     ): Promise<PasswordLoginHttpResult> {
         const result = await this.authentication.passwordLogin({
             ...input,
@@ -149,7 +149,7 @@ export class AuthenticationHttpController implements AuthenticationHttpOperation
 
     public async forgotPassword(
         input: Parameters<AuthenticationHttpOperations['forgotPassword']>[0],
-        metadata: AuthHttpRequestMetadata,
+        metadata: HttpRequestMetadata,
     ) {
         const result = await this.authentication.forgotPassword({
             ...input,
@@ -161,7 +161,7 @@ export class AuthenticationHttpController implements AuthenticationHttpOperation
 
     public resetPassword(
         input: Parameters<AuthenticationHttpOperations['resetPassword']>[0],
-        metadata: AuthHttpRequestMetadata,
+        metadata: HttpRequestMetadata,
     ) {
         return this.authentication.resetPassword({
             ...input,
@@ -171,7 +171,7 @@ export class AuthenticationHttpController implements AuthenticationHttpOperation
 
     public async refresh(
         refreshCredential: string,
-        metadata: AuthHttpRequestMetadata,
+        metadata: HttpRequestMetadata,
     ) {
         return authenticatedResult(
             await this.authentication.refresh({
@@ -183,7 +183,7 @@ export class AuthenticationHttpController implements AuthenticationHttpOperation
 
     public logout(
         refreshCredential: string | null,
-        metadata: AuthHttpRequestMetadata,
+        metadata: HttpRequestMetadata,
     ) {
         return this.authentication.logout({
             context: context(metadata),
@@ -194,7 +194,7 @@ export class AuthenticationHttpController implements AuthenticationHttpOperation
     public async logoutAll(
         accessToken: string,
         _refreshCredential: string | null,
-        metadata: AuthHttpRequestMetadata,
+        metadata: HttpRequestMetadata,
     ) {
         const claims = await this.requirePrincipal(accessToken);
         await this.authentication.requireActiveSession({
@@ -211,7 +211,7 @@ export class AuthenticationHttpController implements AuthenticationHttpOperation
     public async changePassword(
         accessToken: string,
         input: Parameters<AuthenticationHttpOperations['changePassword']>[1],
-        metadata: AuthHttpRequestMetadata,
+        metadata: HttpRequestMetadata,
     ) {
         const claims = await this.requirePrincipal(accessToken);
         await this.authentication.requireActiveSession({
@@ -230,7 +230,7 @@ export class AuthenticationHttpController implements AuthenticationHttpOperation
 
     public async currentUser(
         accessToken: string,
-        _metadata: AuthHttpRequestMetadata,
+        _metadata: HttpRequestMetadata,
     ): Promise<CurrentUserResponse> {
         const claims = await this.requirePrincipal(accessToken);
         const { account, session } =

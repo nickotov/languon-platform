@@ -1,3 +1,4 @@
+import type { AdminMutationPrincipal } from '../../administration';
 import type {
     AccountingRecord,
     AccountingRecordRequest,
@@ -19,8 +20,7 @@ export interface PurchaseCreditRevocation {
 export interface AccountingStore {
     record(
         input: AccountingRecordRequest,
-        actorId: string,
-        at: Date,
+        principal: AdminMutationPrincipal,
     ): Promise<AccountingRecord>;
     refundContext(paymentId: string): Promise<AccountingRefundContext>;
     list(input: { before?: Date; limit: number }): Promise<AccountingRecord[]>;

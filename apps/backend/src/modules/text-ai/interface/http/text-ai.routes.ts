@@ -1,4 +1,6 @@
-import { createRoute, OpenAPIHono } from '@hono/zod-openapi';
+import { createModuleApp } from '../../../../interface/http/module-app';
+import type { OpenAPIHono } from '@hono/zod-openapi';
+import { createRoute } from '@hono/zod-openapi';
 import {
     TextAiErrorResponseSchema,
     TextAiModelsResponseSchema,
@@ -6,11 +8,11 @@ import {
     UpdateTextAiPreferenceRequestSchema,
 } from '@languon/contracts';
 import { bodyLimit } from 'hono/body-limit';
-import type { AuthenticationService } from '../../../authentication/application/authentication-service';
-import type { AccessTokenSigner } from '../../../authentication/application/ports/access-token';
+import type { AuthenticationService } from '../../../authentication';
+import type { AccessTokenSigner } from '../../../authentication';
 import { AuthHttpError } from '../../../authentication/interface/http/auth-http-error';
 import { mapAuthenticationHttpError } from '../../../authentication/interface/http/auth-http-error-mapping';
-import type { AuthHttpPolicy } from '../../../authentication/interface/http/auth-http-policy';
+import type { AuthHttpPolicy } from '../../../../interface/http/auth-http-policy';
 import type { TextAiPreferenceService } from '../../application/text-ai-preference-service';
 import {
     TextAiModelUnavailableError,
@@ -27,20 +29,16 @@ export interface TextAiRouteDependencies {
 export function createTextAiRoutes(
     dependencies: TextAiRouteDependencies,
 ): OpenAPIHono {
-    const app = new OpenAPIHono({
-        defaultHook: (result, context) => {
-            if (!result.success) {
-                return context.json(
-                    new AuthHttpError(
-                        'invalid_request',
-                        'The request is invalid.',
-                        400,
-                    ).response(),
-                    400,
-                );
-            }
-        },
-    });
+    const app = createModuleApp((context) =>
+        context.json(
+            new AuthHttpError(
+                'invalid_request',
+                'The request is invalid.',
+                400,
+            ).response(),
+            400,
+        ),
+    );
 
     app.openAPIRegistry.registerComponent('securitySchemes', 'bearerAuth', {
         type: 'http',

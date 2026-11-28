@@ -82,7 +82,10 @@ import {
     type PasswordLoginRequest,
 } from '@languon/contracts';
 
-import { accessTokenStore } from '../auth/access-token-store';
+import {
+    accessTokenStore,
+    AdminPrincipalChangedError,
+} from '../auth/access-token-store';
 import { adminRefreshCoordinator } from '../auth/admin-refresh-coordinator';
 
 export type AdminApiErrorDetail = AdminErrorResponse['error'];
@@ -90,6 +93,7 @@ export type AdminApiErrorDetail = AdminErrorResponse['error'];
 export class AdminApiError extends BrowserApiError<AdminApiErrorDetail> {
     public override readonly name = 'AdminApiError';
     public readonly statusCode = this.status;
+    public readonly principalRevision = accessTokenStore.current().revision;
 }
 
 export function resolveAdminApiUrl(
@@ -124,33 +128,63 @@ export async function authorized<TResponse>(
     responseSchema: { parse(value: unknown): TResponse },
     signal?: AbortSignal,
 ) {
-    let accessToken =
-        accessTokenStore.getUsable() ?? (await refreshAccessToken(signal));
+    return requestForCurrentAdmin(
+        (accessToken) =>
+            client.request(path, { accessToken, responseSchema, signal }),
+        signal,
+        true,
+    );
+}
+
+async function requestForCurrentAdmin<T>(
+    send: (accessToken: string) => Promise<T>,
+    signal: AbortSignal | undefined,
+    retryAuthentication: boolean,
+): Promise<T> {
+    const initial = accessTokenStore.current();
+    if (initial.signedOut) {
+        throw new AdminApiError(401, {
+            code: 'authentication_required',
+            correlationId: 'signed-out',
+            message: 'Authentication is required.',
+        });
+    }
+
+    let token = accessTokenStore.getUsable();
+    if (!token) {
+        const refreshed = await refreshSession(signal);
+        const revision = initial.revision + (initial.ownerId === null ? 1 : 0);
+        accessTokenStore.assertRevision(revision);
+        token = refreshed.accessToken;
+    }
+
+    const revision = accessTokenStore.current().revision;
+    const dispatch = async (bearer: string) => {
+        try {
+            return await send(bearer);
+        } finally {
+            // An old success or denial must never update the new owner's UI or permissions.
+            accessTokenStore.assertRevision(revision);
+        }
+    };
 
     try {
-        return await client.request(path, {
-            accessToken,
-            responseSchema,
-            signal,
-        });
+        return await dispatch(token);
     } catch (error) {
-        if (!isAuthenticationRequiredError(error)) {
+        if (!retryAuthentication || !isAuthenticationRequiredError(error)) {
             throw error;
         }
 
-        accessTokenStore.clear();
-        accessToken = await refreshAccessToken(signal);
+        accessTokenStore.assertRevision(revision);
+        let replacement = accessTokenStore.getUsable();
+        if (!replacement || replacement === token) {
+            const refreshed = await refreshSession(signal);
+            accessTokenStore.assertRevision(revision);
+            replacement = refreshed.accessToken;
+        }
 
-        return client.request(path, {
-            accessToken,
-            responseSchema,
-            signal,
-        });
+        return dispatch(replacement);
     }
-}
-
-async function refreshAccessToken(signal?: AbortSignal): Promise<string> {
-    return (await refreshSession(signal)).accessToken;
 }
 
 async function refreshSession(signal?: AbortSignal) {
@@ -164,6 +198,7 @@ async function refreshSession(signal?: AbortSignal) {
             .request('/admin/auth/refresh', {
                 body: {},
                 bodySchema: RefreshRequestSchema,
+                signal: AbortSignal.timeout(10_000),
                 method: 'POST',
                 responseSchema: PasskeyAuthenticationVerifyResponseSchema,
             })
@@ -176,19 +211,20 @@ async function refreshSession(signal?: AbortSignal) {
 
     signal?.throwIfAborted();
 
-    if (refreshError) {
-        throw refreshError;
-    }
-
     if (!session) {
-        throw new AdminApiError(401, {
-            code: 'authentication_required',
-            correlationId: 'refresh-unavailable',
-            message: 'Authentication is required.',
-        });
+        throw (
+            refreshError ??
+            new AdminApiError(401, {
+                code: 'authentication_required',
+                correlationId: 'refresh-unavailable',
+                message: 'Authentication is required.',
+            })
+        );
     }
 
-    accessTokenStore.set(session.accessToken, session.accessTokenExpiresAt);
+    if (session.user.id !== accessTokenStore.current().ownerId) {
+        throw new AdminPrincipalChangedError();
+    }
 
     return session;
 }
@@ -566,30 +602,14 @@ async function authorizedMutation(
     body: AdminUserStatusMutationRequest,
     signal?: AbortSignal,
 ) {
-    let accessToken =
-        accessTokenStore.getUsable() ?? (await refreshAccessToken(signal));
-    const request = () =>
-        client.request(path, {
-            accessToken,
-            body,
-            bodySchema: AdminUserStatusMutationRequestSchema,
-            method: 'POST',
-            responseSchema: AdminUserStatusMutationResponseSchema,
-            signal,
-        });
-
-    try {
-        return await request();
-    } catch (error) {
-        if (!isAuthenticationRequiredError(error)) {
-            throw error;
-        }
-
-        accessTokenStore.clear();
-        accessToken = await refreshAccessToken(signal);
-
-        return request();
-    }
+    return authorizedRequest(
+        path,
+        body,
+        AdminUserStatusMutationRequestSchema,
+        AdminUserStatusMutationResponseSchema,
+        'POST',
+        signal,
+    );
 }
 
 async function authorizedRequest<TBody, TResponse>(
@@ -600,30 +620,19 @@ async function authorizedRequest<TBody, TResponse>(
     method: 'PATCH' | 'POST',
     signal?: AbortSignal,
 ) {
-    let accessToken =
-        accessTokenStore.getUsable() ?? (await refreshAccessToken(signal));
-    const request = () =>
-        client.request(path, {
-            accessToken,
-            body,
-            bodySchema,
-            method,
-            responseSchema,
-            signal,
-        });
-
-    try {
-        return await request();
-    } catch (error) {
-        if (!isAuthenticationRequiredError(error)) {
-            throw error;
-        }
-
-        accessTokenStore.clear();
-        accessToken = await refreshAccessToken(signal);
-
-        return request();
-    }
+    return requestForCurrentAdmin(
+        (accessToken) =>
+            client.request(path, {
+                accessToken,
+                body,
+                bodySchema,
+                method,
+                responseSchema,
+                signal,
+            }),
+        signal,
+        true,
+    );
 }
 
 function queryString(values: object): string {
@@ -646,25 +655,37 @@ export async function authorizedSingleRequest<TBody, TResponse>(
     signal?: AbortSignal,
     method: 'POST' | 'PATCH' = 'POST',
 ) {
-    const accessToken =
-        accessTokenStore.getUsable() ?? (await refreshAccessToken(signal));
-
-    return client.request(path, {
-        accessToken,
-        body,
-        bodySchema,
-        method,
-        responseSchema,
+    return requestForCurrentAdmin(
+        (accessToken) =>
+            client.request(path, {
+                accessToken,
+                body,
+                bodySchema,
+                method,
+                responseSchema,
+                signal,
+            }),
         signal,
-    });
+        false,
+    );
 }
 
 async function authorizedAudio(
     path: string,
     signal?: AbortSignal,
 ): Promise<Blob> {
-    const accessToken =
-        accessTokenStore.getUsable() ?? (await refreshAccessToken(signal));
+    return requestForCurrentAdmin(
+        (accessToken) => fetchAuthorizedAudio(path, accessToken, signal),
+        signal,
+        false,
+    );
+}
+
+async function fetchAuthorizedAudio(
+    path: string,
+    accessToken: string,
+    signal?: AbortSignal,
+) {
     const response = await fetch(`${apiUrl}${path}`, {
         headers: {
             [resolveAdminAccessTokenHeader(import.meta.env.PROD)]:

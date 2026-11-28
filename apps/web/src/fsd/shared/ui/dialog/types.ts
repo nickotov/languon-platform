@@ -25,7 +25,7 @@ export type DialogProps = {
     showHeader?: boolean;
     size?: DialogSize;
     title?: string;
-    variant?: 'dialog' | 'sheet' | 'sideSheet';
+    variant?: 'dialog' | 'sheet' | 'sideSheet' | 'bottomSheet';
 };
 
 export type DialogActionsProps = HTMLAttributes<HTMLDivElement> & {

@@ -1,4 +1,6 @@
+import { ActionAllowanceQuoteSchema } from './ai-action';
 import { z } from 'zod';
+import { ApiErrorDetailSchema } from './http-results';
 import { AssistantLanguageSchema } from './contextual-assistant';
 
 /** Aggregate resource bounds include JSON escaping and UTF-8, with no truncation. */
@@ -283,3 +285,34 @@ export const DiscardPortraitInterviewRequestSchema = z
 export type DiscardPortraitInterviewRequest = z.infer<
     typeof DiscardPortraitInterviewRequestSchema
 >;
+
+export const PortraitErrorCodeSchema = z.enum([
+    'authentication_required',
+    'invalid_origin',
+    'invalid_request',
+    'version_conflict',
+    'draft_unavailable',
+    'resource_limit',
+    'billing_notice_required',
+    'action_confirmation_required',
+    'credits_exhausted',
+    'model_unavailable',
+    'capacity_unavailable',
+    'invalid_call',
+    'rate_limited',
+    'service_unavailable',
+    'internal_error',
+    'not_found',
+    'invalid_response',
+    'network_error',
+]);
+export const PortraitErrorResponseSchema = z.object({
+    error: ApiErrorDetailSchema.extend({
+        code: PortraitErrorCodeSchema,
+        details: z
+            .object({ quote: ActionAllowanceQuoteSchema.optional() })
+            .optional(),
+        message: z.string().max(2000),
+        correlationId: z.string().max(200),
+    }),
+});

@@ -1,20 +1,13 @@
+import { apiDeadline } from '@/fsd/shared/api/transport';
 import { BrowserApiError } from '@languon/browser-auth';
 import { LearnerAiCreditBalanceSchema } from '@languon/contracts';
-import { resolveApiUrl } from '@/fsd/shared/api/api-url';
+import { requestApiResponse } from '@/fsd/shared/api/transport';
 
 export const creditBalanceApi = {
     async read(token: string, signal?: AbortSignal) {
-        const base = resolveApiUrl(
-            process.env.NODE_ENV,
-            process.env.NEXT_PUBLIC_API_URL,
-        );
-        const response = await fetch(`${base}/users/me/ai-credits`, {
+        const response = await requestApiResponse(`/users/me/ai-credits`, {
             headers: { Authorization: `Bearer ${token}` },
-            credentials: 'include',
-            cache: 'no-store',
-            signal: signal
-                ? AbortSignal.any([signal, AbortSignal.timeout(15_000)])
-                : AbortSignal.timeout(15_000),
+            signal: apiDeadline(signal, 15_000),
         });
 
         if (!response.ok) {

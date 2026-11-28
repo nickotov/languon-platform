@@ -12,7 +12,7 @@ import {
     uniqueIndex,
     uuid,
 } from 'drizzle-orm/pg-core';
-import type { TextAiProviderBudgetPolicy } from '../../../../text-ai/application/text-ai-provider-catalog';
+import type { TextAiProviderBudgetPolicy } from '../../../../text-ai';
 import type {
     ProviderExecutionFacts,
     ProviderNativeUsage,

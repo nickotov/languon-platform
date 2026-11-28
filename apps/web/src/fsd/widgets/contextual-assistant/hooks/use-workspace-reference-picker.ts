@@ -1,3 +1,4 @@
+import { knowledgeKeys } from '@/fsd/entities/knowledge';
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { conversationApi } from '@/fsd/entities/conversation';
@@ -20,7 +21,7 @@ export function useWorkspaceReferencePicker({
     const sourceRef = useRef<HTMLTextAreaElement>(null);
     const translationRef = useRef<HTMLTextAreaElement>(null);
     const results = useQuery({
-        queryKey: ['workspace-references', actorId, conversationId, query],
+        queryKey: knowledgeKeys.references(actorId, conversationId, query),
         queryFn: ({ signal }) =>
             request((token) =>
                 conversationApi.references(
@@ -34,7 +35,7 @@ export function useWorkspaceReferencePicker({
         enabled: active,
     });
     const detail = useQuery({
-        queryKey: ['workspace-reference', actorId, conversationId, selectedId],
+        queryKey: knowledgeKeys.reference(actorId, conversationId, selectedId),
         queryFn: ({ signal }) =>
             request((token) =>
                 conversationApi.reference(

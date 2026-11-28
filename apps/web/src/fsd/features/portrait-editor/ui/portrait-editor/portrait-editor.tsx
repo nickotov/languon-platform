@@ -2,7 +2,7 @@
 import type { PortraitItems } from '@languon/contracts';
 import { useI18n, type Locale } from '@/fsd/shared/i18n';
 import { GOALS, NEEDS, INTERESTS } from '../../lib/options';
-import { labels, copy } from '../../lib/copy';
+import { labels } from '../../lib/copy';
 import { EditorSection } from '../editor-controls';
 import { LanguagesEditor } from '../languages-editor/languages-editor';
 import {
@@ -50,34 +50,10 @@ export function PortraitEditor({
         onChange(next);
     }
 
-    const languageDescription = copy(
-        locale,
-        'Languages you know, which you’re learning now, and how you’d describe each.',
-        'Языки, которые вы знаете или изучаете, и ваше описание уровня.',
-        'Les langues que vous connaissez ou apprenez et votre description de chacune.',
-        'Los idiomas que conoces o estudias y cómo describirías cada uno.',
-    );
-    const explanationDescription = copy(
-        locale,
-        'Languages that feel comfortable for explanations. Separate from the app’s interface language and from what you’re studying.',
-        'Удобные языки объяснений. Они не зависят от языка интерфейса и изучаемого языка.',
-        'Les langues adaptées aux explications, indépendantes de l’interface et des langues étudiées.',
-        'Idiomas cómodos para explicaciones, independientes de la interfaz y de lo que estudias.',
-    );
-    const needsDescription = copy(
-        locale,
-        'Accommodations that help — no need to say why. Diagnostic labels aren’t saved.',
-        'Что помогает вам учиться — причину указывать не нужно. Диагнозы не сохраняются.',
-        'Les aménagements utiles, sans devoir expliquer pourquoi. Les diagnostics ne sont pas enregistrés.',
-        'Apoyos útiles sin necesidad de explicar por qué. No se guardan diagnósticos.',
-    );
-    const optionalDescription = copy(
-        locale,
-        'Used only to make examples more relevant.',
-        'Только для более подходящих примеров.',
-        'Uniquement pour des exemples plus pertinents.',
-        'Solo para que los ejemplos sean más relevantes.',
-    );
+    const languageDescription = text.languagesDescription;
+    const explanationDescription = text.explanationDescription;
+    const needsDescription = text.accommodationsDescription;
+    const optionalDescription = text.interestsDescription;
 
     return (
         <div className={styles.stack}>
@@ -117,13 +93,7 @@ export function PortraitEditor({
             </EditorSection>
             <EditorSection
                 title={text.style}
-                description={copy(
-                    locale,
-                    'Each choice is independent.',
-                    'Каждый выбор независим.',
-                    'Chaque choix est indépendant.',
-                    'Cada elección es independiente.',
-                )}
+                description={text.styleDescription}
                 count={styleCount}
                 locale={locale}
             >
@@ -150,13 +120,7 @@ export function PortraitEditor({
                 />
             </EditorSection>
             <EditorSection
-                title={copy(
-                    locale,
-                    'Interests and age range',
-                    'Интересы и возрастная группа',
-                    'Centres d’intérêt et tranche d’âge',
-                    'Intereses y franja de edad',
-                )}
+                title={text.interestsAndAge}
                 optional
                 description={optionalDescription}
                 count={

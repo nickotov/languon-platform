@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
-import { AuthHttpPolicy } from '../../../../src/modules/authentication/interface/http/auth-http-policy';
+import { AuthHttpPolicy } from '../../../../src/interface/http/auth-http-policy';
 import { createConversationRoutes } from '../../../../src/modules/conversations/interface/http/conversation.routes';
 import { DictionaryVersionConflictError } from '../../../../src/modules/dictionaries/application/dictionary-errors';
 
@@ -22,6 +22,7 @@ function fixture() {
     const listDictionarySnippets = vi.fn(async () => ({ snippets: [] }));
     const applyDictionarySnippet = vi.fn(async () => result);
     const app = createConversationRoutes({
+        authenticate: async () => ({ userId: ownerId }),
         service: {
             access: async () => ({ ownerId }),
             store: { listDictionarySnippets, applyDictionarySnippet },

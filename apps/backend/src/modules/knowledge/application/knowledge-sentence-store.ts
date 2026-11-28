@@ -8,7 +8,7 @@ import type {
     SentenceEntry,
     SentenceGeneratedContent,
     SentenceCheckInput,
-} from '../../learning/domain/sentence-types';
+} from '../../learning';
 export interface KnowledgeSentenceIdentity {
     actorId: string;
     noteId: string;

@@ -1,0 +1,4 @@
+interface:
+    display_name: 'Design Fidelity'
+    short_description: 'Match supplied designs to rendered product states'
+    default_prompt: 'Use $design-fidelity to match supplied designs to rendered product states.'

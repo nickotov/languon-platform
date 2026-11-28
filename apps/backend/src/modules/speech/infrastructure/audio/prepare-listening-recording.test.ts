@@ -1,3 +1,4 @@
+import { loadListeningDecoderEnvironment } from '../../../../config/listening-decoder-environment';
 import { randomUUID } from 'node:crypto';
 import type { SpeechResponse } from '@languon/contracts';
 import { describe, expect, it, vi } from 'vitest';
@@ -71,6 +72,10 @@ function fixture(dialogueVoice?: string) {
         ),
     };
     const prepare = createListeningRecordingPreparer({
+        decoder: loadListeningDecoderEnvironment({
+            NODE_ENV: 'test',
+            PATH: process.env.PATH,
+        }),
         enqueue,
         pending,
         media,

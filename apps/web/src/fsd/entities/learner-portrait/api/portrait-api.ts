@@ -1,6 +1,7 @@
 import { BrowserApiError } from '@languon/browser-auth';
+import type { PortraitErrorCodeSchema } from '@languon/contracts';
 import {
-    ActionAllowanceQuoteSchema,
+    PortraitErrorResponseSchema,
     ApprovePortraitRequestSchema,
     DeletePortraitRequestSchema,
     DiscardPortraitInterviewRequestSchema,
@@ -16,47 +17,16 @@ import {
     StartPortraitInterviewSchema,
     SubmitPortraitInterviewSchema,
 } from '@languon/contracts';
-import { z } from 'zod';
-import { resolveApiUrl } from '@/fsd/shared/api/api-url';
+import type { z } from 'zod';
+import { requestApiResponse, apiDeadline } from '@/fsd/shared/api/transport';
 
 export type PortraitSessionRequest = <T>(
     operation: (token: string) => Promise<T>,
 ) => Promise<T>;
 
-const ErrorCodeSchema = z.enum([
-    'authentication_required',
-    'invalid_origin',
-    'invalid_request',
-    'version_conflict',
-    'draft_unavailable',
-    'resource_limit',
-    'billing_notice_required',
-    'action_confirmation_required',
-    'credits_exhausted',
-    'model_unavailable',
-    'capacity_unavailable',
-    'invalid_call',
-    'rate_limited',
-    'service_unavailable',
-    'internal_error',
-    'not_found',
-    'invalid_response',
-    'network_error',
-]);
-const ErrorResponseSchema = z.object({
-    error: z.object({
-        code: ErrorCodeSchema,
-        details: z
-            .object({ quote: ActionAllowanceQuoteSchema.optional() })
-            .optional(),
-        message: z.string().max(2000),
-        correlationId: z.string().max(200),
-    }),
-});
-
-export type PortraitErrorCode = z.infer<typeof ErrorCodeSchema>;
+export type PortraitErrorCode = z.infer<typeof PortraitErrorCodeSchema>;
 export class PortraitApiError extends BrowserApiError<
-    z.infer<typeof ErrorResponseSchema>['error']
+    z.infer<typeof PortraitErrorResponseSchema>['error']
 > {
     public override readonly name = 'PortraitApiError';
     get code() {
@@ -64,10 +34,6 @@ export class PortraitApiError extends BrowserApiError<
     }
 }
 
-const base = resolveApiUrl(
-    process.env.NODE_ENV,
-    process.env.NEXT_PUBLIC_API_URL,
-);
 const MAX_RESPONSE_BYTES = 250_000;
 
 /** Bound decoded response bytes before JSON parsing; errors never expose raw personal data. */
@@ -119,15 +85,11 @@ async function request<T>(
         signal?: AbortSignal | undefined;
     } = {},
 ): Promise<T> {
-    const signal = options.signal
-        ? AbortSignal.any([options.signal, AbortSignal.timeout(30_000)])
-        : AbortSignal.timeout(30_000);
+    const signal = apiDeadline(options.signal);
     let response: Response;
     try {
-        response = await fetch(`${base}/learner-portrait${path}`, {
+        response = await requestApiResponse(`/learner-portrait${path}`, {
             method: options.method ?? 'GET',
-            cache: 'no-store',
-            credentials: 'include',
             signal,
             headers: {
                 Authorization: `Bearer ${token}`,
@@ -165,7 +127,7 @@ async function request<T>(
     }
 
     if (!response.ok) {
-        const parsed = ErrorResponseSchema.safeParse(body);
+        const parsed = PortraitErrorResponseSchema.safeParse(body);
 
         throw new PortraitApiError(
             response.status,
