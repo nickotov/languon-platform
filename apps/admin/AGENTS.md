@@ -34,8 +34,9 @@ pnpm --filter @languon/admin typecheck
 pnpm --filter @languon/admin build
 ```
 
-For changed journeys, update `docs/user-flows/admin-user-management.md`, run its
-mapped Playwright suite against disposable PostgreSQL/Redis, and use
-`$browser-verification` for desktop and narrow real-browser evidence. Completion
+For a changed journey, select the [affected guides](../../docs/user-flows/README.md#agent-update-workflow)
+by feature and source path. Update those guides and run their mapped admin journeys
+with disposable PostgreSQL/Redis. Use `$browser-verification` for desktop and narrow
+real-browser evidence. Completion
 requires no unexpected console errors or failed requests and a security review
 for authorization or personal-data changes.

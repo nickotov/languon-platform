@@ -1,6 +1,6 @@
 ---
 name: critical-browser-verification
-description: Run a bounded exploratory Languon critical-flow checklist in the real local browser, optionally delegated to Luna, and report interaction/network evidence. Use after setup or implementation when manual browser evidence is needed. Do not use as a replacement for required Playwright tests or to configure production.
+description: Run a bounded exploratory Languon critical-flow checklist in the real local browser, optionally delegated to Luna, and report interaction/network evidence. Use for additional manual observations of a registered critical flow after setup or implementation. Do not use as a replacement for required Playwright tests or to configure production.
 ---
 
 # Critical browser verification
@@ -11,13 +11,11 @@ network/console inspection and session cleanup. Use `$local-test-setup` when
 prerequisites are missing; do not bypass readiness by disabling accounting.
 
 Reuse valid Playwright evidence for assertions it covers. For remaining manual
-observations, give a bounded worker the flow ID, local URLs, synthetic starting
-state, expected results and failure cases. Use `gpt-6-luna` when available and
-the user requests Luna or authorizes this workflow's delegated verification.
-Pass no previous verdict or expected implementation diagnosis. If unavailable,
-disclose the model used; do not claim Luna execution.
-
-The worker must:
+observations, specify the flow ID, local URLs, synthetic starting state, expected
+outcomes and failure cases. Run the checks directly or delegate when authorized.
+Use `gpt-6-luna` when available and the user requests Luna or authorizes this
+workflow's delegated verification. Give a worker the scenario without previous
+verdicts or an implementation diagnosis. Report the actual model used.
 
 1. Inspect the starting page through a task-scoped safe browser session.
 2. Perform each selected interaction, check the rendered result, then reload

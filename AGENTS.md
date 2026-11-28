@@ -32,6 +32,9 @@ headings/body if metadata is insufficient. Read selected requirements, relevant
 accepted ADRs and applicable instructions/guides in full before planning, coding
 or review. Metadata discovery never replaces the source-of-truth order.
 
+For features and improvements that change what a user must do or how they recover,
+apply the [user journey check](.agent/DELIVERY.md#user-journey-check) before implementation.
+
 For visual/shared-UI work, inspect runtime tokens, primitives, stories and comparable
 screens before styling. For material hierarchy/disclosure changes, use
 `$ui-ux-composition` and the project `ui-designer` role for a bounded brief and
@@ -197,40 +200,23 @@ scope authorization.
 
 ## Workflow handoff
 
-Follow [DELIVERY.md](.agent/DELIVERY.md): risk-focused discovery, narrow iterative
-checks, author preflight, risk-triggered source review/remediation, selected final
-gates and evidence approval. It owns shared procedure/artifacts; skills own flow
-differences. Map affected consumers and prove consequential assumptions early.
-Before substantial implementation, record exact checks, reasons, setup and estimated
-duration. Use affected core smoke and risk-triggered layers; features do not
-implicitly require full suites. Full regressions need evidenced shared impact,
-release/scheduled execution or an explicit request. Reuse valid unaffected evidence.
-After user acceptance, append DELIVERY's short retrospective to the existing record;
-it does not delay technical handoff.
+Use the [shared delivery procedure](.agent/DELIVERY.md) for discovery, author
+preflight, review, final checks and evidence. Apply the
+[small-fix fast path](.agent/DELIVERY.md#small-fix-fast-path) for bounded work.
 
 ### Corrections
 
-Use `$correction-development`, `.agent/templates/CORRECTION.md` and the
-[small-fix fast path](.agent/DELIVERY.md#small-fix-fast-path). One record owns plan,
-progress, evidence, review and risks. Stay on the current branch by default;
-no automatic commit/merge/push/deletion. Run affected tests/static/build/runtime
-checks; full suites, browser/device, E2E, DB, subagent and independent review work
-scale to actual risk or explicit request. Fast-path scope never waives safety gates.
+Use `$correction-development` and one correction record on the current branch.
 
 ### Improvements
 
-Use `$improvement-development` and `.agent/templates/IMPROVEMENT.md`. One record
-owns outcome, scope, verification, review and risks. Stay on the current branch by default;
-no automatic commit/merge/push/deletion. Use affected checks and risk-triggered
-browser, DB, security/review work; do not add feature ceremony.
+Use `$improvement-development` and one improvement record on the current branch.
+Lightweight work authorizes no automatic commit, merge, push or deletion.
 
 ### Features
 
-Use `$feature-development`; create the four artifacts under
-`.agent/features/<NNN>-<slug>/` and maintain ExecPlan under `.agent/PLANS.md`.
-Apply `$testing`, `$browser-verification`, `$db-verification` and `$code-review`
-where relevant. Continue through evidence, independent review, remediation and
-verification without routine milestone approvals.
+Use `$feature-development`, the four feature records and [ExecPlan](.agent/PLANS.md).
+Continue through independent review and verification without routine milestone approvals.
 
 ### User-flow guides and E2E
 
@@ -290,8 +276,23 @@ ADR-0016 requires real browser/device evidence for every visible change. Scale i
 a typo may need one rendered-label observation, not a broad suite or new mirrored
 test. If unavailable, report missing evidence rather than waive the ADR.
 
-Use subagents for bounded independent work when useful; avoid edit overlap and
-retain integration/product decisions with the main agent. Features require one
+Use subagents for bounded independent work when useful. Keep small tasks local
+when delegation adds overhead. Choose required specialists by responsibility and
+use their configured model and effort. For a generic worker or default agent,
+the parent may explicitly select an available model and reasoning effort at spawn:
+
+- Use `gpt-6.2-sol` at low effort for well-defined lookups or mechanical checks.
+  Use medium for ordinary implementation and test work with clear acceptance.
+- Use `gpt-6.2-astra` at high effort for difficult diagnosis, cross-boundary design
+  or decisions where a wrong answer is costly. Reserve xhigh for consequential
+  work with substantial unresolved uncertainty.
+
+For explicit overrides use a fresh context (`fork_turns="none"`) with the
+objective, relevant paths, constraints and expected evidence. When inherited
+settings fit, omit the overrides. Preserve required independent reviews, avoid
+edit overlap and retain integration/product decisions with the parent.
+
+Features require one
 independent completion review after focused preflight: stabilized source/coverage
 first, final evidence approval after selected gates pass. Pending gates cannot be
 approved complete. Separate testers are required for substantial new harnesses,

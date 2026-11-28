@@ -89,7 +89,8 @@ Use `agent-browser` to exercise the running app as a user:
 4. Check keyboard navigation, focus visibility, labels, headings, and obvious
    contrast issues.
 5. Use `set viewport <width> <height>` for every affected narrow and wide
-   viewport, and take screenshots only when they materially support the result.
+   viewport. For changed layout, hierarchy, dialogs or error presentation, follow
+   the [visual evidence gate](../../../.agent/DELIVERY.md#5-run-final-gates-and-approve-evidence).
 6. Inspect `errors`, `console`, and `network requests`; investigate unexpected
    exceptions, warnings, failed requests, or calls to surprising origins.
 
@@ -98,7 +99,6 @@ Playwright E2E tests. Do not create
 Playwright code merely to perform exploratory browser verification, and do not
 claim an `agent-browser` journey is a passing E2E test.
 
-Capture screenshots only when they add useful review evidence.
 Do not claim a journey passed from source inspection alone.
 
 For fidelity comparisons, record the verified inventory IDs, reference and local

@@ -1,66 +1,25 @@
-# Correction: {{CORRECTION_NAME}}
+# Correction — {{CORRECTION_NAME}}
 
 Status: In progress
+
 Created: {{DATE}}
-Updated: {{DATE}}
 
-## Routing decision
+## Outcome and scope
 
-- Intended outcome:
-- Why this is a correction:
-- Feature-flow triggers checked: every correction condition in root `AGENTS.md`
-  remains true, including its behavior, contract, data, security, dependency,
-  deployment, product-decision, coordination, and verification conditions.
-- Escalation rule: continue as an improvement if its conditions hold; otherwise
-  obtain feature authorization before expanded implementation. Mark this record
-  `Escalated`, preserve discoveries, and link its successor.
+Describe current and expected behavior, the routing decision, affected surfaces
+and relevant constraints. If scope grows, mark this record Escalated and link its successor under root routing.
 
-## Context and scope
+## Acceptance and plan
 
-- Current behavior:
-- Expected behavior:
-- In scope:
-- Out of scope:
-- Likely files/surfaces:
-- Relevant ADRs or constraints:
-- Related user-flow guides:
+- AC-1 — Observable outcome and the smallest adequate check.
 
-## Acceptance criteria
+Record material steps, risks, applicable guides and exact check selections.
+For substantial work include setup and estimated duration. Apply shared delivery
+triggers for journey analysis, supplied designs and specialist review.
 
-- AC-1 — One observable outcome. Keep criterion text here; map its ID to the
-  evidence below. Add other IDs only for distinct outcomes.
+## Results
 
-## Plan
-
-Follow `.agent/DELIVERY.md`. For supplied-design fidelity, add the source coverage
-inventory to this record using `$ui-ux-composition`.
-
-- [ ] Implement the bounded change.
-- [ ] Add or update the smallest reliable regression coverage when useful.
-- [ ] Run targeted validation.
-- [ ] Update affected documentation or record why none is needed.
-- [ ] Inspect the final diff and record results below.
-
-## Verification
-
-| Check                    | Result                 |
-| ------------------------ | ---------------------- |
-| Tests                    | Pending                |
-| Lint/typecheck/build     | Pending / not required |
-| Runtime/browser/database | Pending / not required |
-| Documentation/user-flow  | Pending / not required |
-
-## Outcome and evidence
-
-For material checks, record command, tested revision/patch state, environment,
-result, and limitation. Link reused evidence with a validity reason; HEAD alone
-does not identify an uncommitted patch.
-
-- Changes made:
-- Commands and results:
-- Documentation:
-- Review:
-
-## Remaining risks
-
-- None known.
+Map each acceptance ID to changes and evidence. Record material commands, tested
+patch/environment, results, reused evidence and limitations together. Include the
+review decision, guide status and remaining risks. Set status to Complete when
+root Definition of Done is met.

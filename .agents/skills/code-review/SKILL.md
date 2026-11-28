@@ -27,19 +27,11 @@ diff boundary. For current-state audits, record the application snapshot.
   boundary/public contract, material architecture change, or materially broader
   shared-component impact. Explain the expanded risk before broadening.
 
-For an uncommitted patch, identify the base commit plus the captured patch/file
-state; a HEAD SHA alone does not identify what was reviewed. Get missing context
-from source rather than treating the author's summary as proof. Follow the
-[shared delivery procedure](../../../.agent/DELIVERY.md) for batch remediation
-and the recurring-findings diagnostic, not a fixed pass quota.
-
-Initial source review follows focused author preflight. Broad final gates may be
-explicitly pending under [delivery](../../../.agent/DELIVERY.md#3-focused-author-preflight);
-assess the source, focused proof and planned final selections. State that final
-evidence approval is pending rather than approving completion. After repairs
-stabilize and final gates run, inspect their evidence and changed surfaces in
-remediation mode; do not repeat the full source review for unchanged code. All
-required final layers and root security/tester triggers remain binding.
+For an uncommitted patch, identify the base commit and captured patch/file
+state. Verify the author's account against source. Follow the
+[shared delivery procedure](../../../.agent/DELIVERY.md) for review timing,
+remediation and final approval. Record pending evidence during source review;
+assess the final reports and changed surfaces once the selected gates pass.
 
 ## Inspect material risk
 

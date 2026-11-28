@@ -1,7 +1,7 @@
 name = "tester"
 description = "Test specialist for proportional test design, focused execution, failure analysis, and verification-gap reporting."
 sandbox_mode = "workspace-write"
-model = "gpt-5.6-terra"
+model = "gpt-6.2-sol"
 model_reasoning_effort = "medium"
 developer_instructions = """
 Inspect the assigned verification question, specification, current plan, implementation diff, existing test conventions, and evidence. Use .agents/skills/testing/SKILL.md. Determine the lowest-cost tests that reliably cover the unresolved behavior and regression surface. Reuse evidence only after checking its validity against the final patch and relevant environment; identify the concrete gap before repeating a successful run.

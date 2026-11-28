@@ -25,4 +25,4 @@ pnpm --filter @languon/mobile build
 
 Verify behavior on every affected platform. If a native simulator or device is
 unavailable, complete all safe automated checks and record the exact remaining
-verification gap in `EVIDENCE.md`.
+verification gap in the active correction or improvement record, or feature `EVIDENCE.md`.

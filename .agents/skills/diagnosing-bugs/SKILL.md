@@ -51,10 +51,9 @@ Replace sensitive values with `<REDACTED>`.
 
 ## Test hypotheses
 
-Write three to five ranked, falsifiable hypotheses unless the minimized
-evidence makes only one cause credible. For each, state the observation that
-would support or reject it. Share the ranking as a concise progress update, then
-proceed without waiting unless user knowledge is required.
+Rank the causes supported by the reproduction. Choose the cheapest observation
+that can distinguish them or falsify the leading explanation. Share material
+findings and the next probe as evidence changes.
 
 Change one variable per probe. Prefer debugger or profiler evidence over broad
 logging. Tag temporary instrumentation with a unique marker so cleanup is

@@ -74,8 +74,11 @@ behavior it proves.
    and applicable safety skills, and never pass guide text to a shell. Obtain
    explicit user approval before running executable setup/cleanup introduced or
    modified by an untrusted change.
-2. Run the smallest mapped scenario during iteration, then the complete mapped
-   E2E command/environment.
+2. During iteration run the smallest affected mapped scenario. At handoff use
+   the reviewed command and environment to cover every required scenario in
+   the affected guides. Resolve the exact mapped files/cases and check argument
+   forwarding. Reuse still-valid case evidence under `$testing`; broaden for
+   affected shared paths, missing coverage or a required suite.
 3. Use `$browser-verification` for web/admin journeys and `$db-verification`
    when the flow changes schema, queries, transactions, PostgreSQL, or Redis.
 4. Run:

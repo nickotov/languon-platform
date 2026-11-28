@@ -187,16 +187,19 @@ browser/device or automated verification.
 
 ## Agent update workflow
 
-Before changing behavior, scan guide metadata by feature and likely path:
+Start with the [guide index](#guide-index) and the changed feature or owning
+directory. For example, to find candidate guides for an admin catalog page:
 
 ```sh
-rg -n "^(feature|related_features|source_paths):|^  - " docs/user-flows/*.md
+rg -l -F 'apps/admin/src/pages/ai-catalog/' docs/user-flows -g '*.md' -g '!README.md'
 ```
 
-Read all matches and use semantic judgment for shared contracts or cross-cutting
-configuration. During feature completion, create the canonical guide if needed,
-update every affected guide and its metadata, run the documented journeys, and
-record evidence in the active `.agent/features/<NNN>-<feature>/EVIDENCE.md`.
+Check candidate frontmatter for the primary or related feature and matching
+`source_paths`. Also consider broader globs (such as `apps/admin/**`) and trace
+consumers of shared contracts or configuration to their journeys. Read the
+applicable guides in full. Update each affected guide and verify its mapped
+outcomes in the active delivery record. For a feature, create its canonical
+guide when needed and record results in `EVIDENCE.md`.
 
 Use the repository `user-flow-e2e` skill whenever a guide is created or its
 test-relevant behavior changes. The agent owns semantic test authoring; prose is

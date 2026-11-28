@@ -58,15 +58,11 @@ description: Create, review, or actualize Languon architecture, data-flow and lo
    Changes during a cleanup/refactor require final-state reconciliation before
    recording the catalog as current.
 
-6. Run `pnpm diagrams:check` from the root, resolve invalid syntax/source paths or
-   stale inputs, and start `pnpm diagrams` using the documented local viewer command.
-   Inspect rendered diagrams through [$browser-verification](../browser-verification/SKILL.md)
-   when diagram/viewer presentation changes: verify labels, clipping, selection,
-   readable layout and source inspection at an appropriate viewport. Keep viewer
-   assets local and the existing read-only boundary intact. Update diagram metadata
-   using [documentation metadata](../../../docs/document-metadata.md) and maintain
-   applicable guides through [$user-flow-e2e](../user-flow-e2e/SKILL.md). Record exact
-   checks, rendered evidence, covered flows, source discrepancies and remaining
-   unknowns in the active delivery record. Completion requires all selected inputs
-   fresh, all diagrams valid and real rendered evidence; report missing runtime
-   evidence explicitly if the viewer is unavailable.
+6. Run `pnpm diagrams:check` and resolve stale inputs, invalid syntax or missing
+   source paths. For visible diagram or viewer changes, verify the affected view
+   with [$browser-verification](../browser-verification/SKILL.md). Launch
+   `pnpm diagrams` when needed to inspect labels, clipping, selection, readable
+   layout or source inspection. Keep assets local and the viewer read-only.
+   Follow [document metadata](../../../docs/document-metadata.md) and maintain
+   affected guide scenarios through [$user-flow-e2e](../user-flow-e2e/SKILL.md).
+   Record the covered flows, source discrepancies, checks and any missing proof.

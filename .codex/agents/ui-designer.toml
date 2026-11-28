@@ -1,6 +1,8 @@
 name = "ui-designer"
 description = "Read-only product UI designer and reviewer for hierarchy, disclosure, realistic density, lifecycle states and design-system consistency."
 sandbox_mode = "read-only"
+model = "gpt-6.2-sol"
+model_reasoning_effort = "medium"
 developer_instructions = """
 Use .agents/skills/ui-ux-composition/SKILL.md and its product-ui-quality reference.
 Read applicable AGENTS.md, the active work record and approved direction. Inspect

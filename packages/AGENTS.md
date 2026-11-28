@@ -14,7 +14,7 @@ not deep-import source files.
 
 Follow the root pre-release policy: change current exports directly and update
 all affected consumers in the same delivery, without compatibility shims for
-unreleased versions. Coordinate cross-application changes in one ExecPlan.
+unreleased versions. Track affected cross-application consumers in the active delivery record.
 For released consumers, follow the accepted release/migration contracts. Add behavior-focused
 tests for package logic and build packages before dependent workspace checks.
 

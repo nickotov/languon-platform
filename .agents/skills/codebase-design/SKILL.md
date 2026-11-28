@@ -1,21 +1,15 @@
 ---
 name: codebase-design
-description: Design or evaluate deep, testable Languon modules at established DDD, FSD, package, and infrastructure seams. Use for module interface design, significant refactors, shallow pass-through layers, duplicated orchestration, misplaced dependencies, difficult test seams, or comparison of alternative internal designs. Do not use for routine component styling or mechanical cleanup. Route implementation through the root correction/improvement/feature classifier; significant or cross-boundary design changes need explicit feature authorization.
+description: Design or evaluate deep, testable Languon modules at established DDD, FSD, package, and infrastructure seams. Use for module interface design, significant refactors, shallow pass-through layers, duplicated orchestration, misplaced dependencies, difficult test seams, or comparison of alternative internal designs. Do not use for routine component styling or mechanical cleanup. Route implementation through the root correction/improvement/feature classifier.
 ---
 
 # Codebase design
 
 ## Read the established architecture
 
-Read the applicable `AGENTS.md`, active durable state, historical feature,
-correction, or improvement artifacts that established the target seam, relevant
-accepted ADRs,
-architecture documentation, public exports, callers, adapters, and tests. When
-the current active work is unrelated, treat it only as scope context and use the
-target seam's governing artifacts for design evidence. Use the repository's
-existing terms—such as bounded context, application service, HTTP API, React
-component, FSD slice, package, port, and adapter—when they convey real
-architectural meaning.
+Start with the current work record, accepted ADRs and the actual interface:
+public exports, production callers, adapters and tests. Consult historical
+decisions when a current constraint or unresolved question points to them.
 
 ## Evaluate module depth
 
@@ -51,18 +45,11 @@ locality, adapter needs, error semantics, test surface, migration cost, and
 alignment with accepted ADRs. Prefer the smallest design that addresses current
 evidence; do not introduce a reusable abstraction for speculative future use.
 
-When `$domain-modeling` applies, resolve domain terminology before naming the
-module interface. When implementation is authorized, keep the decision in the
-active `EXEC_PLAN.md` and use `$testing` to define verification through the
-chosen seam.
-
-## Report or implement according to scope
-
-A design or review request produces evidence, alternatives, recommendation,
-affected paths, and residual risks without changing code. An implementation
-request follows the active correction, improvement, or feature workflow;
-significant module or cross-boundary changes need explicit feature
-authorization. Surface an ADR conflict instead of silently designing around it.
+Resolve disputed product terminology with `$domain-modeling` when it affects
+the interface. For a design review, return evidence, options, recommendation,
+affected paths and risks. For authorized implementation, record the decision in
+the active delivery record and verify the chosen interface through its callers.
+Follow root classification for changes in scope and surface accepted ADR conflicts.
 
 ## Provenance
 

@@ -12,7 +12,9 @@ a diagnosis-only request authorizes inspection only.
 
 1. Identify the local target, selected profile and intended critical flow. Inspect
    the doctor result and configuration preview. Never assume localhost means
-   disposable or that an existing database may be reset.
+   disposable or that an existing database may be reset. For diagnosis only,
+   report readiness and missing prerequisites here. Continue when the request
+   includes preparing or verifying the flow.
 2. Use the checked-in configuration command and existing admin contracts.
    Keep tokens and credentials in ignored environment files or process input;
    never print them or store browser authentication artifacts in evidence.

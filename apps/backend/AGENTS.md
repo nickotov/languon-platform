@@ -71,55 +71,16 @@ Resolve prompt identifiers through `@languon/prompts`; retain deterministic loca
 fallbacks for development/tests. Treat model output as untrusted; validate
 structured results before domain use.
 
-### AI execution regression coverage
+For changes to admission, prompts, routing, workers or settlement, select and run
+the applicable [AI execution regressions](../../docs/operations/critical-workflows.md#ai-execution-regression-matrix).
+Record the affected production path and its proof. Keep provider traffic deterministic
+in regression tests and use the [AI smoke policy](../../.agent/AI_SMOKE_POLICY.md)
+for live checks.
 
-For AI execution changes, follow the
-[AI execution regression matrix](../../docs/operations/critical-workflows.md#ai-execution-regression-matrix).
-Exercise production composition and admitted budget, replacing only external
-provider HTTP. Cover affected reduced allowances, outgoing model limits and
-unrelated-capability isolation. Worker timing changes require slow success,
-bounded timeout and cancellation evidence with production defaults. Keep snapshot
-validation and fenced settlement real in integration coverage.
-
-For routing/provider/configuration changes, retain submission through real worker,
-router and SDK to persisted usable result/review readback and settlement for every
-changed provider family. Use selected production configuration and actual model
-IDs, including namespaced IDs. Where affected, cover Free without a customer tariff
-and Paid with its tariff. Verify success/failure persistence, including circuit-breaker writes,
-against disposable infrastructure as the matrix requires.
-
-Run the registered backend execution stage: mocked-agent unit tests, browser
-fixtures, isolated provider success, admin probes, doctor readiness or
-admission/enqueue alone do not prove completion or repair of a reported failing
-execution path. Follow the matrix's live smoke rule when spending is explicitly
-authorized; otherwise record missing live evidence separately from deterministic
-results. Deterministic gates never require live credentials or paid calls.
-
-### Mastra primitive registration
-
-For added/materially changed Mastra agents, tools, workflows, processors or scorers,
-follow [`docs/development.md`](../../docs/development.md#registering-mastra-primitives)'s
-registration checklist; do not rely on filesystem discovery or create Studio-only copies.
-
-Before completion:
-
-1. Keep primitives in their owning module's infrastructure, exposed through a
-   focused module composition factory.
-2. Register in `apps/backend/src/mastra/composition.ts`; put standalone tools in
-   the canonical `tools` map and attach tools to every agent that may call them.
-3. For Studio execution, extend development server policy only for the exact ID,
-   route and validated request shape. Preserve model, prompt, tool, step,
-   concurrency, Host/Origin and generic-proxy restrictions. Execution-boundary
-   changes follow root feature/security workflow.
-4. Use only synthetic fixtures and isolated playground infrastructure for
-   playground execution. Production user identity requires verified interface-layer
-   authentication and server-created request context, never caller-selected Studio fields.
-5. Run focused registry/policy tests; verify discovery and deterministic execution
-   in the real `pnpm dev:mastra` Studio/API journey. Update the Mastra user-flow
-   guide and mapped evidence for observable journey changes.
-
-Every intended playground primitive must be discoverable/executable through
-canonical composition or have an explicit durable reason for Studio exclusion.
+For added or materially changed Mastra agents, tools, workflows, processors or
+scorers, follow the [registration checklist](../../docs/development.md#registering-mastra-primitives).
+Verify discovery and deterministic execution in the real Studio/API journey, or
+record the specific reason a primitive is excluded from Studio.
 
 ## Commands
 
