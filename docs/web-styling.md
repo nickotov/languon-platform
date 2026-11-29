@@ -3,6 +3,7 @@ type: reference
 title: Web component styling and geometry tokens
 source_paths:
     - apps/web/src/app/styles/**
+    - apps/web/src/fsd/entities/learning-blocks/**
     - apps/web/scripts/style-contract.ts
     - .agents/skills/magic-patterns-css-integration/**
 ---
@@ -49,6 +50,34 @@ CSS and tokens. Preserve source requirements and real app behavior. Static inlin
 presentation moves to CSS; computed drag/progress/floating geometry can remain
 inline. `app/icon.tsx` uses ImageResponse/Satori, which cannot consume CSS Modules
 and therefore retains its renderer-specific inline presentation.
+
+## Exercise presentation
+
+- Give a set one heading. Use its authored title when present and a localized
+  exercise label otherwise. Let the numbered questions communicate the length.
+- Keep the prompt visible in the same position through expansion and collapse.
+  Let long prompts and answers wrap. Separate adjacent questions, even when
+  several are open. Give answer choices a common width and a visible selection
+  indicator. Use typography to emphasize the question and reserve outcome
+  colors for feedback after checking.
+- Make the action that advances the current exercise easy to find. Show hints
+  and answers on request, next to their question. Use row status for meaningful
+  outcomes. Give recognizable secondary icons localized accessible names and
+  tooltips on keyboard focus and hover. Keep a visible label when an icon could
+  also mean completion or correctness.
+- Distinguish answer selection from keyboard focus. Pointer interaction gives
+  the learner selection or expansion feedback. Keyboard navigation identifies
+  the focused control with a ring. Animate disclosure in both directions,
+  respect reduced motion and keep folded controls outside the tab order.
+- Use the app language for editor menus and the document’s supported studied
+  language for built-in practice labels. Fall back to the app language when
+  the document language is unset or unsupported. Preserve the language
+  of authored prompts, choices, explanations and hints. In review, combine a
+  long foreign-language prompt, wrapped choices and two open questions on a
+  narrow screen. This exposes clipping and ambiguous feedback placement.
+
+The reusable exercise renderer also serves document editors and shared readers.
+See the [workbook content and private practice decision](adr/0050-interactive-workbook-content-and-learning-boundaries.md).
 
 ## Checks
 

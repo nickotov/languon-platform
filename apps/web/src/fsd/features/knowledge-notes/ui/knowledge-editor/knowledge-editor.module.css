@@ -1,0 +1,21 @@
+.frame:focus-within:has(.document) {
+    border-color: var(--border-default);
+}
+
+.document :global(.ProseMirror-selectednode) {
+    outline: none;
+}
+
+.document
+    :global(.ProseMirror):where([data-keyboard-selection='true']):focus
+    :global(.ProseMirror-selectednode) {
+    outline: var(--size-2) solid var(--border-focus);
+}
+
+.document
+    :global(.ProseMirror)[data-keyboard-selection='true']:focus-visible:not(
+        :has(:global(.ProseMirror-selectednode))
+    ) {
+    outline: var(--size-2) solid var(--border-focus);
+    outline-offset: calc(-1 * var(--size-2));
+}

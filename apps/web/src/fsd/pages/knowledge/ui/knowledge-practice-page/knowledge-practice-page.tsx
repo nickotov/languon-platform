@@ -94,6 +94,7 @@ function SavedPractice({ note }: { note: KnowledgeNote }) {
         noteId: note.id,
         noteVersion: note.version,
         body: note.body,
+        studiedLanguage: note.studiedLanguage,
         actorId,
         locale,
         requestWithSession,

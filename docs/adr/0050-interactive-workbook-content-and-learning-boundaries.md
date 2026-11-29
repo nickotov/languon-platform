@@ -194,6 +194,7 @@ schemas and provider-specific renderers bound the supported behavior.
 
 ## Related
 
+- [Web exercise presentation rules](../web-styling.md#exercise-presentation).
 - [Confirmed discovery decisions](../interactive-workbook-discovery.md).
 - [Domain glossary](../../CONTEXT.md).
 - [ADR-0037](0037-independent-knowledge-and-agent-proposals.md).

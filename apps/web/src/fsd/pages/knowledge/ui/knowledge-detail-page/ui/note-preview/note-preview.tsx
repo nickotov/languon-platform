@@ -70,6 +70,7 @@ export function NotePreview({
                 </dl>
             )}
             <KnowledgeDocumentView
+                studiedLanguage={content.studiedLanguage}
                 body={content.body}
                 blockOptions={blockOptions}
                 library={library}

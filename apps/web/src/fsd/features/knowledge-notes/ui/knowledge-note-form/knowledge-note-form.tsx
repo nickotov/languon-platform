@@ -197,6 +197,7 @@ export const KnowledgeNoteForm = forwardRef<
                         </span>
                     )}
                     <KnowledgeEditor
+                        studiedLanguage={value.studiedLanguage}
                         ref={ref}
                         workspace={workspace}
                         getBlockActions={getBlockActions}

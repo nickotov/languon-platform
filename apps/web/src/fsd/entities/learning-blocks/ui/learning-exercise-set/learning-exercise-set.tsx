@@ -1,16 +1,16 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import { ListChecks } from 'lucide-react';
+import { ChevronsDownUp, ChevronsUpDown, ListChecks } from 'lucide-react';
 import type { ExerciseLearningBlock } from '@languon/contracts';
-import { Button } from '@/fsd/shared/ui/button';
+import { IconButton } from '@/fsd/shared/ui/icon-button/icon-button';
 import type {
     LearningBlockLabels,
     LearningBlockVariant,
     LearningBlockViewProps,
 } from '../../types';
 import { LearningBlockView } from '../learning-block-view/learning-block-view';
-import { exercisePracticeIdentity } from '../../lib/exercise-practice-identity';
+import { namedExerciseLabels } from '../../lib/named-exercise-labels';
 import styles from './learning-exercise-set.module.css';
 
 export interface LearningExerciseEntry {
@@ -45,20 +45,7 @@ export function LearningExerciseSet({
 }: SetProps) {
     const [expanded, setExpanded] = useState<Record<string, boolean>>({});
     const [command, setCommand] = useState({ open: false, at: 0 });
-    const [localAttempts, setLocalAttempts] = useState<
-        Record<string, { identity: string; attempted: boolean }>
-    >({});
     const allExpanded = entries.every((entry) => expanded[entry.block.id]);
-    const attempted = entries.filter(
-        (entry) =>
-            entry.options?.learnerState?.attempted ||
-            (localAttempts[entry.block.id]?.attempted &&
-                localAttempts[entry.block.id]?.identity ===
-                    exercisePracticeIdentity(
-                        entry.block,
-                        entry.options?.exerciseRevision,
-                    )),
-    ).length;
     const preview = variant === 'compact' || variant === 'review';
     function toggleAll() {
         const open = !allExpanded;
@@ -73,19 +60,6 @@ export function LearningExerciseSet({
         setExpanded((previous) => ({ ...previous, [id]: open }));
     }
 
-    function changeAttempted(id: string, attempted: boolean, identity: string) {
-        setLocalAttempts((previous) => {
-            if (
-                previous[id]?.attempted === attempted &&
-                previous[id]?.identity === identity
-            ) {
-                return previous;
-            }
-
-            return { ...previous, [id]: { attempted, identity } };
-        });
-    }
-
     const className = [
         styles.root,
         accented && !preview ? styles.accented : undefined,
@@ -93,13 +67,22 @@ export function LearningExerciseSet({
     ]
         .filter(Boolean)
         .join(' ');
-    const label = title ?? labels.kinds.exercise;
+    const label = title ?? namedExerciseLabels(labels.locale).exerciseSet;
     const toggleLabel = allExpanded
         ? (labels.collapseAll ?? labels.collapse ?? labels.hideAnswer)
         : (labels.expandAll ?? labels.expand ?? labels.showAnswer);
-    const summary = `${attempted} / ${entries.length}${labels.attempted ? ` ${labels.attempted}` : ''}`;
     const shown = variant === 'compact' ? entries.slice(0, 2) : entries;
     const more = entries.length - shown.length;
+
+    const toggle = !preview && entries.length > 1 && (
+        <IconButton label={toggleLabel} size='small' onClick={toggleAll}>
+            {allExpanded ? (
+                <ChevronsDownUp size={16} />
+            ) : (
+                <ChevronsUpDown size={16} />
+            )}
+        </IconButton>
+    );
 
     return (
         <section
@@ -111,24 +94,16 @@ export function LearningExerciseSet({
                 <header className={styles.heading}>
                     {headingLeading}
                     <ListChecks size={16} aria-hidden='true' />
-                    <h3>{label}</h3>
-                    <span className={styles.metadata}>
-                        {labels.kinds.exercise} · {entries.length}
-                    </span>
+                    <h3 lang={labels.locale}>{label}</h3>
                     <span className={styles.spacer} />
+                    {toggle}
                     {headingActions}
                 </header>
             ) : null}
-            {!preview ? (
-                <div className={styles.summary}>
-                    <span>{summary}</span>
-                    <span className={styles.spacer} />
-                    <Button size='compact' variant='ghost' onClick={toggleAll}>
-                        {toggleLabel}
-                    </Button>
-                </div>
-            ) : null}
-            <div className={styles.items}>
+            {hideHeading && toggle && (
+                <div className={styles.controls}>{toggle}</div>
+            )}
+            <div className={styles.items} lang={labels.locale}>
                 {shown.map((entry, index) => (
                     <ExerciseSetItem
                         key={entry.key ?? entry.block.id}
@@ -139,7 +114,6 @@ export function LearningExerciseSet({
                         labels={labels}
                         scope={scope}
                         onExpansion={changeExpansion}
-                        onAttempted={changeAttempted}
                     />
                 ))}
             </div>
@@ -156,7 +130,6 @@ function ExerciseSetItem({
     labels,
     scope,
     onExpansion,
-    onAttempted,
 }: {
     entry: LearningExerciseEntry;
     index: number;
@@ -165,24 +138,10 @@ function ExerciseSetItem({
     labels: LearningBlockLabels;
     scope?: string | undefined;
     onExpansion: (id: string, open: boolean) => void;
-    onAttempted: (id: string, attempted: boolean, identity: string) => void;
 }) {
     function change(open: boolean) {
         onExpansion(entry.block.id, open);
         entry.options?.onExpansionChange?.(open);
-    }
-
-    function attempt(id: string, attempted: boolean) {
-        onAttempted(
-            id,
-            attempted,
-            exercisePracticeIdentity(
-                entry.block,
-                entry.options?.exerciseRevision,
-            ),
-        );
-
-        entry.options?.onAttemptedChange?.(id, attempted);
     }
 
     return (
@@ -197,7 +156,6 @@ function ExerciseSetItem({
             exerciseIndex={index + 1}
             expandAll={command}
             onExpansionChange={change}
-            onAttemptedChange={attempt}
         />
     );
 }

@@ -95,6 +95,20 @@ export const learningApi = {
             c.SubmitWorkbookAttemptRequestSchema.parse(input),
             access,
         ),
+    reset: (
+        token: string,
+        noteId: string,
+        input: c.ResetWorkbookExercisesRequest,
+        access?: c.WorkbookLearningShareAccess,
+    ) =>
+        request(
+            token,
+            noteId,
+            '/reset',
+            c.ResetWorkbookExercisesResponseSchema,
+            c.ResetWorkbookExercisesRequestSchema.parse(input),
+            access,
+        ),
     event: (
         token: string,
         noteId: string,

@@ -1,12 +1,10 @@
+import { withRecordedEvent } from '../lib/with-recorded-event';
+import { contentLocale } from '@/fsd/shared/i18n';
 import { useCapabilityScope } from '@/fsd/shared/api/use-capability-scope';
 import { knowledgeKeys } from '@/fsd/entities/knowledge';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import type {
-    KnowledgeBody,
-    LearningBlock,
-    WorkbookLearningShareAccess,
-} from '@languon/contracts';
+import type { LearningBlock, WorkbookLearningState } from '@languon/contracts';
 import type {
     LearningAnswer,
     LearningBlockViewProps,
@@ -20,21 +18,8 @@ import { useNoteAudio } from './use-note-audio';
 import { privateExerciseView } from '../lib/private-exercise-view';
 import { exerciseSource } from '@/fsd/entities/learning-blocks';
 
-type SessionRequest = <T>(
-    operation: (token: string) => Promise<T>,
-) => Promise<T>;
-type PendingWrite = { id: string; execute: () => Promise<unknown> };
-export interface WorkbookLearningOptions {
-    noteId: string;
-    noteVersion: number;
-    body?: KnowledgeBody | undefined;
-    actorId: string | undefined;
-    locale: string;
-    requestWithSession: SessionRequest;
-    access?: WorkbookLearningShareAccess | undefined;
-    onAiRequest?:
-        ((request: { id: string; prompt: string }) => void) | undefined;
-}
+import type { WorkbookLearningOptions } from '../types';
+import { useWorkbookWrites } from './use-workbook-writes';
 
 /** Mount keyed by actor/note/access. Server owns revisions, evaluation and identity. */
 export function useWorkbookLearning({
@@ -43,24 +28,27 @@ export function useWorkbookLearning({
     body,
     actorId,
     locale,
+    studiedLanguage,
     requestWithSession,
     access,
 }: WorkbookLearningOptions) {
     const labels = learningLabels(locale);
+    const exerciseLabels = learningLabels(
+        contentLocale(studiedLanguage, locale),
+    );
     const queryClient = useQueryClient();
-    const [pending, setPending] = useState(0);
-    const [failed, setFailed] = useState<PendingWrite[]>([]);
     const [localError, setLocalError] = useState(false);
     const capabilityScope = useCapabilityScope(access?.key);
+    const queryKey = knowledgeKeys.workbookLearning(
+        actorId,
+        noteId,
+        access?.kind,
+        access?.locator,
+        capabilityScope,
+        noteVersion,
+    );
     const query = useQuery({
-        queryKey: knowledgeKeys.workbookLearning(
-            actorId,
-            noteId,
-            access?.kind,
-            access?.locator,
-            capabilityScope,
-            noteVersion,
-        ),
+        queryKey,
         queryFn: ({ signal }) =>
             requestWithSession((token) =>
                 learningApi.state(token, noteId, access, signal),
@@ -88,36 +76,17 @@ export function useWorkbookLearning({
     const state = query.data;
     const versionMatches = state?.noteVersion === noteVersion;
     const ready = Boolean(actorId && state && versionMatches && !query.isError);
-    async function run(write: PendingWrite) {
-        setPending((count) => count + 1);
-        try {
-            await write.execute();
-            setFailed((writes) =>
-                writes.filter((item) => item.id !== write.id),
-            );
-
-            await query.refetch();
-            await queryClient.invalidateQueries({
-                queryKey: knowledgeKeys.workbookProgress(actorId),
-            });
-        } catch {
-            setFailed((writes) =>
-                writes.some((item) => item.id === write.id)
-                    ? writes
-                    : [...writes, write],
-            );
-        } finally {
-            setPending((count) => count - 1);
-        }
-    }
-
-    function retry() {
-        if (pending === 0) {
-            for (const write of failed) {
-                void run(write);
-            }
-        }
-    }
+    const writes = useWorkbookWrites({
+        actorId,
+        noteId,
+        noteVersion,
+        access,
+        requestWithSession,
+        refresh: query.refetch,
+        ready,
+        evaluationActive: evaluation.isActive,
+        clearEvaluation: evaluation.clear,
+    });
 
     function reload() {
         setLocalError(false);
@@ -125,7 +94,7 @@ export function useWorkbookLearning({
     }
 
     function complete() {
-        if (!ready || !state || pending) {
+        if (!ready || !state || writes.busy) {
             return;
         }
 
@@ -135,7 +104,7 @@ export function useWorkbookLearning({
             completed: state.completion === null,
         };
 
-        void run({
+        void writes.run({
             id: input.id,
             execute: () =>
                 requestWithSession((token) =>
@@ -153,7 +122,13 @@ export function useWorkbookLearning({
         )?.revision;
 
         function submit(_id: string, answer: LearningAnswer) {
-            if (!ready || !state || !revision || block.type !== 'exercise') {
+            if (
+                !ready ||
+                !state ||
+                !revision ||
+                block.type !== 'exercise' ||
+                writes.isResetting()
+            ) {
                 return;
             }
 
@@ -166,7 +141,8 @@ export function useWorkbookLearning({
                     answer: attemptAnswer(block, answer),
                 };
 
-                void run({
+                void writes.run({
+                    exerciseId: block.id,
                     id: input.id,
                     execute: () =>
                         requestWithSession((token) =>
@@ -179,7 +155,13 @@ export function useWorkbookLearning({
         }
 
         function evaluate(_id: string, answer: LearningAnswer) {
-            if (!ready || !state || !revision || block.type !== 'exercise') {
+            if (
+                !ready ||
+                !state ||
+                !revision ||
+                block.type !== 'exercise' ||
+                writes.isResetting()
+            ) {
                 return;
             }
 
@@ -214,12 +196,21 @@ export function useWorkbookLearning({
                 kind: event.kind,
             };
 
-            void run({
+            void writes.run({
                 id: input.id,
-                execute: () =>
-                    requestWithSession((token) =>
-                        learningApi.event(token, noteId, input, access),
-                    ),
+                ...(revision ? { exerciseId: block.id } : {}),
+                updatesLearningCache: true,
+                execute: async () => {
+                    const { event: recorded } = await requestWithSession(
+                        (token) =>
+                            learningApi.event(token, noteId, input, access),
+                    );
+
+                    queryClient.setQueryData<WorkbookLearningState>(
+                        queryKey,
+                        (current) => withRecordedEvent(current, recorded),
+                    );
+                },
             });
         }
 
@@ -231,7 +222,8 @@ export function useWorkbookLearning({
         }
 
         return {
-            interactionsDisabled: Boolean(actorId && !ready),
+            interactionsDisabled:
+                Boolean(actorId && !ready) || writes.resetting,
             ...(source.transcript ? { hintTranscript: source.transcript } : {}),
             ...(source.videoSource
                 ? { hintVideoSource: source.videoSource }
@@ -246,12 +238,17 @@ export function useWorkbookLearning({
             ...(ready && block.type === 'exercise' && revision
                 ? {
                       onSubmitAttempt: submit,
-                      attemptPending: pending > 0,
+                      attemptPending: writes.busy,
+                      onResetExercise: (operationId) =>
+                          writes.reset(operationId, block.id),
+                      resetDisabled:
+                          writes.busy || evaluation.states[block.id]?.pending,
                   }
                 : {}),
             ...(ready && block.type === 'exercise'
                 ? { onEvaluate: evaluate }
                 : {}),
+            practiceResetVersion: writes.version(block.id),
             evaluationPending: evaluation.states[block.id]?.pending ?? false,
             evaluationUnavailableReason,
             ...(evaluation.states[block.id]?.failed
@@ -262,7 +259,7 @@ export function useWorkbookLearning({
                 revision,
                 state,
                 evaluated: evaluation.states[block.id]?.attempt,
-                labels,
+                labels: exerciseLabels,
             }),
         };
     }
@@ -275,12 +272,15 @@ export function useWorkbookLearning({
         ready,
         signedIn: Boolean(actorId),
         stale: Boolean(state && !versionMatches),
-        busy: pending > 0,
-        hasError: failed.length > 0 || localError,
-        canRetry: failed.length > 0,
+        busy: writes.busy,
+        resetAll: ready ? writes.resetAll : undefined,
+        resetBusy: writes.busy || evaluation.pending,
+        resetVersion: writes.version,
+        hasError: writes.canRetry || localError,
+        canRetry: writes.canRetry,
         options,
         complete,
-        retry,
+        retry: writes.retry,
         reload,
     };
 }

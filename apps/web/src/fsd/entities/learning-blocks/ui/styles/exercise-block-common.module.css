@@ -5,16 +5,20 @@
 .summary {
     display: flex;
     width: 100%;
-    align-items: center;
+    align-items: flex-start;
     gap: var(--space-8);
     border: 0;
     border-radius: var(--radius-8);
     background: transparent;
-    padding: 0 var(--space-4);
+    padding: var(--space-6) var(--space-4);
     min-height: var(--size-36);
     text-align: start;
     color: var(--text-primary);
     cursor: pointer;
+}
+
+.summary > * {
+    pointer-events: none;
 }
 
 .summary:hover {
@@ -25,21 +29,37 @@
     outline: var(--size-2) solid var(--border-focus);
 }
 
-.summaryQuestion,
-.summaryFolded {
+.summaryQuestion {
     flex: 1;
     min-width: 0;
-    font-size: var(--size-14);
+    font-size: var(--size-16);
+    line-height: 1.5;
+    font-weight: 600;
+    overflow-wrap: anywhere;
 }
 
-.summaryFolded {
+.panel {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition:
+        grid-template-rows var(--duration-slow) var(--easing-standard),
+        opacity var(--duration-normal) var(--easing-decelerate);
+}
+
+.panel[data-open='true'] {
+    grid-template-rows: 1fr;
+    opacity: 1;
+}
+
+.panelInner {
+    min-height: 0;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
 }
 
 .index,
 .status {
+    line-height: var(--size-24);
     color: var(--text-tertiary);
     font-size: var(--size-12);
     flex-shrink: 0;
@@ -48,7 +68,8 @@
 .form {
     display: grid;
     gap: var(--space-8);
-    padding: var(--space-4) var(--space-4) var(--space-8) var(--space-32);
+    padding-block: var(--space-4) var(--space-8);
+    padding-inline: var(--space-20) var(--space-4);
 }
 
 .question {
@@ -79,8 +100,8 @@
 }
 
 .choices {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    min-inline-size: 0;
     gap: var(--space-6);
     border: 0;
     padding: 0;
@@ -89,29 +110,60 @@
 
 .choice {
     position: relative;
-    display: inline-flex;
-    align-items: center;
+    display: flex;
+    gap: var(--space-12);
+    align-items: baseline;
     cursor: pointer;
     border: 1px solid var(--border-default);
     border-radius: var(--radius-8);
-    padding: var(--space-6) var(--space-12);
-    font-size: var(--size-14);
+    padding: var(--space-8) var(--space-12);
+    line-height: 1.5;
+    font-size: var(--size-16);
     min-height: var(--size-32);
     background: var(--background-surface);
 }
 
-.choice:where([data-selected]) {
+.choice:has(input:checked) {
     border-color: var(--primary-default);
     background: var(--primary-subtle);
     color: var(--primary-default);
-    font-weight: 500;
 }
 
-.choice:focus-within {
+.choice:has(input:focus-visible) {
     outline: var(--size-2) solid var(--border-focus);
 }
 
-.choice input,
+.choice input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: inherit;
+}
+
+.choice::before {
+    content: '';
+    flex: none;
+    width: var(--size-14);
+    height: var(--size-14);
+    border: 1px solid var(--border-strong);
+    border-radius: 50%;
+    align-self: flex-start;
+    margin-block-start: var(--space-4);
+}
+
+.choice:has(input:checked)::before {
+    background: var(--primary-default);
+    border-color: var(--primary-default);
+    box-shadow: inset 0 0 0 var(--size-2) var(--background-surface);
+}
+
+.choice:has(input:enabled:active) {
+    background: var(--primary-subtle);
+}
+
 .srOnly {
     position: absolute;
     width: var(--size-1);
@@ -130,13 +182,6 @@
 
 .gaps input {
     width: var(--size-160);
-}
-
-.actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-4);
 }
 
 .results {
@@ -206,14 +251,14 @@
     color: var(--success-default);
 }
 
-.chevron,
-.chevronOpen {
+.chevron {
+    margin-block-start: var(--space-4);
     color: var(--text-tertiary);
     flex-shrink: 0;
     transition: transform 150ms;
 }
 
-.chevronOpen {
+.summary[aria-expanded='true'] .chevron {
     transform: rotate(180deg);
 }
 
@@ -225,9 +270,27 @@
     }
 }
 
+@media (prefers-reduced-motion: no-preference) {
+    .status,
+    .results > [role='status']:not(.referencePanel) {
+        animation: resultAppear var(--duration-normal) var(--easing-decelerate);
+    }
+
+    @keyframes resultAppear {
+        from {
+            opacity: 0;
+            transform: translateY(var(--space-4));
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
-    .chevron,
-    .chevronOpen {
+    .panel,
+    .chevron {
         transition: none;
     }
 }

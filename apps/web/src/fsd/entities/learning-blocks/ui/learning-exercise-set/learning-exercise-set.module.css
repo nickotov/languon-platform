@@ -7,8 +7,8 @@
 }
 
 .accented {
-    background: var(--success-50);
-    border-color: var(--success-100);
+    background: var(--background-surface);
+    border-color: var(--border-default);
 }
 
 .preview {
@@ -26,7 +26,7 @@
 }
 
 .heading > svg {
-    color: var(--text-tertiary);
+    color: var(--success-default);
     flex-shrink: 0;
 }
 
@@ -49,17 +49,14 @@
     flex: 1;
 }
 
-.summary {
+.controls {
     display: flex;
-    align-items: center;
-    gap: var(--space-8);
-    color: var(--text-tertiary);
-    font-size: var(--size-12);
+    justify-content: flex-end;
 }
 
-.summary button {
-    font-size: var(--size-12);
-    min-height: var(--size-28);
+.items > :where(section + section) {
+    border-block-start: 1px solid var(--border-default);
+    border-radius: 0;
 }
 
 .items {
@@ -67,22 +64,8 @@
     gap: var(--space-4);
 }
 
-:where([data-theme='dark']) .accented {
-    background: color-mix(
-        in srgb,
-        var(--success-400) 9%,
-        var(--background-canvas)
-    );
-    border-color: color-mix(
-        in srgb,
-        var(--success-400) 22%,
-        var(--background-canvas)
-    );
-}
-
 @media (pointer: coarse) {
-    .heading,
-    .summary button {
+    .heading {
         min-height: var(--size-44);
     }
 }

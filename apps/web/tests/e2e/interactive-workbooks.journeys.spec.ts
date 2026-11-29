@@ -14,7 +14,7 @@ import type {
 } from '@languon/contracts';
 
 // @user-flow-revision knowledge-document-embeds sha256:f4f136686e5c530f
-// @user-flow-revision interactive-workbooks sha256:df4c986b3ac02102
+// @user-flow-revision interactive-workbooks sha256:0ee912c9fc631980
 const origin = 'http://localhost:3336';
 const tokens = new WeakMap<Page, string>();
 async function signup(page: Page, info: TestInfo, suffix: string) {
@@ -468,7 +468,7 @@ test('author creates blocks and uploaded audio, publishes, reopens and saves pri
 
     await page.getByRole('button', { name: 'Add block', exact: true }).click();
     await expect(
-        page.getByRole('button', { name: 'Grammar', exact: true }),
+        page.getByRole('button', { name: 'Learning blocks', exact: true }),
     ).toBeVisible();
 
     await capture(page, info, 'editor-block-menu');
@@ -1943,6 +1943,309 @@ test('ordered workbook shares saved content, isolates reader progress, copies in
     healthy();
 });
 
+// @user-flow interactive-workbooks/erase-private-exercise-history
+test('erases one exercise and then all private exercise history across reloads', async ({
+    page,
+    browser,
+}, info) => {
+    const healthy = runtime(page);
+    await signup(page, info, 'exercise-reset');
+
+    const exercises = [
+        'Choose the first answer.',
+        'Choose the second answer.',
+    ].map((question, index) => {
+        const correctChoiceId = randomUUID();
+
+        return {
+            id: randomUUID(),
+            type: 'exercise',
+            format: 'multiple-choice',
+            title: index === 0 ? 'First exercise' : 'Second exercise',
+            question,
+            choices: [
+                { id: correctChoiceId, text: 'Correct option' },
+                { id: randomUUID(), text: 'Incorrect option' },
+            ],
+            correctChoiceId,
+            referenceAnswer: 'Correct option',
+            hint: 'Read both options.',
+            explanation: 'The prepared choice matches.',
+        };
+    });
+
+    const { note } = await api<{ note: KnowledgeNote }>(
+        page,
+        '/knowledge',
+        {
+            operationId: randomUUID(),
+            content: {
+                title: 'Reset practice',
+                summary: '',
+                categories: [],
+                studiedLanguage: 'en',
+                explanationLanguage: 'en',
+                body: {
+                    schemaVersion: 2,
+                    document: {
+                        type: 'doc',
+                        content: exercises.map((block) => ({
+                            type: 'learningBlock',
+                            attrs: { block },
+                        })),
+                    },
+                },
+            },
+        },
+        'POST',
+    );
+    const learningPath = `/knowledge/${note.id}/learning`;
+    const resetRequests: unknown[] = [];
+    page.on('request', (request) => {
+        if (
+            new URL(request.url()).pathname === `/api${learningPath}/reset` &&
+            request.method() === 'POST'
+        ) {
+            resetRequests.push(request.postDataJSON());
+        }
+    });
+
+    const state = await api<WorkbookLearningState>(page, learningPath);
+
+    async function recordPractice(
+        actor: Page,
+        exercise: (typeof exercises)[number],
+        headers?: Record<string, string>,
+    ) {
+        const revision = state.exerciseRevisions.find(
+            (item) => item.exerciseId === exercise.id,
+        )!.revision;
+
+        await api(
+            actor,
+            `${learningPath}/attempts`,
+            {
+                id: randomUUID(),
+                noteVersion: note.version,
+                exerciseId: exercise.id,
+                exerciseRevision: revision,
+                answer: {
+                    format: 'multiple-choice',
+                    choiceId: exercise.correctChoiceId,
+                },
+            },
+            'POST',
+            headers,
+        );
+
+        await api(
+            actor,
+            `${learningPath}/events`,
+            {
+                id: randomUUID(),
+                noteVersion: note.version,
+                blockId: exercise.id,
+                exerciseRevision: revision,
+                kind: 'hint-used',
+            },
+            'POST',
+            headers,
+        );
+    }
+
+    for (const exercise of exercises) {
+        await recordPractice(page, exercise);
+    }
+
+    const share = await api<{ locator: string; key: string }>(
+        page,
+        `/knowledge/${note.id}/share`,
+        undefined,
+        'POST',
+    );
+    const shareHeaders = {
+        'X-Languon-Share-Kind': 'note',
+        'X-Languon-Share-Locator': share.locator,
+        'X-Languon-Share-Key': share.key,
+    };
+    const reader = await browser.newPage({ baseURL: origin });
+
+    try {
+        await signup(reader, info, 'exercise-reset-reader');
+        await recordPractice(reader, exercises[0]!, shareHeaders);
+        const readerState = await api<WorkbookLearningState>(
+            reader,
+            learningPath,
+            undefined,
+            'GET',
+            shareHeaders,
+        );
+
+        const { completion } = await api<
+            Pick<WorkbookLearningState, 'completion'>
+        >(
+            page,
+            `${learningPath}/completion`,
+            { id: randomUUID(), noteVersion: note.version, completed: true },
+            'POST',
+        );
+        const first = page.getByRole('region', {
+            name: 'First exercise',
+            exact: true,
+        });
+        const second = page.getByRole('region', {
+            name: 'Second exercise',
+            exact: true,
+        });
+
+        await page.goto(`${origin}/knowledge/${note.id}`);
+        await expandExercise(first, exercises[0]!.question);
+        await expect(
+            first.getByRole('radio', { name: 'Correct option', exact: true }),
+        ).toBeChecked();
+
+        await expect(
+            first.getByRole('button', { name: 'Hint' }),
+        ).toHaveAttribute('aria-expanded', 'false');
+
+        await first
+            .getByRole('button', { name: 'More exercise actions' })
+            .click();
+
+        await page
+            .getByRole('menuitem', { name: 'Reset exercise', exact: true })
+            .click();
+
+        const single = page.getByRole('alertdialog', {
+            name: 'Reset exercise?',
+        });
+
+        await expect(single).toBeVisible();
+        await capture(page, info, 'exercise-reset-confirmation');
+        await single.getByRole('button', { name: 'Erase attempts' }).click();
+
+        await expect(single).toBeHidden();
+        expect(resetRequests).toEqual([
+            expect.objectContaining({
+                scope: 'exercise',
+                exerciseId: exercises[0]!.id,
+            }),
+        ]);
+
+        await expect
+            .poll(async () =>
+                (
+                    await api<WorkbookLearningState>(page, learningPath)
+                ).attempts.map((attempt) => attempt.exerciseId),
+            )
+            .toEqual([exercises[1]!.id]);
+
+        expect(
+            (await api<WorkbookLearningState>(page, learningPath)).events.map(
+                (event) => event.blockId,
+            ),
+        ).toEqual([exercises[1]!.id]);
+
+        await expect(
+            first.getByRole('radio', { name: 'Correct option', exact: true }),
+        ).not.toBeChecked();
+
+        await page.reload();
+        await expandExercise(first, exercises[0]!.question);
+        await expandExercise(second, exercises[1]!.question);
+        await expect(
+            first.getByRole('radio', { name: 'Correct option', exact: true }),
+        ).not.toBeChecked();
+
+        await expect(
+            second.getByRole('radio', { name: 'Correct option', exact: true }),
+        ).toBeChecked();
+
+        await page.setViewportSize({ width: 390, height: 844 });
+        const documentActions = page.getByRole('button', {
+            name: 'Document actions',
+            exact: true,
+        });
+        const resetAll = page.getByRole('menuitem', {
+            name: 'Reset all exercises',
+            exact: true,
+        });
+
+        await documentActions.click();
+        await resetAll.click();
+        const bulk = page.getByRole('alertdialog', {
+            name: 'Reset all exercises?',
+        });
+
+        await bulk.getByRole('button', { name: 'Cancel' }).click();
+        await expect(bulk).toBeHidden();
+        expect(resetRequests).toHaveLength(1);
+        expect(
+            (await api<WorkbookLearningState>(page, learningPath)).attempts,
+        ).toHaveLength(1);
+
+        await documentActions.click();
+        await resetAll.click();
+        await expect(bulk).toBeVisible();
+        await capture(
+            page,
+            info,
+            'document-exercise-reset-confirmation-mobile',
+        );
+
+        await bulk.getByRole('button', { name: 'Erase attempts' }).click();
+
+        await expect(bulk).toBeHidden();
+        expect(resetRequests).toEqual([
+            expect.objectContaining({
+                scope: 'exercise',
+                exerciseId: exercises[0]!.id,
+            }),
+            expect.objectContaining({ scope: 'document' }),
+        ]);
+
+        await expect
+            .poll(async () => {
+                const current = await api<WorkbookLearningState>(
+                    page,
+                    learningPath,
+                );
+
+                return {
+                    attempts: current.attempts,
+                    events: current.events,
+                    completion: current.completion,
+                };
+            })
+            .toEqual({ attempts: [], events: [], completion });
+
+        expect(
+            (await api<{ note: KnowledgeNote }>(page, `/knowledge/${note.id}`))
+                .note.body,
+        ).toEqual(note.body);
+
+        await page.reload();
+        await expandExercise(second, exercises[1]!.question);
+        await expect(
+            second.getByRole('radio', { name: 'Correct option', exact: true }),
+        ).not.toBeChecked();
+
+        expect(
+            await api<WorkbookLearningState>(
+                reader,
+                learningPath,
+                undefined,
+                'GET',
+                shareHeaders,
+            ),
+        ).toEqual(readerState);
+    } finally {
+        await reader.close();
+    }
+
+    healthy();
+});
+
 // @user-flow interactive-workbooks/named-exercise-ai-feedback
 test('keeps named V07 partial and unable AI feedback private across reloads', async ({
     page,
@@ -2081,19 +2384,22 @@ test('keeps named V07 partial and unable AI feedback private across reloads', as
         .click();
 
     const answer = page.getByRole('textbox', {
-        name: 'Your answer',
+        name: 'Votre réponse',
         exact: true,
     });
 
     await answer.fill('partial');
     await aiAction(
         page,
-        page.getByRole('button', { name: 'Check with AI', exact: true }),
+        page.getByRole('button', { name: 'Vérifier avec l’IA', exact: true }),
         /\/learning\/evaluations$/u,
     );
 
     await expect(
-        page.getByRole('status', { name: 'Partially correct', exact: true }),
+        page.getByRole('status', {
+            name: 'Partiellement correct',
+            exact: true,
+        }),
     ).toBeVisible({ timeout: 30_000 });
 
     await capture(page, info, 'named-exercise-partial-desktop');
@@ -2103,18 +2409,21 @@ test('keeps named V07 partial and unable AI feedback private across reloads', as
         .click();
 
     await expect(
-        page.getByRole('status', { name: 'Partially correct', exact: true }),
+        page.getByRole('status', {
+            name: 'Partiellement correct',
+            exact: true,
+        }),
     ).toBeVisible();
 
     await answer.fill('unknown');
     await aiAction(
         page,
-        page.getByRole('button', { name: 'Check with AI', exact: true }),
+        page.getByRole('button', { name: 'Vérifier avec l’IA', exact: true }),
         /\/learning\/evaluations$/u,
     );
 
     await expect(
-        page.getByRole('status', { name: 'Unable to assess', exact: true }),
+        page.getByRole('status', { name: 'Impossible à évaluer', exact: true }),
     ).toBeVisible({ timeout: 30_000 });
 
     await expect(
@@ -2128,7 +2437,7 @@ test('keeps named V07 partial and unable AI feedback private across reloads', as
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page
-        .getByRole('status', { name: 'Unable to assess', exact: true })
+        .getByRole('status', { name: 'Impossible à évaluer', exact: true })
         .scrollIntoViewIfNeeded();
 
     await capture(page, info, 'named-exercise-unable-mobile');
@@ -2268,12 +2577,12 @@ test('authors a selected named exercise through review, insert, save, reload and
     await expect(review).toHaveCount(0);
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await page.reload();
-    await expect(
-        page.getByRole('button', {
-            name: '1. Use the selected source term travail for V02. Not answered',
-            exact: true,
-        }),
-    ).toBeVisible();
+    const questionToggle = page.getByRole('button', {
+        name: '1. Use the selected source term travail for V02.',
+        exact: true,
+    });
+
+    await expect(questionToggle).toHaveAttribute('aria-expanded', 'false');
 
     const persistedNamedExercise = (
         await api<{ note: KnowledgeNote }>(page, `/knowledge/${namedNoteId}`)
@@ -2286,16 +2595,8 @@ test('authors a selected named exercise through review, insert, save, reload and
 
     expect(persistedNamedExercise?.semantics?.activity.id).toBe('V02');
 
-    await page
-        .getByRole('button', {
-            name: '1. Use the selected source term travail for V02. Not answered',
-            exact: true,
-        })
-        .click();
-
-    await expect(
-        page.getByText('Choose the meaning · Instant check', { exact: true }),
-    ).toBeVisible();
+    await questionToggle.click();
+    await expect(questionToggle).toHaveAttribute('aria-expanded', 'true');
 
     await capture(page, info, 'named-exercise-card-desktop');
 
@@ -2519,7 +2820,7 @@ test('discovers a local exercise preview and submits typed exercise and source m
         .click();
 
     const customSet = page.getByRole('dialog', {
-        name: 'Exercise',
+        name: 'Exercises',
         exact: true,
     });
 
@@ -2778,7 +3079,7 @@ test('discovers a local exercise preview and submits typed exercise and source m
 
     await expect(
         preview.getByRole('button', {
-            name: 'Choose the meaning Correct',
+            name: 'What does “return” mean in “Maya returns two books”? Correct',
             exact: true,
         }),
     ).toBeVisible();
@@ -3859,10 +4160,11 @@ test('reviews typed updates, accepts atomic field suggestions in side editors an
     });
 
     await choiceToggle.click();
+    await expect(choiceToggle).toHaveAttribute('aria-expanded', 'true');
     const articleChoice = page.getByRole('radio', { name: 'le', exact: true });
     await articleChoice.locator('..').click();
     await expect(articleChoice).toBeChecked();
-    await page.getByRole('button', { name: 'Check', exact: true }).click();
+    await page.getByRole('button', { name: 'Vérifier', exact: true }).click();
     await expect
         .poll(async () => {
             const state = await api<WorkbookLearningState>(
@@ -3880,15 +4182,20 @@ test('reviews typed updates, accepts atomic field suggestions in side editors an
         .getByRole('button', { name: /Write a French greeting\./u })
         .click();
 
+    await expect(choiceToggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(articleChoice).toBeChecked();
+
     const answer = page.getByRole('textbox', {
-        name: 'Your answer',
+        name: 'Votre réponse',
         exact: true,
     });
 
     await answer.fill('Bonjour.');
     await aiAction(
         page,
-        page.getByRole('button', { name: 'Check with AI', exact: true }).last(),
+        page
+            .getByRole('button', { name: 'Vérifier avec l’IA', exact: true })
+            .last(),
         /\/learning\/evaluations$/u,
     );
 

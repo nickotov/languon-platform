@@ -1,3 +1,5 @@
+import { ExerciseReset } from '@/fsd/entities/learning-blocks';
+import { useI18n } from '@/fsd/shared/i18n';
 import { ActionConsentDialog } from '@/fsd/entities/ai-action';
 import { Button, InlineAlert, LoadingState } from '@/fsd/shared/ui';
 import type { useWorkbookLearning } from '../../hooks/use-workbook-learning';
@@ -8,6 +10,7 @@ export function LearningProgress({
 }: {
     model: ReturnType<typeof useWorkbookLearning>;
 }) {
+    const { locale } = useI18n();
     const { labels, state } = model;
     if (!model.signedIn) {
         return <p className={styles.notice}>{labels.signIn}</p>;
@@ -62,6 +65,12 @@ export function LearningProgress({
                 <Button variant='ghost' onClick={model.reload}>
                     {labels.reload}
                 </Button>
+                <ExerciseReset
+                    scope='document'
+                    onReset={model.resetAll}
+                    disabled={model.resetBusy}
+                    locale={locale}
+                />
             </div>
             <p>
                 {labels.attempts}: {state.attempts.length} · {labels.events}:{' '}

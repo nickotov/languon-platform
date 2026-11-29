@@ -1,4 +1,4 @@
-import { createRef } from 'react';
+import { createRef, useState } from 'react';
 import type { Editor } from '@tiptap/core';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
@@ -43,7 +43,63 @@ const body = KnowledgeBodySchema.parse({
     },
 });
 
-it('counts inline author practice without changing the authored document', async () => {
+it('updates document labels while preserving the editor language and authored questions', async () => {
+    function Document() {
+        const [language, setLanguage] = useState('fr-CA');
+
+        return (
+            <>
+                <button onClick={() => setLanguage('de')}>
+                    Change language
+                </button>
+                <KnowledgeEditor
+                    value={body}
+                    studiedLanguage={language}
+                    onChange={vi.fn()}
+                />
+            </>
+        );
+    }
+
+    render(<Document />);
+    expect(
+        await screen.findByRole('button', { name: 'Tout déplier' }),
+    ).toBeVisible();
+
+    expect(
+        screen.getByRole('button', { name: 'Block settings: Practice set' }),
+    ).toBeVisible();
+
+    expect(
+        screen.getByRole('button', { name: /First question/ }),
+    ).toBeVisible();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Change language' }));
+    expect(
+        await screen.findByRole('button', { name: 'Expand all' }),
+    ).toBeVisible();
+});
+
+it('keeps the group control in sync with individually opened and closed questions', async () => {
+    render(<KnowledgeEditor value={body} onChange={vi.fn()} />);
+    const first = await screen.findByRole('button', { name: /First question/ });
+    const second = screen.getByRole('button', { name: /Second question/ });
+
+    fireEvent.click(first);
+    expect(screen.getByRole('button', { name: 'Expand all' })).toBeVisible();
+    fireEvent.click(second);
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse all' }));
+    expect(first).toHaveAttribute('aria-expanded', 'false');
+    expect(second).toHaveAttribute('aria-expanded', 'false');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Expand all' }));
+    fireEvent.click(second);
+    fireEvent.click(screen.getByRole('button', { name: 'Expand all' }));
+    expect(first).toHaveAttribute('aria-expanded', 'true');
+    expect(second).toHaveAttribute('aria-expanded', 'true');
+});
+
+it('allows inline author practice without changing the authored document', async () => {
     const value = KnowledgeBodySchema.parse({
         schemaVersion: 2,
         document: {
@@ -66,22 +122,23 @@ it('counts inline author practice without changing the authored document', async
     });
     const change = vi.fn();
     render(<KnowledgeEditor value={value} onChange={change} />);
-    expect(await screen.findByText('0 / 2 attempted')).toBeVisible();
-    expect(screen.getByText('Exercise · 2')).toBeVisible();
+    expect(
+        await screen.findByRole('heading', { name: 'Practice set' }),
+    ).toBeVisible();
+
+    expect(screen.queryByText('Exercise · 2')).not.toBeInTheDocument();
+    expect(screen.queryByText(/0 \/ 2 attempted/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Expand all' }));
     fireEvent.click(screen.getAllByLabelText('Prepared choice')[0]!);
     fireEvent.click(screen.getAllByRole('button', { name: 'Show answer' })[0]!);
-    expect(screen.getByText('0 / 2 attempted')).toBeVisible();
     fireEvent.click(
         screen.getAllByRole('button', { name: 'Check', exact: true })[0]!,
     );
 
-    expect(screen.getByText('1 / 2 attempted')).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Collapse all' }));
     fireEvent.click(screen.getByRole('button', { name: 'Expand all' }));
     expect(screen.getAllByLabelText('Prepared choice')[0]).toBeChecked();
     fireEvent.click(screen.getAllByRole('button', { name: 'Try again' })[0]!);
-    expect(screen.getByText('0 / 2 attempted')).toBeVisible();
     expect(change).not.toHaveBeenCalled();
 });
 

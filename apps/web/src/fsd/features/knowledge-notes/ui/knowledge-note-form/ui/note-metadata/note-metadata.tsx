@@ -110,6 +110,7 @@ export function NoteMetadata({
         >
             <Select
                 label={t('knowledge.studiedLanguage')}
+                hint={t('knowledge.documentLanguageHint')}
                 options={options}
                 value={value.studiedLanguage ?? ''}
                 disabled={disabled}

@@ -6,7 +6,7 @@ import {
 } from '../editor-embed-node/editor-embed-node';
 import { editorInsertCopy } from '../../lib/editor-insert-copy';
 import { LessonPartProvenance } from '../../lib/lesson-part-provenance';
-import type { BlockInsertionBookmark } from '../../lib/block-insertion-bookmark';
+import type { KnowledgeEditorHandle } from '../../types';
 import { MessageSquarePlus } from 'lucide-react';
 
 import { forwardRef, useEffect, useMemo, useRef, useState } from 'react';
@@ -18,7 +18,7 @@ import {
     type KnowledgeBody,
     type LearningBlock,
 } from '@languon/contracts';
-import { useI18n } from '@/fsd/shared/i18n';
+import { contentLocale, useI18n } from '@/fsd/shared/i18n';
 import { InlineAlert, type MenuItem } from '@/fsd/shared/ui';
 import {
     normalizeEditorDocument,
@@ -28,10 +28,11 @@ import {
     mapProposalTarget,
     type KnowledgeEditorTarget,
 } from '../../lib/proposal-target';
-import { type EditorTargetAnchor } from '../../lib/editor-target-anchor';
+import { useEditorKeyboardFocus } from '../../hooks/use-editor-keyboard-focus';
 import { useKnowledgeEditorHandle } from '../../hooks/use-knowledge-editor-handle';
 import { EditorToolbar } from './ui/editor-toolbar/editor-toolbar';
 import styles from '../styles/knowledge-editor-common.module.css';
+import focusStyles from './knowledge-editor.module.css';
 import { WorkspaceEditorChrome } from './ui/workspace-editor-chrome/workspace-editor-chrome';
 import type { UploadBlockAudio } from '../learning-block-authoring/ui/audio-block-upload/audio-block-upload';
 import { BlockAuthoringProvider } from '../learning-block-authoring/ui/block-authoring-context/block-authoring-context';
@@ -45,48 +46,13 @@ import { rejectCopiedLearningBlockDrop } from '../../lib/learning-block-drop';
 import { pasteLearningBlock } from '../../lib/learning-block-paste';
 import type { KnowledgeWorkspaceEditorOptions } from '../knowledge-note-form/knowledge-note-form';
 
-export type KnowledgeEditorHandle = {
-    captureBlockInsertion(): BlockInsertionBookmark | null;
-    appendLearningBlock(block: LearningBlock): boolean;
-    replaceLearningBlock(
-        expected: LearningBlock,
-        replacement: LearningBlock,
-    ): 'applied' | 'changed' | 'missing' | 'invalid';
-    getSnapshot(targetId?: string | null): {
-        content: string;
-        selectedPassage?: string;
-        targetId?: string;
-        editorTarget: Omit<EditorTargetAnchor, 'documentHash'>;
-    };
-    restoreTarget(anchor: EditorTargetAnchor): Promise<string | null>;
-    applyProposal(
-        text: string,
-        action: 'insert' | 'append' | 'replace',
-        targetId?: string,
-        format?: 'markdown' | 'plain-text',
-    ): 'applied' | 'changed' | 'missing' | 'invalid';
-    getProposalPreview(targetId?: string): {
-        original: string;
-        current: string;
-        before: string;
-        after: string;
-        end: string;
-        changed: boolean;
-    } | null;
-    getProposalPosition(
-        targetId: string,
-    ): { top: number; left: number; width: number } | null;
-    showTarget(targetId: string): void;
-    getTargetComparison(targetId?: string): {
-        original: string;
-        current: string;
-    } | null;
-};
+export type { KnowledgeEditorHandle } from '../../types';
 
 export const KnowledgeEditor = forwardRef<
     KnowledgeEditorHandle,
     {
         value: KnowledgeBody;
+        studiedLanguage?: string | null | undefined;
         getBlockActions?: ((block: LearningBlock) => MenuItem[]) | undefined;
         uploadAudio?: UploadBlockAudio | undefined;
         workspace?: KnowledgeWorkspaceEditorOptions | undefined;
@@ -106,6 +72,7 @@ export const KnowledgeEditor = forwardRef<
 >(function KnowledgeEditor(
     {
         value,
+        studiedLanguage,
         getBlockActions,
         onChange,
         disabled: disabledProp = false,
@@ -122,6 +89,11 @@ export const KnowledgeEditor = forwardRef<
     const disabled = isPreview || disabledProp;
     const { t, locale } = useI18n();
     const blockLabels = useMemo(() => localizedBlockLabels(locale), [locale]);
+    const documentLocale = contentLocale(studiedLanguage, locale);
+    const documentLabels = useMemo(
+        () => localizedBlockLabels(documentLocale),
+        [documentLocale],
+    );
     const [invalid, setInvalid] = useState(false);
     // The block parser canonicalizes field order. Compare the same projection
     // on both sides so selecting a node cannot mark an unchanged draft dirty.
@@ -270,6 +242,7 @@ export const KnowledgeEditor = forwardRef<
         },
     });
 
+    useEditorKeyboardFocus(editor);
     useKnowledgeEditorHandle(editor, disabled, ref, targets);
 
     useEffect(() => {
@@ -330,6 +303,14 @@ export const KnowledgeEditor = forwardRef<
             />
         ) : null;
 
+    const editorContent = (
+        <EditorContent
+            data-listening-document
+            editor={editor}
+            className={`${focusStyles.document} ${workspace && !isPreview ? styles.workspaceContent : styles.content}`}
+        />
+    );
+
     let content;
     if (workspace && !isPreview && editor) {
         content = (
@@ -339,11 +320,7 @@ export const KnowledgeEditor = forwardRef<
                 workspace={workspace}
                 authoring={authoring}
             >
-                <EditorContent
-                    data-listening-document
-                    editor={editor}
-                    className={styles.workspaceContent}
-                />
+                {editorContent}
                 {invalid && (
                     <InlineAlert tone='error'>
                         {t('knowledge.editorError')}
@@ -354,7 +331,7 @@ export const KnowledgeEditor = forwardRef<
     } else {
         content = (
             <div
-                className={styles.root}
+                className={`${styles.root} ${focusStyles.frame}`}
                 data-editor-preview={isPreview || undefined}
                 aria-busy={!editor}
             >
@@ -366,11 +343,7 @@ export const KnowledgeEditor = forwardRef<
                         label={label}
                     />
                 )}
-                <EditorContent
-                    data-listening-document
-                    editor={editor}
-                    className={styles.content}
-                />
+                {editorContent}
                 {authoring}
                 {invalid && (
                     <InlineAlert tone='error'>
@@ -401,6 +374,8 @@ export const KnowledgeEditor = forwardRef<
     return (
         <BlockAuthoringProvider
             enabled={authoringEnabled}
+            labels={blockLabels}
+            documentLabels={documentLabels}
             library={workspace?.library}
             renderBlockMenu={workspace?.renderBlockMenu}
             blockAccents={workspace?.blockAccents}

@@ -1,3 +1,4 @@
+import { knowledgeExerciseEvaluationJobSourcesTable as evaluationSources } from './exercise-evaluation-source-schema';
 import { knowledgeLearnerAttemptsTable } from './learner-schema';
 import { DrizzleLearnerStore } from './learner-store';
 import { DrizzleKnowledgeExerciseEvaluationStore } from './exercise-evaluation-store';
@@ -899,6 +900,110 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                 'validAlternative',
             );
         }, 60_000);
+
+        it('clears completed AI answers, pinned inputs and feedback and preserves settled usage', async () => {
+            const fixture = await evaluationFixture();
+            const job = await fixture.requestEvaluation();
+            await executeWorker(
+                job.id,
+                {
+                    status: 'correct',
+                    feedback: 'This is also a natural French translation.',
+                    validAlternative: true,
+                },
+                true,
+            );
+
+            const evaluation = await fixture.evaluations.get(
+                owner,
+                noteId,
+                job.id,
+                context(),
+            );
+
+            expect(evaluation.attempt?.evaluation).toMatchObject({
+                method: 'ai',
+                status: 'correct',
+            });
+
+            const receipts = await db
+                .select()
+                .from(attempts)
+                .where(eq(attempts.actionId, job.id));
+
+            expect(receipts[0]?.state).toBe('settled');
+            await fixture.learners.reset(owner, noteId, {
+                id: randomUUID(),
+                scope: 'document',
+                noteVersion: fixture.attempt.noteVersion,
+            });
+
+            expect(
+                await db
+                    .select()
+                    .from(evaluationSources)
+                    .where(eq(evaluationSources.jobId, job.id)),
+            ).toEqual([]);
+
+            expect(
+                await db.select().from(jobs).where(eq(jobs.id, job.id)),
+            ).toEqual([]);
+
+            expect(
+                await db
+                    .select()
+                    .from(attempts)
+                    .where(eq(attempts.actionId, job.id)),
+            ).toEqual(receipts);
+
+            expect(
+                (await fixture.learners.read(owner, noteId)).attempts,
+            ).toEqual([]);
+
+            await expect(
+                fixture.evaluations.get(owner, noteId, job.id, context()),
+            ).rejects.toMatchObject({ code: 'generation_job_not_found' });
+        }, 30_000);
+
+        it('refuses reset during active evaluation and erases a settled evaluation while retaining accounting facts', async () => {
+            const fixture = await evaluationFixture();
+            const job = await fixture.requestEvaluation();
+            const reset = () =>
+                fixture.learners.reset(owner, noteId, {
+                    id: randomUUID(),
+                    scope: 'exercise',
+                    exerciseId: fixture.attempt.exerciseId,
+                    noteVersion: fixture.attempt.noteVersion,
+                });
+
+            await expect(reset()).rejects.toMatchObject({
+                code: 'deletion_busy',
+            });
+
+            expect(
+                (await fixture.learners.read(owner, noteId)).attempts,
+            ).toHaveLength(1);
+
+            await fixture.evaluations.cancel(owner, noteId, job.id, context());
+            await reset();
+            expect(
+                (await fixture.learners.read(owner, noteId)).attempts,
+            ).toHaveLength(0);
+
+            expect(
+                await db
+                    .select({ id: jobs.id })
+                    .from(jobs)
+                    .where(eq(jobs.id, job.id)),
+            ).toEqual([]);
+
+            expect(
+                await db
+                    .select({ id: actions.id })
+                    .from(actions)
+                    .where(eq(actions.id, job.id)),
+            ).toHaveLength(1);
+        }, 30_000);
 
         it('cancels queued exercise checking without modifying the saved private answer or charging a provider', async () => {
             const fixture = await evaluationFixture();

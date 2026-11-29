@@ -4,10 +4,11 @@ import type { LearningBlock, ExerciseLearningBlock } from '@languon/contracts';
 import {
     LearningBlockView,
     LearningExerciseSet,
+    namedExerciseLabels,
     type LearningBlockViewProps,
 } from '@/fsd/entities/learning-blocks';
 import { Menu, type MenuItem } from '@/fsd/shared/ui';
-import { useI18n } from '@/fsd/shared/i18n';
+import { contentLocale, useI18n } from '@/fsd/shared/i18n';
 import type { KnowledgeLibraryContext } from '../../../../api/library-copy-api';
 import type { KnowledgeBlockCopyContext } from '../../../../api/block-copy-api';
 import { BlockCopyDialog } from '../../../block-copy/copy-blocks-to-note';
@@ -24,6 +25,7 @@ export interface KnowledgeReadingBlockOverrides {
 
 export interface ReaderLearningBlockProps {
     block: LearningBlock;
+    studiedLanguage?: string | null | undefined;
     allBlocks: LearningBlock[];
     group?: ExerciseLearningBlock[] | undefined;
     linked?: ExerciseLearningBlock[] | undefined;
@@ -47,6 +49,7 @@ export interface ReaderLearningBlockProps {
 /** Read-only block menus open the existing independent-copy/library flows. */
 export function ReaderLearningBlock({
     block,
+    studiedLanguage,
     allBlocks,
     group,
     linked,
@@ -60,6 +63,9 @@ export function ReaderLearningBlock({
 }: ReaderLearningBlockProps) {
     const { locale } = useI18n();
     const labels = localizedBlockLabels(locale);
+    const documentLabels = localizedBlockLabels(
+        contentLocale(studiedLanguage, locale),
+    ).view;
     const libraryCopy = libraryLabels(locale);
     const options = blockOptions?.(block) ?? {};
     const [dialog, setDialog] = useState<'copy' | 'library' | null>(null);
@@ -69,7 +75,9 @@ export function ReaderLearningBlock({
     const title =
         (block.type === 'exercise' ? block.group?.title : undefined) ??
         block.title ??
-        labels.view.kinds[block.type];
+        (group?.length
+            ? namedExerciseLabels(documentLabels.locale).exerciseSet
+            : documentLabels.kinds[block.type]);
 
     function openCopy() {
         setDialog('copy');
@@ -160,8 +168,8 @@ export function ReaderLearningBlock({
             {linkedEntries.length ? (
                 <LearningExerciseSet
                     entries={linkedEntries}
-                    labels={labels.view}
-                    title={labels.view.kinds.exercise}
+                    labels={documentLabels}
+                    title={documentLabels.kinds.exercise}
                     variant={variant}
                     accented={false}
                     hideHeading
@@ -181,7 +189,7 @@ export function ReaderLearningBlock({
                 {group?.length ? (
                     <LearningExerciseSet
                         entries={entries}
-                        labels={labels.view}
+                        labels={documentLabels}
                         title={title}
                         variant={variant}
                         accented={options.accented}
@@ -193,7 +201,7 @@ export function ReaderLearningBlock({
                     <LearningBlockView
                         {...options}
                         block={block}
-                        labels={labels.view}
+                        labels={documentLabels}
                         variant={variant}
                         headingActions={headingActions}
                         expandAll={

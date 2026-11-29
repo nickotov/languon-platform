@@ -18,6 +18,7 @@ import {
 
 export function KnowledgeDocumentView({
     blockOptions,
+    studiedLanguage,
     library,
     blockCopy,
     getBlockActions,
@@ -26,6 +27,7 @@ export function KnowledgeDocumentView({
     wrapBlock,
     ...props
 }: Omit<ComponentProps<typeof KnowledgeBody>, 'renderLearningBlock'> & {
+    studiedLanguage?: string | null | undefined;
     library?: KnowledgeLibraryContext | undefined;
     blockCopy?: KnowledgeBlockCopyContext | undefined;
     blockOptions?:
@@ -61,6 +63,7 @@ export function KnowledgeDocumentView({
             <ReaderLearningBlock
                 key={block.id}
                 block={block}
+                studiedLanguage={studiedLanguage}
                 allBlocks={plan.blocks}
                 group={plan.groups.get(block.id)}
                 linked={plan.linked.get(block.id)}

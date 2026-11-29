@@ -31,7 +31,8 @@ vi.mock(
     }),
 );
 
-vi.mock('@/fsd/shared/i18n', () => ({
+vi.mock(import('@/fsd/shared/i18n'), async (importOriginal) => ({
+    ...(await importOriginal()),
     useI18n: () => ({ locale: 'en', href: (path: string) => path }),
 }));
 

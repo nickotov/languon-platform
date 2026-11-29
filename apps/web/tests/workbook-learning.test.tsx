@@ -1,3 +1,4 @@
+import { BrowserApiError } from '@languon/browser-auth';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
@@ -14,6 +15,7 @@ vi.mock('@/fsd/features/workbook-learning/api/learning-api', () => ({
         state: vi.fn(),
         attempt: vi.fn(),
         event: vi.fn(),
+        reset: vi.fn(),
         completion: vi.fn(),
         evaluate: vi.fn(),
         evaluation: vi.fn(),
@@ -68,14 +70,18 @@ const options = {
     noteId,
     noteVersion: 3,
     actorId: 'actor',
-    locale: 'en',
+    locale: 'en' as const,
     requestWithSession,
 };
 
 beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(learningApi.state).mockResolvedValue(state);
-    vi.mocked(learningApi.event).mockResolvedValue({} as never);
+    vi.mocked(learningApi.event).mockImplementation(
+        async (_token, noteId, input) => ({
+            event: { ...input, noteId, createdAt: new Date().toISOString() },
+        }),
+    );
 });
 
 describe('private workbook learning', () => {
@@ -123,6 +129,11 @@ describe('private workbook learning', () => {
                 .sort(),
         ).toEqual([exerciseId, noteId].sort());
 
+        await waitFor(() =>
+            expect(result.current.state?.events).toHaveLength(2),
+        );
+
+        expect(learningApi.state).toHaveBeenCalledTimes(1);
         expect(learningApi.attempt).not.toHaveBeenCalled();
     });
 
@@ -168,6 +179,7 @@ describe('private workbook learning', () => {
 
         expect(result.current.options(block).onSubmitAttempt).toBeUndefined();
         expect(result.current.options(block).interactionsDisabled).toBe(false);
+        expect(result.current.resetAll).toBeUndefined();
         act(() => result.current.complete());
         expect(learningApi.state).not.toHaveBeenCalled();
         expect(learningApi.completion).not.toHaveBeenCalled();
@@ -302,6 +314,95 @@ describe('private workbook learning', () => {
 
         expect(onAiRequest).not.toHaveBeenCalled();
         expect(learningApi.event).not.toHaveBeenCalled();
+        vi.mocked(learningApi.reset).mockResolvedValue({ reset: true });
+        vi.mocked(learningApi.state).mockResolvedValue(state);
+        await act(async () =>
+            result.current.options(block).onResetExercise?.(noteId),
+        );
+
+        expect(result.current.options(block).feedback).toBeUndefined();
+        expect(result.current.options(block).learnerState?.attempted).toBe(
+            false,
+        );
+    });
+
+    it('clears only the selected question and discards its failed retry after reset', async () => {
+        vi.mocked(learningApi.attempt).mockRejectedValue(new Error('offline'));
+        vi.mocked(learningApi.reset).mockResolvedValue({ reset: true });
+        const { result } = renderHook(() => useWorkbookLearning(options), {
+            wrapper,
+        });
+
+        await waitFor(() => expect(result.current.ready).toBe(true));
+        act(() =>
+            result.current
+                .options(block)
+                .onSubmitAttempt?.(exerciseId, choiceId),
+        );
+
+        await waitFor(() => expect(result.current.canRetry).toBe(true));
+        await act(async () =>
+            result.current.options(block).onResetExercise?.(noteId),
+        );
+
+        expect(learningApi.reset).toHaveBeenCalledWith(
+            'token',
+            noteId,
+            {
+                scope: 'exercise',
+                id: noteId,
+                exerciseId,
+                noteVersion: 3,
+            },
+            undefined,
+        );
+
+        expect(result.current.canRetry).toBe(false);
+        expect(result.current.options(block).practiceResetVersion).toBe(1);
+        expect(result.current.resetVersion(choiceId)).toBe(0);
+        await act(async () => result.current.resetAll?.(choiceId));
+        expect(result.current.options(block).practiceResetVersion).toBe(2);
+        expect(result.current.resetVersion(choiceId)).toBe(1);
+        expect(learningApi.reset).toHaveBeenLastCalledWith(
+            'token',
+            noteId,
+            {
+                scope: 'document',
+                id: choiceId,
+                noteVersion: 3,
+            },
+            undefined,
+        );
+    });
+
+    it('keeps existing state when the server rejects a reset and allows a fresh confirmation', async () => {
+        vi.mocked(learningApi.reset)
+            .mockRejectedValueOnce(
+                new BrowserApiError(409, {
+                    code: 'deletion_busy',
+                    message: 'Busy',
+                    correlationId: 'test',
+                }),
+            )
+            .mockResolvedValue({ reset: true });
+
+        const { result } = renderHook(() => useWorkbookLearning(options), {
+            wrapper,
+        });
+
+        await waitFor(() => expect(result.current.ready).toBe(true));
+        await act(async () => {
+            await expect(
+                result.current.resetAll?.(choiceId),
+            ).rejects.toMatchObject({
+                reason: 'busy',
+            });
+        });
+
+        expect(result.current.options(block).practiceResetVersion).toBe(0);
+        expect(result.current.canRetry).toBe(false);
+        await act(async () => result.current.resetAll?.(choiceId));
+        expect(result.current.options(block).practiceResetVersion).toBe(1);
     });
 
     it('maps gap values to authored identities without accepting injected extra gaps', () => {

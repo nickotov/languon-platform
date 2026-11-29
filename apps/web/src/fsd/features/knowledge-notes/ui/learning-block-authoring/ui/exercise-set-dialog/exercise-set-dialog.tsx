@@ -1,6 +1,7 @@
 'use client';
 import { useRef, useState, type ChangeEvent } from 'react';
 import type { ExerciseLearningBlock, LearningBlock } from '@languon/contracts';
+import { namedExerciseLabels } from '@/fsd/entities/learning-blocks';
 import { InlineAlert, Input } from '@/fsd/shared/ui';
 import { BlockEditorPanel } from '../block-editor-panel/block-editor-panel';
 import { BlockEditorFooter } from '../block-editor-footer/block-editor-footer';
@@ -24,9 +25,7 @@ export function ExerciseSetDialog({
     onApply(blocks: ExerciseLearningBlock[]): boolean;
 }) {
     const [title, setTitle] = useState(
-        exercises[0]?.group?.title ??
-            exercises[0]?.title ??
-            labels.view.kinds.exercise,
+        exercises[0]?.group?.title ?? exercises[0]?.title ?? '',
     );
     const groupId = useRef(exercises[0]?.group?.id ?? crypto.randomUUID());
     const [dirty, setDirty] = useState(exercises.length === 0);
@@ -95,7 +94,7 @@ export function ExerciseSetDialog({
     return (
         <BlockEditorPanel
             kind='exercise'
-            title={title || labels.view.kinds.exercise}
+            title={title || namedExerciseLabels(labels.view.locale).exerciseSet}
             labels={labels}
             onClose={close}
             footer={footer}
@@ -103,6 +102,9 @@ export function ExerciseSetDialog({
             <div className={styles.form}>
                 <Input
                     label={labels.field('Title')}
+                    placeholder={
+                        namedExerciseLabels(labels.view.locale).exerciseSet
+                    }
                     value={title}
                     onChange={changeTitle}
                     autoFocus

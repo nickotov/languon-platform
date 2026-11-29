@@ -66,13 +66,19 @@ export function DraftComparison({
                         <h4>{copy.savedContext}</h4>
                         <h3>{latest.data.title}</h3>
                         <p>{latest.data.summary}</p>
-                        <KnowledgeDocumentView body={latest.data.body} />
+                        <KnowledgeDocumentView
+                            studiedLanguage={latest.data.studiedLanguage}
+                            body={latest.data.body}
+                        />
                     </section>
                     <section>
                         <h4>{copy.draft}</h4>
                         <h3>{content.title}</h3>
                         <p>{content.summary}</p>
-                        <KnowledgeDocumentView body={content.body} />
+                        <KnowledgeDocumentView
+                            studiedLanguage={content.studiedLanguage}
+                            body={content.body}
+                        />
                     </section>
                 </div>
             )}

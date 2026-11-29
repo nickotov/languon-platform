@@ -3,11 +3,6 @@
     margin-block: var(--space-12);
 }
 
-.selected {
-    outline: 2px solid var(--border-focus);
-    outline-offset: 0;
-}
-
 .dragHandle {
     display: inline-flex;
     justify-content: center;
@@ -52,33 +47,6 @@
     }
 }
 
-.groupSummary {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: var(--space-4);
-    color: var(--text-tertiary);
-    font-size: var(--size-12);
-}
-
-.expandAll {
-    min-height: var(--size-28);
-    padding: 0 var(--space-6);
-    border: 0;
-    border-radius: var(--radius-6);
-    color: var(--text-secondary);
-    background: transparent;
-    cursor: pointer;
-}
-
-.expandAll:hover {
-    background: var(--background-subtle);
-}
-
-.expandAll:focus-visible {
-    outline: 2px solid var(--border-focus);
-}
-
 .root:where([data-group-position='start']) {
     margin-bottom: 0;
 }
@@ -109,6 +77,13 @@
     border-top-left-radius: 0;
     border-top-right-radius: 0;
     padding-top: 0;
+}
+
+.root:where([data-group-position='middle'], [data-group-position='end'])
+    > :where(section)::before {
+    content: '';
+    display: block;
+    border-block-start: 1px solid var(--border-default);
 }
 
 @media (hover: hover) and (pointer: fine) {

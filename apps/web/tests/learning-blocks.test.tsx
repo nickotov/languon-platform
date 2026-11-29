@@ -54,7 +54,27 @@ const exercise: LearningBlock = {
     explanation: 'The passage describes her departure.',
 };
 
-it('counts only real local checks and clears anonymous attempts on retry', () => {
+it('clears an open exercise draft, hint and answer when its private history is erased', () => {
+    const block = { ...exercise, hint: 'Read the first line.' };
+    const props = { block, labels, practiceResetVersion: 0 };
+    const { rerender } = render(<LearningBlockView {...props} />);
+    fireEvent.change(screen.getByRole('textbox'), {
+        target: { value: 'Unsubmitted draft' },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Hint' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Show answer' }));
+    rerender(<LearningBlockView {...props} practiceResetVersion={1} />);
+    expect(screen.getByRole('textbox')).toHaveValue('');
+    expect(screen.getByRole('button', { name: 'Hint' })).toHaveAttribute(
+        'aria-expanded',
+        'false',
+    );
+
+    expect(screen.queryByText('She left.')).not.toBeInTheDocument();
+});
+
+it('keeps the answer through disclosure and clears it on retry or question revision', () => {
     const block = {
         ...exercise,
         format: 'multiple-choice' as const,
@@ -65,7 +85,8 @@ it('counts only real local checks and clears anonymous attempts on retry', () =>
         correctChoiceId: first,
         hint: 'Consider the tense.',
     } as Extract<LearningBlock, { type: 'exercise' }>;
-    const entries = [{ block }];
+    const onAttemptedChange = vi.fn();
+    const entries = [{ block, options: { onAttemptedChange } }];
     const setLabels = {
         ...labels,
         check: 'Check',
@@ -77,17 +98,17 @@ it('counts only real local checks and clears anonymous attempts on retry', () =>
         <LearningExerciseSet entries={entries} labels={setLabels} />,
     );
 
-    expect(screen.getByText('0 / 1 attempted')).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: 'Expand all' }));
+    expect(onAttemptedChange).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: /What happened/ }));
     fireEvent.click(screen.getByLabelText('Past'));
     fireEvent.click(screen.getByRole('button', { name: 'Hint' }));
     fireEvent.click(screen.getByRole('button', { name: 'Show answer' }));
-    expect(screen.getByText('0 / 1 attempted')).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: 'Collapse all' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Expand all' }));
+    expect(onAttemptedChange).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: /What happened/ }));
+    fireEvent.click(screen.getByRole('button', { name: /What happened/ }));
     expect(screen.getByLabelText('Past')).toBeChecked();
     fireEvent.click(screen.getByRole('button', { name: 'Check' }));
-    expect(screen.getByText('1 / 1 attempted')).toBeVisible();
+    expect(onAttemptedChange).toHaveBeenCalledWith(id, true);
     rerender(
         <LearningExerciseSet
             entries={[{ block: { ...block, explanation: 'A correction.' } }]}
@@ -95,9 +116,9 @@ it('counts only real local checks and clears anonymous attempts on retry', () =>
         />,
     );
 
-    expect(screen.getByText('1 / 1 attempted')).toBeVisible();
+    expect(screen.getByLabelText('Past')).toBeChecked();
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-    expect(screen.getByText('0 / 1 attempted')).toBeVisible();
+    expect(screen.getByLabelText('Past')).not.toBeChecked();
     fireEvent.click(screen.getByLabelText('Past'));
     fireEvent.click(screen.getByRole('button', { name: 'Check' }));
     rerender(
@@ -107,10 +128,11 @@ it('counts only real local checks and clears anonymous attempts on retry', () =>
         />,
     );
 
-    expect(screen.getByText('0 / 1 attempted')).toBeVisible();
+    expect(screen.getByLabelText('Past')).not.toBeChecked();
 });
 
-it('keeps historical attempts on retry and counts an actual AI check', () => {
+it('reports an AI check and retains the historical attempt on retry', () => {
+    const onAttemptedChange = vi.fn();
     const evaluate = vi.fn();
     render(
         <LearningExerciseSet
@@ -122,6 +144,7 @@ it('keeps historical attempts on retry and counts an actual AI check', () => {
                     >,
                     options: {
                         onEvaluate: evaluate,
+                        onAttemptedChange,
                         learnerState: {
                             attempted: false,
                             revealed: false,
@@ -138,17 +161,17 @@ it('keeps historical attempts on retry and counts an actual AI check', () => {
         />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Expand all' }));
+    fireEvent.click(screen.getByRole('button', { name: /What happened/ }));
     fireEvent.change(screen.getByRole('textbox'), {
         target: { value: 'My answer' },
     });
 
-    expect(screen.getByText('0 / 1 attempted')).toBeVisible();
+    expect(onAttemptedChange).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Check with AI' }));
     expect(evaluate).toHaveBeenCalledWith(id, 'My answer');
-    expect(screen.getByText('1 / 1 attempted')).toBeVisible();
+    expect(onAttemptedChange).toHaveBeenLastCalledWith(id, true);
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-    expect(screen.getByText('1 / 1 attempted')).toBeVisible();
+    expect(onAttemptedChange).toHaveBeenLastCalledWith(id, true);
 });
 
 it('offers an unavailable AI check with the host reason and no attempted event', () => {
@@ -341,7 +364,7 @@ describe('reusable learning blocks', () => {
         );
     });
 
-    it('expands a question set while retaining individual drafts and private attempted counts', () => {
+    it('expands a question set while retaining individual drafts', () => {
         render(
             <LearningExerciseSet
                 entries={[
@@ -377,7 +400,7 @@ describe('reusable learning blocks', () => {
             />,
         );
 
-        expect(screen.getByText('1 / 2 attempted')).toBeVisible();
+        expect(screen.queryByText(/1 \/ 2 attempted/)).not.toBeInTheDocument();
         expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: 'Expand all' }));
         expect(screen.getAllByRole('textbox')).toHaveLength(2);
@@ -717,7 +740,7 @@ describe('reusable learning blocks', () => {
         ).not.toBeInTheDocument();
     });
 
-    it('submits multiple-choice identity without deriving correctness from reveal', () => {
+    it('submits multiple-choice identity without deriving correctness from reveal', async () => {
         const onEvaluate = vi.fn();
         const block: LearningBlock = {
             id,
@@ -742,11 +765,18 @@ describe('reusable learning blocks', () => {
         );
 
         fireEvent.click(screen.getByLabelText('Present'));
-        fireEvent.click(screen.getByRole('button', { name: 'Check with AI' }));
+        fireEvent.click(
+            screen.getByRole('button', { name: 'More exercise actions' }),
+        );
+
+        fireEvent.click(
+            await screen.findByRole('menuitem', { name: 'Check with AI' }),
+        );
+
         expect(onEvaluate).toHaveBeenCalledWith(id, second);
     });
 
-    it('submits fill-in answers by gap identity', () => {
+    it('submits fill-in answers by gap identity', async () => {
         const onEvaluate = vi.fn();
         const block: LearningBlock = {
             id,
@@ -774,7 +804,14 @@ describe('reusable learning blocks', () => {
             target: { value: 'went' },
         });
 
-        fireEvent.click(screen.getByRole('button', { name: 'Check with AI' }));
+        fireEvent.click(
+            screen.getByRole('button', { name: 'More exercise actions' }),
+        );
+
+        fireEvent.click(
+            await screen.findByRole('menuitem', { name: 'Check with AI' }),
+        );
+
         expect(onEvaluate).toHaveBeenCalledWith(id, { [first]: 'went' });
     });
 
@@ -909,6 +946,29 @@ describe('reusable learning blocks', () => {
         expect(container.querySelector('audio')!.currentTime).toBe(12);
         expect(play).toHaveBeenCalledTimes(1);
         play.mockRestore();
+    });
+
+    it('opens with the hint closed even when private history arrives after mount', () => {
+        const props = {
+            block: { ...exercise, hint: 'Read the first line.' },
+            labels,
+        };
+        const saved = { attempted: false, revealed: false, hintUsed: true };
+        const { rerender, unmount } = render(<LearningBlockView {...props} />);
+        rerender(<LearningBlockView {...props} learnerState={saved} />);
+        expect(screen.getByRole('button', { name: 'Hint' })).toHaveAttribute(
+            'aria-expanded',
+            'false',
+        );
+
+        fireEvent.click(screen.getByRole('button', { name: 'Hint' }));
+        expect(screen.getByText('Read the first line.')).toBeVisible();
+        unmount();
+        render(<LearningBlockView {...props} learnerState={saved} />);
+        expect(screen.getByRole('button', { name: 'Hint' })).toHaveAttribute(
+            'aria-expanded',
+            'false',
+        );
     });
 
     it('replays a timed exercise video hint without revealing the full source transcript or recording an answer', () => {

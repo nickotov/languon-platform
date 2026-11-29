@@ -179,6 +179,8 @@ export const knowledgeEn = {
     'knowledge.document': 'Document',
     'knowledge.categories': 'Categories',
     'knowledge.studiedLanguage': 'Language being studied',
+    'knowledge.documentLanguageHint':
+        'Built-in headings and exercise controls use this language when a translation is available.',
     'knowledge.explanationLanguage': 'Explanation language',
     'knowledge.edit': 'Edit',
     'knowledge.save': 'Save changes',
@@ -428,6 +430,8 @@ export const knowledgeRu = {
     'knowledge.document': 'Документ',
     'knowledge.categories': 'Категории',
     'knowledge.studiedLanguage': 'Изучаемый язык',
+    'knowledge.documentLanguageHint':
+        'Заголовки блоков и кнопки упражнений отображаются на этом языке, если для него есть перевод.',
     'knowledge.explanationLanguage': 'Язык объяснения',
     'knowledge.edit': 'Редактировать',
     'knowledge.save': 'Сохранить изменения',
@@ -683,6 +687,8 @@ export const knowledgeEs = {
     'knowledge.document': 'Documento',
     'knowledge.categories': 'Categorías',
     'knowledge.studiedLanguage': 'Idioma de estudio',
+    'knowledge.documentLanguageHint':
+        'Los títulos predeterminados y los controles de los ejercicios usan este idioma cuando hay una traducción disponible.',
     'knowledge.explanationLanguage': 'Idioma de la explicación',
     'knowledge.edit': 'Editar',
     'knowledge.save': 'Guardar cambios',
@@ -939,6 +945,8 @@ export const knowledgeFr = {
     'knowledge.document': 'Document',
     'knowledge.categories': 'Catégories',
     'knowledge.studiedLanguage': 'Langue étudiée',
+    'knowledge.documentLanguageHint':
+        'Les titres par défaut et les commandes des exercices utilisent cette langue si une traduction est disponible.',
     'knowledge.explanationLanguage': 'Langue de l’explication',
     'knowledge.edit': 'Modifier',
     'knowledge.save': 'Enregistrer les modifications',

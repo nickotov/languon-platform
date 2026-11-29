@@ -1,0 +1,18 @@
+.actions,
+.secondary {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+}
+
+.secondary {
+    margin-inline-start: auto;
+}
+
+@media (pointer: coarse) {
+    .secondary button {
+        min-width: var(--size-44);
+        min-height: var(--size-44);
+    }
+}

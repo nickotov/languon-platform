@@ -29,3 +29,29 @@ export const stationNote = {
     createdAt: '2026-05-03T09:00:00Z',
     updatedAt: '2026-05-06T10:15:00Z',
 } satisfies KnowledgeNote;
+
+export const stationExerciseNote = {
+    ...stationNote,
+    body: {
+        schemaVersion: 2,
+        document: {
+            type: 'doc',
+            content: [
+                ...stationNote.body.document.content,
+                {
+                    type: 'learningBlock',
+                    attrs: {
+                        block: {
+                            id: '22222222-2222-4222-8222-222222222222',
+                            type: 'exercise',
+                            format: 'free-text',
+                            question: 'Où va le voyageur ?',
+                            referenceAnswer: 'À Lyon.',
+                            explanation: 'Il demande un billet pour Lyon.',
+                        },
+                    },
+                },
+            ],
+        },
+    },
+} satisfies KnowledgeNote;

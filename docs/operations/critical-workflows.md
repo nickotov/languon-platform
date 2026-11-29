@@ -104,7 +104,8 @@ Use `--list` for current entries. The initial registry covers:
   vocabulary proposal, explicit Apply/Save and reload
   (`knowledge-large-vocabulary-generation`).
 - Interactive workbook block authoring and uploaded audio, saved private practice,
-  ordered shared reading, independent copies, revocation and inert hostile text.
+  confirmed erasure of personal exercise attempts, ordered shared reading,
+  independent copies, revocation and inert hostile text.
 - Knowledge H1/H2/H3 and thematic-break authoring, formatted proposal cards and
   pure read-only eye preview, desktop/mobile dismissal/focus, explicit apply/undo,
   saved/recovered/shared rich content and explicit unsupported-format fallback.

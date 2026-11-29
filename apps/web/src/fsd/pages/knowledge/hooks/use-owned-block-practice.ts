@@ -3,13 +3,17 @@ import { useSessionStore } from '@/fsd/entities/session';
 import { useAuth } from '@/fsd/features/auth';
 import { useWorkbookLearning } from '@/fsd/features/workbook-learning';
 import { useI18n } from '@/fsd/shared/i18n';
-import { hasSavedExerciseMaterial } from '../lib/saved-exercise-material';
+import {
+    documentLearningBlocks,
+    hasSavedExerciseMaterial,
+} from '../lib/saved-exercise-material';
 
 /** Owner study stays private and binds only to saved exercise material. */
 export function useOwnedBlockPractice(
     noteId: string,
     note: KnowledgeNote | null | undefined,
     working: LearningBlock[],
+    studiedLanguage: string | null | undefined,
 ) {
     const actorId = useSessionStore((state) => state.user?.id);
     const { requestWithSession } = useAuth();
@@ -18,14 +22,12 @@ export function useOwnedBlockPractice(
         noteId,
         noteVersion: note?.version ?? 0,
         body: note?.body,
+        studiedLanguage,
         actorId: note ? actorId : undefined,
         locale,
         requestWithSession,
     });
-    const saved =
-        note?.body.document.content?.flatMap((node) =>
-            node.attrs?.block ? [node.attrs.block] : [],
-        ) ?? [];
+    const saved = documentLearningBlocks(note?.body);
 
     function options(block: LearningBlock) {
         if (!hasSavedExerciseMaterial(block, working, saved)) {
@@ -34,6 +36,7 @@ export function useOwnedBlockPractice(
             }
 
             return {
+                practiceResetVersion: model.resetVersion(block.id),
                 evaluationUnavailableReason: {
                     en: 'Save this sheet before requesting AI feedback on the changed exercise.',
                     ru: 'Сохраните лист перед ИИ-проверкой изменённого упражнения.',
@@ -46,5 +49,10 @@ export function useOwnedBlockPractice(
         return model.options(block);
     }
 
-    return { options, consent: model.evaluationConsent };
+    return {
+        options,
+        consent: model.evaluationConsent,
+        resetAll: model.resetAll,
+        resetBusy: model.resetBusy,
+    };
 }

@@ -1,4 +1,6 @@
-import { useState, type FocusEvent, type ReactNode } from 'react';
+import { useState, type FocusEvent } from 'react';
+import { ExerciseReset } from '@/fsd/entities/learning-blocks';
+import type { WorkspaceHeaderProps } from './types';
 import {
     ArrowLeft,
     CopyPlus,
@@ -53,38 +55,10 @@ export function WorkspaceHeader({
     onBlockAccentsChange,
     learnerPreview = false,
     onLearnerPreviewChange,
-}: {
-    title: string;
-    blockAccents?: boolean;
-    onBlockAccentsChange?: ((enabled: boolean) => void) | undefined;
-    learnerPreview?: boolean;
-    onLearnerPreviewChange?: ((enabled: boolean) => void) | undefined;
-    practiceHref?: string | undefined;
-    titleVisible?: boolean;
-    stats?: string;
-    savedAt?: string | undefined;
-    recovery: 'saved' | 'saving' | 'unsaved' | 'error' | 'conflict';
-    draft: boolean;
-    dirty: boolean;
-    canSave: boolean;
-    canPublish: boolean;
-    busy: 'save' | 'copy' | 'delete' | 'resolve' | null;
-    share?:
-        | ((
-              open: boolean,
-              onOpenChange: (open: boolean) => void,
-              anchor: ReactNode,
-          ) => ReactNode)
-        | undefined;
-    shareEnabled?: boolean;
-    saveError?: boolean;
-    onSave(): void;
-    onSaveCopy(): void;
-    onHistory(): void;
-    onDelete(): void;
-    onRetryRecovery(): void;
-}) {
-    const { t, href } = useI18n();
+    resetAll,
+    resetBusy,
+}: WorkspaceHeaderProps) {
+    const { t, href, locale } = useI18n();
     const placement = useCompanionLayout();
     const [shareOpen, setShareOpen] = useState(false);
     function openSharing() {
@@ -161,14 +135,14 @@ export function WorkspaceHeader({
         });
     }
 
-    actions.push({
+    const deleteDocument: MenuItem = {
         label: t('knowledge.delete'),
         icon: <Trash2 size={16} aria-hidden />,
         separatorBefore: true,
         tone: 'danger',
         disabled: busy !== null,
         onSelect: onDelete,
-    });
+    };
 
     const showOpenTutor = placement?.mode === 'focus';
     const saveDisabled = !canPublish || !dirty || busy !== null;
@@ -201,13 +175,26 @@ export function WorkspaceHeader({
                     </button>
                 </Tooltip>
             )}
-            <Menu
-                label={t('knowledge.documentActions')}
-                trigger={<EllipsisVertical size={16} aria-hidden />}
-                iconOnly
-                items={actions}
-                triggerClassName={styles.menuTrigger}
-            />
+            <ExerciseReset
+                scope='document'
+                onReset={resetAll}
+                disabled={resetBusy}
+                locale={locale}
+            >
+                {(resetItem) => (
+                    <Menu
+                        label={t('knowledge.documentActions')}
+                        trigger={<EllipsisVertical size={16} aria-hidden />}
+                        iconOnly
+                        items={
+                            resetItem
+                                ? [...actions, resetItem, deleteDocument]
+                                : [...actions, deleteDocument]
+                        }
+                        triggerClassName={styles.menuTrigger}
+                    />
+                )}
+            </ExerciseReset>
         </span>
     );
     const sharingMenu = share ? share(shareOpen, setShareOpen, menu) : menu;

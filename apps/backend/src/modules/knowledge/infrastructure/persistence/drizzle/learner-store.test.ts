@@ -31,6 +31,8 @@ import {
     knowledgeLearnerCompletionReceiptsTable,
 } from './learner-schema';
 import type { KnowledgeDatabase } from './knowledge-transaction';
+import { eraseOwnerKnowledge } from './knowledge-deletion-participant';
+import { knowledgeExerciseResetReceiptsTable as resetReceipts } from './learner-schema';
 import { DrizzleWorkbookStore } from './workbook-store';
 
 const content = (exercise: ExerciseLearningBlock) =>
@@ -144,6 +146,209 @@ describe.runIf(isDatabaseIntegrationEnabled())(
 
             return { kind: 'note' as const, ...proof };
         }
+
+        it('erases selected or all exercise records across versions only for the current learner and document', async () => {
+            const first = await store.attempt(author, noteId, request());
+            const access = await share();
+            await store.attempt(reader, noteId, request(), access);
+            await store.event(author, noteId, {
+                id: randomUUID(),
+                noteVersion: 1,
+                blockId: exercise.id,
+                exerciseRevision: initialRevision,
+                kind: 'hint-used',
+            });
+
+            const second = { ...exercise, id: randomUUID() };
+            const mediaId = randomUUID();
+            const updated = content({
+                ...exercise,
+                question: 'An updated question?',
+            });
+
+            updated.body.document.content!.push({
+                type: 'learningBlock',
+                attrs: { block: second },
+            });
+
+            updated.body.document.content!.push({
+                type: 'learningBlock',
+                attrs: {
+                    block: {
+                        type: 'audio',
+                        id: mediaId,
+                        transcript: {
+                            language: 'en',
+                            segments: [
+                                {
+                                    id: randomUUID(),
+                                    text: 'Synthetic recording',
+                                },
+                            ],
+                        },
+                    },
+                },
+            });
+
+            await notes.update(author, noteId, {
+                operationId: randomUUID(),
+                expectedVersion: 1,
+                content: updated,
+            });
+
+            await store.event(author, noteId, {
+                id: randomUUID(),
+                noteVersion: 2,
+                blockId: mediaId,
+                kind: 'transcript-revealed',
+            });
+
+            const state = await store.read(author, noteId);
+            for (const target of state.exerciseRevisions) {
+                await store.attempt(author, noteId, {
+                    ...request(),
+                    noteVersion: 2,
+                    exerciseId: target.exerciseId,
+                    exerciseRevision: target.revision,
+                });
+
+                await store.event(author, noteId, {
+                    id: randomUUID(),
+                    noteVersion: 2,
+                    blockId: target.exerciseId,
+                    exerciseRevision: target.revision,
+                    kind: 'answer-revealed',
+                });
+            }
+
+            await store.complete(author, noteId, {
+                id: randomUUID(),
+                completed: true,
+                noteVersion: 2,
+            });
+
+            await expect(
+                store.reset(author, noteId, {
+                    id: randomUUID(),
+                    scope: 'document',
+                    noteVersion: 1,
+                }),
+            ).rejects.toMatchObject({ code: 'version_conflict' });
+
+            await expect(
+                store.reset(other, noteId, {
+                    id: randomUUID(),
+                    scope: 'document',
+                    noteVersion: 2,
+                }),
+            ).rejects.toMatchObject({ code: 'knowledge_not_found' });
+
+            await store.reset(author, noteId, {
+                id: randomUUID(),
+                scope: 'exercise',
+                noteVersion: 2,
+                exerciseId: first.exerciseId,
+            });
+
+            const remaining = await store.read(author, noteId);
+            expect(
+                remaining.attempts.map((attempt) => attempt.exerciseId),
+            ).toEqual([second.id]);
+
+            expect(
+                remaining.events.map((event) => event.blockId).sort(),
+            ).toEqual([second.id, mediaId].sort());
+
+            await store.reset(author, noteId, {
+                id: randomUUID(),
+                scope: 'document',
+                noteVersion: 2,
+            });
+
+            expect(await store.read(author, noteId)).toMatchObject({
+                attempts: [],
+                events: [{ blockId: mediaId, kind: 'transcript-revealed' }],
+                completion: { completedNoteVersion: 2 },
+            });
+
+            expect(
+                (await store.read(reader, noteId, access)).attempts,
+            ).toHaveLength(1);
+        });
+
+        it.each(['exercise', 'document'] as const)(
+            'fences erased writes and duplicate %s resets across sessions',
+            async (scope) => {
+                const access = await share();
+                const submission = request();
+                const event = {
+                    id: randomUUID(),
+                    noteVersion: 1,
+                    blockId: exercise.id,
+                    exerciseRevision: initialRevision,
+                    kind: 'hint-used' as const,
+                };
+
+                await store.attempt(reader, noteId, submission, access);
+                await store.event(reader, noteId, event, access);
+                const id = randomUUID();
+                const reset =
+                    scope === 'exercise'
+                        ? { id, scope, exerciseId: exercise.id, noteVersion: 1 }
+                        : { id, scope, noteVersion: 1 };
+
+                await Promise.all([
+                    store.reset(reader, noteId, reset, access),
+                    store.reset(reader, noteId, reset, access),
+                ]);
+
+                await expect(
+                    store.attempt(reader, noteId, submission, access),
+                ).rejects.toMatchObject({ code: 'idempotency_conflict' });
+
+                await expect(
+                    store.event(reader, noteId, event, access),
+                ).rejects.toMatchObject({ code: 'idempotency_conflict' });
+
+                const fresh = request();
+                await store.attempt(reader, noteId, fresh, access);
+                await store.reset(reader, noteId, reset, access);
+                expect(
+                    (await store.read(reader, noteId, access)).attempts.map(
+                        (item) => item.id,
+                    ),
+                ).toEqual([fresh.id]);
+
+                await expect(
+                    store.reset(
+                        reader,
+                        noteId,
+                        { ...reset, noteVersion: 2 },
+                        access,
+                    ),
+                ).rejects.toMatchObject({ code: 'idempotency_conflict' });
+
+                await notes.revokeShare(author, noteId);
+                await expect(
+                    store.reset(reader, noteId, reset, access),
+                ).rejects.toMatchObject({ code: 'knowledge_not_found' });
+
+                expect(
+                    await db
+                        .select()
+                        .from(resetReceipts)
+                        .where(eq(resetReceipts.actorId, reader)),
+                ).toHaveLength(3);
+
+                await db.transaction((tx) => eraseOwnerKnowledge(tx, reader));
+                expect(
+                    await db
+                        .select()
+                        .from(resetReceipts)
+                        .where(eq(resetReceipts.actorId, reader)),
+                ).toEqual([]);
+            },
+        );
 
         it('requires live source access and isolates each authenticated learner', async () => {
             await expect(store.read(reader, noteId)).rejects.toMatchObject({

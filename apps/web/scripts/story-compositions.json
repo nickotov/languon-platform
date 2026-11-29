@@ -246,12 +246,19 @@
         "src/fsd/features/auth/ui/auth-shell/auth-shell.tsx",
         "src/fsd/features/auth/ui/forgot-password-form/forgot-password-form.tsx"
     ],
+    "src/fsd/pages/knowledge/ui/knowledge-detail-page/knowledge-detail-page.stories.tsx#ResetHistory": [
+        "src/fsd/pages/knowledge/ui/knowledge-detail-page/ui/workspace-header/workspace-header.tsx"
+    ],
     "src/fsd/pages/knowledge/ui/knowledge-detail-page/ui/workspace-share-controls/workspace-share-controls.stories.tsx#KeepSharedLink": [
         "src/fsd/shared/ui/popover/ui/popover-content/popover-content.tsx"
     ],
     "src/fsd/pages/knowledge/ui/knowledge-library-page/knowledge-library-page.stories.tsx#NoNotes": [
         "src/fsd/features/dictionary-library/ui/library-results/library-results.tsx",
         "src/fsd/pages/knowledge/ui/knowledge-auth-boundary/knowledge-auth-boundary.tsx"
+    ],
+    "src/fsd/pages/knowledge/ui/shared-knowledge-page/ui/shared-note-learning/shared-note-learning.stories.tsx#FrenchDocument": [
+        "src/fsd/features/workbook-learning/ui/learning-progress/learning-progress.tsx",
+        "src/fsd/pages/knowledge/ui/knowledge-detail-page/ui/note-preview/note-preview.tsx"
     ],
     "src/fsd/pages/learner-portrait/ui/editing-page/review-page/review-page.stories.tsx#UnavailablePortrait": [
         "src/fsd/pages/learner-portrait/ui/page-state/page-state.tsx"
@@ -318,6 +325,9 @@
     "src/fsd/pages/workbook-guide/ui/workbook-exercises-page/workbook-exercises-page.stories.tsx#VocabularyRecall": [
         "src/fsd/pages/workbook-guide/ui/exercise-explorer/exercise-explorer.tsx",
         "src/fsd/pages/workbook-guide/ui/workbook-exercises-layout/workbook-exercises-layout.tsx"
+    ],
+    "src/fsd/pages/workbooks/ui/workbook-detail/ui/workbook-reader/workbook-reader.stories.tsx#SavedFrenchNote": [
+        "src/fsd/pages/workbooks/ui/learning-note/learning-note.tsx"
     ],
     "src/fsd/shared/ui/badge/badge.stories.tsx#States": [
         "src/fsd/shared/ui/badge/ui/chip/chip.tsx"

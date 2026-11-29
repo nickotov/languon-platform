@@ -4,6 +4,10 @@ import {
     learningExerciseRevision,
     type LearningEpochMap,
 } from './learning-epochs';
+import {
+    eraseExerciseHistory,
+    rejectErasedWrite,
+} from './erase-exercise-history';
 import { readLearnerWorkbookProgress } from './learner-workbook-progress';
 import { createHash } from 'node:crypto';
 import { and, desc, eq } from 'drizzle-orm';
@@ -14,6 +18,7 @@ import {
     WorkbookLearningStateSchema,
     WorkbookNoteCompletionSchema,
     type LearningBlock,
+    type ResetWorkbookExercisesRequest,
     type SubmitWorkbookAttemptRequest,
     type RecordWorkbookLearningEventRequest,
     type SetWorkbookNoteCompletionRequest,
@@ -36,6 +41,7 @@ import type {
 } from './knowledge-transaction';
 import { readLearnerNote } from './learner-access';
 import {
+    knowledgeExerciseResetReceiptsTable as resetReceipts,
     knowledgeLearnerAttemptsTable as attempts,
     knowledgeLearnerEventsTable as events,
     knowledgeLearnerCompletionTable as completions,
@@ -223,6 +229,8 @@ export class DrizzleLearnerStore implements LearnerStore {
                 noteId,
                 access,
             );
+
+            await rejectErasedWrite(tx, actorId, 'attempt', input.id);
             const print = fingerprint(noteId, input);
             const [existing] = await tx
                 .select()
@@ -291,6 +299,73 @@ export class DrizzleLearnerStore implements LearnerStore {
         });
     }
 
+    reset(
+        actorId: string,
+        noteId: string,
+        input: ResetWorkbookExercisesRequest,
+        access?: LearnerSourceAccess,
+    ) {
+        return this.database.transaction(async (tx) => {
+            const note = await readLearnerNote(
+                tx,
+                this.crypto,
+                actorId,
+                noteId,
+                access,
+            );
+
+            const print = fingerprint(noteId, input);
+            const [previous] = await tx
+                .select({ fingerprint: resetReceipts.fingerprint })
+                .from(resetReceipts)
+                .where(
+                    and(
+                        eq(resetReceipts.actorId, actorId),
+                        eq(resetReceipts.kind, 'reset'),
+                        eq(resetReceipts.id, input.id),
+                    ),
+                );
+
+            if (previous) {
+                if (previous.fingerprint !== print) {
+                    throw new KnowledgeDomainError(
+                        'idempotency_conflict',
+                        'This reset identity was already used with different content.',
+                    );
+                }
+
+                return;
+            }
+
+            expectedVersion(note.version, input.noteVersion);
+            if (
+                input.scope === 'exercise' &&
+                !blocks(note.body).some(
+                    (block) =>
+                        block.type === 'exercise' &&
+                        block.id === input.exerciseId,
+                )
+            ) {
+                conflict();
+            }
+
+            await eraseExerciseHistory(
+                tx,
+                actorId,
+                noteId,
+                input.scope === 'exercise' ? input.exerciseId : undefined,
+            );
+
+            await tx.insert(resetReceipts).values({
+                actorId,
+                noteId,
+                kind: 'reset',
+                id: input.id,
+                fingerprint: print,
+            });
+        });
+    }
+
     event(
         actorId: string,
         noteId: string,
@@ -305,6 +380,8 @@ export class DrizzleLearnerStore implements LearnerStore {
                 noteId,
                 access,
             );
+
+            await rejectErasedWrite(tx, actorId, 'event', input.id);
             const print = fingerprint(noteId, input);
             const [existing] = await tx
                 .select()

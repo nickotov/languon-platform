@@ -6,13 +6,11 @@ import {
     useEditorState,
     type NodeViewProps,
 } from '@tiptap/react';
-import { GripVertical } from 'lucide-react';
+import { ChevronsDownUp, ChevronsUpDown, GripVertical } from 'lucide-react';
 import { LearningBlockSchema } from '@languon/contracts';
-import {
-    LearningBlockView,
-    exercisePracticeIdentity,
-} from '@/fsd/entities/learning-blocks';
-import { AuthorExerciseSummary } from '../author-exercise-summary/author-exercise-summary';
+import { LearningBlockView } from '@/fsd/entities/learning-blocks';
+import { IconButton } from '@/fsd/shared/ui/icon-button/icon-button';
+import { namedExerciseLabels } from '@/fsd/entities/learning-blocks';
 import type { BlockAuthoringLabels } from '../../block-labels';
 import { useBlockAuthoring } from '../block-authoring-context/block-authoring-context';
 import { blockAuthoringMenuActions } from '../block-authoring-menu-actions/block-authoring-menu-actions';
@@ -39,9 +37,11 @@ export function LearningBlockNodeView({
     });
 
     const block = LearningBlockSchema.parse(node.attrs.block);
-    const labels = (extension.options as { labels: BlockAuthoringLabels })
-        .labels;
     const authoring = useBlockAuthoring();
+    const labels =
+        authoring?.labels ??
+        (extension.options as { labels: BlockAuthoringLabels }).labels;
+    const documentLabels = authoring?.documentLabels ?? labels;
     const editable = Boolean(authoring?.enabled && editor.isEditable);
     const items = blocks(editor);
     const index = items.findIndex((item) => item.block.id === block.id);
@@ -54,48 +54,28 @@ export function LearningBlockNodeView({
         (parent?.type === 'audio' || parent?.type === 'video');
     const grouped =
         mediaGroup || (block.type === 'exercise' && Boolean(block.group));
-    const questionCount = group.filter(
-        (item) => item.block.type === 'exercise',
-    ).length;
+    const questions = group.filter((item) => item.block.type === 'exercise');
     const firstInGroup = !grouped || groupIndex === 0;
-    const expansionId = mediaGroup
-        ? parent!.id
-        : grouped && block.type === 'exercise'
-          ? block.group!.id
-          : block.id;
-    const expansion = authoring?.expansions[expansionId];
+    const expansion = authoring?.expansions[block.id];
     const viewOptions = authoring?.blockViewOptions?.(block);
+    const allExpanded = questions.length
+        ? questions.every(({ block }) => authoring?.expansions[block.id]?.open)
+        : Boolean(expansion?.open);
+    const showGroupToggle =
+        firstInGroup && questions.length > 1 && !viewOptions?.disclosureOnly;
+
     function toggleExpansion() {
-        authoring?.toggleExpansion(expansionId);
+        const ids = questions.length
+            ? questions.map(({ block }) => block.id)
+            : [block.id];
+
+        authoring?.setExpansion(ids, !allExpanded);
     }
 
-    function attempted(id: string, value: boolean) {
-        if (block.type !== 'exercise') {
-            return;
-        }
-
-        authoring?.recordAttempt(
-            id,
-            value,
-            exercisePracticeIdentity(block, viewOptions?.exerciseRevision),
-        );
-
-        viewOptions?.onAttemptedChange?.(id, value);
+    function changeExpansion(open: boolean) {
+        authoring?.setExpansion([block.id], open);
+        viewOptions?.onExpansionChange?.(open);
     }
-
-    const groupSummary =
-        !viewOptions?.disclosureOnly &&
-        block.type === 'exercise' &&
-        (mediaGroup ? groupIndex === 1 : firstInGroup) ? (
-            <AuthorExerciseSummary
-                group={group}
-                expansionId={expansionId}
-                labels={labels}
-            />
-        ) : undefined;
-    const className = selected
-        ? `${styles.root} ${styles.selected}`
-        : styles.root;
 
     function select() {
         if (!editable) {
@@ -213,9 +193,6 @@ export function LearningBlockNodeView({
     const serverDuplicate = authoring?.canDuplicateOnServer
         ? duplicateOnServer
         : undefined;
-    const serverCopy = authoring?.canDuplicateOnServer
-        ? copyOnServer
-        : undefined;
     const actions =
         editable && item && firstInGroup ? (
             <BlockActions
@@ -227,7 +204,9 @@ export function LearningBlockNodeView({
                 disabled={!editable}
                 onEdit={edit}
                 onServerDuplicate={serverDuplicate}
-                onServerCopy={serverCopy}
+                onServerCopy={
+                    authoring?.canDuplicateOnServer ? copyOnServer : undefined
+                }
                 additionalActions={additionalActions}
                 renderBlockMenu={authoring?.renderBlockMenu}
             />
@@ -249,12 +228,12 @@ export function LearningBlockNodeView({
                             : 'middle'
                     : undefined
             }
-            className={className}
+            className={styles.root}
         >
             <LearningBlockView
                 {...viewOptions}
                 block={block}
-                labels={labels.view}
+                labels={documentLabels.view}
                 variant={editable ? 'author' : 'learner'}
                 accented={authoring?.blockAccents ?? true}
                 hideHeading={!firstInGroup}
@@ -262,12 +241,15 @@ export function LearningBlockNodeView({
                 frameFamily={mediaGroup ? parent!.type : undefined}
                 headingTitle={
                     grouped && block.type === 'exercise'
-                        ? (block.group?.title ?? labels.view.kinds.exercise)
+                        ? (block.group?.title ??
+                          block.title ??
+                          namedExerciseLabels(documentLabels.view.locale)
+                              .exerciseSet)
                         : undefined
                 }
                 headingMetadata={
                     grouped
-                        ? `${labels.view.kinds[mediaGroup ? parent!.type : block.type]} · ${questionCount}`
+                        ? `${documentLabels.view.kinds[mediaGroup ? parent!.type : block.type]} · ${questions.length}`
                         : undefined
                 }
                 exerciseIndex={
@@ -276,10 +258,28 @@ export function LearningBlockNodeView({
                         : undefined
                 }
                 expandAll={expansion}
-                contentLeading={groupSummary}
-                onAttemptedChange={attempted}
+                onExpansionChange={changeExpansion}
                 headingLeading={firstInGroup ? handle : undefined}
-                headingActions={actions}
+                headingActions={
+                    <>
+                        {showGroupToggle && (
+                            <IconButton
+                                label={documentLabels.field(
+                                    allExpanded ? 'Collapse all' : 'Expand all',
+                                )}
+                                size='small'
+                                onClick={toggleExpansion}
+                            >
+                                {allExpanded ? (
+                                    <ChevronsDownUp size={16} />
+                                ) : (
+                                    <ChevronsUpDown size={16} />
+                                )}
+                            </IconButton>
+                        )}
+                        {actions}
+                    </>
+                }
             />
         </NodeViewWrapper>
     );

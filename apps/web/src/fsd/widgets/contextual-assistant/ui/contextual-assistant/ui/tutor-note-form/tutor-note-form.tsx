@@ -151,9 +151,15 @@ export function TutorNoteForm({
                         {preview ? labels.edit : labels.preview}
                     </button>
                 </div>
-                {preview && <KnowledgeDocumentView body={value.body} />}
+                {preview && (
+                    <KnowledgeDocumentView
+                        studiedLanguage={value.studiedLanguage}
+                        body={value.body}
+                    />
+                )}
                 <div hidden={preview} className={styles.richEditor}>
                     <KnowledgeEditor
+                        studiedLanguage={value.studiedLanguage}
                         toolbarVariant='tutor'
                         value={value.body}
                         onChange={changeBody}

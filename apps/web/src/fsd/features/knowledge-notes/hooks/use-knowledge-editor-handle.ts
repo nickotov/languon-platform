@@ -19,7 +19,7 @@ import {
     proposalPlainTextDocument,
 } from '../lib/proposal-markdown';
 import { prepareProposalDocument } from '../lib/insert-proposal-document';
-import type { KnowledgeEditorHandle } from '../ui/knowledge-editor/knowledge-editor';
+import type { KnowledgeEditorHandle } from '../types';
 
 export function useKnowledgeEditorHandle(
     editor: Editor | null,

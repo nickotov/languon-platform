@@ -1,6 +1,8 @@
 import type { ExerciseLearningBlock } from '@languon/contracts';
 
 const en = {
+    exerciseSet: 'Exercises',
+    moreActions: 'More exercise actions',
     reference: 'Reference answer',
     answerShown: 'Answer shown',
     hintShown: 'Hint shown',
@@ -29,6 +31,8 @@ const en = {
 const messages: Record<string, typeof en> = {
     en,
     ru: {
+        exerciseSet: 'Упражнения',
+        moreActions: 'Ещё действия с упражнением',
         reference: 'Эталонный ответ',
         answerShown: 'Ответ показан',
         hintShown: 'Подсказка показана',
@@ -54,6 +58,8 @@ const messages: Record<string, typeof en> = {
         truthNotStated: 'Не сказано',
     },
     fr: {
+        exerciseSet: 'Exercices',
+        moreActions: 'Autres actions pour cet exercice',
         reference: 'Réponse de référence',
         answerShown: 'Réponse affichée',
         hintShown: 'Indice affiché',
@@ -79,6 +85,8 @@ const messages: Record<string, typeof en> = {
         truthNotStated: 'Non indiqué',
     },
     es: {
+        exerciseSet: 'Ejercicios',
+        moreActions: 'Más acciones del ejercicio',
         reference: 'Respuesta de referencia',
         answerShown: 'Respuesta visible',
         hintShown: 'Pista visible',

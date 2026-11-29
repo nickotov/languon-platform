@@ -36,11 +36,7 @@ export function ExerciseAnswerFields({
                     );
 
                     return (
-                        <label
-                            className={styles.choice}
-                            key={choice.id}
-                            data-selected={answer === choice.id || undefined}
-                        >
+                        <label className={styles.choice} key={choice.id}>
                             <input
                                 disabled={disabled}
                                 type='radio'

@@ -124,6 +124,9 @@ export interface LearningBlockViewProps {
     expandAll?: { open: boolean; at: number } | undefined;
     exerciseIndex?: number | undefined;
     exerciseRevision?: string | undefined;
+    practiceResetVersion?: number | undefined;
+    resetDisabled?: boolean | undefined;
+    onResetExercise?: ((operationId: string) => Promise<void>) | undefined;
     onExpansionChange?: ((open: boolean) => void) | undefined;
     onAttemptedChange?:
         ((blockId: string, attempted: boolean) => void) | undefined;

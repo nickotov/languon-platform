@@ -10,6 +10,16 @@ export function isLocale(value: string): value is Locale {
     return locales.includes(value as Locale);
 }
 
+/** Built-in document labels follow a supported base language or the reader's interface. */
+export function contentLocale(
+    language: string | null | undefined,
+    fallback: Locale,
+): Locale {
+    const base = language?.toLowerCase().split('-')[0];
+
+    return base && isLocale(base) ? base : fallback;
+}
+
 export function preferredLocale(
     cookieValue: string | undefined,
     acceptLanguage: string | null,

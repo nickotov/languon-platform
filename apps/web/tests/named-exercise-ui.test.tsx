@@ -64,7 +64,7 @@ function recall(): ExerciseLearningBlock {
 }
 
 describe('named exercise learner UI', () => {
-    it('checks known anonymous hybrid variants without AI and leaves other answers unchecked', () => {
+    it('checks known anonymous hybrid variants without AI and leaves other answers unchecked', async () => {
         const evaluate = vi.fn();
         render(
             <LearningBlockView
@@ -75,12 +75,14 @@ describe('named exercise learner UI', () => {
         );
 
         expect(
-            screen.getByRole('button', { name: /Recall the word/ }),
+            screen.getByRole('button', {
+                name: /What word means use temporarily/,
+            }),
         ).toBeVisible();
 
         expect(
-            screen.getByText('Instant check; AI review for other answers'),
-        ).toBeVisible();
+            screen.queryByText('Instant check; AI review for other answers'),
+        ).not.toBeInTheDocument();
 
         const field = screen.getByRole('textbox');
         fireEvent.change(field, { target: { value: 'borrow' } });
@@ -100,7 +102,14 @@ describe('named exercise learner UI', () => {
 
         expect(screen.queryByText('Incorrect')).not.toBeInTheDocument();
         expect(evaluate).not.toHaveBeenCalled();
-        fireEvent.click(screen.getByRole('button', { name: 'Check with AI' }));
+        fireEvent.click(
+            screen.getByRole('button', { name: 'More exercise actions' }),
+        );
+
+        fireEvent.click(
+            await screen.findByRole('menuitem', { name: 'Check with AI' }),
+        );
+
         expect(evaluate).toHaveBeenCalledWith(id, 'take on loan');
     });
 

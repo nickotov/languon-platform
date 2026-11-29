@@ -17,6 +17,8 @@ import {
     RecordWorkbookLearningEventRequestSchema,
     SetWorkbookNoteCompletionRequestSchema,
     SubmitWorkbookAttemptRequestSchema,
+    ResetWorkbookExercisesRequestSchema,
+    ResetWorkbookExercisesResponseSchema,
     WorkbookAttemptResponseSchema,
     WorkbookLearningEventResponseSchema,
     WorkbookLearningStateSchema,
@@ -127,7 +129,8 @@ export function createLearnerRoutes({
                 status = 404;
             } else if (
                 code === 'version_conflict' ||
-                code === 'idempotency_conflict'
+                code === 'idempotency_conflict' ||
+                code === 'deletion_busy'
             ) {
                 status = 409;
             } else if (code === 'rate_limited') {
@@ -259,6 +262,32 @@ export function createLearnerRoutes({
                 },
                 200,
             ),
+    );
+
+    app.openapi(
+        createRoute({
+            method: 'post',
+            path: '/knowledge/{noteId}/learning/reset',
+            security,
+            request: {
+                ...request,
+                body: body(ResetWorkbookExercisesRequestSchema),
+            },
+            responses: {
+                200: json(ResetWorkbookExercisesResponseSchema),
+                ...errors,
+            },
+        }),
+        async (c) => {
+            await service.reset(
+                await auth(c),
+                c.req.valid('param').noteId,
+                c.req.valid('json'),
+                workbookShareAccess(c),
+            );
+
+            return c.json({ reset: true }, 200);
+        },
     );
 
     app.openapi(

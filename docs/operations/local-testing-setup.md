@@ -190,7 +190,9 @@ API/worker format intersection and existing text-translation routing/funding. No
 new API key, provider, model selection or production activation is implied. Review
 [ADR-0052](../adr/0052-source-bound-knowledge-ai-actions.md) for source/credit
 boundaries. The interactive-workbooks critical flow provides deterministic local
-browser coverage; tests must not call paid providers.
+browser coverage; tests must not call paid providers. For exercise reset, use
+two synthetic learners on the same document with saved attempts. Verify the
+selected learner’s result after reload and the other learner’s history.
 
 ## Dedicated live smoke verification
 

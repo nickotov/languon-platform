@@ -15,6 +15,8 @@ export const knowledgeKeys = {
                   recent: boolean | undefined,
               ]
     ) => ['library-navigation', ...scope] as const,
+    workbookLearningPrefix: (actorId: string | undefined, noteId: string) =>
+        ['workbook-learning', actorId, noteId] as const,
     workbookLearning: (
         actorId: string | undefined,
         noteId: string,

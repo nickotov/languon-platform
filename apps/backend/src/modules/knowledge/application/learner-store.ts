@@ -1,4 +1,5 @@
 import type {
+    ResetWorkbookExercisesRequest,
     SubmitWorkbookAttemptRequest,
     RecordWorkbookLearningEventRequest,
     SetWorkbookNoteCompletionRequest,
@@ -29,6 +30,12 @@ export interface LearnerStore {
         input: SubmitWorkbookAttemptRequest,
         access?: LearnerSourceAccess,
     ): Promise<WorkbookLearnerAttempt>;
+    reset(
+        actorId: string,
+        noteId: string,
+        input: ResetWorkbookExercisesRequest,
+        access?: LearnerSourceAccess,
+    ): Promise<void>;
     event(
         actorId: string,
         noteId: string,

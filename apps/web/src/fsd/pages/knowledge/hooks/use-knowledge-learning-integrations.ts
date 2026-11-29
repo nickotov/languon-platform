@@ -1,3 +1,4 @@
+import { documentLearningBlocks } from '../lib/saved-exercise-material';
 import { useMemo } from 'react';
 import type {
     LearningBlock,
@@ -91,10 +92,7 @@ export function useKnowledgeLearningIntegrations(
                 noteVersion: workspace.published.version,
             }
           : undefined;
-    const blocks =
-        draft?.content.body.document.content?.flatMap((node) =>
-            node.attrs?.block ? [node.attrs.block] : [],
-        ) ?? [];
+    const blocks = documentLearningBlocks(draft?.content.body);
     const actorId = useSessionStore((current) => current.user?.id);
     const audioUrls = useNoteAudio({
         noteId,
@@ -108,6 +106,9 @@ export function useKnowledgeLearningIntegrations(
         noteId,
         workspace?.published,
         blocks,
+        draft
+            ? draft.content.studiedLanguage
+            : workspace?.published?.studiedLanguage,
     );
 
     async function flushNarration() {
@@ -116,10 +117,7 @@ export function useKnowledgeLearningIntegrations(
         return {
             branchId: current.branchId,
             branchVersion: current.version,
-            blocks:
-                current.content.body.document.content?.flatMap((node) =>
-                    node.attrs?.block ? [node.attrs.block] : [],
-                ) ?? [],
+            blocks: documentLearningBlocks(current.content.body),
         };
     }
 
@@ -248,6 +246,8 @@ export function useKnowledgeLearningIntegrations(
         blockViewOptions,
         speechConfirmation: playback.confirmation,
         evaluationConsent: practice.consent,
+        resetAll: practice.resetAll,
+        resetBusy: practice.resetBusy,
         uploadAudio,
         contentProposalContext,
         library,

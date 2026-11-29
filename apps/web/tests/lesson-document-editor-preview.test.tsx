@@ -68,14 +68,21 @@ it.each(['multiple-choice', 'fill-in-the-blank', 'free-text'] as const)(
 
         fireEvent.click(screen.getByRole('button', { name: 'Hint' }));
         expect(screen.getByText(hint)).toBeVisible();
-        expect(screen.getByText('Hint shown')).toBeVisible();
+        expect(screen.getByRole('button', { name: 'Hint' })).toHaveAttribute(
+            'aria-expanded',
+            'true',
+        );
+
         expect(screen.queryByText(rationale)).toBeNull();
 
         fireEvent.click(screen.getByRole('button', { name: 'Hint' }));
         fireEvent.click(screen.getByRole('button', { name: 'Show answer' }));
         const result = screen.getByRole('status');
         expect(within(result).getByText('Reference answer')).toBeVisible();
-        expect(screen.getByText('Answer shown')).toBeVisible();
+        expect(
+            screen.getByRole('button', { name: 'Hide answer' }),
+        ).toHaveAttribute('aria-expanded', 'true');
+
         expect(within(result).getByText(block.referenceAnswer)).toBeVisible();
         expect(within(result).getByText(rationale)).toBeVisible();
         expect(screen.queryByText(hint)).toBeNull();

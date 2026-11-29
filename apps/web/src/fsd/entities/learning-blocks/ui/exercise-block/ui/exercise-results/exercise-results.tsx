@@ -19,7 +19,7 @@ export function ExerciseResults({
     preparedResult,
     selectedChoice,
     visibleFeedback,
-    feedbackTitle,
+    feedbackKind,
     hintVisible,
     revealed,
     disclosureOnly,
@@ -33,7 +33,7 @@ export function ExerciseResults({
     preparedResult: boolean | undefined;
     selectedChoice?: string | undefined;
     visibleFeedback: string | undefined;
-    feedbackTitle: string;
+    feedbackKind: 'ai' | 'prepared' | undefined;
     hintVisible: boolean;
     revealed: boolean;
     disclosureOnly?: boolean | undefined;
@@ -42,6 +42,10 @@ export function ExerciseResults({
     evaluation?: WorkbookAttemptEvaluation | undefined;
     preparedUnchecked?: boolean | undefined;
 }) {
+    const feedbackTitle =
+        feedbackKind === 'ai'
+            ? labels.checkWithAi
+            : (labels.check ?? labels.answer);
     const checking = block.semantics?.checking;
     const explanation =
         selectedChoice &&

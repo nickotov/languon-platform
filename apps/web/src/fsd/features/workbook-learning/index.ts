@@ -1,5 +1,5 @@
 export { useWorkbookLearning } from './hooks/use-workbook-learning';
-export type { WorkbookLearningOptions } from './hooks/use-workbook-learning';
+export type { WorkbookLearningOptions } from './types';
 export { LearningProgress } from './ui/learning-progress/learning-progress';
 export { learningApi, LearningApiError } from './api/learning-api';
 

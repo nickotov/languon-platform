@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useContext, useState, type ReactNode } from 'react';
+import type { BlockAuthoringLabels } from '../../block-labels';
 import type { EditorInsertionTarget } from '../../../../lib/editor-insertion-target';
 import type { LearningBlock, ExerciseLearningBlock } from '@languon/contracts';
 import type { LearningBlockViewProps } from '@/fsd/entities/learning-blocks';
@@ -30,6 +31,8 @@ export type BlockEditingTarget = {
 
 type BlockAuthoringContextValue = {
     enabled: boolean;
+    labels?: BlockAuthoringLabels | undefined;
+    documentLabels?: BlockAuthoringLabels | undefined;
     library?: KnowledgeLibraryContext | undefined;
     libraryBlock: LibraryContentBlock | null;
     setLibraryBlock(block: LibraryContentBlock | null): void;
@@ -37,9 +40,7 @@ type BlockAuthoringContextValue = {
         ((block: LearningBlock, items: MenuItem[]) => ReactNode) | undefined;
     blockAccents: boolean;
     expansions: Record<string, { open: boolean; at: number }>;
-    attempted: Record<string, { identity: string; attempted: boolean }>;
-    recordAttempt(id: string, attempted: boolean, identity: string): void;
-    toggleExpansion(id: string): void;
+    setExpansion(ids: string[], open: boolean): void;
     fieldAi?: KnowledgeBlockFieldAiContext | undefined;
     languageDefaults?: BlockLanguageDefaults | undefined;
     renderAudioPreparation?: RenderAudioPreparation | undefined;
@@ -67,6 +68,8 @@ const BlockAuthoringContext = createContext<BlockAuthoringContextValue | null>(
 /** Shares authoring dialogs and extensible actions with editor node views. */
 export function BlockAuthoringProvider({
     enabled,
+    labels,
+    documentLabels,
     library,
     renderBlockMenu,
     blockAccents = true,
@@ -79,6 +82,8 @@ export function BlockAuthoringProvider({
     children,
 }: {
     enabled: boolean;
+    labels?: BlockAuthoringLabels | undefined;
+    documentLabels?: BlockAuthoringLabels | undefined;
     library?: KnowledgeLibraryContext | undefined;
     renderBlockMenu?:
         ((block: LearningBlock, items: MenuItem[]) => ReactNode) | undefined;
@@ -100,28 +105,16 @@ export function BlockAuthoringProvider({
     const [expansions, setExpansions] = useState<
         Record<string, { open: boolean; at: number }>
     >({});
-    const [attempted, setAttempted] = useState<
-        Record<string, { identity: string; attempted: boolean }>
-    >({});
 
-    function recordAttempt(id: string, value: boolean, identity: string) {
-        setAttempted((previous) => {
-            if (
-                previous[id]?.attempted === value &&
-                previous[id]?.identity === identity
-            ) {
-                return previous;
+    function setExpansion(ids: string[], open: boolean) {
+        setExpansions((current) => {
+            const next = { ...current };
+            for (const id of ids) {
+                next[id] = { open, at: (current[id]?.at ?? 0) + 1 };
             }
 
-            return { ...previous, [id]: { attempted: value, identity } };
+            return next;
         });
-    }
-
-    function toggleExpansion(id: string) {
-        setExpansions((current) => ({
-            ...current,
-            [id]: { open: !current[id]?.open, at: (current[id]?.at ?? 0) + 1 },
-        }));
     }
 
     const [copyToAnotherNote, setCopyToAnotherNote] = useState(false);
@@ -136,15 +129,15 @@ export function BlockAuthoringProvider({
         <BlockAuthoringContext.Provider
             value={{
                 enabled,
+                labels,
+                documentLabels,
                 library,
                 libraryBlock,
                 setLibraryBlock,
                 renderBlockMenu,
                 blockAccents,
                 expansions,
-                attempted,
-                recordAttempt,
-                toggleExpansion,
+                setExpansion,
                 fieldAi,
                 languageDefaults,
                 renderAudioPreparation,

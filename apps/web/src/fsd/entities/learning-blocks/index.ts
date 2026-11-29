@@ -1,3 +1,5 @@
+export { ExerciseResetError } from './lib/exercise-reset-error';
+export { ExerciseReset } from './ui/exercise-reset/exercise-reset';
 export { LearningBlockView } from './ui/learning-block-view/learning-block-view';
 export { ExerciseEvaluation } from './ui/exercise-block/ui/exercise-evaluation/exercise-evaluation';
 export type {

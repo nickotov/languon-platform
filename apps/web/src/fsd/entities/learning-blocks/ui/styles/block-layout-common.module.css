@@ -22,8 +22,8 @@
 }
 
 .accented:where([data-block-family='exercise']) {
-    background: var(--success-50);
-    border-color: var(--success-100);
+    background: var(--background-surface);
+    border-color: var(--border-default);
 }
 
 .accented:where([data-block-family='bilingual-text']) {
@@ -59,6 +59,10 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.root:where([data-block-family='exercise']) .familyIcon {
+    color: var(--success-default);
 }
 
 .familyIcon {
@@ -187,19 +191,6 @@
     border-color: color-mix(
         in srgb,
         var(--info-400) 22%,
-        var(--background-canvas)
-    );
-}
-
-:where([data-theme='dark']) .accented:where([data-block-family='exercise']) {
-    background: color-mix(
-        in srgb,
-        var(--success-400) 9%,
-        var(--background-canvas)
-    );
-    border-color: color-mix(
-        in srgb,
-        var(--success-400) 22%,
         var(--background-canvas)
     );
 }

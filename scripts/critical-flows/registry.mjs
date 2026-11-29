@@ -550,6 +550,14 @@ export const flows = [
         prerequisite: 'deterministic-assistant',
     },
     {
+        id: 'exercise-history-reset',
+        minimumTests: 1,
+        app: 'assistant',
+        file: 'interactive-workbooks.journeys.spec.ts',
+        grep: 'erases one exercise and then all private exercise history across reloads',
+        prerequisite: 'deterministic-assistant',
+    },
+    {
         id: 'contextual-exercise-discovery',
         minimumTests: 1,
         app: 'assistant',

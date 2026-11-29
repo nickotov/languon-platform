@@ -20,6 +20,7 @@ import { knowledgeWorkbooksTable } from './workbook-schema';
 import { deleteUnreferencedKnowledgeMedia } from './media-grants';
 import { eraseKnowledgeSpeech } from '../../../../speech/infrastructure/knowledge-speech-lifecycle';
 import {
+    knowledgeExerciseResetReceiptsTable,
     knowledgeLearnerAttemptsTable,
     knowledgeLearnerEventsTable,
     knowledgeLearnerCompletionTable,
@@ -50,6 +51,7 @@ export async function eraseOwnerKnowledge(
         knowledgeSentenceAttemptsTable,
         knowledgeSentenceExposuresTable,
         knowledgeSentenceExercisesTable,
+        knowledgeExerciseResetReceiptsTable,
         knowledgeLearnerAttemptsTable,
         knowledgeLearnerEventsTable,
         knowledgeLearnerCompletionTable,
@@ -93,7 +95,7 @@ export async function hasOwnerKnowledge(
     ownerId: string,
 ): Promise<boolean> {
     const rows = await tx.execute(
-        sql`select 1 from knowledge_sentence_job_sources where actor_id=${ownerId}::uuid union all select 1 from knowledge_private_translations where actor_id=${ownerId}::uuid union all select 1 from knowledge_text_job_sources where actor_id=${ownerId}::uuid union all select 1 from knowledge_workbooks where owner_id=${ownerId}::uuid union all select 1 from knowledge_notes where owner_id=${ownerId}::uuid union all select 1 from knowledge_operation_receipts where owner_id=${ownerId}::uuid union all select 1 from knowledge_learner_attempts where actor_id=${ownerId}::uuid union all select 1 from knowledge_learner_events where actor_id=${ownerId}::uuid union all select 1 from knowledge_learner_completion where actor_id=${ownerId}::uuid union all select 1 from knowledge_learner_completion_receipts where actor_id=${ownerId}::uuid union all select 1 from knowledge_vocabulary_preferences where actor_id=${ownerId}::uuid union all select 1 from knowledge_vocabulary_attempts where actor_id=${ownerId}::uuid union all select 1 from knowledge_vocabulary_progress where actor_id=${ownerId}::uuid union all select 1 from knowledge_sentence_exercises where actor_id=${ownerId}::uuid union all select 1 from knowledge_sentence_attempts where actor_id=${ownerId}::uuid union all select 1 from knowledge_sentence_reviews where actor_id=${ownerId}::uuid union all select 1 from knowledge_sentence_exposures where actor_id=${ownerId}::uuid limit 1`,
+        sql`select 1 from knowledge_sentence_job_sources where actor_id=${ownerId}::uuid union all select 1 from knowledge_private_translations where actor_id=${ownerId}::uuid union all select 1 from knowledge_text_job_sources where actor_id=${ownerId}::uuid union all select 1 from knowledge_workbooks where owner_id=${ownerId}::uuid union all select 1 from knowledge_notes where owner_id=${ownerId}::uuid union all select 1 from knowledge_operation_receipts where owner_id=${ownerId}::uuid union all select 1 from knowledge_exercise_reset_receipts where actor_id=${ownerId}::uuid union all select 1 from knowledge_learner_attempts where actor_id=${ownerId}::uuid union all select 1 from knowledge_learner_events where actor_id=${ownerId}::uuid union all select 1 from knowledge_learner_completion where actor_id=${ownerId}::uuid union all select 1 from knowledge_learner_completion_receipts where actor_id=${ownerId}::uuid union all select 1 from knowledge_vocabulary_preferences where actor_id=${ownerId}::uuid union all select 1 from knowledge_vocabulary_attempts where actor_id=${ownerId}::uuid union all select 1 from knowledge_vocabulary_progress where actor_id=${ownerId}::uuid union all select 1 from knowledge_sentence_exercises where actor_id=${ownerId}::uuid union all select 1 from knowledge_sentence_attempts where actor_id=${ownerId}::uuid union all select 1 from knowledge_sentence_reviews where actor_id=${ownerId}::uuid union all select 1 from knowledge_sentence_exposures where actor_id=${ownerId}::uuid limit 1`,
     );
 
     return rows.length > 0;

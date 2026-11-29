@@ -1,10 +1,7 @@
-import { useRef, type FormEvent } from 'react';
+import { useId, useRef, type FormEvent } from 'react';
 import { ChevronDown } from 'lucide-react';
-import {
-    getExerciseActivity,
-    type ExerciseLearningBlock,
-} from '@languon/contracts';
-import { isLocale } from '@/fsd/shared/i18n';
+import { getExerciseActivity } from '@languon/contracts';
+import type { ExerciseLearningBlock } from '@languon/contracts';
 import type { LearningAnswer, LearningBlockViewProps } from '../../types';
 import { useBlockExpansion } from '../../hooks/use-block-expansion';
 import { useExercisePractice } from '../../hooks/use-exercise-practice';
@@ -16,7 +13,6 @@ import { ListeningResponse } from './ui/listening-response/listening-response';
 import { ExerciseResults } from './ui/exercise-results/exercise-results';
 import { ExercisePreview } from './ui/exercise-preview/exercise-preview';
 import { ExerciseActions } from './ui/exercise-actions/exercise-actions';
-import { exerciseCheckingLabel } from '../../lib/named-exercise-labels';
 import { exerciseStatusLabel } from '../../lib/exercise-status-label';
 import styles from '../styles/exercise-block-common.module.css';
 
@@ -24,27 +20,21 @@ export function ExerciseBlock(
     props: LearningBlockViewProps & { block: ExerciseLearningBlock },
 ) {
     const { block, labels } = props;
-    const labelLocale = labels.locale ?? 'en';
-    const locale = isLocale(labelLocale) ? labelLocale : 'en';
-    const activity = block.semantics
-        ? getExerciseActivity(block.semantics.activity.id)
-        : undefined;
-    const listening = activity?.category === 'listening';
+    const listening =
+        block.semantics &&
+        getExerciseActivity(block.semantics.activity.id)?.category ===
+            'listening';
     const readOnly = props.disclosureOnly && !listening;
-    const defaultCheckingLabel = block.semantics
-        ? exerciseCheckingLabel(block.semantics.checking.policy, locale)
-        : undefined;
-    const checkingLabel = props.checkingLabelOverride ?? defaultCheckingLabel;
     const form = useRef<HTMLFormElement>(null);
     const expansion = useBlockExpansion(
         props.expandAll,
         props.variant === undefined || props.disclosureOnly,
     );
-    const practice = useExercisePractice(props.learnerState);
+    const practice = useExercisePractice(props);
     const { answer, gaps, revealed, hintVisible, preparedResult } = practice;
     const response: LearningAnswer =
         block.format === 'fill-in-the-blank' ? gaps : answer;
-    const preview = props.variant === 'compact' || props.variant === 'review';
+
     function handleExpansion() {
         expansion.toggle();
         props.onExpansionChange?.(!expansion.open);
@@ -152,7 +142,6 @@ export function ExerciseBlock(
         (props.variant === undefined && props.onSubmitAttempt !== undefined);
     const submitLabel =
         props.submitAttemptLabel ?? labels.check ?? labels.answer;
-    const hasHint = Boolean(props.hintTranscript || block.hint);
     const hasResponse =
         block.format === 'fill-in-the-blank'
             ? block.parts.every(
@@ -160,16 +149,11 @@ export function ExerciseBlock(
                       part.kind === 'text' || Boolean(gaps[part.id]?.trim()),
               )
             : Boolean(answer.trim());
-    const panelId = `${props.scope ?? block.id}-exercise`;
-    const chevronClass = expansion.open ? styles.chevronOpen : styles.chevron;
-    const summaryLabel = expansion.open
-        ? (activity?.locales[locale].name ??
-          labels.exerciseKinds?.[block.format] ??
-          labels.kinds.exercise)
-        : block.question;
-    const questionClass = expansion.open
-        ? styles.summaryQuestion
-        : styles.summaryFolded;
+    const panelId = useId();
+    const canRetry =
+        practice.preparedChecked ||
+        revealed ||
+        (hasResponse && practice.attempted);
     const matchesSaved =
         !props.learnerState?.answer ||
         learningAnswerEquals(props.learnerState.answer, response);
@@ -177,27 +161,19 @@ export function ExerciseBlock(
         preparedResult !== undefined ||
         (matchesSaved && props.learnerState?.correct !== undefined);
     const visibleFeedback = matchesSaved ? props.feedback : undefined;
-    const feedbackTitle =
-        props.feedbackKind === 'ai'
-            ? labels.checkWithAi
-            : (labels.check ?? labels.answer);
     const preparedUnchecked =
         practice.preparedChecked &&
         preparedResult === undefined &&
         block.semantics?.checking.policy === 'hybrid';
     const status = exerciseStatusLabel({
         labels,
-        disclosureOnly: props.disclosureOnly,
-        attempted: practice.attempted,
-        hintVisible,
-        revealed,
         preparedResult,
         preparedUnchecked,
         saved: matchesSaved ? props.learnerState : undefined,
         feedback: visibleFeedback,
     });
 
-    if (preview) {
+    if (props.variant === 'compact' || props.variant === 'review') {
         return <ExercisePreview {...props} />;
     }
 
@@ -213,91 +189,114 @@ export function ExerciseBlock(
                 {props.exerciseIndex !== undefined ? (
                     <span className={styles.index}>{props.exerciseIndex}.</span>
                 ) : null}
-                <span className={questionClass}>{summaryLabel}</span>
-                <span className={styles.status}>{status}</span>
+                <span
+                    className={styles.summaryQuestion}
+                    dir='auto'
+                    lang={block.semantics?.language}
+                >
+                    {block.question}
+                </span>
+                {status && (
+                    <span key={status} className={styles.status}>
+                        {status}
+                    </span>
+                )}
                 <ChevronDown
                     size={16}
-                    className={chevronClass}
+                    className={styles.chevron}
                     aria-hidden='true'
                 />
             </button>
-            <div id={panelId} hidden={!expansion.open}>
-                <form
-                    ref={form}
-                    className={styles.form}
-                    onSubmit={handleSubmit}
-                >
-                    {!props.disclosureOnly && checkingLabel && (
-                        <p className={styles.secondary}>{checkingLabel}</p>
-                    )}
-                    <p className={styles.question} dir='auto'>
-                        {block.question}
-                    </p>
-                    {listening && (
-                        <ListeningReplay
+            <div
+                id={panelId}
+                className={styles.panel}
+                data-open={expansion.open}
+                inert={!expansion.open}
+                aria-hidden={!expansion.open}
+            >
+                <div className={styles.panelInner}>
+                    <form
+                        ref={form}
+                        className={styles.form}
+                        onSubmit={handleSubmit}
+                    >
+                        {!props.disclosureOnly &&
+                            props.checkingLabelOverride && (
+                                <p className={styles.secondary}>
+                                    {props.checkingLabelOverride}
+                                </p>
+                            )}
+                        {listening && (
+                            <ListeningReplay
+                                block={block}
+                                labels={labels}
+                                transcript={props.hintTranscript}
+                                checked={checked}
+                                available={
+                                    Boolean(props.audioUrl) &&
+                                    !props.interactionsDisabled
+                                }
+                            />
+                        )}
+                        <ExerciseAnswerFields
                             block={block}
                             labels={labels}
-                            transcript={props.hintTranscript}
-                            checked={checked}
-                            available={
-                                Boolean(props.audioUrl) &&
-                                !props.interactionsDisabled
+                            answer={answer}
+                            gaps={gaps}
+                            disabled={readOnly}
+                            onAnswer={practice.handleAnswer}
+                            onGap={practice.handleGap}
+                        />
+                        <ExerciseActions
+                            options={props}
+                            canSubmit={canSubmit && !readOnly}
+                            canRetry={canRetry}
+                            submitLabel={submitLabel}
+                            hasResponse={hasResponse}
+                            hasHint={Boolean(
+                                props.hintTranscript || block.hint,
+                            )}
+                            revealed={revealed}
+                            hintVisible={hintVisible}
+                            onEvaluate={handleEvaluate}
+                            onHint={handleHint}
+                            onReveal={handleReveal}
+                            onRetry={handleRetry}
+                        />
+                        <ExerciseResults
+                            block={block}
+                            labels={labels}
+                            selectedChoice={
+                                listening && block.format === 'multiple-choice'
+                                    ? answer
+                                    : undefined
                             }
+                            preparedResult={preparedResult}
+                            visibleFeedback={visibleFeedback}
+                            feedbackKind={props.feedbackKind}
+                            hintVisible={hintVisible}
+                            revealed={revealed}
+                            disclosureOnly={props.disclosureOnly}
+                            hintOptions={
+                                listening
+                                    ? { ...props, audioUrl: undefined }
+                                    : props
+                            }
+                            error={props.error}
+                            evaluation={
+                                matchesSaved ? props.evaluation : undefined
+                            }
+                            preparedUnchecked={preparedUnchecked}
                         />
-                    )}
-                    <ExerciseAnswerFields
-                        block={block}
-                        labels={labels}
-                        answer={answer}
-                        gaps={gaps}
-                        disabled={readOnly}
-                        onAnswer={practice.handleAnswer}
-                        onGap={practice.handleGap}
-                    />
-                    <ExerciseActions
-                        options={props}
-                        canSubmit={canSubmit && !readOnly}
-                        submitLabel={submitLabel}
-                        hasResponse={hasResponse}
-                        hasHint={hasHint}
-                        revealed={revealed}
-                        hintVisible={hintVisible}
-                        onEvaluate={handleEvaluate}
-                        onHint={handleHint}
-                        onReveal={handleReveal}
-                        onRetry={handleRetry}
-                    />
-                    <ExerciseResults
-                        block={block}
-                        labels={labels}
-                        selectedChoice={
-                            listening && block.format === 'multiple-choice'
-                                ? answer
-                                : undefined
-                        }
-                        preparedResult={preparedResult}
-                        visibleFeedback={visibleFeedback}
-                        feedbackTitle={feedbackTitle}
-                        hintVisible={hintVisible}
-                        revealed={revealed}
-                        disclosureOnly={props.disclosureOnly}
-                        hintOptions={
-                            listening
-                                ? { ...props, audioUrl: undefined }
-                                : props
-                        }
-                        error={props.error}
-                        evaluation={matchesSaved ? props.evaluation : undefined}
-                        preparedUnchecked={preparedUnchecked}
-                    />
-                    {listening && checked && (
-                        <ListeningResponse
-                            block={block}
-                            response={response}
-                            labels={labels}
-                        />
-                    )}
-                </form>
+                        {listening && checked && (
+                            <ListeningResponse
+                                block={block}
+                                response={response}
+                                labels={labels}
+                            />
+                        )}
+                    </form>
+                </div>
             </div>
         </div>
     );

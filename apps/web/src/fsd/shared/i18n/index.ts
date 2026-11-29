@@ -4,6 +4,7 @@ export {
     useLocaleSensitiveState,
 } from './i18n-provider';
 export {
+    contentLocale,
     defaultLocale,
     isLocale,
     localeCookieName,

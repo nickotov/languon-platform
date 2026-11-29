@@ -8,6 +8,7 @@ surfaces:
     - api
 source_paths:
     - .agent/features/071-reliable-lesson-runs/**
+    - .agent/features/078-exercise-history-reset/**
     - packages/contracts/src/generation-run-preview.ts
       - .agent/features/070-composable-lesson-generation/**
       - packages/contracts/src/knowledge-content-proposals.ts
@@ -65,7 +66,9 @@ e2e_scenarios:
     - block-review-atomic-edit-inline-feedback
     - named-exercise-picker-authoring
     - named-exercise-ai-feedback
+    - erase-private-exercise-history
 related_features:
+    - exercise-history-reset
     - reliable-lesson-runs
       - composable-lesson-generation
       - reliable-learning-content-pipeline
@@ -227,10 +230,17 @@ access. Cancelling insertion/preview leaves the draft editable.
    warning. Manual speech source and transcript fields remain usable without
    applying or publishing them; this fixture invokes no transcription provider.
    Exercise sets and individual tasks are
-   folded initially; expanding reveals answer controls inline. Multiple-choice
-   and blank **Check** uses the prepared answer without an AI call; every type
-   also offers explicit **Check with AI**. Free text is saved before evaluation
-   and is not marked correct merely because it was saved. Feedback, Hint and
+   folded initially. Select a question to show its answer controls directly below
+   the prompt. Keep the first question open while answering another. Each row
+   keeps its own choices, hints and results. Set **Language being studied** in the
+   document properties to choose the built-in practice language. If the
+   document language has no interface translation, practice uses the current
+   app language. Authored questions and answers keep their original wording.
+   For multiple-choice and fill-in-the-blank questions, **Check** compares the
+   response with the prepared answer. Open **More exercise actions** for
+   optional AI checking and answer reveal. For free text, use **Check with AI**
+   to request evaluation. The saved response stays unevaluated until a result
+   is available. Feedback, Hint and
    Show answer results stay below that question. Reveal its explanation and mark
    the note complete. Signed-in hint, transcript, answer-reveal and
    retry actions wait until private progress loads, so an early interaction
@@ -339,6 +349,18 @@ Owned Knowledge requests can prepare one ordered proposal containing prose and s
    continue to resolve. Media reads require live note access and expose only
    media in the saved version to a shared reader.
 
+### Reset private exercise history
+
+Open a question's **More exercise actions** menu, select **Reset exercise** and
+confirm with **Erase attempts**. Its saved attempts, feedback, hint use and
+answer-reveal history are erased for your account. Other questions keep their
+saved answers. In the editor's **Document actions** menu, select **Reset all
+exercises** to erase your exercise history across the document. Choose **Cancel**
+to keep your practice. After confirming, reload and open the questions to check
+that they start fresh. Authored exercises and explicit note completion are
+preserved. Run only this scenario with
+`pnpm test:e2e:critical -- --flow exercise-history-reset`.
+
 ## E2E coverage
 
 - `contextual-exercise-discovery`: slash discovery, isolated local preview,
@@ -368,6 +390,10 @@ Owned Knowledge requests can prepare one ordered proposal containing prose and s
   named activity in the real picker, sends the structured request through the
   deterministic tutor boundary, reviews/inserts/saves/reloads its named block,
   then explicitly converts it to Custom before editing its author-owned fields.
+- `erase-private-exercise-history`: checks a previously used hint starts
+  closed, then verifies a confirmed single reset across reload, cancellation of
+  a document reset, and confirmed document reset with saved content, note
+  completion and a second learner’s history preserved.
 - `named-exercise-ai-feedback`: a named V07 response is explicitly checked
   through the admitted AI route; structured partial and unable-to-assess
   feedback stays private and survives reload.

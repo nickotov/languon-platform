@@ -9,6 +9,7 @@ BEGIN
  -- Narration expense/refunds must be finalized before its private text inventory is erased.
  PERFORM public.languon_purge_private_knowledge_speech(owner_value,worker_value,fence_value);
  DELETE FROM public.knowledge_learner_attempts WHERE actor_id=owner_value;
+ DELETE FROM public.knowledge_exercise_reset_receipts WHERE actor_id=owner_value;
  DELETE FROM public.knowledge_learner_events WHERE actor_id=owner_value;
  DELETE FROM public.knowledge_learner_completion WHERE actor_id=owner_value;
  DELETE FROM public.knowledge_learner_completion_receipts WHERE actor_id=owner_value;

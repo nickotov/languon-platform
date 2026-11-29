@@ -211,6 +211,29 @@ export const WorkbookLearningEventSchema =
         noteId: z.uuid(),
         createdAt: z.iso.datetime(),
     });
+export const ResetWorkbookExercisesRequestSchema = z.discriminatedUnion(
+    'scope',
+    [
+        z.strictObject({
+            scope: z.literal('exercise'),
+            id: z.uuid(),
+            noteVersion: version,
+            exerciseId: z.uuid(),
+        }),
+        z.strictObject({
+            scope: z.literal('document'),
+            id: z.uuid(),
+            noteVersion: version,
+        }),
+    ],
+);
+export const ResetWorkbookExercisesResponseSchema = z.strictObject({
+    reset: z.literal(true),
+});
+export type ResetWorkbookExercisesRequest = z.infer<
+    typeof ResetWorkbookExercisesRequestSchema
+>;
+
 export const SetWorkbookNoteCompletionRequestSchema = z
     .object({
         id: z.uuid(),

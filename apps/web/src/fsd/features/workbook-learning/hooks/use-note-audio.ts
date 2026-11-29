@@ -3,7 +3,7 @@ import type {
     WorkbookLearningShareAccess,
 } from '@languon/contracts';
 import { useKnowledgeAudioUrls } from '@/fsd/entities/knowledge';
-import type { WorkbookLearningOptions } from './use-workbook-learning';
+import type { WorkbookLearningOptions } from '../types';
 
 function audioAssets(body: KnowledgeBody | undefined): string[] {
     const ids = new Set<string>();

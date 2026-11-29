@@ -107,14 +107,20 @@ export function LearningBlockView(props: LearningBlockViewProps) {
                         className={styles.familyIcon}
                         aria-hidden='true'
                     />
-                    <h3 className={styles.title}>{title}</h3>
-                    <span className={styles.metadata}>{metadata}</span>
+                    <h3 className={styles.title} lang={props.labels.locale}>
+                        {title}
+                    </h3>
+                    {block.type !== 'exercise' && (
+                        <span className={styles.metadata}>{metadata}</span>
+                    )}
                     <span className={styles.headingSpacer} />
                     {props.headingActions}
                 </div>
             ) : null}
             {props.contentLeading}
-            <div key={contentKey}>{props.content ?? content}</div>
+            <div key={contentKey} lang={props.labels.locale}>
+                {props.content ?? content}
+            </div>
             {props.actions}
         </section>
     );

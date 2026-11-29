@@ -24,6 +24,7 @@ function fixture() {
         attempt: vi.fn<LearnerStore['attempt']>(),
         event: vi.fn<LearnerStore['event']>(),
         complete: vi.fn<LearnerStore['complete']>(),
+        reset: vi.fn<LearnerStore['reset']>(),
     } satisfies LearnerStore;
     const service = new LearnerService({
         store,
@@ -158,6 +159,76 @@ describe('Private workbook learner HTTP boundary', () => {
 
         expect(response.status).toBe(400);
         expect(store.attempt).not.toHaveBeenCalled();
+    });
+
+    it('resets the authenticated learner through the supplied share grant', async () => {
+        const { actor, noteId, store, app } = fixture();
+        const input = {
+            noteVersion: 2,
+            scope: 'exercise',
+            id: randomUUID(),
+            exerciseId: randomUUID(),
+        };
+        const grant = {
+            kind: 'note',
+            locator: 'a'.repeat(32),
+            key: 'b'.repeat(43),
+        };
+        const url = `/knowledge/${noteId}/learning/reset`;
+        const post = { method: 'POST', body: JSON.stringify(input) };
+        expect(
+            (
+                await app.request(url, {
+                    ...post,
+                    headers: { 'Content-Type': 'application/json' },
+                })
+            ).status,
+        ).toBe(401);
+
+        expect(store.reset).not.toHaveBeenCalled();
+
+        const result = await app.request(url, {
+            ...post,
+            headers: {
+                ...headers,
+                'X-Languon-Share-Kind': grant.kind,
+                'X-Languon-Share-Locator': grant.locator,
+                'X-Languon-Share-Key': grant.key,
+            },
+        });
+
+        expect(result.status).toBe(200);
+        expect(await result.json()).toEqual({ reset: true });
+        expect(result.headers.get('cache-control')).toBe('private, no-store');
+        expect(store.reset).toHaveBeenCalledWith(actor, noteId, input, grant);
+    });
+
+    it('returns a recoverable conflict when a scoped evaluation is still active', async () => {
+        const { noteId, store, app } = fixture();
+        store.reset.mockRejectedValueOnce(
+            new KnowledgeDomainError(
+                'deletion_busy',
+                'An evaluation is active.',
+            ),
+        );
+
+        const response = await app.request(
+            `/knowledge/${noteId}/learning/reset`,
+            {
+                method: 'POST',
+                headers,
+                body: JSON.stringify({
+                    id: randomUUID(),
+                    scope: 'document',
+                    noteVersion: 1,
+                }),
+            },
+        );
+
+        expect(response.status).toBe(409);
+        expect(await response.json()).toMatchObject({
+            error: { code: 'deletion_busy' },
+        });
     });
 
     it('maps source revocation to unavailable without exposing another learner', async () => {

@@ -1,5 +1,6 @@
 'use client';
 import {
+    KnowledgeNoteForm,
     knowledgeBlockReferences,
     exerciseGenerationCopy,
 } from '@/fsd/features/knowledge-notes';
@@ -11,16 +12,15 @@ import { KnowledgeApiError } from '@/fsd/entities/knowledge';
 import { useSessionStore } from '@/fsd/entities/session';
 import type { LearningBlock } from '@languon/contracts';
 import { useAuth } from '@/fsd/features/auth';
-import { type MenuItem } from '@/fsd/shared/ui';
 import { KnowledgeVocabularyPractice } from '@/fsd/widgets/knowledge-vocabulary';
 import { KnowledgeAudioTranscription } from '@/fsd/widgets/knowledge-transcription';
 import { KnowledgeAudioPreparation } from '@/fsd/widgets/knowledge-speech';
-import { KnowledgeNoteForm } from '@/fsd/features/knowledge-notes';
 import { ContextualAssistant } from '@/fsd/widgets/contextual-assistant';
 import { useI18n } from '@/fsd/shared/i18n';
 import {
     Button,
     ButtonLink,
+    type MenuItem,
     CompanionLayout,
     InlineAlert,
     LoadingState,
@@ -67,9 +67,8 @@ function DetailContent({ noteId }: { noteId: string }) {
         busy,
         actionError,
     } = actions;
-    const missing =
-        state.query.error instanceof KnowledgeApiError &&
-        state.query.error.status === 404;
+    const error = state.query.error;
+    const missing = error instanceof KnowledgeApiError && error.status === 404;
     const back = (
         <ButtonLink
             href={href('/knowledge')}
@@ -157,15 +156,11 @@ function DetailContent({ noteId }: { noteId: string }) {
             return [];
         }
 
-        function generate() {
-            view.generateExercises(block.id);
-        }
-
         return [
             {
                 label: exerciseGenerationCopy(locale).title,
                 icon: <ListChecks size={16} aria-hidden />,
-                onSelect: generate,
+                onSelect: () => view.generateExercises(block.id),
                 disabled: busy !== null || view.tutorBusy,
             },
         ];
@@ -262,6 +257,8 @@ function DetailContent({ noteId }: { noteId: string }) {
             <main className={styles.workspace} data-workspace-page>
                 <WorkspaceHeader
                     title={title}
+                    resetAll={integrations.resetAll}
+                    resetBusy={integrations.resetBusy}
                     practiceHref={
                         workspace.published
                             ? href(`/knowledge/${noteId}/practice`)

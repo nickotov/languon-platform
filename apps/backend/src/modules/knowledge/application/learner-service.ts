@@ -3,6 +3,7 @@ import type {
     SubmitWorkbookAttemptRequest,
     RecordWorkbookLearningEventRequest,
     SetWorkbookNoteCompletionRequest,
+    ResetWorkbookExercisesRequest,
 } from '@languon/contracts';
 import type { KnowledgeActorContext } from './actor-context';
 import type { LearnerStore } from './learner-store';
@@ -55,6 +56,20 @@ export class LearnerService {
         access?: WorkbookLearningShareAccess,
     ) {
         return this.dependencies.store.event(
+            context.actorId,
+            noteId,
+            input,
+            access,
+        );
+    }
+
+    async reset(
+        context: KnowledgeActorContext,
+        noteId: string,
+        input: ResetWorkbookExercisesRequest,
+        access?: WorkbookLearningShareAccess,
+    ) {
+        await this.dependencies.store.reset(
             context.actorId,
             noteId,
             input,

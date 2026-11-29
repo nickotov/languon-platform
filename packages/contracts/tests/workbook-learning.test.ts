@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
     SubmitWorkbookAttemptRequestSchema,
     RecordWorkbookLearningEventRequestSchema,
+    ResetWorkbookExercisesRequestSchema,
     WorkbookLearnerAttemptSchema,
     SetWorkbookNoteCompletionRequestSchema,
     WorkbookLearningShareAccessSchema,
@@ -44,6 +45,36 @@ describe('private workbook learning contracts', () => {
                 key: 'b'.repeat(43),
             }).success,
         ).toBe(false);
+    });
+
+    it('requires explicit reset scope and server-resolved identity', () => {
+        const document = { id, noteVersion: 1, scope: 'document' };
+        const exercise = {
+            id,
+            noteVersion: 1,
+            scope: 'exercise',
+            exerciseId: id,
+        };
+        expect(ResetWorkbookExercisesRequestSchema.parse(document)).toEqual(
+            document,
+        );
+
+        expect(ResetWorkbookExercisesRequestSchema.parse(exercise)).toEqual(
+            exercise,
+        );
+
+        for (const invalid of [
+            { ...document, actorId: id },
+            { ...document, exerciseId: id },
+            { id, scope: 'exercise', noteVersion: 1 },
+            { ...exercise, id: undefined },
+            { ...document, id: 'invalid' },
+            { ...exercise, noteVersion: 0 },
+        ]) {
+            expect(
+                ResetWorkbookExercisesRequestSchema.safeParse(invalid).success,
+            ).toBe(false);
+        }
     });
 
     it('requires explicit bounded-state truncation rather than implying exhaustive history', () => {

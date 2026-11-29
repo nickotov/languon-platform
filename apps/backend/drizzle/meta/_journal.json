@@ -1324,6 +1324,13 @@
       "when": 1795897431574,
       "tag": "0188_action-job-accounting-authority",
       "breakpoints": true
+    },
+    {
+      "idx": 189,
+      "version": "7",
+      "when": 1795974792454,
+      "tag": "0189_exercise-history-reset",
+      "breakpoints": true
     }
   ]
 }

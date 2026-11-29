@@ -2,9 +2,10 @@ import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import type { LearningBlockViewProps } from '../types';
 
 /** Hydrate a private saved attempt once without overwriting an answer being edited. */
-export function useExercisePractice(
-    saved: LearningBlockViewProps['learnerState'],
-) {
+export function useExercisePractice({
+    learnerState: saved,
+    practiceResetVersion: resetVersion = 0,
+}: Pick<LearningBlockViewProps, 'learnerState' | 'practiceResetVersion'>) {
     const edited = useRef(false);
     const [answer, setAnswer] = useState(
         typeof saved?.answer === 'string' ? saved.answer : '',
@@ -13,10 +14,18 @@ export function useExercisePractice(
         typeof saved?.answer === 'object' ? saved.answer : {},
     );
     const [revealed, setRevealed] = useState(saved?.revealed ?? false);
-    const [hintVisible, setHintVisible] = useState(saved?.hintUsed ?? false);
+    const [hintVisible, setHintVisible] = useState(false);
     const [preparedResult, setPreparedResult] = useState<boolean>();
     const [preparedChecked, setPreparedChecked] = useState(false);
     const [attempted, setAttempted] = useState(saved?.attempted ?? false);
+
+    const [lastReset, setLastReset] = useState(resetVersion);
+    if (lastReset !== resetVersion) {
+        setLastReset(resetVersion);
+        clearDraft();
+        edited.current = false;
+        setAttempted(false);
+    }
 
     useEffect(() => {
         if (edited.current || !saved) {
@@ -26,7 +35,6 @@ export function useExercisePractice(
         setAnswer(typeof saved.answer === 'string' ? saved.answer : '');
         setGaps(typeof saved.answer === 'object' ? saved.answer : {});
         setRevealed(saved.revealed);
-        setHintVisible(saved.hintUsed);
         setAttempted(saved.attempted);
     }, [saved]);
 
@@ -52,18 +60,21 @@ export function useExercisePractice(
     }
 
     function toggleHint() {
-        edited.current = true;
-        setHintVisible(!hintVisible);
+        setHintVisible((visible) => !visible);
     }
 
-    function retry() {
-        edited.current = true;
+    function clearDraft() {
         setAnswer('');
         setGaps({});
         setRevealed(false);
         setHintVisible(false);
         setPreparedResult(undefined);
         setPreparedChecked(false);
+    }
+
+    function retry() {
+        edited.current = true;
+        clearDraft();
         setAttempted(
             (previous) => saved !== undefined && (previous || saved.attempted),
         );

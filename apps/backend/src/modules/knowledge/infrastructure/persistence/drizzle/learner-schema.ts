@@ -95,3 +95,22 @@ export const knowledgeLearnerCompletionReceiptsTable = pgTable(
     },
     (t) => [primaryKey({ columns: [t.actorId, t.id] })],
 );
+
+/** Erased writes retain only operation identity. Reset receipts fingerprint their scope. */
+export const knowledgeExerciseResetReceiptsTable = pgTable(
+    'knowledge_exercise_reset_receipts',
+    {
+        ...identity(),
+        id: uuid('id').notNull(),
+        kind: text('kind').$type<'attempt' | 'event' | 'reset'>().notNull(),
+        fingerprint: text('fingerprint'),
+    },
+    (t) => [
+        primaryKey({ columns: [t.actorId, t.kind, t.id] }),
+        index('knowledge_exercise_reset_receipts_note_idx').on(t.noteId),
+        check(
+            'knowledge_exercise_reset_receipt_shape',
+            sql`(${t.kind} in ('attempt','event') and ${t.fingerprint} is null) or (${t.kind} = 'reset' and ${t.fingerprint} is not null and ${t.fingerprint} ~ '^[a-f0-9]{64}$')`,
+        ),
+    ],
+);

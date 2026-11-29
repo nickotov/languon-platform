@@ -1,4 +1,12 @@
-import type { LearningBlock } from '@languon/contracts';
+import type { KnowledgeBody, LearningBlock } from '@languon/contracts';
+
+export function documentLearningBlocks(body?: KnowledgeBody) {
+    return (
+        body?.document.content?.flatMap((node) =>
+            node.attrs?.block ? [node.attrs.block] : [],
+        ) ?? []
+    );
+}
 
 function canonical(value: unknown) {
     return JSON.stringify(value, (_key, child: unknown) => {

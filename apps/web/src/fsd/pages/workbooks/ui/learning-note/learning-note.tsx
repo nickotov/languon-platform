@@ -88,6 +88,7 @@ function LearningNoteContent({
         noteId: note.id,
         noteVersion: note.version,
         body: note.body,
+        studiedLanguage: note.studiedLanguage,
         actorId,
         locale,
         requestWithSession,
@@ -191,6 +192,7 @@ function LearningNoteContent({
             )}
             <LearningProgress model={model} />
             <KnowledgeDocumentView
+                studiedLanguage={note.studiedLanguage}
                 body={note.body}
                 blockOptions={blockOptions}
                 wrapBlock={wrapBlock}

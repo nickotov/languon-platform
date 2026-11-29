@@ -12,7 +12,7 @@ import {
     useActionConsent,
 } from '@/fsd/entities/ai-action';
 import { learningApi } from '../api/learning-api';
-import type { WorkbookLearningOptions } from './use-workbook-learning';
+import type { WorkbookLearningOptions } from '../types';
 
 type EvaluationState = {
     pending: boolean;
@@ -206,5 +206,28 @@ export function useExerciseEvaluation({
         }
     }
 
-    return { states, run, consent };
+    function clear(exerciseId?: string) {
+        setStates((previous) => {
+            if (!exerciseId) {
+                return {};
+            }
+
+            const next = { ...previous };
+            delete next[exerciseId];
+
+            return next;
+        });
+    }
+
+    return {
+        states,
+        pending: Object.values(states).some((item) => item.pending),
+        run,
+        consent,
+        clear,
+        isActive: (exerciseId?: string) =>
+            exerciseId
+                ? active.current.has(exerciseId)
+                : active.current.size > 0,
+    };
 }

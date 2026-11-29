@@ -1,4 +1,5 @@
-import { and, eq } from 'drizzle-orm';
+import { KnowledgeDomainError } from '../../../domain/knowledge';
+import { and, eq, inArray, or, sql } from 'drizzle-orm';
 import {
     KnowledgeExerciseEvaluationJobSchema,
     RequestKnowledgeExerciseEvaluationSchema,
@@ -237,4 +238,53 @@ export class DrizzleKnowledgeExerciseEvaluationStore {
 
         return source;
     }
+}
+
+export async function eraseSettledExerciseEvaluations(
+    tx: TextsTransaction,
+    actorId: string,
+    noteId: string,
+    exerciseId?: string,
+) {
+    const sourceJobs = tx
+        .select({ id: sources.jobId })
+        .from(sources)
+        .where(
+            and(
+                eq(sources.actorId, actorId),
+                eq(sources.noteId, noteId),
+                exerciseId
+                    ? sql`${sources.input}->>'exerciseId' = ${exerciseId}`
+                    : undefined,
+            ),
+        );
+    const jobScope = and(
+        eq(jobs.ownerId, actorId),
+        eq(jobs.externalSourceKind, 'knowledge-exercise'),
+        inArray(jobs.id, sourceJobs),
+    );
+    const [active] = await tx
+        .select({ id: jobs.id })
+        .from(jobs)
+        .where(
+            and(
+                jobScope,
+                or(
+                    inArray(jobs.executionState, ['queued', 'running']),
+                    eq(jobs.providerReservationState, 'active'),
+                ),
+            ),
+        )
+        .limit(1);
+
+    if (active) {
+        throw new KnowledgeDomainError(
+            'deletion_busy',
+            'Wait for the active exercise evaluation to finish, then try again.',
+        );
+    }
+
+    // Deleting a settled job cascades its pinned answer and result. Credit ledger
+    // and provider settlement facts have their own lifecycle and erasure guards.
+    await tx.delete(jobs).where(jobScope);
 }

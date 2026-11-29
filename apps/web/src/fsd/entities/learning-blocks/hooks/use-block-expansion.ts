@@ -7,7 +7,7 @@ export function useBlockExpansion(
 ) {
     const [local, setLocal] = useState({
         at: command?.at,
-        open: initiallyOpen,
+        open: command?.at ? command.open : initiallyOpen,
     });
     const open =
         command?.at !== local.at
