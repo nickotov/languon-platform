@@ -24,15 +24,32 @@ export function readExerciseBlock(context: BlockFormReadContext): unknown {
     const old = previous?.type === kind ? previous : undefined;
     const semantics =
         value('exerciseKind') === 'custom' ? undefined : old?.semantics;
+
+    if (old && semantics && value('exerciseKind') === 'named') {
+        // The protected values are only a presentation. Preserve their exact
+        // structure (including adjacent text parts) on cosmetic edits.
+        return {
+            ...old,
+            title: optional('title'),
+            hint: optional('hint') ? value('hint') : undefined,
+            explanation: value('explanation'),
+        };
+    }
+
     let source = old?.source;
     if (data.has('sourceBlockId')) {
         source = undefined;
         const blockId = value('sourceBlockId');
         if (blockId) {
-            source = {
-                blockId,
-                segmentIds: data.getAll('sourceSegmentIds').map(String),
-            };
+            const segmentIds = data.getAll('sourceSegmentIds').map(String);
+            const selected = new Set(segmentIds);
+            const prior = old?.source;
+            const unchanged =
+                prior?.blockId === blockId &&
+                prior.segmentIds.length === segmentIds.length &&
+                prior.segmentIds.every((id) => selected.has(id));
+
+            source = unchanged ? prior : { blockId, segmentIds };
         }
     }
 
@@ -52,19 +69,12 @@ export function readExerciseBlock(context: BlockFormReadContext): unknown {
     };
     const format = value('format');
     if (format === 'multiple-choice') {
-        const choices = rows('choices', ['text']).map((row, index) => ({
-            id:
-                old?.format === format
-                    ? (old.choices[index]?.id ?? crypto.randomUUID())
-                    : crypto.randomUUID(),
-            text: row.text,
-        }));
-
+        const choices = rows('choices', ['id', 'text']);
         candidate = {
             ...base,
             format,
             choices,
-            correctChoiceId: choices[Number(value('correctChoice')) - 1]?.id,
+            correctChoiceId: value('correctChoiceId'),
         };
     } else if (format === 'fill-in-the-blank') {
         const oldGaps =

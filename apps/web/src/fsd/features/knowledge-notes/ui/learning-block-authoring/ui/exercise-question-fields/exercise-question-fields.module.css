@@ -1,0 +1,76 @@
+.fields,
+.format,
+.readonly {
+    display: grid;
+    gap: var(--space-8);
+    min-width: 0;
+}
+
+.fields {
+    gap: var(--space-16);
+}
+
+.formatFields {
+    min-inline-size: 0;
+    padding: 0;
+    border: 0;
+    margin: 0;
+}
+
+.formatFields[hidden] {
+    display: none;
+}
+
+.label {
+    color: var(--text-secondary);
+    font-size: var(--size-12);
+    font-weight: 500;
+}
+
+.prose {
+    field-sizing: content;
+    min-block-size: var(--size-44);
+    max-inline-size: 100%;
+    line-height: 1.5;
+}
+
+.select {
+    min-height: var(--size-44);
+    max-inline-size: 100%;
+    padding: var(--space-8) var(--space-12);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-md);
+    background: var(--background-surface);
+    color: var(--text-primary);
+    font: inherit;
+}
+
+.reading {
+    margin: 0;
+    color: var(--text-primary);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    line-height: 1.5;
+}
+
+.activity {
+    padding-inline-start: var(--space-12);
+    border-inline-start: var(--size-2) solid var(--border-strong);
+    font-size: var(--size-14);
+}
+
+.convert,
+.detail {
+    color: var(--text-secondary);
+    font-size: var(--size-14);
+}
+
+.convert > :where(summary),
+.detail > :where(summary) {
+    cursor: pointer;
+    padding-block: var(--space-8);
+}
+
+.detail {
+    border-top: 1px solid var(--border-default);
+}

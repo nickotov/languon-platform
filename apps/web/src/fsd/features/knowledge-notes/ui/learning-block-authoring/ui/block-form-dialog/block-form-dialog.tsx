@@ -1,17 +1,16 @@
 'use client';
-import { useRef } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import type { ExerciseLearningBlock, LearningBlock } from '@languon/contracts';
 import {
     LearningBlockView,
     type LearningBlockViewProps,
 } from '@/fsd/entities/learning-blocks';
-import { InlineAlert } from '@/fsd/shared/ui';
-import { exerciseGenerationCopy } from '../../../../lib/exercise-generation-copy';
 import { ActionConsentDialog } from '@/fsd/entities/ai-action';
 import type {
     BlockKind,
     BlockLanguageDefaults,
 } from '../../../../lib/learning-block-form';
+import { focusExerciseError } from '../../../../lib/focus-exercise-error';
 import { useBlockFormDraft } from '../../../../hooks/use-block-form-draft';
 import type { KnowledgeBlockFieldAiContext } from '../../../../api/block-field-ai-api';
 import type { RenderAudioPreparation } from '../block-authoring-context/block-authoring-context';
@@ -26,7 +25,7 @@ import { BlockEditorForm } from '../block-editor-form/block-editor-form';
 import type { UploadBlockAudio } from '../audio-block-upload/audio-block-upload';
 import styles from '../../../styles/learning-block-authoring-common.module.css';
 export function BlockFormDialog(props: {
-    initialFormat?: string | undefined;
+    initialFormat?: ExerciseLearningBlock['format'] | undefined;
     kind: BlockKind;
     block?: LearningBlock | undefined;
     labels: BlockAuthoringLabels;
@@ -51,6 +50,7 @@ export function BlockFormDialog(props: {
         | undefined;
 }) {
     const { kind, block, labels, onClose, sources, uploadAudio } = props;
+    const [questionsDirty, setQuestionsDirty] = useState(false);
     const questions = useRef<ExerciseSetFieldsHandle>(null);
     function apply(block: LearningBlock) {
         if (block.type === 'audio' && props.onApplyAudio) {
@@ -65,10 +65,22 @@ export function BlockFormDialog(props: {
         return props.onApply(block);
     }
 
-    const draft = useBlockFormDraft({ ...props, onApply: apply });
-    function markDirty() {
-        draft.setDirty(true);
-    }
+    const draft = useBlockFormDraft({
+        ...props,
+        relatedDirty: questionsDirty,
+        onApply: apply,
+    });
+    const { failedSubmissions, form } = draft;
+    useLayoutEffect(() => {
+        if (kind === 'exercise' && failedSubmissions > 0) {
+            focusExerciseError(form.current);
+        }
+    }, [kind, failedSubmissions, form]);
+
+    const exerciseEditor =
+        kind === 'exercise' ||
+        (kind === 'audio' && Boolean(props.onApplyAudio));
+    const mode = block ? 'edit' : 'create';
 
     function submitAudio() {
         draft.form.current?.requestSubmit();
@@ -85,6 +97,11 @@ export function BlockFormDialog(props: {
         <BlockEditorFooter
             confirming={draft.confirming}
             dirty={draft.dirty}
+            {...(exerciseEditor && { mode })}
+            canApply={
+                draft.dirty ||
+                (kind === 'audio' && !block && Boolean(audioDraft))
+            }
             formId={draft.formId}
             labels={labels}
             keepEditing={draft.keepEditing}
@@ -97,19 +114,12 @@ export function BlockFormDialog(props: {
         <>
             <BlockEditorPanel
                 kind={kind}
+                confirming={draft.confirming}
                 title={draft.title}
                 labels={labels}
                 onClose={draft.requestClose}
                 footer={footer}
             >
-                {props.initialFormat && (
-                    <InlineAlert>
-                        {
-                            exerciseGenerationCopy(labels.view.locale ?? 'en')
-                                .custom
-                        }
-                    </InlineAlert>
-                )}
                 <BlockEditorForm
                     draft={draft}
                     kind={kind}
@@ -127,7 +137,7 @@ export function BlockFormDialog(props: {
                             exercises={props.relatedExercises ?? []}
                             labels={labels}
                             sources={questionSources}
-                            onDirty={markDirty}
+                            onDirtyChange={setQuestionsDirty}
                             onSubmit={submitAudio}
                             allowEmpty
                         />

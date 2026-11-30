@@ -1,8 +1,9 @@
 'use client';
 import { useRef, useState, type ChangeEvent } from 'react';
 import type { ExerciseLearningBlock, LearningBlock } from '@languon/contracts';
+import { useDraftDismissal } from '../../../../hooks/use-draft-dismissal';
 import { namedExerciseLabels } from '@/fsd/entities/learning-blocks';
-import { InlineAlert, Input } from '@/fsd/shared/ui';
+import { Button, InlineAlert, Input } from '@/fsd/shared/ui';
 import { BlockEditorPanel } from '../block-editor-panel/block-editor-panel';
 import { BlockEditorFooter } from '../block-editor-footer/block-editor-footer';
 import {
@@ -24,42 +25,33 @@ export function ExerciseSetDialog({
     onClose(): void;
     onApply(blocks: ExerciseLearningBlock[]): boolean;
 }) {
-    const [title, setTitle] = useState(
-        exercises[0]?.group?.title ?? exercises[0]?.title ?? '',
+    const first = exercises[0];
+    const initialTitle = useRef(
+        first?.group ? (first.group.title ?? '') : (first?.title ?? ''),
     );
-    const groupId = useRef(exercises[0]?.group?.id ?? crypto.randomUUID());
-    const [dirty, setDirty] = useState(exercises.length === 0);
-    const [confirming, setConfirming] = useState(false);
+    const [title, setTitle] = useState(initialTitle.current);
+    const [showTitle, setShowTitle] = useState(Boolean(initialTitle.current));
+    const groupId = useRef(first?.group?.id ?? crypto.randomUUID());
+    const [questionsDirty, setQuestionsDirty] = useState(false);
+    const dirty = questionsDirty || title !== initialTitle.current;
+    const { confirming, requestClose, keepEditing } = useDraftDismissal(
+        dirty,
+        onClose,
+    );
     const [error, setError] = useState(false);
     const fields = useRef<ExerciseSetFieldsHandle>(null);
-    function markDirty() {
-        setDirty(true);
-    }
 
-    function close() {
-        if (confirming) {
-            setConfirming(false);
-        } else if (dirty) {
-            setConfirming(true);
-        } else {
-            onClose();
-        }
-    }
-
-    function keepEditing() {
-        setConfirming(false);
+    function revealTitle() {
+        setShowTitle(true);
     }
 
     function changeTitle(event: ChangeEvent<HTMLInputElement>) {
         setTitle(event.currentTarget.value);
-        markDirty();
     }
 
     function apply() {
         const questions = fields.current?.read();
         if (!questions) {
-            setError(true);
-
             return;
         }
 
@@ -74,19 +66,18 @@ export function ExerciseSetDialog({
             },
         }));
 
-        if (!onApply(next)) {
-            setError(true);
-        }
+        setError(!onApply(next));
     }
 
     const footer = (
         <BlockEditorFooter
             confirming={confirming}
             dirty={dirty}
+            mode={exercises.length ? 'edit' : 'create'}
             labels={labels}
             keepEditing={keepEditing}
             onClose={onClose}
-            requestClose={close}
+            requestClose={requestClose}
             onApply={apply}
         />
     );
@@ -94,28 +85,40 @@ export function ExerciseSetDialog({
     return (
         <BlockEditorPanel
             kind='exercise'
-            title={title || namedExerciseLabels(labels.view.locale).exerciseSet}
+            title={namedExerciseLabels(labels.view.locale).exerciseSet}
+            confirming={confirming}
             labels={labels}
-            onClose={close}
+            onClose={requestClose}
             footer={footer}
         >
             <div className={styles.form}>
-                <Input
-                    label={labels.field('Title')}
-                    placeholder={
-                        namedExerciseLabels(labels.view.locale).exerciseSet
-                    }
-                    value={title}
-                    onChange={changeTitle}
-                    autoFocus
-                    size='sm'
-                />
+                {showTitle ? (
+                    <Input
+                        label={labels.field('Title')}
+                        value={title}
+                        maxLength={200}
+                        onChange={changeTitle}
+                        autoFocus={!initialTitle.current}
+                        size='sm'
+                    />
+                ) : (
+                    <div className={styles.actions}>
+                        <Button
+                            type='button'
+                            variant='ghost'
+                            size='compact'
+                            onClick={revealTitle}
+                        >
+                            {labels.field('Add a title')}
+                        </Button>
+                    </div>
+                )}
                 <ExerciseSetFields
                     ref={fields}
                     exercises={exercises}
                     labels={labels}
                     sources={sources}
-                    onDirty={markDirty}
+                    onDirtyChange={setQuestionsDirty}
                     onSubmit={apply}
                 />
                 {error && (

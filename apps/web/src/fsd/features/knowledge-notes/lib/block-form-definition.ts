@@ -30,6 +30,7 @@ export function blockForm(
     kind: BlockKind,
     block?: LearningBlock,
     defaults?: BlockLanguageDefaults,
+    initialFormat?: string,
 ): BlockForm {
     const fields = [field('title', 'Title', block?.title)];
     const groups: BlockGroup[] = [];
@@ -257,7 +258,11 @@ export function blockForm(
         );
 
         fields.push(
-            field('format', 'Answer format', exercise?.format ?? 'free-text'),
+            field(
+                'format',
+                'Answer format',
+                exercise?.format ?? initialFormat ?? 'free-text',
+            ),
         );
 
         groups.push({
@@ -269,21 +274,6 @@ export function blockForm(
                     ? exercise.choices
                     : [{}, {}],
         });
-
-        fields.push(
-            field(
-                'correctChoice',
-                'Correct choice number',
-                exercise?.format === 'multiple-choice'
-                    ? String(
-                          exercise.choices.findIndex(
-                              (choice) =>
-                                  choice.id === exercise.correctChoiceId,
-                          ) + 1,
-                      )
-                    : '1',
-            ),
-        );
 
         const gapText =
             exercise?.format === 'fill-in-the-blank'

@@ -3,7 +3,13 @@ import { applyLearningBlockEdit } from '../src/fsd/features/knowledge-notes/lib/
 import userEvent from '@testing-library/user-event';
 import { I18nProvider } from '../src/fsd/shared/i18n';
 import { en } from '../src/fsd/shared/i18n/messages/en';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import {
+    act,
+    fireEvent,
+    screen,
+    waitFor,
+    within,
+} from '@testing-library/react';
 import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -347,10 +353,10 @@ describe('learning block editor', () => {
             { target: { files: [file] } },
         );
 
-        await screen.findByRole('button', { name: 'Apply' });
+        await screen.findByRole('button', { name: 'Add to sheet' });
         expect(uploadAudio).toHaveBeenCalledWith(file);
         expect(onChange).not.toHaveBeenCalled();
-        fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Add to sheet' }));
         await waitFor(() => expect(onChange).toHaveBeenCalled());
         const saved = onChange.mock.lastCall?.[0];
         expect(saved).toMatchObject({ schemaVersion: 2 });
@@ -411,6 +417,10 @@ it('authors a manual exercise with selected source passages and retains them on 
         target: { value: 'The passage says it leaves at noon.' },
     });
 
+    await user.click(
+        screen.getByText('Hint source', { selector: 'summary span' }),
+    );
+
     fireEvent.change(screen.getByRole('combobox', { name: 'Hint source' }), {
         target: { value: sourceId },
     });
@@ -419,7 +429,7 @@ it('authors a manual exercise with selected source passages and retains them on 
         screen.getByRole('checkbox', { name: 'The train leaves at noon.' }),
     );
 
-    await user.click(screen.getByRole('button', { name: 'Apply' }));
+    await user.click(screen.getByRole('button', { name: 'Add to sheet' }));
     await waitFor(() => expect(onChange).toHaveBeenCalled());
     expect(JSON.stringify(onChange.mock.lastCall?.[0])).toContain(
         '"source":{"blockId":"' +
@@ -445,6 +455,10 @@ it('authors a manual exercise with selected source passages and retains them on 
     await waitFor(() => expect(edit).toBeEnabled());
     await user.click(
         await screen.findByRole('menuitem', { name: 'Edit', exact: true }),
+    );
+
+    await user.click(
+        await screen.findByText('Hint source', { selector: 'summary span' }),
     );
 
     expect(
@@ -705,7 +719,7 @@ it('opens a named-activity manual action as Custom with the matching answer form
         'multiple-choice',
     );
 
-    expect(screen.getByText('Custom exercise')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add to sheet' })).toBeDisabled();
     expect(screen.getByLabelText('Question')).toHaveValue('');
     expect(screen.queryByText('Keep named activity')).not.toBeInTheDocument();
 });
@@ -833,41 +847,55 @@ it('creates a Custom exercise set at the cursor without replacing prose and undo
             }),
         );
 
-        await user.click(
-            await screen.findByRole('button', {
-                name: 'Add question',
-                exact: true,
-            }),
+        const dialog = within(
+            screen.getByRole('dialog', { name: 'Exercises' }),
         );
 
-        const questions = screen.getAllByLabelText('Question', { exact: true });
-        const answers = screen.getAllByLabelText('Reference answer', {
-            exact: true,
-        });
-        const explanations = screen.getAllByLabelText(
-            'Why the answer is correct',
-            {
-                exact: true,
-            },
+        function completeQuestion(number: number) {
+            fireEvent.change(
+                dialog.getByRole('textbox', { name: 'Question', exact: true }),
+                {
+                    target: { value: `Question ${number}?` },
+                },
+            );
+
+            fireEvent.change(
+                dialog.getByRole('textbox', { name: 'Reference answer' }),
+                {
+                    target: { value: `Answer ${number}.` },
+                },
+            );
+
+            fireEvent.change(
+                dialog.getByRole('textbox', {
+                    name: 'Why the answer is correct',
+                }),
+                {
+                    target: { value: `Explanation ${number}.` },
+                },
+            );
+        }
+
+        completeQuestion(1);
+        fireEvent.click(
+            dialog.getByRole('button', { name: 'Add question', exact: true }),
         );
 
-        expect(questions).toHaveLength(2);
-        questions.forEach((question, index) => {
-            fireEvent.change(question, {
-                target: { value: `Question ${index + 1}?` },
-            });
+        expect(
+            dialog.getByRole('textbox', { name: 'Question', exact: true }),
+        ).toHaveFocus();
 
-            fireEvent.change(answers[index]!, {
-                target: { value: `Answer ${index + 1}.` },
-            });
+        completeQuestion(2);
+        fireEvent.click(
+            dialog.getByRole('button', { name: /^Question 1 .*Question 1\?/ }),
+        );
 
-            fireEvent.change(explanations[index]!, {
-                target: { value: `Explanation ${index + 1}.` },
-            });
-        });
+        expect(
+            dialog.getByRole('textbox', { name: 'Question', exact: true }),
+        ).toHaveValue('Question 1?');
 
-        await user.click(
-            screen.getByRole('button', { name: 'Apply', exact: true }),
+        fireEvent.click(
+            dialog.getByRole('button', { name: 'Add to sheet', exact: true }),
         );
 
         await waitFor(() =>

@@ -6,6 +6,8 @@ export function BlockEditorFooter({
     confirming,
     dirty,
     formId,
+    mode,
+    canApply = dirty,
     labels,
     keepEditing,
     onClose,
@@ -15,20 +17,30 @@ export function BlockEditorFooter({
     confirming: boolean;
     dirty: boolean;
     formId?: string;
+    mode?: 'edit' | 'create' | undefined;
+    canApply?: boolean;
     labels: BlockAuthoringLabels;
     keepEditing(): void;
     onClose(): void;
     requestClose(): void;
     onApply?: () => void;
 }) {
+    const confirmTitle = labels.field(
+        mode ? 'Close without applying changes?' : 'Discard changes?',
+    );
+    const applyLabel = mode
+        ? labels.field(mode === 'create' ? 'Add to sheet' : 'Apply to sheet')
+        : labels.apply;
+
     return confirming ? (
         <div
             className={styles.footer}
+            key='confirm'
             role='alertdialog'
-            aria-label={labels.field('Discard changes?')}
+            aria-label={confirmTitle}
         >
             <div className={styles.footerNote}>
-                <strong>{labels.field('Discard changes?')}</strong>
+                <strong>{confirmTitle}</strong>
                 <p>
                     {labels.field(
                         'Your changes have not been applied to the sheet.',
@@ -43,7 +55,7 @@ export function BlockEditorFooter({
                     onClick={keepEditing}
                     autoFocus
                 >
-                    {labels.field('Continue')}
+                    {labels.field(mode ? 'Keep editing' : 'Continue')}
                 </Button>
                 <Button
                     type='button'
@@ -51,19 +63,21 @@ export function BlockEditorFooter({
                     variant='danger'
                     onClick={onClose}
                 >
-                    {labels.field('Discard')}
+                    {labels.field(mode ? 'Discard changes' : 'Discard')}
                 </Button>
             </DialogActions>
         </div>
     ) : (
         <div className={styles.footer}>
-            <p className={styles.footerNote}>
-                {labels.field(
-                    dirty
-                        ? 'Changes stay in this editor until you apply them.'
-                        : 'No changes yet.',
-                )}
-            </p>
+            {(!mode || dirty) && (
+                <p className={styles.footerNote}>
+                    {labels.field(
+                        dirty
+                            ? 'Changes stay in this editor until you apply them.'
+                            : 'No changes yet.',
+                    )}
+                </p>
+            )}
             <DialogActions className={styles.footerActions}>
                 <Button
                     type='button'
@@ -71,16 +85,16 @@ export function BlockEditorFooter({
                     variant='ghost'
                     onClick={requestClose}
                 >
-                    {labels.cancel}
+                    {mode ? labels.field('Close') : labels.cancel}
                 </Button>
                 <Button
                     type={onApply ? 'button' : 'submit'}
                     onClick={onApply}
                     form={formId}
                     size='compact'
-                    disabled={!dirty}
+                    disabled={!canApply}
                 >
-                    {labels.apply}
+                    {applyLabel}
                 </Button>
             </DialogActions>
         </div>

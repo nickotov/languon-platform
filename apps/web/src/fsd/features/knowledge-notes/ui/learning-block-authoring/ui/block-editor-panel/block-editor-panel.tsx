@@ -1,6 +1,12 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import {
+    useLayoutEffect,
+    useRef,
+    useState,
+    type FocusEvent,
+    type ReactNode,
+} from 'react';
 import {
     BookOpen,
     Captions,
@@ -32,6 +38,7 @@ export function BlockEditorPanel({
     title,
     subtitle,
     dismissible = true,
+    confirming = false,
     labels,
     onClose,
     footer,
@@ -41,12 +48,33 @@ export function BlockEditorPanel({
     title: string;
     subtitle?: string | undefined;
     dismissible?: boolean | undefined;
+    confirming?: boolean;
     labels: BlockAuthoringLabels;
     onClose(): void;
     footer: ReactNode;
     children: ReactNode;
 }) {
     const [expanded, setExpanded] = useState(false);
+    const lastControl = useRef<HTMLElement | null>(null);
+    const wasConfirming = useRef(false);
+    useLayoutEffect(() => {
+        if (
+            wasConfirming.current &&
+            !confirming &&
+            lastControl.current?.isConnected
+        ) {
+            lastControl.current.focus();
+        }
+
+        wasConfirming.current = confirming;
+    }, [confirming]);
+
+    function rememberControl(event: FocusEvent<HTMLDivElement>) {
+        if (event.target instanceof HTMLElement) {
+            lastControl.current = event.target;
+        }
+    }
+
     const Icon = icons[kind];
     const ExpandIcon = expanded ? ChevronsDown : ChevronsUp;
     const className = [styles.panel, expanded ? styles.expanded : '']
@@ -65,7 +93,11 @@ export function BlockEditorPanel({
     };
     const resolvedSubtitle =
         subtitle ??
-        `${labels.field(editLabels[kind])} · ${labels.field('Uses author credits')}`;
+        (kind === 'exercise'
+            ? ''
+            : kind === 'audio'
+              ? labels.field(editLabels[kind])
+              : `${labels.field(editLabels[kind])} · ${labels.field('Uses author credits')}`);
 
     function toggleExpanded() {
         setExpanded((value) => !value);
@@ -104,13 +136,19 @@ export function BlockEditorPanel({
                     type='button'
                     onClick={onClose}
                     className={styles.close}
-                    aria-label={labels.cancel}
+                    aria-label={labels.field('Close editor')}
                     disabled={!dismissible}
                 >
                     <X size={16} aria-hidden />
                 </button>
             </header>
-            <div className={styles.content}>{children}</div>
+            <div
+                className={styles.content}
+                inert={confirming}
+                onFocusCapture={rememberControl}
+            >
+                {children}
+            </div>
         </Dialog>
     );
 }

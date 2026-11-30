@@ -6,6 +6,42 @@ import {
 
 // Small feature-owned vocabulary follows knowledgeProposalLabels, including forms.
 const words: Record<string, Record<Exclude<Locale, 'en'>, string>> = {
+    'Close editor': {
+        ru: 'Закрыть редактор',
+        es: 'Cerrar el editor',
+        fr: 'Fermer l’éditeur',
+    },
+    Close: { ru: 'Закрыть', es: 'Cerrar', fr: 'Fermer' },
+    'Add a title': {
+        ru: 'Добавить название',
+        es: 'Añadir un título',
+        fr: 'Ajouter un titre',
+    },
+    'Add to sheet': {
+        ru: 'Добавить в лист',
+        es: 'Añadir a la hoja',
+        fr: 'Ajouter à la fiche',
+    },
+    'Apply to sheet': {
+        ru: 'Применить к листу',
+        es: 'Aplicar a la hoja',
+        fr: 'Appliquer à la fiche',
+    },
+    'Close without applying changes?': {
+        ru: 'Закрыть без применения изменений?',
+        es: '¿Cerrar sin aplicar los cambios?',
+        fr: 'Fermer sans appliquer les modifications ?',
+    },
+    'Keep editing': {
+        ru: 'Продолжить правку',
+        es: 'Seguir editando',
+        fr: 'Continuer à modifier',
+    },
+    'Discard changes': {
+        ru: 'Отбросить изменения',
+        es: 'Descartar cambios',
+        fr: 'Abandonner les modifications',
+    },
     Languages: { ru: 'Языки', es: 'Idiomas', fr: 'Langues' },
     'Uses author credits': {
         ru: 'Использует кредиты автора',
@@ -137,6 +173,11 @@ const words: Record<string, Record<Exclude<Locale, 'en'>, string>> = {
         es: 'Escribe aquí…',
         fr: 'Écrivez ici…',
     },
+    'Keep at least one question in the set.': {
+        ru: 'В наборе должен остаться хотя бы один вопрос.',
+        es: 'El conjunto debe tener al menos una pregunta.',
+        fr: 'Le groupe doit contenir au moins une question.',
+    },
     'Add question': {
         ru: 'Добавить вопрос',
         es: 'Añadir pregunta',
@@ -245,6 +286,31 @@ const words: Record<string, Record<Exclude<Locale, 'en'>, string>> = {
         ru: 'Фрагменты для подсказок',
         es: 'Fragmentos para las pistas',
         fr: 'Passages pour les indices',
+    },
+    'Selected passages: {count}': {
+        ru: 'Выбрано фрагментов: {count}',
+        es: 'Fragmentos seleccionados: {count}',
+        fr: 'Passages sélectionnés : {count}',
+    },
+    'Show full passage': {
+        ru: 'Показать фрагмент полностью',
+        es: 'Mostrar el fragmento completo',
+        fr: 'Afficher le passage entier',
+    },
+    'Show less': {
+        ru: 'Свернуть фрагмент',
+        es: 'Mostrar menos',
+        fr: 'Réduire le passage',
+    },
+    'Source unavailable': {
+        ru: 'Источник недоступен',
+        es: 'Fuente no disponible',
+        fr: 'Source indisponible',
+    },
+    'Select at least one passage or unlink the source.': {
+        ru: 'Выберите хотя бы один фрагмент или уберите источник.',
+        es: 'Selecciona al menos un fragmento o desvincula la fuente.',
+        fr: 'Sélectionnez au moins un passage ou retirez la source.',
     },
     'No linked source': {
         ru: 'Без связанного источника',

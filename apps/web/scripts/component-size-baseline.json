@@ -9,7 +9,6 @@
     "src/fsd/features/dictionary-document-generation/ui/dictionary-document-generation-panel/dictionary-document-generation-panel.tsx": 574,
     "src/fsd/features/dictionary-interchange/ui/dictionary-import-panel/dictionary-import-panel.tsx": 458,
     "src/fsd/features/knowledge-notes/hooks/use-block-field-ai.ts": 264,
-    "src/fsd/features/knowledge-notes/hooks/use-block-form-draft.ts": 288,
     "src/fsd/features/knowledge-notes/hooks/use-knowledge-editor-handle.ts": 315,
     "src/fsd/features/knowledge-notes/ui/knowledge-editor/knowledge-editor.tsx": 419,
     "src/fsd/features/knowledge-notes/ui/learning-block-authoring/learning-block-authoring.tsx": 279,

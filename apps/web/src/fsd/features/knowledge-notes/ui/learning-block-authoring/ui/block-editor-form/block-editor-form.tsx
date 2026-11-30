@@ -1,6 +1,5 @@
 'use client';
 import type { LearningBlock } from '@languon/contracts';
-import { exerciseGenerationCopy } from '../../../../lib/exercise-generation-copy';
 import { Button, InlineAlert } from '@/fsd/shared/ui';
 import { blockFieldTarget } from '../../../../lib/block-field-target';
 import type { BlockKind } from '../../../../lib/learning-block-form';
@@ -14,7 +13,7 @@ import {
 } from '../block-form-fields/block-form-fields';
 import { BlockLanguageSettings } from '../block-language-settings/block-language-settings';
 import { BlockFieldAiAction } from '../block-field-ai-action/block-field-ai-action';
-import { ExerciseSourcePicker } from '../exercise-source-picker/exercise-source-picker';
+import { ExerciseQuestionFields } from '../exercise-question-fields/exercise-question-fields';
 import {
     AudioBlockUpload,
     type UploadBlockAudio,
@@ -55,7 +54,7 @@ export function BlockEditorForm({
         showPreview,
         handlePreparedTranslationChange,
         uploaded,
-        setDirty,
+        markChanged,
     } = draft;
     const enhance: BlockFieldEnhancement = ({ name, value, onAccept }) => {
         const eligible =
@@ -83,7 +82,7 @@ export function BlockEditorForm({
 
         function accept(next: string) {
             onAccept(next);
-            setDirty(true);
+            markChanged();
         }
 
         const target = getTarget();
@@ -120,9 +119,6 @@ export function BlockEditorForm({
         (field) =>
             !['title', 'language', 'translationLanguage'].includes(field.name),
     );
-    const exerciseText = exerciseGenerationCopy(labels.view.locale ?? 'en');
-    const namedExercise =
-        block?.type === 'exercise' && Boolean(block.semantics);
 
     return (
         <form
@@ -133,16 +129,6 @@ export function BlockEditorForm({
             className={styles.form}
         >
             <input type='hidden' name='blockId' value={blockId.current} />
-            {namedExercise && (
-                <label className={styles.field}>
-                    {exerciseText.named}
-                    <select name='exerciseKind' defaultValue='named'>
-                        <option value='named'>{exerciseText.named}</option>
-                        <option value='custom'>{exerciseText.custom}</option>
-                    </select>
-                    <span>{exerciseText.customNotice}</span>
-                </label>
-            )}
             {hideTitle && (
                 <input type='hidden' name='title' value={block?.title ?? ''} />
             )}
@@ -190,13 +176,14 @@ export function BlockEditorForm({
                     )}
                 </InlineAlert>
             )}
-            {contentFields.map((field) => (
-                <BlockFieldInput
-                    key={`${field.name}-${translationKey}`}
-                    field={field}
-                    labels={labels}
-                />
-            ))}
+            {kind !== 'exercise' &&
+                contentFields.map((field) => (
+                    <BlockFieldInput
+                        key={`${field.name}-${translationKey}`}
+                        field={field}
+                        labels={labels}
+                    />
+                ))}
             {kind === 'audio' && uploadAudio && (
                 <AudioBlockUpload
                     upload={uploadAudio}
@@ -206,22 +193,23 @@ export function BlockEditorForm({
                 />
             )}
             {audioPreparation}
-            {groups.map((group) => (
-                <BlockRowGroup
-                    key={`${group.name}-${translationKey}`}
-                    group={group}
-                    labels={labels}
-                    onCount={count}
-                    enhance={enhance}
-                />
-            ))}
+            {kind !== 'exercise' &&
+                groups.map((group) => (
+                    <BlockRowGroup
+                        key={`${group.name}-${translationKey}`}
+                        group={group}
+                        labels={labels}
+                        onCount={count}
+                        enhance={enhance}
+                    />
+                ))}
             {kind === 'exercise' && (
-                <ExerciseSourcePicker
-                    sources={sources}
-                    initial={
-                        block?.type === 'exercise' ? block.source : undefined
-                    }
+                <ExerciseQuestionFields
+                    grouped={hideTitle}
+                    block={block?.type === 'exercise' ? block : undefined}
+                    draft={draft}
                     labels={labels}
+                    sources={sources}
                 />
             )}
             {error && <InlineAlert tone='error'>{labels.error}</InlineAlert>}

@@ -70,6 +70,7 @@ function FooterPanel({
         <BlockEditorFooter
             confirming={confirming}
             dirty
+            mode='edit'
             labels={labels}
             keepEditing={keepEditing}
             onClose={close}
@@ -84,6 +85,7 @@ function FooterPanel({
             title='Редактирование учебного материала'
             subtitle='Краткие действия в узкой панели'
             labels={labels}
+            confirming={confirming}
             onClose={panelClose}
             footer={footer}
         >

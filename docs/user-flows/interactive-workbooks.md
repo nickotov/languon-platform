@@ -60,6 +60,7 @@ e2e_command: contextual-assistant
 e2e_tests:
     - apps/web/tests/e2e/interactive-workbooks.journeys.spec.ts
 e2e_scenarios:
+    - manual-exercise-set-authoring
     - contextual-exercise-discovery
     - author-blocks-publish-practice
     - workbook-share-private-copy-revoke
@@ -145,9 +146,23 @@ creates Custom content rather than assigning named-exercise semantics. Choose
 **Generate with AI** to prepare an editable chat draft; existing prose is retained.
 Sending and later inserting/saving generated material remain explicit.
 
-**Exercises → Custom exercise set** retains multi-question manual authoring.
-Add questions in the existing set editor; **Apply** inserts the complete group at
-the captured position as one undoable edit. Explicit document **Save** publishes it.
+Choose **Exercises → Custom exercise set** to write several questions. The first
+question opens for editing. Select another prompt to work on that question, or
+use **Add question** to start a new one. Switching questions preserves unfinished
+answers. For multiple choice, select the correct answer beside its text. Open the
+hint and source controls to link relevant passages. Each selected passage stays
+associated with its question. Audio blocks use the same question editor.
+
+A named activity displays its protected question and answer key. To rewrite the
+question, choose **Convert to custom exercise** and confirm the conversion in
+the editor. **Add to sheet** inserts a new exercise or set at the captured
+position. **Apply to sheet** updates existing exercises in the working draft.
+Document **Save** publishes the result.
+
+**Close** dismisses an untouched exercise editor immediately, including a new
+blank exercise. Restoring the opening values also allows immediate dismissal.
+Closing with unapplied changes offers **Keep editing** and **Discard changes**.
+Keeping the draft retains incomplete question text.
 
 In workspace chat, `/` or the context button can insert exercise and current-note
 block chips at the cursor. For example: “Generate [Choose meaning] for words in
@@ -364,9 +379,13 @@ preserved. Run only this scenario with
 ## E2E coverage
 
 - `contextual-exercise-discovery`: slash discovery, isolated local preview,
-  matching-format Custom authoring, mixed inline activity/source tokens, explicit
+  matching-format Custom authoring, immediate dismissal of an untouched draft,
+  protection and recovery of incomplete set questions, mixed inline activity/source tokens, explicit
   generation, proposal insertion and published reload with historical chips.
 
+- `manual-exercise-set-authoring`: creates a two-question exercise set, preserves
+  both drafts while switching questions, explicitly publishes the set, reopens
+  it, and closes a fully reverted edit without a discard prompt.
 - `author-blocks-publish-practice`: real chat-generated vocabulary preview/follow-up/explicit Insert and
   UI authoring, whole-block selection, drag reordering, inline settings
   and current-draft learner preview with desktop/mobile entry and return,

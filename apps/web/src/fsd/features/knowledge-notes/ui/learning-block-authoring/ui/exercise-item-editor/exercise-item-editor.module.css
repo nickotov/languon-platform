@@ -1,0 +1,115 @@
+.item {
+    min-inline-size: 0;
+    border-top: 1px solid var(--border-default);
+}
+
+.heading {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+}
+
+.title {
+    flex: 1;
+    min-inline-size: 0;
+    margin: 0;
+}
+
+.toggle {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    width: 100%;
+    min-height: var(--size-44);
+    padding: var(--space-10) var(--space-4);
+    border: 0;
+    border-radius: var(--radius-6);
+    color: var(--text-primary);
+    background: transparent;
+    text-align: start;
+    cursor: pointer;
+}
+
+.toggle:hover {
+    background: var(--background-subtle);
+}
+
+.toggle:focus-visible {
+    outline: var(--size-2) solid var(--border-focus);
+    outline-offset: calc(-1 * var(--size-2));
+}
+
+.identity {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    gap: var(--space-4);
+}
+
+.meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-4) var(--space-12);
+    color: var(--text-secondary);
+    font-size: var(--size-12);
+    line-height: var(--size-20);
+}
+
+.meta > :where(strong) {
+    color: var(--text-primary);
+    font-size: var(--size-14);
+    font-weight: 600;
+}
+
+.prompt {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow-wrap: anywhere;
+    font-size: var(--size-14);
+    font-weight: 500;
+    line-height: 1.5;
+}
+
+.chevron {
+    flex-shrink: 0;
+    color: var(--text-secondary);
+    transition: transform var(--duration-normal) var(--easing-standard);
+}
+
+.toggle[aria-expanded='true'] .chevron {
+    transform: rotate(180deg);
+}
+
+.panel {
+    display: grid;
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    transition:
+        grid-template-rows var(--duration-normal) var(--easing-standard),
+        visibility 0s var(--duration-normal);
+}
+
+.panel[data-open='true'] {
+    grid-template-rows: 1fr;
+    visibility: visible;
+    transition-delay: 0s;
+}
+
+.clip {
+    min-height: 0;
+    overflow: hidden;
+}
+
+.content {
+    padding: var(--space-4) var(--space-2) var(--space-12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .panel,
+    .chevron {
+        transition: none;
+    }
+}

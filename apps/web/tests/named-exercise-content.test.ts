@@ -196,18 +196,12 @@ function formFor(block: ExerciseLearningBlock): FormData {
     if (block.format === 'free-text') {
         data.set('acceptedAnswers', block.acceptedAnswers?.join('\n') ?? '');
     } else if (block.format === 'multiple-choice') {
-        block.choices.forEach((choice, index) =>
-            data.set(`choices.${index}.text`, choice.text),
-        );
+        block.choices.forEach((choice, index) => {
+            data.set(`choices.${index}.id`, choice.id);
+            data.set(`choices.${index}.text`, choice.text);
+        });
 
-        data.set(
-            'correctChoice',
-            String(
-                block.choices.findIndex(
-                    (choice) => choice.id === block.correctChoiceId,
-                ) + 1,
-            ),
-        );
+        data.set('correctChoiceId', block.correctChoiceId);
     } else {
         data.set(
             'gapText',
@@ -239,6 +233,45 @@ describe('named exercise manual authoring', () => {
             expect(result).toEqual(block);
         },
     );
+
+    it('keeps protected gap structure intact when the author changes feedback', () => {
+        const original = namedExercise('fill-in-the-blank');
+        if (original.format !== 'fill-in-the-blank') {
+            throw new Error('Expected gap question.');
+        }
+
+        const block = {
+            ...original,
+            parts: [
+                { kind: 'text' as const, text: 'Can ' },
+                { kind: 'text' as const, text: 'I ' },
+                ...original.parts.slice(1),
+            ],
+        };
+        const data = formFor(block);
+        data.set('exerciseKind', 'named');
+        data.set('explanation', 'Updated feedback.');
+        expect(readBlockForm('exercise', data, {}, block)).toMatchObject({
+            parts: block.parts,
+            explanation: 'Updated feedback.',
+            semantics: original.semantics,
+        });
+    });
+
+    it('preserves the saved order of an unchanged passage selection on a custom question', () => {
+        const block = {
+            ...namedExercise(),
+            semantics: undefined,
+            source: { blockId: sourceId, segmentIds: [otherId, answerId] },
+        };
+        const data = formFor(block);
+        data.set('sourceBlockId', sourceId);
+        data.append('sourceSegmentIds', answerId);
+        data.append('sourceSegmentIds', otherId);
+        expect(readBlockForm('exercise', data, {}, block)).toMatchObject({
+            source: block.source,
+        });
+    });
 
     it('preserves named identity while changing presentation and prepared explanations', () => {
         const block = namedExercise();
@@ -282,7 +315,7 @@ describe('named exercise manual authoring', () => {
     it('requires explicit Custom conversion for a changed choice key', () => {
         const block = namedExercise('multiple-choice');
         const data = formFor(block);
-        data.set('correctChoice', '2');
+        data.set('correctChoiceId', otherId);
         expect(() =>
             readBlockForm('exercise', data, { choices: 2 }, block),
         ).toThrow('Switch this exercise to Custom');

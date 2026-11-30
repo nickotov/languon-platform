@@ -14,7 +14,7 @@ import type {
 } from '@languon/contracts';
 
 // @user-flow-revision knowledge-document-embeds sha256:f4f136686e5c530f
-// @user-flow-revision interactive-workbooks sha256:0ee912c9fc631980
+// @user-flow-revision interactive-workbooks sha256:96b009fa4acf3092
 const origin = 'http://localhost:3336';
 const tokens = new WeakMap<Page, string>();
 async function signup(page: Page, info: TestInfo, suffix: string) {
@@ -234,7 +234,8 @@ async function addBlock(
         await dialog.getByLabel(label, { exact: true }).fill(value);
     }
 
-    await dialog.getByRole('button', { name: 'Apply', exact: true }).click();
+    const action = kind === 'exercise' ? 'Add to sheet' : 'Apply';
+    await dialog.getByRole('button', { name: action, exact: true }).click();
 
     await expect(dialog).not.toBeVisible();
 }
@@ -434,6 +435,96 @@ function syntheticWav() {
 
     return buffer;
 }
+
+// @user-flow interactive-workbooks/manual-exercise-set-authoring
+test('authors two exercise questions, publishes the set and dismisses a reverted edit', async ({
+    page,
+}, info) => {
+    const healthy = runtime(page);
+    await signup(page, info, 'exercise-set');
+    await page.getByRole('button', { name: 'New note', exact: true }).click();
+    await page.waitForURL(/\/knowledge\/[0-9a-f-]{36}$/u);
+    await page.getByLabel('Title', { exact: true }).fill('Lecture en français');
+    await page.getByRole('button', { name: 'Add block', exact: true }).click();
+    await page.getByRole('button', { name: 'Exercises', exact: true }).click();
+    await page
+        .getByRole('button', { name: 'Custom exercise set', exact: true })
+        .click();
+
+    const panel = page.getByRole('dialog', { name: 'Exercises', exact: true });
+    const prompt = panel.getByRole('textbox', {
+        name: 'Question',
+        exact: true,
+    });
+    const answer = panel.getByRole('textbox', {
+        name: 'Reference answer',
+        exact: true,
+    });
+    const explanation = panel.getByRole('textbox', {
+        name: 'Why the answer is correct',
+        exact: true,
+    });
+    const firstPrompt = 'Qui participe au débat ?';
+    const secondPrompt = 'Où a lieu la réunion ?';
+    await panel
+        .getByRole('button', { name: 'Add a title', exact: true })
+        .click();
+
+    await panel
+        .getByRole('textbox', { name: 'Title', exact: true })
+        .fill('Comprendre le texte');
+
+    await prompt.fill(firstPrompt);
+    await answer.fill('Les citoyens.');
+    await explanation.fill('Le texte décrit une réunion publique.');
+    await panel
+        .getByRole('button', { name: 'Add question', exact: true })
+        .click();
+
+    await expect(prompt).toBeFocused();
+    await prompt.fill(secondPrompt);
+    await answer.fill('À la mairie.');
+    await explanation.fill('Le deuxième paragraphe précise le lieu.');
+    await panel.getByRole('button', { name: /^Question 1 /u }).click();
+    await expect(prompt).toHaveValue(firstPrompt);
+    await panel
+        .getByRole('button', { name: 'Add to sheet', exact: true })
+        .click();
+
+    await expect(panel).toHaveCount(0);
+    const saved = page.waitForResponse(
+        (response) =>
+            response.request().method() === 'POST' &&
+            response.url().endsWith('/save') &&
+            response.ok(),
+    );
+
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await saved;
+    await page.reload();
+    await page
+        .getByRole('button', {
+            name: 'Block settings: Comprendre le texte',
+            exact: true,
+        })
+        .click();
+
+    await page.getByRole('menuitem', { name: 'Edit', exact: true }).click();
+    await panel.getByRole('button', { name: /^Question 2 /u }).click();
+    await expect(prompt).toHaveValue(secondPrompt);
+    await expect(answer).toHaveValue('À la mairie.');
+    await prompt.fill('Brouillon');
+    await prompt.fill(secondPrompt);
+    await expect(
+        panel.getByRole('button', { name: 'Apply to sheet', exact: true }),
+    ).toBeDisabled();
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await capture(page, info, 'reopened-exercise-set-mobile');
+    await page.keyboard.press('Escape');
+    await expect(panel).toHaveCount(0);
+    healthy();
+});
 
 // @user-flow interactive-workbooks/author-blocks-publish-practice
 test('author creates blocks and uploaded audio, publishes, reopens and saves private practice', async ({
@@ -939,7 +1030,7 @@ test('author creates blocks and uploaded audio, publishes, reopens and saves pri
         .fill('Listening sample');
 
     await audioDialog
-        .getByRole('button', { name: 'Apply', exact: true })
+        .getByRole('button', { name: 'Add to sheet', exact: true })
         .click();
 
     await expect(
@@ -1076,15 +1167,17 @@ test('author creates blocks and uploaded audio, publishes, reopens and saves pri
 
     await capture(page, info, 'audio-transcription-unavailable-manual-fields');
     await capture(page, info, 'audio-side-editor');
-    await page
-        .getByRole('dialog')
-        .getByRole('button', { name: 'Cancel', exact: true })
+    await audioEditor
+        .getByRole('button', { name: 'Close', exact: true })
         .last()
         .click();
 
-    await page
-        .getByRole('alertdialog', { name: 'Discard changes?', exact: true })
-        .getByRole('button', { name: 'Discard', exact: true })
+    await audioEditor
+        .getByRole('alertdialog', {
+            name: 'Close without applying changes?',
+            exact: true,
+        })
+        .getByRole('button', { name: 'Discard changes', exact: true })
         .click();
 
     await capture(page, info, 'editor-populated-desktop');
@@ -2609,23 +2702,34 @@ test('authors a selected named exercise through review, insert, save, reload and
 
     await page.getByRole('menuitem', { name: 'Edit', exact: true }).click();
     const editor = page.getByRole('dialog');
-    await editor
-        .getByRole('combobox', { name: /^Keep named activity/u })
-        .selectOption({ label: 'Custom exercise' });
+    await expect(
+        editor.getByRole('button', { name: 'Apply to sheet', exact: true }),
+    ).toBeDisabled();
 
-    await editor.getByRole('button', { name: 'Apply', exact: true }).click();
+    const convert = 'Convert to custom exercise';
+    await editor.locator('summary').filter({ hasText: convert }).click();
+    await editor.getByRole('button', { name: convert, exact: true }).click();
+    const rewrittenQuestion = 'What does the French word « travail » mean?';
+    await editor
+        .getByRole('textbox', { name: 'Question', exact: true })
+        .fill(rewrittenQuestion);
+
+    await editor
+        .getByRole('button', { name: 'Apply to sheet', exact: true })
+        .click();
+
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await page.reload();
-    expect(
-        JSON.stringify(
-            (
-                await api<{ note: KnowledgeNote }>(
-                    page,
-                    `/knowledge/${namedNoteId}`,
-                )
-            ).note.body,
-        ),
-    ).not.toContain('"semantics"');
+    const customNote = await api<{ note: KnowledgeNote }>(
+        page,
+        `/knowledge/${namedNoteId}`,
+    );
+    const customExercise = customNote.note.body.document.content?.find(
+        (node) => node.attrs?.block?.id === persistedNamedExercise?.id,
+    )?.attrs?.block;
+
+    expect(customExercise?.question).toBe(rewrittenQuestion);
+    expect(customExercise).not.toHaveProperty('semantics');
 
     healthy();
 });
@@ -2829,14 +2933,35 @@ test('discovers a local exercise preview and submits typed exercise and source m
         .getByRole('button', { name: 'Add question', exact: true })
         .click();
 
+    const draftQuestion = customSet.getByRole('textbox', {
+        name: 'Question',
+        exact: true,
+    });
+
+    await expect(draftQuestion).toBeFocused();
+    await draftQuestion.fill('Quelle idée résume le texte ?');
     await customSet
-        .getByRole('button', { name: 'Cancel', exact: true })
+        .getByRole('button', { name: 'Close', exact: true })
         .last()
         .click();
 
+    const discardSet = customSet.getByRole('alertdialog', {
+        name: 'Close without applying changes?',
+        exact: true,
+    });
+
+    await discardSet
+        .getByRole('button', { name: 'Keep editing', exact: true })
+        .click();
+
+    await expect(draftQuestion).toHaveValue('Quelle idée résume le texte ?');
     await customSet
-        .getByRole('alertdialog', { name: 'Discard changes?', exact: true })
-        .getByRole('button', { name: 'Discard', exact: true })
+        .getByRole('button', { name: 'Close', exact: true })
+        .last()
+        .click();
+
+    await discardSet
+        .getByRole('button', { name: 'Discard changes', exact: true })
         .click();
 
     await expect(customSet).toHaveCount(0);
@@ -2854,7 +2979,7 @@ test('discovers a local exercise preview and submits typed exercise and source m
         .click();
 
     const custom = page.getByRole('dialog').filter({
-        hasText: 'Custom exercise',
+        has: page.getByRole('combobox', { name: 'Answer format', exact: true }),
     });
 
     await expect(custom).toBeVisible();
@@ -2866,20 +2991,9 @@ test('discovers a local exercise preview and submits typed exercise and source m
     ).toHaveValue('multiple-choice');
 
     await custom
-        .getByRole('button', { name: 'Cancel', exact: true })
+        .getByRole('button', { name: 'Close', exact: true })
         .last()
         .click();
-
-    const discard = custom.getByRole('alertdialog', {
-        name: 'Discard changes?',
-        exact: true,
-    });
-
-    if (await discard.isVisible()) {
-        await discard
-            .getByRole('button', { name: 'Discard', exact: true })
-            .click();
-    }
 
     await expect(custom).toHaveCount(0);
     expect(turnRequests).toBe(0);
@@ -3634,7 +3748,7 @@ test('reviews typed updates, accepts atomic field suggestions in side editors an
     ).toBeVisible();
 
     await recordingEditor
-        .getByRole('button', { name: 'Apply', exact: true })
+        .getByRole('button', { name: 'Apply to sheet', exact: true })
         .click();
 
     const audioSaved = page.waitForResponse(

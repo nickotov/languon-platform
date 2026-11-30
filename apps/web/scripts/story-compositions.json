@@ -170,6 +170,13 @@
     "src/fsd/features/knowledge-notes/ui/learning-block-authoring/ui/block-editor-panel/block-editor-panel.stories.tsx#LongLocalizedActions": [
         "src/fsd/features/knowledge-notes/ui/learning-block-authoring/ui/block-editor-footer/block-editor-footer.tsx"
     ],
+    "src/fsd/features/knowledge-notes/ui/learning-block-authoring/ui/exercise-set-dialog/exercise-set-dialog.stories.tsx#FrenchReading": [
+        "src/fsd/features/knowledge-notes/ui/learning-block-authoring/ui/block-editor-form/block-editor-form.tsx",
+        "src/fsd/features/knowledge-notes/ui/learning-block-authoring/ui/exercise-item-editor/exercise-item-editor.tsx",
+        "src/fsd/features/knowledge-notes/ui/learning-block-authoring/ui/exercise-question-fields/exercise-question-fields.tsx",
+        "src/fsd/features/knowledge-notes/ui/learning-block-authoring/ui/exercise-question-fields/ui/exercise-choices/exercise-choices.tsx",
+        "src/fsd/features/knowledge-notes/ui/learning-block-authoring/ui/exercise-set-fields/exercise-set-fields.tsx"
+    ],
     "src/fsd/features/knowledge-notes/ui/library-copy/insert-library-dialog/insert-library-dialog.stories.tsx#EmptyLibrary": [
         "src/fsd/features/knowledge-notes/ui/library-copy/library-item-picker/library-item-picker.tsx"
     ],

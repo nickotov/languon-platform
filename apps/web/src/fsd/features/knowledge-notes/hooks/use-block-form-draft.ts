@@ -7,7 +7,10 @@ import {
     type ChangeEvent,
     type FormEvent,
 } from 'react';
-import type { LearningBlock } from '@languon/contracts';
+import type { ExerciseLearningBlock, LearningBlock } from '@languon/contracts';
+import { useBlockDraftValidation } from './use-block-draft-validation';
+import { useBlockDraftChanges } from './use-block-draft-changes';
+import { useDraftDismissal } from './use-draft-dismissal';
 import {
     blockForm,
     readBlockForm,
@@ -29,8 +32,10 @@ export function useBlockFormDraft({
     fieldAi,
     languageDefaults,
     initialFormat,
+    relatedDirty = false,
 }: {
-    initialFormat?: string | undefined;
+    relatedDirty?: boolean;
+    initialFormat?: ExerciseLearningBlock['format'] | undefined;
     kind: BlockKind;
     block?: LearningBlock | undefined;
     labels: BlockAuthoringLabels;
@@ -50,26 +55,22 @@ export function useBlockFormDraft({
             ? block.format
             : (initialFormat ?? 'free-text'),
     );
-    const [error, setError] = useState(false);
-    const [dirty, setDirty] = useState(!block);
-    const [confirming, setConfirming] = useState(false);
     const [preview, setPreview] = useState<LearningBlock | null>(null);
-    const [definition, setDefinition] = useState(() => {
-        const definition = blockForm(kind, block, languageDefaults);
-        if (kind === 'exercise' && initialFormat && !block) {
-            definition.fields = definition.fields.map((field) =>
-                field.name === 'format'
-                    ? { ...field, value: initialFormat }
-                    : field,
-            );
-        }
-
-        return definition;
-    });
+    const [definition, setDefinition] = useState(() =>
+        blockForm(kind, block, languageDefaults, initialFormat),
+    );
     const [translationKey, setTranslationKey] = useState(0);
     const [title, setTitle] = useState(block?.title ?? labels.view.kinds[kind]);
     const form = useRef<HTMLFormElement>(null);
     const original = useRef(block);
+    const changes = useBlockDraftChanges(
+        form,
+        original,
+        kind === 'exercise' || kind === 'audio',
+        !block,
+    );
+    const dirty = changes.dirty || relatedDirty;
+    const dismissal = useDraftDismissal(dirty, onClose);
     const blockId = useRef(block?.id ?? crypto.randomUUID());
     const counts = useRef(
         Object.fromEntries(
@@ -94,53 +95,34 @@ export function useBlockFormDraft({
 
     function count(name: string, value: number) {
         counts.current[name] = value;
-        setDirty(true);
+        changes.markChanged();
     }
 
-    function parse(report = true) {
+    function read() {
         if (!form.current) {
             return null;
         }
 
-        try {
-            const data = new FormData(form.current);
-            const result = readBlockForm(
-                kind,
-                data,
-                counts.current,
-                original.current,
-                bilingual.read(data),
-            );
+        const data = new FormData(form.current);
 
-            if (report) {
-                setError(false);
-            }
-
-            return result;
-        } catch {
-            if (report) {
-                setError(true);
-            }
-
-            return null;
-        }
+        return readBlockForm(
+            kind,
+            data,
+            counts.current,
+            original.current,
+            bilingual.read(data),
+        );
     }
 
-    function submit(event: FormEvent) {
-        event.preventDefault();
-        const result = parse();
-        if (result && !onApply(result)) {
-            setError(true);
-        }
-    }
+    const { parse, submit, issuePath, failedSubmissions, error, setError } =
+        useBlockDraftValidation(read, onApply);
 
     function change(event: FormEvent<HTMLFormElement>) {
         if (event.target instanceof HTMLSelectElement && !event.target.name) {
             return;
         }
 
-        setDirty(true);
-        refreshMountedForm((value) => value + 1);
+        changes.markChanged();
         const target = event.target;
         if (target instanceof HTMLInputElement && target.name === 'title') {
             setTitle(target.value || labels.view.kinds[kind]);
@@ -158,46 +140,9 @@ export function useBlockFormDraft({
         }
     }
 
-    function requestClose() {
-        if (confirming) {
-            setConfirming(false);
-        } else if (dirty) {
-            setConfirming(true);
-        } else {
-            onClose();
-        }
-    }
-
-    function keepEditing() {
-        setConfirming(false);
-    }
-
-    function visibleField(name: string) {
-        if (name === 'correctChoice') {
-            return format === 'multiple-choice';
-        }
-
-        if (name === 'gapText') {
-            return format === 'fill-in-the-blank';
-        }
-
-        if (name === 'acceptedAnswers') {
-            return format === 'free-text';
-        }
-
-        return true;
-    }
-
     function showPreview() {
         setPreview(parse());
     }
-
-    const fields = definition.fields.filter((field) =>
-        visibleField(field.name),
-    );
-    const groups = definition.groups.filter(
-        (group) => group.name !== 'choices' || format === 'multiple-choice',
-    );
 
     function handlePreparedTranslationChange(
         event: ChangeEvent<HTMLSelectElement>,
@@ -218,7 +163,7 @@ export function useBlockFormDraft({
 
         setDefinition(next);
         setTranslationKey((value) => value + 1);
-        setDirty(true);
+        changes.markChanged();
         setError(false);
     }
 
@@ -259,13 +204,17 @@ export function useBlockFormDraft({
         error,
         setError,
         dirty,
-        confirming,
+        ...dismissal,
+        issuePath,
+        failedSubmissions,
         title,
         preview,
         form,
         blockId,
-        fields,
-        groups,
+        definition,
+        format,
+        fields: definition.fields,
+        groups: definition.groups,
         preparedTranslations: bilingual.preparedTranslations,
         translationReviewNeeded: bilingual.translationReviewNeeded,
         translationKey,
@@ -274,14 +223,12 @@ export function useBlockFormDraft({
         parse,
         submit,
         change,
-        requestClose,
-        keepEditing,
         showPreview,
         handlePreparedTranslationChange,
         uploaded,
         getAudioDraft,
         acceptAudio,
-        setDirty,
+        markChanged: changes.markChanged,
     };
 }
 
