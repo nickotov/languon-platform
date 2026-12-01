@@ -95,6 +95,7 @@ Preserve accepted decision text. Fix typos, formatting, links and relationship m
 | [ADR-0067](./0067-knowledge-document-external-previews.md) | Isolate external website and image previews in Knowledge documents | Accepted |
 | [ADR-0068](./0068-vocabulary-credit-balance.md) | Balance-funded standalone vocabulary generation | Accepted |
 | [ADR-0069](./0069-generated-block-operations.md) | Versioned generated blocks as Knowledge chat references | Accepted |
+| [ADR-0070](./0070-partial-vocabulary-recovery.md) | Recover individual vocabulary translations and insert a validated prefix | Accepted |
 
 Add each new ADR here. Scan this index and search the directory for relevant
 keywords instead of reading every record by default.

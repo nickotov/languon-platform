@@ -1,5 +1,6 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import type {
+    GenerationRunPreview,
     GenerationRunSummary,
     LearnerAiCreditBalance,
     KnowledgeContentProposal,
@@ -8,7 +9,7 @@ import type {
 
 import { verifyIdleLessonRecovery } from './lesson-reconnect-fixture';
 
-// @user-flow-revision knowledge-workspace sha256:e01deb23d7a27d5e
+// @user-flow-revision knowledge-workspace sha256:2eaadb77ac206caa
 
 type Share = { locator: string; key: string };
 
@@ -3601,6 +3602,188 @@ test('an uninserted vocabulary proposal can be translated and either version ins
             exact: true,
         }),
     ).toBeVisible();
+
+    assertRuntime();
+});
+
+// @user-flow knowledge-workspace/workspace-partial-vocabulary-recovery
+test('a paused vocabulary translation can insert 93 entries and finish the remaining seven', async ({
+    page,
+}, info) => {
+    const assertRuntime = runtimeErrors(page);
+    const token = await signup(page, info);
+    await createDraft(page);
+    await page
+        .getByRole('textbox', { name: 'Title', exact: true })
+        .fill('Recover shopping translations');
+
+    await waitForRecovery(page);
+
+    const tutor = page.getByRole('region', {
+        name: 'Language tutor',
+        exact: true,
+    });
+    const composer = tutor.getByLabel('Your question');
+    const proposals = tutor.getByRole('group', {
+        name: 'Proposed content',
+        exact: true,
+    });
+    const draft = page.getByRole('textbox', { name: 'Document', exact: true });
+    const draftBlocks = draft.locator('[data-learning-block-id]');
+
+    async function send(question: string) {
+        const admitted = page.waitForResponse(
+            (response) =>
+                response.request().method() === 'POST' &&
+                /\/conversations\/[^/]+\/turns$/u.test(
+                    new URL(response.url()).pathname,
+                ),
+        );
+
+        await composer.fill(question);
+        await tutor.getByRole('button', { name: 'Send', exact: true }).click();
+        const response = await admitted;
+        expect(response.ok(), await response.text()).toBe(true);
+
+        return new URL(response.url()).pathname
+            .replace(/^\/api/u, '')
+            .replace(/\/turns$/u, '');
+    }
+
+    const conversation = await send(
+        'Generate vocabulary with top 100 words that are used in the context of shopping, English to French.',
+    );
+
+    await expect(proposals).toHaveCount(1, { timeout: 60_000 });
+    await send(
+        `Translate the shopping vocabulary to Russian (recovery fixture ${Date.now()}).`,
+    );
+
+    const finish = tutor.getByRole('button', {
+        name: 'Finish remaining 7 entries',
+        exact: true,
+    });
+
+    await expect(finish).toBeVisible({ timeout: 60_000 });
+    await expect(proposals).toHaveCount(1);
+    await expect(draftBlocks).toHaveCount(0);
+    await page.reload();
+    await expect(finish).toBeVisible();
+
+    const openedPreview = page.waitForResponse(
+        (response) =>
+            response.request().method() === 'GET' &&
+            /\/generation-runs\/[^/]+\/preview$/u.test(
+                new URL(response.url()).pathname,
+            ),
+    );
+
+    await tutor
+        .getByRole('button', { name: 'View prepared content', exact: true })
+        .click();
+
+    const response = await openedPreview;
+    expect(response.ok(), await response.text()).toBe(true);
+    const previewResponse = (await response.json()) as GenerationRunPreview;
+    const part = previewResponse.parts[0];
+    const validated = part?.body.document.content?.[0]?.attrs?.block;
+
+    expect(part).toMatchObject({
+        complete: false,
+        completedUnitCount: 93,
+        totalUnitCount: 100,
+    });
+
+    if (validated?.type !== 'vocabulary') {
+        throw new Error('Expected the validated vocabulary preview.');
+    }
+
+    const preview = page.getByRole('region', {
+        name: 'Prepared content',
+        exact: true,
+    });
+    const names = validated.entries.map(({ term }) => term);
+    await expect(preview.locator('li span[lang="en"]')).toHaveText(names);
+    await capture(page, info, 'workspace-partial-vocabulary-recovery');
+    await preview
+        .getByRole('button', { name: 'Insert 93 entries', exact: true })
+        .click();
+
+    await expect(draftBlocks).toHaveCount(1);
+    await expect(draftBlocks.first()).not.toHaveAttribute(
+        'data-learning-block-id',
+        validated.id,
+    );
+
+    await expect(draftBlocks.locator('li span[lang="en"]')).toHaveText(names);
+    await waitForRecovery(page);
+
+    if (await preview.isVisible()) {
+        await preview
+            .getByRole('button', { name: 'Back to chat', exact: true })
+            .click();
+    }
+
+    const finishedRequest = page.waitForResponse(
+        (response) =>
+            response.request().method() === 'POST' &&
+            new URL(response.url()).pathname ===
+                `/api${conversation}/generation-runs/${previewResponse.runId}/continue`,
+    );
+
+    await finish.click();
+    const continuation = await finishedRequest;
+    if (continuation.status() === 409) {
+        expect(await continuation.json()).toMatchObject({
+            error: { code: 'action_confirmation_required' },
+        });
+
+        const budget = page.getByRole('dialog', {
+            name: 'Continue preparing this lesson?',
+            exact: true,
+        });
+
+        await expect(budget).toContainText('Maximum additional credits');
+        await budget
+            .getByRole('button', { name: 'Continue', exact: true })
+            .click();
+    } else {
+        expect(continuation.ok(), await continuation.text()).toBe(true);
+    }
+
+    await expect(proposals).toHaveCount(2, { timeout: 60_000 });
+
+    const { proposals: versions } = await api<{
+        proposals: KnowledgeContentProposal[];
+    }>(page, token, `${conversation}/content-proposals`);
+    const vocabularies = versions.flatMap(
+        (proposal) =>
+            proposal.body.document.content
+                ?.map((node) => node.attrs?.block)
+                .filter((block) => block?.type === 'vocabulary') ?? [],
+    );
+    const original = vocabularies.find(
+        (block) => block.translationLanguage === 'fr',
+    );
+    const completed = vocabularies.find(
+        (block) => block.translationLanguage === 'ru',
+    );
+
+    expect(original?.entries).toHaveLength(100);
+    expect(completed?.entries).toHaveLength(100);
+    expect(completed?.entries.slice(0, 93)).toEqual(validated.entries);
+    expect(completed?.entries.map(({ term, id }) => ({ term, id }))).toEqual(
+        original?.entries.map(({ term, id }) => ({ term, id })),
+    );
+
+    await expect(draftBlocks).toHaveCount(1);
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(
+        page.locator('[data-workspace-topbar] [data-state="saved"]'),
+    ).toBeVisible();
+
+    await page.reload();
+    await expect(draftBlocks.locator('li span[lang="en"]')).toHaveText(names);
 
     assertRuntime();
 });

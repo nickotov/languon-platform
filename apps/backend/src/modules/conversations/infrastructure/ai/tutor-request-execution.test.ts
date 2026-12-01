@@ -363,12 +363,7 @@ describe('Knowledge request planning with real pinned Mastra execution', () => {
                 ],
             }),
             JSON.stringify({
-                entries: [
-                    {
-                        id: vocabulary.entries[0]!.id,
-                        translation: 'голосование',
-                    },
-                ],
+                entries: { '1': { translation: 'голосование' } },
             }),
             JSON.stringify({ tasks: [{ taskId: 'quiz', blocks: [wire] }] }),
         ]);

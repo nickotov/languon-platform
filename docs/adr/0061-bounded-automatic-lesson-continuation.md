@@ -4,7 +4,7 @@ id: ADR-0061
 title: Bounded automatic lesson continuation and owner prepared previews
 status: accepted
 date: 2026-11-17
-superseded_in_part_by: 'ADR-0062 durable exercise recovery after a settled rejection and ADR-0063 repeatable insertion from completed lesson proposals; ADR-0068 whole-run provider ceiling for newly authorized standalone Knowledge vocabulary'
+superseded_in_part_by: 'ADR-0062 durable exercise recovery after a settled rejection and ADR-0063 repeatable insertion from completed lesson proposals; ADR-0068 whole-run provider ceiling for newly authorized standalone Knowledge vocabulary; ADR-0070 explicit working-draft insertion of a validated standalone vocabulary prefix'
 supersedes: 'ADR-0060 manual confirmation at every internal stage and hiding all prepared content until final publication; all other rules remain active'
 ---
 

@@ -62,7 +62,6 @@
     "src/fsd/features/knowledge-notes/ui/library-copy/library-save-fields/library-save-fields.tsx": "33efa119e956f827",
     "src/fsd/features/knowledge-notes/ui/proposal-block-content/proposal-block-content.tsx": "feebd1b452cf7244",
     "src/fsd/features/lesson-generation/ui/lesson-action-notice/lesson-action-notice.tsx": "6682b9c0e95dee71",
-    "src/fsd/features/lesson-generation/ui/lesson-run-item/lesson-run-item.tsx": "73f74459ab58e239",
     "src/fsd/features/lesson-generation/ui/lesson-runs/lesson-runs.tsx": "a8f275a45db5310a",
     "src/fsd/features/sentence-library/ui/archive-confirmation/archive-confirmation.tsx": "65bf9cd4d336bc64",
     "src/fsd/features/sentence-library/ui/hint-groups/hint-groups.tsx": "b484d1f2c56258be",

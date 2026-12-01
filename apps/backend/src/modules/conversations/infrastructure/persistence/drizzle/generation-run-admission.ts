@@ -1,4 +1,9 @@
 import { ConversationActionQuoteSchema } from '@languon/contracts';
+import {
+    exhaustedTranslationRow,
+    retryableTranslation,
+    reopenTranslationRow,
+} from '../../../application/translation-recovery';
 import { generationCommandState } from './generation-command-state';
 import { assertGenerationCapacity } from './generation-run-capacity';
 import { and, eq } from 'drizzle-orm';
@@ -38,6 +43,7 @@ export async function prepareGenerationAdmission(
     access: ConversationAccess,
     conversationId: string,
     input: GenerationAdmission,
+    requestId?: string,
 ) {
     const run = await lockGenerationRun(
         tx,
@@ -78,12 +84,6 @@ export async function prepareGenerationAdmission(
         );
     }
 
-    if (input.kind === 'generation' && run.failure?.recoveryExhausted) {
-        throw conflict(
-            'The remaining lesson unit exhausted its generation strategies. Revise the plan to continue.',
-        );
-    }
-
     if (input.automatic) {
         const expected = input.automatic;
         const authorization = run.automation;
@@ -109,6 +109,35 @@ export async function prepareGenerationAdmission(
         target.branchId,
     );
     const context = await generationContext(tx, run, input.kind);
+    const previousFailure = run.failure?.recoveryExhausted
+        ? run.failure
+        : run.pauseReason === 'budget' || run.pauseReason === 'source-changed'
+          ? exhaustedTranslationRow(context.unitAttempts ?? [])
+          : undefined;
+    const exhausted = input.kind === 'generation' && !!previousFailure;
+    if (exhausted) {
+        if (
+            input.automatic ||
+            !requestId ||
+            !retryableTranslation(
+                context.plan,
+                previousFailure,
+                context.unitAttempts ?? [],
+            )
+        ) {
+            throw conflict(
+                'The remaining lesson unit exhausted its generation strategies. Revise the plan to continue.',
+            );
+        }
+
+        // Project the fresh user-authorized row allowance for admission. Persist it
+        // only if this command actually binds a new funded turn below.
+        context.unitAttempts = reopenTranslationRow(
+            context.unitAttempts ?? [],
+            requestId,
+        );
+    }
+
     const inspected =
         currentTarget.version !== target.version
             ? await inspectGenerationSources(
@@ -184,6 +213,7 @@ export async function prepareGenerationAdmission(
 
     return {
         sourceChanged: false as const,
+        exhausted,
         commandNumber: input.automatic ? undefined : nextCommandNumber,
         run,
         context,
@@ -247,18 +277,18 @@ export async function bindGenerationAdmission(
 ) {
     const acknowledged = input.acknowledgedUncertainTurnId;
     if (
-        acknowledged &&
-        prepared.context.unitAttempts?.some(
-            (attempt) =>
-                attempt.turnId === acknowledged &&
-                attempt.outcome === 'started',
-        )
+        prepared.exhausted ||
+        (acknowledged &&
+            prepared.context.unitAttempts?.some(
+                (attempt) =>
+                    attempt.turnId === acknowledged &&
+                    attempt.outcome === 'started',
+            ))
     ) {
-        // Consent belongs to this admitted command and is committed with its quote and action.
-        const history = acknowledgedGenerationAttempts(
-            prepared.context.unitAttempts,
-            acknowledged,
-        );
+        const attempts = prepared.context.unitAttempts ?? [];
+        const history = acknowledged
+            ? acknowledgedGenerationAttempts(attempts, acknowledged)
+            : attempts;
 
         await tx
             .update(revisions)

@@ -9,6 +9,20 @@ export const lessonRunSpanish = {
     discarded: 'Lección descartada',
     details: 'Plan y detalles',
     continue: 'Continuar',
+    partialVocabulary: 'Lista de vocabulario parcialmente preparada',
+    translationIncomplete:
+        'Hay que volver a intentar las traducciones pendientes. Las entradas validadas están guardadas.',
+    finishEntries: (n: number) =>
+        n === 1
+            ? 'Completar la última entrada'
+            : `Completar las ${n} entradas pendientes`,
+    insertEntries: (n: number) =>
+        `Insertar ${n} ${n === 1 ? 'entrada' : 'entradas'}`,
+    preparedInserted: 'Insertado en el borrador',
+    partialInsertNote:
+        'Inserta estas entradas como una lista aparte en el borrador. Selecciona Guardar para publicar.',
+    insertPreparedFailed:
+        'No se pudieron insertar las entradas en el borrador. Inténtalo de nuevo.',
     invalidVocabularyAdjust:
         'No se pudieron validar algunas entradas. Ajusta el plan para volver a intentarlo.',
     invalidVocabularyRetry:

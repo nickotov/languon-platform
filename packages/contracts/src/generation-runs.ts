@@ -307,6 +307,7 @@ export const GenerationRunSummarySchema = z
         lastCommandRequestId: z.uuid().optional(),
         proposalId: z.uuid().nullable(),
         chargedCredits: credits,
+        canRetryRemainingTranslation: z.literal(true).optional(),
         failure: GenerationFailureSchema.optional(),
         automation: GenerationAutomationSchema.optional(),
         createdAt: z.iso.datetime(),

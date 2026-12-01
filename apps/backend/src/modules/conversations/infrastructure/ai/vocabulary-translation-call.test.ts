@@ -49,21 +49,31 @@ it('translates all 100 pinned entries across resumed stages with each accepted e
     const generate = vi.fn(async ({ prompt }: { prompt: string }) => {
         const input = JSON.parse(
             prompt.split('Vocabulary translation input: ')[1]!,
-        ) as { entries: Vocabulary['entries'] };
+        ) as {
+            entries: {
+                row: string;
+                term: string;
+                exampleTranslation?: string;
+            }[];
+        };
 
         return {
-            entries: input.entries.toReversed().map((entry) => {
-                expect(seen.has(entry.id)).toBe(false);
-                seen.add(entry.id);
+            entries: Object.fromEntries(
+                input.entries.toReversed().map((entry) => {
+                    expect(seen.has(entry.row)).toBe(false);
+                    seen.add(entry.row);
 
-                return {
-                    id: entry.id,
-                    translation: 'термин ' + entry.id,
-                    ...(entry.exampleTranslation
-                        ? { exampleTranslation: 'пример ' + entry.id }
-                        : {}),
-                };
-            }),
+                    return [
+                        entry.row,
+                        {
+                            translation: 'термин ' + entry.term,
+                            ...(entry.exampleTranslation
+                                ? { exampleTranslation: 'пример ' + entry.term }
+                                : {}),
+                        },
+                    ];
+                }),
+            ),
         };
     });
     const resume = () =>
@@ -101,44 +111,68 @@ it('translates all 100 pinned entries across resumed stages with each accepted e
             translationLanguage: 'ru',
             entries: source.entries.map((entry) => ({
                 ...entry,
-                translation: 'термин ' + entry.id,
+                translation: 'термин ' + entry.term,
                 ...(entry.exampleTranslation
-                    ? { exampleTranslation: 'пример ' + entry.id }
+                    ? { exampleTranslation: 'пример ' + entry.term }
                     : {}),
             })),
         },
     ]);
 });
 
-it('rejects missing IDs, unrelated fields and incomplete example translations', () => {
+it('rejects missing rows, unrelated fields and incomplete example translations', () => {
     const projected = vocabularyTranslationCall(
         { ...task, count: 2 },
         [source],
         0,
         100,
-        false,
     );
 
     if (projected.status !== 'ready') {
         throw new Error('Missing translation projection.');
     }
 
-    const first = { id: source.entries[0]!.id, translation: 'слово' };
-    const second = {
-        id: source.entries[1]!.id,
-        translation: 'фраза',
-        exampleTranslation: 'пример',
-    };
+    const first = { translation: 'слово' };
+    const second = { translation: 'фраза', exampleTranslation: 'пример' };
 
     for (const entries of [
-        [first, first],
-        [first, { ...second, id: randomUUID() }],
-        [first, { ...second, exampleTranslation: undefined }],
-        [{ ...first, term: 'wrong' }, second],
-        [{ ...first, exampleTranslation: 'extra' }, second],
+        { '1': first },
+        { '2': second, '3': first },
+        { '1': first, '2': { translation: 'фраза' } },
+        { '1': { ...first, term: 'wrong' }, '2': second },
+        { '1': { ...first, exampleTranslation: 'extra' }, '2': second },
     ]) {
         expect(() => projected.decode({ entries })).toThrow();
     }
+});
+
+it('uses the rejected field path for repair and gives a fresh translation instruction on fallback', () => {
+    const single = { ...task, count: 1 };
+    const repair = vocabularyTranslationCall(
+        single,
+        [source],
+        93,
+        100,
+        'repair',
+        ['entries.94.translation'],
+    );
+    const fallback = vocabularyTranslationCall(
+        single,
+        [source],
+        93,
+        100,
+        'fallback',
+    );
+
+    expect(repair).toMatchObject({
+        status: 'ready',
+        prompt: expect.stringContaining('entries.94.translation'),
+    });
+
+    expect(fallback).toMatchObject({
+        status: 'ready',
+        prompt: expect.stringContaining('Translate afresh'),
+    });
 });
 
 it('restores a pinned proposal version and sizes only the next translation slice for admission', () => {

@@ -1,13 +1,7 @@
 import { documentLearningBlocks } from '../lib/saved-exercise-material';
 import { useMemo } from 'react';
-import type {
-    LearningBlock,
-    KnowledgeContentProposal,
-} from '@languon/contracts';
-import {
-    knowledgeBlockReferences,
-    contentProposalBlocks,
-} from '@/fsd/features/knowledge-notes';
+import type { LearningBlock } from '@languon/contracts';
+import { workingContentProposalContext } from '../lib/working-content-proposal-context';
 import type {
     KnowledgeBlockCopyContext,
     KnowledgeLibraryContext,
@@ -36,38 +30,10 @@ export function useKnowledgeLearningIntegrations(
         );
     }
 
-    async function proposalApplied() {
-        await state.reload({ throwOnError: true });
-    }
-
-    const referenceCatalog = draft
-        ? knowledgeBlockReferences(draft.content.body.document)
-        : [];
-    const contentProposalContext = draft
-        ? {
-              disabled: actions.busy !== null,
-              branchId: draft.branchId,
-              branchVersion: draft.version,
-              workingDocument: draft.content.body.document,
-              getBlockLabel: (blockId: string) =>
-                  referenceCatalog.find((item) => item.id === blockId)?.title,
-              beforeApply: state.flush,
-              refreshLessonDraft: proposalApplied,
-              captureInsertion: () =>
-                  actions.editor.current?.captureBlockInsertion() ?? null,
-              onApplied: proposalApplied,
-              onApplyingChange: actions.setProposalApplying,
-              getPlayback: (proposal: KnowledgeContentProposal) =>
-                  playback.options(async () => ({
-                      origin: {
-                          kind: 'proposal',
-                          conversationId: proposal.conversationId,
-                          proposalId: proposal.id,
-                      },
-                      blocks: contentProposalBlocks(proposal),
-                  })),
-          }
-        : undefined;
+    const contentProposalContext = workingContentProposalContext(
+        actions,
+        playback,
+    );
     const library: KnowledgeLibraryContext | undefined = draft
         ? {
               requestWithSession,

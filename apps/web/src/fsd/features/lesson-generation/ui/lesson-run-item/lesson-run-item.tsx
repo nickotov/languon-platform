@@ -16,6 +16,7 @@ export function LessonRunItem({
     reconnecting,
     onAdjust,
     captureSourceContext,
+    preparedDraft,
     previewSelection,
     renderPreparedBody,
     renderCompletedLesson,
@@ -67,6 +68,7 @@ export function LessonRunItem({
             }
             onAction={state.actions.execute}
             onAdjust={onAdjust}
+            preparedDraft={preparedDraft}
             previewSelection={previewSelection}
             captureSourceContext={captureSourceContext}
             renderPreparedBody={renderPreparedBody}

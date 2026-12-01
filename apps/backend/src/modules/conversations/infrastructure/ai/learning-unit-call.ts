@@ -166,7 +166,8 @@ function renderLearningUnitCall(
             contexts.get(translationTask.id)?.blocks ?? [],
             part?.offset ?? 0,
             part?.total ?? translationTask.count ?? 0,
-            !!repair,
+            repair?.strategy,
+            repair?.diagnostic?.paths,
         );
 
         return projection.status === 'ready'

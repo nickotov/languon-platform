@@ -13,6 +13,36 @@ export function pausedVocabularyCount(run: GenerationRunSummary) {
     }
 }
 
+export function partialVocabularyProgress(run: GenerationRunSummary) {
+    const total = pausedVocabularyCount(run);
+    const ready = run.tasks[0]?.completedUnitCount;
+    if (total && ready && ready < total) {
+        return { total, ready, remaining: total - ready };
+    }
+}
+
+export function lessonRunTitle(
+    run: GenerationRunSummary,
+    copy: ReturnType<typeof lessonRunCopy>,
+) {
+    if (run.state === 'completed') {
+        return copy.complete;
+    }
+
+    const count = pausedVocabularyCount(run);
+    if (count !== undefined && run.pauseReason === 'stopped') {
+        return copy.stoppedVocabulary(count);
+    }
+
+    if (count !== undefined && run.pauseReason === 'technical-failure') {
+        return partialVocabularyProgress(run)
+            ? copy.partialVocabulary
+            : copy.failedVocabulary(count);
+    }
+
+    return run.failure?.recoveryExhausted ? copy.planChangeNeeded : copy.title;
+}
+
 export function continueActionLabel(
     run: GenerationRunSummary,
     copy: ReturnType<typeof lessonRunCopy>,
@@ -27,6 +57,11 @@ export function continueActionLabel(
         run.failure.admissionReason === 'allowance-required'
     ) {
         return copy.reviewBudget;
+    }
+
+    const partial = partialVocabularyProgress(run);
+    if (run.canRetryRemainingTranslation && partial) {
+        return copy.finishEntries(partial.remaining);
     }
 
     if (

@@ -31,6 +31,15 @@ export type ContextualAssistantProps = {
     dictionarySnippets?: { dictionaryId: string } | undefined;
 };
 
+export type AssistantPanelProps = ContextualAssistantProps & {
+    actorId: string;
+    selectedPassage: { id: string; text: string } | null;
+    folded: boolean;
+    onFold(): void;
+    onExpand(): void;
+    onSelectFromPage(): void;
+};
+
 export type WorkspaceEditorSnapshot = {
     /** Complete plain-text body at Send, including unsaved edits. */
     content: string;

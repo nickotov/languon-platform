@@ -81,6 +81,7 @@ export function recordGenerationAttempt(
         const history = [...(context.unitAttempts ?? [])];
         const candidates = history.filter(
             (attempt) =>
+                !attempt.retriedByRequestId &&
                 attempt.outcome !== 'undispatched' &&
                 attempt.outcome !== 'declined' &&
                 attempt.taskId === task.id &&

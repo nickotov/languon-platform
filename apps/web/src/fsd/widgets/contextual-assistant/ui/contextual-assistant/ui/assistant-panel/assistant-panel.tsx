@@ -30,13 +30,16 @@ import { WorkspaceReferencePicker } from '../workspace-reference-picker/workspac
 import { PublishedNoteNotice } from '../published-note-notice/published-note-notice';
 import { KnowledgeDraftCard } from '../knowledge-draft-card/knowledge-draft-card';
 import { ConversationErrorNotice } from '../conversation-error-notice/conversation-error-notice';
-import { workspaceProposalContext } from '../../../../lib/workspace-proposal-context';
+import {
+    workspaceProposalContext,
+    preparedVocabularyDraft,
+} from '../../../../lib/workspace-proposal-context';
 import { tutorModeCopy } from '../../tutor-mode-copy';
 import { ConversationHistory } from '../conversation-history/conversation-history';
 import { ActionBudgetConfirmation } from '../action-budget-confirmation/action-budget-confirmation';
 import { AssistantDialogs } from '../assistant-dialogs/assistant-dialogs';
 import { TutorShell } from '../../../tutor-shell/tutor-shell';
-import type { ContextualAssistantProps } from '../../../../types';
+import type { AssistantPanelProps } from '../../../../types';
 import styles from '../../../styles/contextual-assistant-assistant-panel-common.module.css';
 
 function renderCompletedLesson(proposalId: string, onClose: () => void) {
@@ -45,16 +48,7 @@ function renderCompletedLesson(proposalId: string, onClose: () => void) {
     );
 }
 
-export function AssistantPanel(
-    props: ContextualAssistantProps & {
-        actorId: string;
-        selectedPassage: { id: string; text: string } | null;
-        folded: boolean;
-        onFold(): void;
-        onExpand(): void;
-        onSelectFromPage(): void;
-    },
-) {
+export function AssistantPanel(props: AssistantPanelProps) {
     const readOnlyKnowledge =
         props.source.kind === 'knowledge' &&
         (Boolean(props.source.shareLocator) || props.source.view === 'saved');
@@ -156,6 +150,13 @@ export function AssistantPanel(
         placement,
         locale,
     );
+    const lessonReview = {
+        preparedDraft: preparedVocabularyDraft(workspace, props),
+        renderCompletedLesson: contentProposalContext
+            ? renderCompletedLesson
+            : undefined,
+        renderPreparedBody: renderPreparedLesson,
+    };
     const proposalCompletionKey = contentProposalCompletionKey(detail);
     const snippetCompletionKey = dictionarySnippetCompletionKey(detail);
     const canUseDictionarySnippets =
@@ -334,12 +335,7 @@ export function AssistantPanel(
                                     lessons={
                                         workspace
                                             ? {
-                                                  renderCompletedLesson:
-                                                      contentProposalContext
-                                                          ? renderCompletedLesson
-                                                          : undefined,
-                                                  renderPreparedBody:
-                                                      renderPreparedLesson,
+                                                  ...lessonReview,
                                                   state: lesson.state,
                                                   actorId: props.actorId,
                                                   request:

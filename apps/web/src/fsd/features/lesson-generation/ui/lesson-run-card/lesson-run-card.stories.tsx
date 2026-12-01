@@ -245,6 +245,46 @@ export const VocabularyValidationFailure: Story = {
         }),
     },
 };
+export const RecoverPartialTranslation: Story = {
+    globals: { locale: 'ru' },
+    args: {
+        run: {
+            ...stoppedVocabulary,
+            pauseReason: 'technical-failure',
+            canRetryRemainingTranslation: true,
+            failure: {
+                code: 'content-invalid',
+                phase: 'validation',
+                taskId: 'politics',
+                recoveryExhausted: true,
+            },
+            tasks: [
+                {
+                    id: 'politics',
+                    kind: 'vocabulary',
+                    status: 'failed',
+                    label: 'Lexique politique',
+                    completedUnitCount: 93,
+                    totalUnitCount: 100,
+                },
+            ],
+        },
+        onInsertPrepared: noAction,
+    },
+    play: async ({ canvas }) => {
+        await expect(
+            canvas.getByRole('heading', { name: 'Список готов частично' }),
+        ).toBeVisible();
+
+        await expect(
+            canvas.getByRole('button', { name: 'Доделать 7 записей' }),
+        ).toBeEnabled();
+
+        await expect(
+            canvas.getByRole('button', { name: 'Вставить 93 записи' }),
+        ).toBeEnabled();
+    },
+};
 export const Stopping: Story = {
     args: { ...Running.args, stopping: true, busy: true },
 };

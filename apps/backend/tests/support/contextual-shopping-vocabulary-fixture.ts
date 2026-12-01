@@ -169,31 +169,35 @@ export function shoppingVocabularyBatch(
 
 export function translatedShoppingEntries(input: {
     translationLanguage: string;
-    entries: { id: string; term: string; exampleTranslation?: string }[];
+    entries: { row: string; term: string; exampleTranslation?: string }[];
 }) {
     if (input.translationLanguage !== 'ru') {
         throw new Error('Shopping translation fixture expects Russian.');
     }
 
     return {
-        entries: input.entries.map((entry) => {
-            const item = shoppingVocabulary.find(
-                ([term]) => term === entry.term,
-            );
-
-            if (!item) {
-                throw new Error(
-                    'Unknown source term in shopping translation fixture.',
+        entries: Object.fromEntries(
+            input.entries.map((entry) => {
+                const item = shoppingVocabulary.find(
+                    ([term]) => term === entry.term,
                 );
-            }
 
-            return {
-                id: entry.id,
-                translation: item[1],
-                ...(entry.exampleTranslation && {
-                    exampleTranslation: `Когда я хожу за покупками, я спрашиваю продавца: «${item[1]}».`,
-                }),
-            };
-        }),
+                if (!item) {
+                    throw new Error(
+                        'Unknown source term in shopping translation fixture.',
+                    );
+                }
+
+                return [
+                    entry.row,
+                    {
+                        translation: item[1],
+                        ...(entry.exampleTranslation && {
+                            exampleTranslation: `Когда я хожу за покупками, я спрашиваю продавца: «${item[1]}».`,
+                        }),
+                    },
+                ];
+            }),
+        ),
     };
 }

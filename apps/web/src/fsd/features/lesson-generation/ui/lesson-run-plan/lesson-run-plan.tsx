@@ -3,6 +3,7 @@ import { ChevronDown, ListChecks, Trash2 } from 'lucide-react';
 import type { GenerationRunSummary } from '@languon/contracts';
 import { useI18n } from '@/fsd/shared/i18n';
 import { Button } from '@/fsd/shared/ui';
+import { partialVocabularyProgress } from '../../lib/lesson-run-recovery-label';
 import { lessonRunCopy } from '../../lib/lesson-run-copy';
 import { lessonTaskStatus } from '../../lib/lesson-task-status';
 import { lessonTaskUnitProgress } from '../../lib/lesson-task-unit-progress';
@@ -37,6 +38,7 @@ export function LessonRunPlan({
         );
     const currentUnit =
         current &&
+        !partialVocabularyProgress(run) &&
         (lessonExerciseOrdinal(run, current, copy) ??
             lessonTaskUnitProgress(current, copy));
 

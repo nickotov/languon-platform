@@ -7,15 +7,13 @@ import {
     Play,
     LoaderCircle,
 } from 'lucide-react';
-import type {
-    ConversationActionQuote,
-    GenerationRunSummary,
-} from '@languon/contracts';
+import type { LessonRunCardProps } from './types';
 import { Button } from '@/fsd/shared/ui';
 import { useI18n } from '@/fsd/shared/i18n';
 import {
     continueActionLabel,
-    pausedVocabularyCount,
+    lessonRunTitle,
+    partialVocabularyProgress,
 } from '../../lib/lesson-run-recovery-label';
 import { LessonRunPlan } from '../lesson-run-plan/lesson-run-plan';
 import { lessonRunNotice } from '../../lib/lesson-run-notice';
@@ -42,27 +40,12 @@ export function LessonRunCard({
     onKeepSources,
     onRefreshSources,
     onPreview,
+    onInsertPrepared,
+    insertingPrepared,
+    preparedInserted,
     result,
     children,
-}: {
-    run: GenerationRunSummary;
-    busy: boolean;
-    stopping: boolean;
-    reconnecting: boolean;
-    continueBlocked?: boolean;
-    onContinue(): void;
-    recordingPending?: boolean;
-    recordingQuote?: ConversationActionQuote | undefined;
-    onRecordingDecision?(quoteId?: string): void;
-    onStop(): void;
-    onAdjust(): void;
-    onDiscard(): void;
-    onKeepSources(): void;
-    onRefreshSources(): void;
-    onPreview?: (() => void) | undefined;
-    result?: React.ReactNode;
-    children?: React.ReactNode;
-}) {
+}: LessonRunCardProps) {
     const { locale } = useI18n();
     const copy = lessonRunCopy(locale);
     if (run.state === 'discarded') {
@@ -92,23 +75,16 @@ export function LessonRunCard({
     const uncertain =
         Boolean(run.uncertainTurnId) ||
         run.failure?.code === 'provider-outcome-unknown';
-    const count = pausedVocabularyCount(run);
-    let title = copy.title;
-    if (awaitingRecording) {
-        title = recordingApprovalCopy(locale).title;
-    } else if (completed) {
-        title = copy.complete;
-    } else if (count !== undefined && run.pauseReason === 'stopped') {
-        title = copy.stoppedVocabulary(count);
-    } else if (count !== undefined && run.pauseReason === 'technical-failure') {
-        title = copy.failedVocabulary(count);
-    } else if (run.failure?.recoveryExhausted) {
-        title = copy.planChangeNeeded;
-    }
+    const vocabulary = partialVocabularyProgress(run);
+    const title = awaitingRecording
+        ? recordingApprovalCopy(locale).title
+        : lessonRunTitle(run, copy);
 
     const notice = lessonRunNotice(run, copy, stopping, reconnecting);
 
-    const progress = copy.progress(run.completedTaskCount, run.totalTaskCount);
+    const progress = vocabulary
+        ? copy.entryProgress(vocabulary.ready, vocabulary.total)
+        : copy.progress(run.completedTaskCount, run.totalTaskCount);
 
     return (
         <article
@@ -190,7 +166,8 @@ export function LessonRunCard({
                         !awaitingRecording &&
                         !sourceChanged &&
                         !autoWaiting &&
-                        !run.failure?.recoveryExhausted && (
+                        (!run.failure?.recoveryExhausted ||
+                            run.canRetryRemainingTranslation) && (
                             <Button
                                 size='compact'
                                 leadingIcon={
@@ -207,6 +184,22 @@ export function LessonRunCard({
                                 {continueActionLabel(run, copy, uncertain)}
                             </Button>
                         )}
+                    {vocabulary && onInsertPrepared && (
+                        <Button
+                            size='compact'
+                            variant='secondary'
+                            onClick={onInsertPrepared}
+                            disabled={
+                                disabled ||
+                                insertingPrepared ||
+                                preparedInserted
+                            }
+                        >
+                            {preparedInserted
+                                ? copy.preparedInserted
+                                : copy.insertEntries(vocabulary.ready)}
+                        </Button>
+                    )}
                     {prepared && onPreview && (
                         <Button
                             size='compact'

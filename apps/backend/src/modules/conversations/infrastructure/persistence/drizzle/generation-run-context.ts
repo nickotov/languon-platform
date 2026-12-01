@@ -1,3 +1,4 @@
+import { retryableTranslation } from '../../../application/translation-recovery';
 import { generationCommandState } from './generation-command-state';
 import type { GenerationFailureDiagnostic } from '../../../application/generation-failure';
 import {
@@ -370,6 +371,14 @@ export async function generationRunView(
             ? { recordingApproval: authorization.recordingApproval }
             : {}),
         ...(failure ? { failure } : {}),
+        ...(run.pauseReason === 'technical-failure' &&
+            revision &&
+            !uncertainTurnId &&
+            retryableTranslation(
+                revision.plan,
+                failure,
+                revision.unitAttempts,
+            ) && { canRetryRemainingTranslation: true }),
         ...(uncertainTurnId ? { uncertainTurnId } : {}),
         ...(commandState?.lastCommandRequestId
             ? { lastCommandRequestId: commandState.lastCommandRequestId }

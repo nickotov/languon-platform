@@ -27,7 +27,6 @@
     "src/fsd/features/sentence-training/ui/sentence-setup/sentence-setup.tsx": 371,
     "src/fsd/features/text-reading/hooks/use-collect.ts": 281,
     "src/fsd/features/workbook-learning/hooks/use-workbook-learning.ts": 286,
-    "src/fsd/pages/knowledge/hooks/use-knowledge-learning-integrations.ts": 258,
     "src/fsd/pages/knowledge/hooks/use-knowledge-page-actions.ts": 315,
     "src/fsd/pages/knowledge/hooks/use-knowledge-workspace.ts": 396,
     "src/fsd/pages/knowledge/ui/knowledge-detail-page/knowledge-detail-page.tsx": 381,

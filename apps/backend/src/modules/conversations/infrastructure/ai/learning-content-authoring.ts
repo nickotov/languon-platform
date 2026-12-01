@@ -205,9 +205,17 @@ export function createLearningContentAuthoring(
             // repair across every batch to keep repeat provider work bounded.
             let singleRequestRepairSpent = false;
             for (const [index, batch] of plan.batches.entries()) {
-                // Settle the completed batch before the scheduler reserves the next
-                // one against the current wallet and operator capacity.
-                if (options.vocabularyByStage && progress && !exhausted) {
+                // Whole-list groups settle separately. Individually checkpointed
+                // recovery rows can share the remaining funded stage.
+                if (
+                    options.vocabularyByStage &&
+                    progress &&
+                    !exhausted &&
+                    !(
+                        batch.singleTranslationRecovery &&
+                        plan.batches[index - 1]?.singleTranslationRecovery
+                    )
+                ) {
                     return { status: 'paused', reason: 'budget', completed };
                 }
 
@@ -548,6 +556,22 @@ export function createLearningContentAuthoring(
                         });
 
                         progress ||= Boolean(options.onGenerationAttempt);
+                        // Re-plan the rejected group from its settled receipt. Each smaller
+                        // translation gets its own checkpoint and provider reservation.
+                        if (
+                            options.run &&
+                            options.onGenerationAttempt &&
+                            !batch.singleTranslationRecovery &&
+                            batch.brief.tasks[0]?.vocabularyEdit &&
+                            (batch.brief.tasks[0].count ?? 0) > 1
+                        ) {
+                            return {
+                                status: 'paused',
+                                reason: 'budget',
+                                completed,
+                            };
+                        }
+
                         attemptIndex += 1;
                     }
 

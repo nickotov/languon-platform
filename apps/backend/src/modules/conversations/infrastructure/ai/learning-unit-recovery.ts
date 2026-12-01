@@ -1,6 +1,7 @@
 import type { GenerationFailure } from '@languon/contracts';
 import type { LearningContentBatch } from '../../application/learning-content-batches';
 import type { LearningContentTaskResult } from '../../application/learning-content-batch-results';
+import { singleTranslationSchemaVersion } from '../../application/translation-recovery';
 import { generationFingerprint } from '../../application/generation-run-revisions';
 import {
     generationUnitStrategies as strategies,
@@ -36,7 +37,9 @@ export function learningUnitIdentity(
         unitOrdinal:
             (batch.exercisePart?.offset ?? batch.vocabularyPart?.offset ?? 0) +
             1,
-        schemaVersion: authoringSchemaVersion,
+        schemaVersion: batch.singleTranslationRecovery
+            ? singleTranslationSchemaVersion
+            : authoringSchemaVersion,
         dependencyFingerprint: generationFingerprint({
             batch,
             dependencies: completed
@@ -58,6 +61,7 @@ export function learningUnitRecovery(
 ): { index: number; diagnostic?: GenerationFailure; uncertain?: boolean } {
     const history = attempts.filter(
         (attempt) =>
+            !attempt.retriedByRequestId &&
             attempt.taskId === identity.taskId &&
             attempt.unitOrdinal === identity.unitOrdinal &&
             attempt.schemaVersion === identity.schemaVersion &&

@@ -275,6 +275,68 @@ it.each([
     },
 );
 
+it('finishes only the remaining translations or inserts the validated prefix of a legacy exhausted run', () => {
+    const run: GenerationRunSummary = {
+        ...lessonRun,
+        state: 'paused',
+        pauseReason: 'technical-failure',
+        completedTaskCount: 0,
+        totalTaskCount: 1,
+        tasks: [
+            {
+                id: 'terms',
+                kind: 'vocabulary',
+                status: 'failed',
+                label: 'Lexique politique',
+                completedUnitCount: 93,
+                totalUnitCount: 100,
+            },
+        ],
+        failure: {
+            code: 'content-invalid',
+            taskId: 'terms',
+            recoveryExhausted: true,
+        },
+        canRetryRemainingTranslation: true,
+    };
+    const props = {
+        ...handlers,
+        busy: false,
+        stopping: false,
+        reconnecting: false,
+        onInsertPrepared: vi.fn(),
+        onContinue: vi.fn(),
+    };
+    const view = render(<LessonRunCard run={run} {...props} />, {
+        locale: 'ru',
+    });
+
+    expect(
+        screen.getByRole('heading', { name: 'Список готов частично' }),
+    ).toBeVisible();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Доделать 7 записей' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Вставить 93 записи' }));
+    expect(props.onContinue).toHaveBeenCalledOnce();
+    expect(props.onInsertPrepared).toHaveBeenCalledOnce();
+    expect(
+        screen.queryByText(/Измените план, чтобы попробовать снова/),
+    ).toBeNull();
+
+    view.unmount();
+    render(<LessonRunCard run={run} {...props} preparedInserted />, {
+        locale: 'ru',
+    });
+
+    expect(
+        screen.getByRole('button', { name: 'Вставлено в черновик' }),
+    ).toBeDisabled();
+
+    expect(
+        screen.getByRole('button', { name: 'Доделать 7 записей' }),
+    ).toBeEnabled();
+});
+
 it('offers an actionable retry and preview for an invalid exercise without restarting it', () => {
     const retry = vi.fn();
     render(
@@ -523,6 +585,74 @@ it('keeps insertion unavailable in a prepared-content preview', () => {
     expect(
         screen.queryByRole('button', { name: /Insert|Save|Check with AI/ }),
     ).not.toBeInTheDocument();
+});
+
+it('offers insertion only for the matching authorized vocabulary checkpoint in preview', () => {
+    const run: GenerationRunSummary = {
+        ...lessonRun,
+        state: 'paused',
+        pauseReason: 'technical-failure',
+        completedTaskCount: 0,
+        totalTaskCount: 1,
+        tasks: [
+            {
+                id: 'terms',
+                kind: 'vocabulary',
+                label: 'Lexique politique',
+                status: 'failed',
+                completedUnitCount: 93,
+                totalUnitCount: 100,
+            },
+        ],
+    };
+    const preview = {
+        ...prepared,
+        runId: run.id,
+        revision: run.revision,
+        parts: [
+            {
+                ...prepared.parts[0]!,
+                taskId: 'terms',
+                complete: false,
+                completedUnitCount: 93,
+                totalUnitCount: 100,
+            },
+        ],
+    };
+    const props = {
+        run,
+        preview,
+        open: true,
+        loading: false,
+        failed: false,
+        onClose: vi.fn(),
+        onRetry: vi.fn(),
+        renderBody: () => 'Prepared entries',
+        onInsertPrepared: vi.fn(),
+    };
+    const view = render(<LessonRunPreview {...props} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Insert 93 entries' }));
+    expect(props.onInsertPrepared).toHaveBeenCalledOnce();
+    view.unmount();
+    const stale = render(
+        <LessonRunPreview
+            {...props}
+            preview={{ ...preview, revision: run.revision + 1 }}
+        />,
+    );
+
+    expect(
+        screen.queryByRole('button', { name: 'Insert 93 entries' }),
+    ).toBeNull();
+
+    expect(screen.queryByText('Prepared entries')).toBeNull();
+    stale.unmount();
+    render(<LessonRunPreview {...props} failed accessDenied />);
+    expect(
+        screen.queryByRole('button', { name: 'Insert 93 entries' }),
+    ).toBeNull();
+
+    expect(screen.queryByText('Prepared entries')).toBeNull();
 });
 
 it('offers partial vocabulary preview before any logical part has completed', () => {

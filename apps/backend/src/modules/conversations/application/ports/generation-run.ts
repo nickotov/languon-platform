@@ -108,6 +108,8 @@ export interface GenerationUnitAttempt extends Omit<
     listeningScript?: FrozenListeningScript;
     recordedAt: string;
     concludedAt?: string;
+    /** Later explicit generation command that authorized another attempt after known rejection. */
+    retriedByRequestId?: string;
 }
 
 export function acknowledgedGenerationAttempts(

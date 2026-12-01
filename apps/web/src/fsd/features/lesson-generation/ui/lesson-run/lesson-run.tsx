@@ -1,26 +1,16 @@
 import { conversationKeys } from '@/fsd/entities/conversation';
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import type {
-    ConversationEditorContext,
-    ConversationActionQuote,
-    GenerationRunSummary,
-} from '@languon/contracts';
-import type { ConversationSessionRequest } from '@/fsd/entities/conversation';
 import { Button, Dialog, DialogActions, InlineAlert } from '@/fsd/shared/ui';
 import { useI18n } from '@/fsd/shared/i18n';
 import { lessonRunsApi } from '../../api/lesson-runs-api';
-import type { LessonRunAction } from '../../types';
+import type { LessonRunProps } from './types';
 import { lessonRunCopy } from '../../lib/lesson-run-copy';
 import { LessonRunCard } from '../lesson-run-card/lesson-run-card';
 import { LessonRunRevision } from '../lesson-run-revision/lesson-run-revision';
 import { LessonRunPreview } from '../lesson-run-preview/lesson-run-preview';
+import { usePreparedVocabularyInsertion } from '../../hooks/use-prepared-vocabulary-insertion';
 import { useLessonPreview } from '../../hooks/use-lesson-preview';
-import type {
-    LessonPreviewSelection,
-    CompletedLessonRenderer,
-    PreparedLessonRenderer,
-} from '../../types';
 
 export function LessonRun({
     run,
@@ -37,29 +27,11 @@ export function LessonRun({
     onAction,
     onAdjust,
     captureSourceContext,
+    preparedDraft,
     previewSelection,
     renderPreparedBody,
     renderCompletedLesson,
-}: {
-    run: GenerationRunSummary;
-    result?: ReactNode;
-    actorId: string;
-    request: ConversationSessionRequest;
-    busy: boolean;
-    reconnecting: boolean;
-    stopping: boolean;
-    recordingPending?: boolean;
-    updatedRecordingQuote?: ConversationActionQuote | null;
-    actionNotice?: ReactNode;
-    continueBlocked: boolean;
-    onAction(action: LessonRunAction, confirmedQuoteId?: string): void;
-    onAdjust(run: GenerationRunSummary): void;
-    captureSourceContext?:
-        (() => Promise<ConversationEditorContext | undefined>) | undefined;
-    previewSelection?: LessonPreviewSelection | undefined;
-    renderPreparedBody?: PreparedLessonRenderer | undefined;
-    renderCompletedLesson?: CompletedLessonRenderer | undefined;
-}) {
+}: LessonRunProps) {
     const { locale } = useI18n();
     const copy = lessonRunCopy(locale);
     const [dismissedCandidate, setDismissedCandidate] = useState<string | null>(
@@ -82,6 +54,13 @@ export function LessonRun({
         actorId,
         request,
         open: previewOpen && !finalProposalId,
+    });
+    const insertion = usePreparedVocabularyInsertion({
+        run,
+        actorId,
+        draft: preparedDraft,
+        readPreview: preview.refetch,
+        disabled: busy || reconnecting || preview.accessDenied,
     });
     const detail = useQuery({
         queryKey: conversationKeys.lessonRun(
@@ -209,6 +188,7 @@ export function LessonRun({
     return (
         <>
             <LessonRunCard
+                {...insertion.actions}
                 run={run}
                 result={result}
                 busy={busy || capturing}
@@ -233,6 +213,11 @@ export function LessonRun({
                 }
             >
                 {actionNotice}
+                {insertion.failed && (
+                    <InlineAlert tone='error'>
+                        {copy.insertPreparedFailed}
+                    </InlineAlert>
+                )}
                 {captureFailed && (
                     <InlineAlert tone='warning'>
                         {copy.selectionRequired}
@@ -253,6 +238,10 @@ export function LessonRun({
                 renderCompletedLesson?.(finalProposalId, closePreview)}
             {!finalProposalId && renderPreparedBody && (
                 <LessonRunPreview
+                    {...insertion.actions}
+                    insertPreparedError={
+                        insertion.failed ? copy.insertPreparedFailed : undefined
+                    }
                     run={run}
                     preview={preview.data}
                     open={previewOpen && run.state !== 'discarded'}

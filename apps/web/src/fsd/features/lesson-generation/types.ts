@@ -23,6 +23,13 @@ export type LessonPreviewSelection = {
     select(runId: string | null): void;
 };
 
+export type PreparedVocabularyDraft = {
+    noteId: string;
+    branchId: string;
+    contains(blockId: string): boolean;
+    append(block: Extract<LearningBlock, { type: 'vocabulary' }>): boolean;
+};
+
 export type LessonRunAction =
     | {
           kind: 'continue';

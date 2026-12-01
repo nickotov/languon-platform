@@ -584,6 +584,15 @@ export const flows = [
         prerequisite: 'deterministic-assistant',
     },
     {
+        id: 'knowledge-partial-vocabulary-recovery',
+        minimumTests: 1,
+        app: 'assistant',
+        file: 'knowledge-workspace.journeys.spec.ts',
+        env: { CONTEXTUAL_VOCABULARY_WALLET_FIXTURE: 'customer' },
+        grep: 'a paused vocabulary translation can insert 93 entries and finish the remaining seven',
+        prerequisite: 'deterministic-assistant',
+    },
+    {
         id: 'knowledge-block-revision-copy',
         minimumTests: 1,
         app: 'assistant',

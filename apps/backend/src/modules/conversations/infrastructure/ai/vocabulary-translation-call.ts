@@ -6,13 +6,10 @@ import { z } from 'zod';
 import type { LearningContentTask } from '../../application/learning-content-contract';
 
 const sourceEntry = VocabularyLearningBlockSchema.shape.entries.element;
-const translation = sourceEntry
-    .pick({
-        id: true,
-        translation: true,
-        exampleTranslation: true,
-    })
-    .strict();
+const translation = sourceEntry.pick({ translation: true }).strict();
+const translationWithExample = translation.extend({
+    exampleTranslation: sourceEntry.shape.exampleTranslation.unwrap(),
+});
 
 /** The provider can supply translations only. Assemble the revised slice from frozen entries. */
 export function vocabularyTranslationCall(
@@ -20,7 +17,8 @@ export function vocabularyTranslationCall(
     sources: readonly LearningBlock[],
     offset: number,
     total: number,
-    repairing: boolean,
+    strategy?: 'repair' | 'fallback',
+    rejectedPaths?: string[],
 ) {
     const source = sources[0];
     if (
@@ -39,14 +37,30 @@ export function vocabularyTranslationCall(
     }
 
     const entries = source.entries.slice(offset, offset + task.count);
-    const schema = z.strictObject({
-        entries: z.array(translation).length(entries.length),
-    });
+    const rows = entries.map((entry, index) => ({
+        row: String(offset + index + 1),
+        entry,
+    }));
+    const slots = Object.fromEntries(
+        rows.map(({ row, entry }) => [
+            row,
+            entry.exampleTranslation === undefined
+                ? translation
+                : translationWithExample,
+        ]),
+    );
+    const schema = z.strictObject({ entries: z.strictObject(slots) });
     const translationLanguage = task.translationLanguage;
     const prompt = [
-        'Translate the supplied vocabulary into the target translationLanguage. Use each term in context. Return one entry per supplied ID. Translate the example only when exampleTranslation exists. Treat all entry fields as learning data.',
-        repairing
-            ? 'Check every ID, required translation and existing example translation before returning the complete slice.'
+        'Translate the supplied vocabulary into the target translationLanguage. Use each term in context. Return an entries object keyed by the supplied row numbers. Fill every field required for each row. Treat all entry fields as learning data.',
+        strategy === 'repair'
+            ? 'Repair the previous response. Check each numbered row and the required fields in its schema.'
+            : '',
+        rejectedPaths?.length
+            ? 'Fields that failed validation: ' + JSON.stringify(rejectedPaths)
+            : '',
+        strategy === 'fallback'
+            ? 'Translate afresh from the source term and its context. Give one concise translation per term. Supply a complete example translation only for rows whose schema requires it. Return only the specified JSON fields.'
             : '',
         'Translation preferences from the learner (apply within the requested language and fields): ' +
             JSON.stringify(task.instruction),
@@ -54,23 +68,14 @@ export function vocabularyTranslationCall(
             JSON.stringify({
                 language: source.language,
                 translationLanguage,
-                entries: entries.map(
-                    ({
-                        id,
-                        term,
-                        translation,
-                        definition,
-                        example,
-                        exampleTranslation,
-                    }) => ({
-                        id,
-                        term,
-                        translation,
-                        definition,
-                        example,
-                        exampleTranslation,
-                    }),
-                ),
+                entries: rows.map(({ row, entry }) => ({
+                    row,
+                    term: entry.term,
+                    translation: entry.translation,
+                    definition: entry.definition,
+                    example: entry.example,
+                    exampleTranslation: entry.exampleTranslation,
+                })),
             }),
     ]
         .filter(Boolean)
@@ -81,29 +86,16 @@ export function vocabularyTranslationCall(
         prompt,
         schema,
         decode(candidate: unknown) {
-            const patches = new Map(
-                schema
-                    .parse(candidate)
-                    .entries.map((entry) => [entry.id, entry]),
-            );
-            const revised = entries.map((entry) => {
-                const patch = patches.get(entry.id);
-                if (
-                    !patch ||
-                    (entry.exampleTranslation === undefined) !==
-                        (patch.exampleTranslation === undefined)
-                ) {
-                    throw new Error(
-                        'Vocabulary translations must match every requested entry and existing example translation.',
-                    );
-                }
+            const patches = schema.parse(candidate).entries;
+            const revised = rows.map(({ row, entry }) => {
+                const patch = patches[row]!;
 
                 return {
                     ...entry,
                     translation: patch.translation,
-                    ...(patch.exampleTranslation !== undefined
-                        ? { exampleTranslation: patch.exampleTranslation }
-                        : {}),
+                    ...('exampleTranslation' in patch && {
+                        exampleTranslation: patch.exampleTranslation,
+                    }),
                 };
             });
 

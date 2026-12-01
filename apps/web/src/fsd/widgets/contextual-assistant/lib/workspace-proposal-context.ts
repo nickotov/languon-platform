@@ -8,6 +8,24 @@ import type { useAssistantPanel } from '../hooks/use-assistant-panel';
 import { appendGeneratedMention } from './prompt-block-selection';
 import { promptCopy } from './prompt-copy';
 
+export function preparedVocabularyDraft(
+    workspace: ContextualAssistantProps['workspace'],
+    props: Pick<ContextualAssistantProps, 'source' | 'blocks'>,
+) {
+    const context = workspace?.contentProposalContext;
+    if (!context?.appendPreparedVocabulary || context.disabled) {
+        return;
+    }
+
+    return {
+        noteId: props.source.id,
+        branchId: context.branchId,
+        contains: (id: string) =>
+            Boolean(props.blocks?.some((block) => block.id === id)),
+        append: context.appendPreparedVocabulary,
+    };
+}
+
 export function workspaceProposalContext(
     workspace: ContextualAssistantProps['workspace'],
     blocks: ContextualAssistantProps['blocks'],

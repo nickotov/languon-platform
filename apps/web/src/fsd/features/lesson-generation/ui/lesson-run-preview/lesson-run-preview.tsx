@@ -4,6 +4,7 @@ import type {
 } from '@languon/contracts';
 import { Button, PanelPage, InlineAlert, LoadingState } from '@/fsd/shared/ui';
 import { useI18n } from '@/fsd/shared/i18n';
+import { partialVocabularyProgress } from '../../lib/lesson-run-recovery-label';
 import { lessonRunCopy } from '../../lib/lesson-run-copy';
 import { preparedLessonSections } from '../../lib/prepared-lesson-sections';
 import type { PreparedLessonRenderer } from '../../types';
@@ -19,6 +20,10 @@ export function LessonRunPreview({
     onClose,
     onRetry,
     renderBody,
+    onInsertPrepared,
+    insertingPrepared,
+    preparedInserted,
+    insertPreparedError,
 }: {
     run: GenerationRunSummary;
     preview: GenerationRunPreview | undefined;
@@ -29,6 +34,10 @@ export function LessonRunPreview({
     onClose(): void;
     onRetry(): void;
     renderBody: PreparedLessonRenderer;
+    onInsertPrepared?: (() => void) | undefined;
+    insertingPrepared?: boolean | undefined;
+    preparedInserted?: boolean | undefined;
+    insertPreparedError?: string | undefined;
 }) {
     const { locale } = useI18n();
     const copy = lessonRunCopy(locale);
@@ -36,20 +45,61 @@ export function LessonRunPreview({
         return null;
     }
 
-    const sections = preview?.parts.length
-        ? preparedLessonSections(run, preview)
+    const currentPreview =
+        !accessDenied &&
+        preview?.runId === run.id &&
+        preview.revision === run.revision
+            ? preview
+            : undefined;
+    const sections = currentPreview?.parts.length
+        ? preparedLessonSections(run, currentPreview)
         : undefined;
+    const vocabulary = partialVocabularyProgress(run);
+    const preparedPart = currentPreview?.parts.find(
+        (part) => part.taskId === run.tasks[0]?.id,
+    );
+    const insertable =
+        vocabulary &&
+        onInsertPrepared &&
+        preparedPart?.completedUnitCount === vocabulary.ready;
 
     return (
         <PanelPage
             title={copy.previewTitle}
             backLabel={copy.backToChat}
             onBack={onClose}
+            footer={
+                insertable && (
+                    <Button
+                        size='compact'
+                        onClick={onInsertPrepared}
+                        disabled={
+                            insertingPrepared ||
+                            preparedInserted ||
+                            loading ||
+                            failed
+                        }
+                    >
+                        {preparedInserted
+                            ? copy.preparedInserted
+                            : copy.insertEntries(vocabulary.ready)}
+                    </Button>
+                )
+            }
         >
             <p className={styles.note}>
-                {copy.progress(run.completedTaskCount, run.totalTaskCount)}
+                {vocabulary
+                    ? copy.entryProgress(vocabulary.ready, vocabulary.total)
+                    : copy.progress(run.completedTaskCount, run.totalTaskCount)}
             </p>
-            <p className={styles.note}>{copy.previewNote}</p>
+            <p className={styles.note}>
+                {vocabulary && onInsertPrepared
+                    ? copy.partialInsertNote
+                    : copy.previewNote}
+            </p>
+            {insertPreparedError && (
+                <InlineAlert tone='warning'>{insertPreparedError}</InlineAlert>
+            )}
             {loading && !preview && (
                 <LoadingState>{copy.previewLoading}</LoadingState>
             )}
@@ -71,7 +121,7 @@ export function LessonRunPreview({
                 <section className={styles.part} key={task.id}>
                     <h2 dir='auto'>{task.label}</h2>
                     {part && renderBody(part.body, dependencies)}
-                    {!part?.complete && (
+                    {!part?.complete && !insertable && (
                         <p className={styles.pending}>{copy.previewPending}</p>
                     )}
                 </section>

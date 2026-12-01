@@ -19,6 +19,10 @@ export function lessonRunNotice(
         return copy.repairing;
     }
 
+    if (run.canRetryRemainingTranslation) {
+        return copy.translationIncomplete;
+    }
+
     if (
         run.pauseReason === 'technical-failure' &&
         run.tasks.length === 1 &&

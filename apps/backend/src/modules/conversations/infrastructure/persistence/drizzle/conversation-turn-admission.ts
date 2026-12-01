@@ -148,6 +148,7 @@ export async function conversationSubmit(
                       access,
                       id,
                       generation,
+                      input.requestId,
                   )
                 : undefined;
 

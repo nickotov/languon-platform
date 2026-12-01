@@ -1,3 +1,6 @@
+import type { LearningBlock } from '@languon/contracts';
+import type { GenerationUnitAttempt } from './ports/generation-run';
+import { translationRecoveryUnits } from './translation-recovery';
 import { generationFingerprint } from './generation-run-revisions';
 import { exerciseActivitySequence } from './exercise-activity-allocation';
 import type {
@@ -13,6 +16,7 @@ import {
 export interface LearningContentBatch {
     brief: LearningContentBrief;
     vocabularyPart?: { taskId: string; offset: number; total: number };
+    singleTranslationRecovery?: true;
     exercisePart?: { taskId: string; offset: number; total: number };
 }
 
@@ -335,7 +339,11 @@ export function remainingLearningBatches(
     completed: {
         completedTaskIds?: readonly string[];
         completedBatchKeys?: readonly string[];
-        completed?: readonly { taskId: string; blocks: readonly unknown[] }[];
+        completed?: readonly {
+            taskId: string;
+            blocks: readonly LearningBlock[];
+        }[];
+        unitAttempts?: readonly GenerationUnitAttempt[];
     },
 ) {
     const plan = planLearningContentBatches(
@@ -366,14 +374,30 @@ export function remainingLearningBatches(
 
         const batch = { ...original, brief: { ...original.brief, tasks } };
 
-        return isLearningContentBatchCompleted(
-            batch,
-            generationFingerprint(batch),
-            completeBatches,
-            counts,
-        )
-            ? []
-            : [batch];
+        if (
+            isLearningContentBatchCompleted(
+                batch,
+                generationFingerprint(batch),
+                completeBatches,
+                counts,
+            )
+        ) {
+            return [];
+        }
+
+        if (durable && tasks[0]?.vocabularyEdit && batch.vocabularyPart) {
+            const previous = completed.completed?.find(
+                (item) => item.taskId === tasks[0]!.id,
+            )?.blocks[0];
+
+            return translationRecoveryUnits(
+                batch,
+                completed.unitAttempts ?? [],
+                previous?.type === 'vocabulary' ? previous.entries.length : 0,
+            );
+        }
+
+        return [batch];
     });
 
     return { ...plan, batches };

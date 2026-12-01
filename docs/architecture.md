@@ -609,9 +609,13 @@ while reconnecting. Summary and preview parts follow canonical output
 order; unit counts cover exercises and vocabulary entries, including partial
 vocabulary batches up to the existing 200-entry limit. Access-denied preview
 responses remove cached private content and disable retries for that scope. The
-existing safe renderer displays prepared content without insertion, persisted
-practice, paid checking or library-copy authority.
-Complete aggregate validation still creates the sole insertable mixed proposal;
+existing safe renderer displays private prepared content. For a paused standalone
+vocabulary run, the owner can explicitly insert a validated prefix as an
+independent working-draft block. The editor rechecks the owner-authorized
+preview, task, revision and counts and remaps block and entry identities. The
+private checkpoint remains available for continued generation. [ADR-0070](adr/0070-partial-vocabulary-recovery.md)
+
+Complete aggregate validation creates the insertable mixed proposal.
 The owner reviews logical parts in the AI panel using the read-only Knowledge editor. An insertion command applies one part or all missing parts to the working draft, checks source dependencies and deduplicates network retries. Publishing still requires Save. [ADR-0064](adr/0064-logical-lesson-parts-in-the-workspace.md)
 
 Safe failure metadata contains only a bounded category and allowlisted field paths:

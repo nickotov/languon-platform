@@ -7,6 +7,7 @@ surfaces:
     - browser
     - api
 source_paths:
+    - .agent/features/081-partial-vocabulary-recovery/**
     - .agent/features/080-generated-block-operations/**
     - .agent/features/074-intent-driven-listening/**
     - .agent/features/073-listening-exercises/**
@@ -63,7 +64,9 @@ e2e_scenarios:
     - workspace-intent-content-generation
     - workspace-large-vocabulary-generation
     - workspace-generated-vocabulary-versions
+    - workspace-partial-vocabulary-recovery
 related_features:
+    - partial-vocabulary-recovery
     - generated-block-operations
     - knowledge-document-embeds
     - listening-exercises
@@ -302,7 +305,13 @@ access. Cancelling insertion/preview leaves the draft editable.
 5. Review and explicitly apply the complete proposal. Verify the working draft
    changes, then select **Save** separately to publish. A failed or incomplete
    generation offers retry or a request adjustment; it does not report success
-   with a Markdown exercise list or a partial proposal.
+   with a Markdown exercise list or a partial proposal. When a vocabulary
+   translation pauses after validating some entries, the recovery card shows
+   the count ready and the count remaining. Choose **View prepared content** to
+   inspect the validated entries, then **Insert 93 entries** to copy them into
+   the draft as a separate list. Select **Finish remaining 7 entries** and
+   confirm the budget if prompted to resume from the validated prefix. The counts reflect
+   that run, and the original source version remains available for review.
 6. After applying and saving the 100-entry vocabulary block, request a new
    10-entry vocabulary block for a different topic using the established language
    pair. The current editor remains complete; the earlier count does not replace
@@ -505,6 +514,12 @@ The owner-scoped `/conversations/:id/generation-runs` list and `/:runId` detail 
   mentions the Russian version in a new message, reviews a recall exercise
   grounded in that exact vocabulary entry, and inserts the revised list beside
   the saved original.
+- `workspace-partial-vocabulary-recovery` rejects the final batch and exhausts
+  the automatic retries for its first remaining entry. After reloading the
+  paused run, the learner reviews 93 validated entries, inserts a separate
+  list, finishes seven, and reviews the complete revision.
+  The original entry IDs, order, and all 93 accepted translations are retained
+  by the completed proposal. Explicit Save publishes the separate draft list.
 - `workspace-large-vocabulary-generation` requests 100 shopping words with a
   funded learner wallet and a smaller per-action credit preference. An invalid
   first plan is corrected in the same turn. The learner submits one request,

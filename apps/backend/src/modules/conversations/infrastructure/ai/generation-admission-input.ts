@@ -47,7 +47,11 @@ function prepareGenerationWork(context: GenerationExecutionContext) {
         );
     }
 
-    const planned = remainingLearningBatches(prepared.brief, true, restored);
+    const planned = remainingLearningBatches(prepared.brief, true, {
+        ...restored,
+        unitAttempts: context.unitAttempts ?? [],
+    });
+
     if (!planned) {
         throw new ConversationError(
             'generation_scope_change',

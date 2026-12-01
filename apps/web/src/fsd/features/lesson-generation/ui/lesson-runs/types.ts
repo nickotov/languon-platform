@@ -8,6 +8,7 @@ import type {
     LessonPreviewSelection,
     CompletedLessonRenderer,
     PreparedLessonRenderer,
+    PreparedVocabularyDraft,
 } from '../../types';
 
 export type LessonRunsProps = {
@@ -21,6 +22,7 @@ export type LessonRunsProps = {
     captureSourceContext?:
         (() => Promise<ConversationEditorContext | undefined>) | undefined;
     previewSelection?: LessonPreviewSelection | undefined;
+    preparedDraft?: PreparedVocabularyDraft | undefined;
     renderPreparedBody?: PreparedLessonRenderer | undefined;
     renderCompletedLesson?: CompletedLessonRenderer | undefined;
 };

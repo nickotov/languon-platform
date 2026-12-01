@@ -444,7 +444,15 @@ export function fixtureRequestResolution(question: string, prompt: unknown) {
             question,
         );
 
-    if (question === 'Good, but the translations should be in Russian.') {
+    const recoveryCase =
+        /^Translate the shopping vocabulary to Russian \(recovery fixture (\d+)\)\.$/u.exec(
+            question,
+        )?.[1];
+
+    if (
+        question === 'Good, but the translations should be in Russian.' ||
+        recoveryCase
+    ) {
         const messages = Array.isArray(prompt) ? prompt : [];
         const user = messages.findLast((message) => message.role === 'user');
         const text =
@@ -480,8 +488,9 @@ export function fixtureRequestResolution(question: string, prompt: unknown) {
                     kind: 'translate-vocabulary',
                     sources: [{ kind: 'proposal', proposalId, blockId }],
                     dependsOn: [],
-                    instruction:
-                        'Translate the existing vocabulary and example translations into Russian.',
+                    instruction: recoveryCase
+                        ? `Translate the existing vocabulary and examples into Russian (recovery fixture ${recoveryCase}).`
+                        : 'Translate the existing vocabulary and example translations into Russian.',
                     translationLanguage: 'ru',
                 },
             ],
@@ -669,6 +678,24 @@ export function fixtureRequestResolution(question: string, prompt: unknown) {
     };
 }
 
+const rejectedSingletons = new Map<string, number>();
+
+function rejectsFinalTranslation(prompt: string, rows: { row: string }[]) {
+    const recoveryCase = /recovery fixture (\d+)/u.exec(prompt)?.[1];
+    if (!recoveryCase || !rows.some(({ row }) => row === '94')) {
+        return false;
+    }
+
+    if (rows.length > 1) {
+        return true;
+    }
+
+    const remaining = rejectedSingletons.get(recoveryCase) ?? 3;
+    rejectedSingletons.set(recoveryCase, Math.max(remaining - 1, 0));
+
+    return remaining > 0;
+}
+
 export function fixtureAuthoringOutput(prompt: unknown) {
     const messages = Array.isArray(prompt) ? prompt : [];
     const texts = messages.flatMap((message) => {
@@ -691,9 +718,11 @@ export function fixtureAuthoringOutput(prompt: unknown) {
             .find((line: string) => line.startsWith(markerTranslation));
 
         if (input) {
-            return translatedShoppingEntries(
-                JSON.parse(input.slice(markerTranslation.length)),
-            );
+            const batch = JSON.parse(input.slice(markerTranslation.length));
+
+            return rejectsFinalTranslation(text, batch.entries)
+                ? { entries: {} }
+                : translatedShoppingEntries(batch);
         }
     }
 

@@ -3,6 +3,7 @@ import type { BlockInsertionBookmark } from '../../../lib/block-insertion-bookma
 import type {
     KnowledgeContentProposal,
     KnowledgeWorkingBranch,
+    LearningBlock,
     KnowledgeNode,
 } from '@languon/contracts';
 import type { LearningBlockPlayback } from '@/fsd/entities/learning-blocks';
@@ -14,6 +15,9 @@ export type KnowledgeContentProposalContext = {
     branchVersion: number;
     workingDocument?: KnowledgeNode | undefined;
     disabled?: boolean | undefined;
+    appendPreparedVocabulary?(
+        block: Extract<LearningBlock, { type: 'vocabulary' }>,
+    ): boolean;
     captureInsertion?(): BlockInsertionBookmark | null;
     refreshLessonDraft?(): Promise<void>;
     beforeApply(): Promise<{ branchId: string; version: number }>;

@@ -12,6 +12,20 @@ const en = {
     discarded: 'Lesson discarded',
     details: 'Plan and details',
     continue: 'Continue',
+    partialVocabulary: 'Vocabulary list partially ready',
+    translationIncomplete:
+        'The remaining translations need another attempt. Your validated entries are saved.',
+    finishEntries: (n: number) =>
+        n === 1
+            ? 'Finish the remaining entry'
+            : `Finish remaining ${n} entries`,
+    insertEntries: (n: number) =>
+        `Insert ${n} ${n === 1 ? 'entry' : 'entries'}`,
+    preparedInserted: 'Inserted into draft',
+    partialInsertNote:
+        'Insert these entries as a separate list in your draft. Select Save to publish.',
+    insertPreparedFailed:
+        'Couldn’t insert the entries into your draft. Please try again.',
     invalidVocabularyAdjust:
         'Some generated entries could not be validated. Adjust the plan to try again.',
     invalidVocabularyRetry:
@@ -175,7 +189,32 @@ const en = {
     discardNote:
         'Prepared content will be removed. Previous charges remain. This does not change your document.',
 };
+const russianEntryPlural = new Intl.PluralRules('ru');
+function russianEntries(n: number) {
+    const form = russianEntryPlural.select(n);
+    if (form === 'one') {
+        return `${n} запись`;
+    }
+
+    if (form === 'few') {
+        return `${n} записи`;
+    }
+
+    return `${n} записей`;
+}
+
 const ru: typeof en = {
+    partialVocabulary: 'Список готов частично',
+    translationIncomplete:
+        'Оставшиеся переводы нужно попробовать ещё раз. Проверенные записи сохранены.',
+    finishEntries: (n: number) => `Доделать ${russianEntries(n)}`,
+    insertEntries: (n: number) => `Вставить ${russianEntries(n)}`,
+    preparedInserted: 'Вставлено в черновик',
+    partialInsertNote:
+        'Готовые записи можно вставить в черновик отдельным списком. Чтобы опубликовать его, нажмите «Сохранить».',
+    insertPreparedFailed:
+        'Не удалось вставить записи в черновик. Попробуйте ещё раз.',
+
     recordingBudget:
         'В этот бюджет входят оставшиеся материалы урока и озвучивание.',
     capacity:
