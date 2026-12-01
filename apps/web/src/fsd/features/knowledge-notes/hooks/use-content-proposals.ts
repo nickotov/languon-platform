@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+    useInfiniteQuery,
+    useQueryClient,
+    type InfiniteData,
+} from '@tanstack/react-query';
 import { BrowserApiError } from '@languon/browser-auth';
 import type { ConversationSessionRequest } from '@/fsd/entities/conversation';
 import { contentProposalsApi } from '../api/content-proposals-api';
@@ -22,11 +26,20 @@ export function useContentProposals({
         () => ['knowledge-content-proposals', actorId, conversationId],
         [actorId, conversationId],
     );
-    const query = useQuery({
+    const query = useInfiniteQuery({
         queryKey,
         // The request has its own bounded timeout. Keeping it alive across a
         // StrictMode effect replay lets Query coalesce the initial history read.
-        queryFn: () => contentProposalsApi.list(request!, conversationId!),
+        initialPageParam: undefined as string | undefined,
+        queryFn: ({ pageParam }) =>
+            contentProposalsApi.list(
+                request!,
+                conversationId!,
+                undefined,
+                undefined,
+                pageParam,
+            ),
+        getNextPageParam: (page) => page.nextCursor,
         enabled: Boolean(request && conversationId),
         retry: false,
         staleTime: Infinity,
@@ -42,7 +55,7 @@ export function useContentProposals({
     });
 
     const refresh = useCallback(
-        async (requiredTurnIds?: readonly string[]) => {
+        async (completions?: string[]) => {
             const pending = client
                 .getQueryCache()
                 .find({ queryKey, exact: true });
@@ -53,18 +66,26 @@ export function useContentProposals({
                 await pending.promise?.catch(() => undefined);
             }
 
-            if (requiredTurnIds?.length) {
+            if (
+                completions?.length &&
+                !completions.some((key) => key.endsWith(':reconcile'))
+            ) {
                 const cached =
                     client.getQueryData<
-                        Awaited<ReturnType<typeof contentProposalsApi.list>>
+                        InfiniteData<
+                            Awaited<ReturnType<typeof contentProposalsApi.list>>
+                        >
                     >(queryKey);
-                const alreadyLoaded = requiredTurnIds.every((turnId) =>
-                    cached?.proposals.some(
-                        (proposal) => proposal.turnId === turnId,
-                    ),
-                );
 
-                if (alreadyLoaded) {
+                if (
+                    completions.every((id) =>
+                        cached?.pages.some((page) =>
+                            page.proposals.some(
+                                (result) => result.turnId === id,
+                            ),
+                        ),
+                    )
+                ) {
                     return;
                 }
             }
@@ -106,8 +127,29 @@ export function useContentProposals({
         query.error instanceof BrowserApiError &&
         [401, 403, 404].includes(query.error.status);
 
+    const data = useMemo(
+        () =>
+            query.data
+                ? {
+                      proposals: query.data.pages.flatMap(
+                          (page) => page.proposals,
+                      ),
+                  }
+                : undefined,
+        [query.data],
+    );
+
     return {
-        data: query.isError ? undefined : query.data,
+        loadEarlier:
+            !accessDenied && query.hasNextPage
+                ? () => {
+                      void query.fetchNextPage({ cancelRefetch: false });
+                  }
+                : undefined,
+        data:
+            accessDenied || (query.isError && !query.isFetchNextPageError)
+                ? undefined
+                : data,
         accessDenied,
         isError: query.isError,
         isFetching: query.isFetching,

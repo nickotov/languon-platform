@@ -88,6 +88,7 @@ export function conversationAdmission(availability: TextAiAvailabilityPolicy) {
             forceConfirmation?: boolean;
             mayGenerateLesson?: boolean;
             vocabularyWallet?: true;
+            mayTranslateVocabulary?: true;
             listeningTextCalls?: ReturnType<typeof prospectiveLessonCalls>;
             minimumOutputTokens?: number;
             inputTokenBound?: number;
@@ -877,6 +878,14 @@ export function conversationAdmission(availability: TextAiAvailabilityPolicy) {
                 : {}),
             actionAccountingVersion: 1,
             generationAuthorizationFingerprint,
+            // A contextual edit is identified only after planning. This conditional
+            // ceiling never increases the planner hold or authorizes another task.
+            ...(input.mayTranslateVocabulary && !combined && !automatic
+                ? {
+                      translationMaximumCreditsMilli:
+                          vocabularyMaximumCreditsMilli.toString(),
+                  }
+                : {}),
             ...(input.mayGenerateLesson && vocabularyWallet && !combined
                 ? {
                       vocabularyMaximumCreditsMilli:

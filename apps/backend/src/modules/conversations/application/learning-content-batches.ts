@@ -261,6 +261,17 @@ export function planLearningContentBatches(
             continue;
         }
 
+        if (task.vocabularyEdit) {
+            const fragments = splitVocabulary(task);
+            if (!fragments) {
+                return null;
+            }
+
+            flushPending();
+            batches.push(...fragments);
+            continue;
+        }
+
         if (task.kind === 'audio') {
             flushPending();
             batches.push({ brief: { tasks: [task] } });

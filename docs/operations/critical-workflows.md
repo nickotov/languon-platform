@@ -103,6 +103,7 @@ Use `--list` for current entries. The initial registry covers:
 - Large vocabulary requests use available credits across metered stages to produce
   a complete 100-entry list. The learner explicitly applies and saves it, then reloads
   (`knowledge-large-vocabulary-generation`).
+- Revise translations in an uninserted vocabulary proposal, review both versions and insert the selected version (`knowledge-generated-block-operations`).
 - Interactive workbook block authoring and uploaded audio, saved private practice,
   confirmed erasure of personal exercise attempts, ordered shared reading,
   independent copies, revocation and inert hostile text.

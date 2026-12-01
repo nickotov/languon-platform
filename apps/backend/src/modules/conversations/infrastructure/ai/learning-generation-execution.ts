@@ -1,3 +1,4 @@
+import { generationProposalTarget } from '../../application/learning-content-plan-sources';
 import type { StructuredFinishReason } from './structured-output-diagnostics';
 import { generationRevisionCall } from '../../application/generation-revision-call';
 import { ConversationError } from '../../domain/conversation';
@@ -159,13 +160,17 @@ export async function executePreparedGeneration(
             throw new Error('Content proposal authority is unavailable.');
         }
 
+        const proposal = {
+            ...result.proposal,
+            ...generationProposalTarget(context.plan, context.sources),
+        };
         const receipt = await publishLearningProposal(
             {
                 publish: input.onContentProposal,
                 signal,
                 ...(input.onTool ? { onTool: input.onTool } : {}),
             },
-            result.proposal,
+            proposal,
             result.summary,
         ).catch((error: unknown) => {
             signal.throwIfAborted();

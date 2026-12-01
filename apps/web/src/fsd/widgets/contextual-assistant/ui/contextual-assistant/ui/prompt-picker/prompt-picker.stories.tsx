@@ -37,6 +37,16 @@ function Example() {
                             title: 'A conversation with the librarian',
                         },
                     ]}
+                    generated={[
+                        {
+                            id: 'conditionnel',
+                            proposalId: 'grammar-version',
+                            type: 'grammar',
+                            title: 'Le conditionnel',
+                            hasVersions: false,
+                            versionLabel: 'Nov 12, 2026',
+                        },
+                    ]}
                     texts={<p>Your copied Texts appear here.</p>}
                     onExercise={select}
                     onBlock={select}
@@ -55,4 +65,11 @@ const meta = {
 } satisfies Meta<typeof Example>;
 
 export default meta;
-export const BrowseAndSearch: StoryObj<typeof meta> = {};
+export const BrowseAndSearch: StoryObj<typeof meta> = {
+    play: async ({ canvas, userEvent }) => {
+        await userEvent.type(canvas.getByRole('textbox'), 'conditionnel');
+        await userEvent.click(
+            canvas.getByRole('button', { name: /Le conditionnel/ }),
+        );
+    },
+};

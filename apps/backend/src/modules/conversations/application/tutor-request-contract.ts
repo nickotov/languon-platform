@@ -2,7 +2,10 @@ import { learningContentReplyLanguageSchema } from './learning-content-presentat
 import { z } from 'zod';
 import { LearningBlockSchema } from '@languon/contracts';
 import { AssistantLanguageSchema } from '@languon/contracts';
-import { LearningContentBriefSchema } from './learning-content-contract';
+import {
+    LearningContentBriefSchema,
+    LearningContentTaskSchema,
+} from './learning-content-contract';
 
 const responseText = z.string().trim().min(1).max(4_000);
 export const ExplanationLanguageOverrideSchema = z
@@ -29,7 +32,90 @@ const generation = {
         .optional(),
 };
 
-export const TutorRequestResolutionSchema = z.discriminatedUnion('kind', [
+const operationId = z.string().regex(/^[A-Za-z0-9_-]{1,80}$/u);
+const operationSource = z.discriminatedUnion('kind', [
+    z.strictObject({ kind: z.literal('draft'), blockId: z.uuid() }),
+    z.strictObject({
+        kind: z.literal('proposal'),
+        proposalId: z.uuid(),
+        blockId: z.uuid(),
+    }),
+]);
+const operation = {
+    id: operationId,
+    instruction: responseText,
+    sources: z.array(operationSource).max(8),
+    dependsOn: z.array(operationId).max(8),
+};
+
+export const BlockOperationsPlanSchema = z.strictObject({
+    kind: z.literal('block-operations'),
+    replyLanguage: learningContentReplyLanguageSchema,
+    explanationLanguageOverrides,
+    operations: z
+        .array(
+            z.discriminatedUnion('kind', [
+                z.strictObject({
+                    ...operation,
+                    kind: z.literal('translate-vocabulary'),
+                    translationLanguage:
+                        ExplanationLanguageOverrideSchema.shape.language,
+                }),
+                z.strictObject({
+                    ...operation,
+                    kind: z.literal('revise-block'),
+                }),
+                z.strictObject({
+                    ...operation,
+                    kind: z.literal('create'),
+                    task: LearningContentTaskSchema.omit({
+                        vocabularyEdit: true,
+                        source: true,
+                        sourceText: true,
+                        words: true,
+                        dependencies: true,
+                        speakerCount: true,
+                        maxDurationSeconds: true,
+                    }).extend({
+                        kind: z.enum([
+                            'vocabulary',
+                            'grammar',
+                            'bilingual-text',
+                            'exercises',
+                        ]),
+                    }),
+                }),
+            ]),
+        )
+        .min(1)
+        .max(8)
+        .refine((operations) => {
+            const earlier = new Set<string>();
+
+            return operations.every((operation) => {
+                if (
+                    earlier.has(operation.id) ||
+                    operation.dependsOn.some((id) => !earlier.has(id)) ||
+                    new Set(operation.dependsOn).size !==
+                        operation.dependsOn.length
+                ) {
+                    return false;
+                }
+
+                earlier.add(operation.id);
+
+                return true;
+            });
+        }, 'Each operation needs a unique ID and may reference only earlier results.'),
+});
+export type BlockOperationsPlan = z.infer<typeof BlockOperationsPlanSchema>;
+
+export const OrdinaryTutorRequestSchema = z.discriminatedUnion('kind', [
+    z.strictObject({
+        kind: z.literal('choose-block'),
+        question: responseText,
+        replyLanguage: learningContentReplyLanguageSchema,
+    }),
     z
         .object({
             kind: z.literal('generation-status'),
@@ -104,10 +190,31 @@ export const TutorRequestResolutionSchema = z.discriminatedUnion('kind', [
         })
         .strict(),
 ]);
+export const TutorRequestResolutionSchema = z.discriminatedUnion('kind', [
+    ...OrdinaryTutorRequestSchema.options,
+    BlockOperationsPlanSchema,
+]);
+/** Explicit generated references must travel through typed operations; older
+ * generation and editor-revision plans cannot preserve their version authority. */
+export const ReferencedTutorRequestSchema = z.discriminatedUnion('kind', [
+    BlockOperationsPlanSchema,
+    ...OrdinaryTutorRequestSchema.options.filter((option) => {
+        const kind = option.shape.kind.value;
+
+        return (
+            kind !== 'generate' &&
+            kind !== 'revise' &&
+            kind !== 'revise-blocks' &&
+            kind !== 'copy'
+        );
+    }),
+]);
+
 export type TutorRequestResolution = z.infer<
     typeof TutorRequestResolutionSchema
 >;
 
+export const blockOperationsMemoryPrefix = 'block-operations:';
 export const tutorRequestStateKey = 'learning-request:v1';
 export const TutorRequestStateSchema = z
     .object({

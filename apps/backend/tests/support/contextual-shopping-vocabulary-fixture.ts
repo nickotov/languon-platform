@@ -1,106 +1,110 @@
 import type { LearningContentTask } from '../../src/modules/conversations/application/learning-content-contract';
 
 const shoppingVocabulary = [
-    ['shop', 'магазин'],
-    ['store', 'магазин'],
-    ['customer', 'покупатель'],
-    ['cashier', 'кассир'],
-    ['checkout', 'касса'],
-    ['basket', 'корзина'],
-    ['cart', 'тележка'],
-    ['aisle', 'проход'],
-    ['shelf', 'полка'],
-    ['price', 'цена'],
-    ['discount', 'скидка'],
-    ['sale', 'распродажа'],
-    ['offer', 'предложение'],
-    ['coupon', 'купон'],
-    ['receipt', 'чек'],
-    ['refund', 'возврат денег'],
-    ['return', 'возврат товара'],
-    ['exchange', 'обмен'],
-    ['payment', 'оплата'],
-    ['cash', 'наличные'],
-    ['card', 'карта'],
-    ['change', 'сдача'],
-    ['total', 'итоговая сумма'],
-    ['tax', 'налог'],
-    ['bag', 'пакет'],
-    ['package', 'упаковка'],
-    ['brand', 'бренд'],
-    ['size', 'размер'],
-    ['colour', 'цвет'],
-    ['quality', 'качество'],
-    ['product', 'товар'],
-    ['item', 'предмет'],
-    ['stock', 'запас'],
-    ['delivery', 'доставка'],
-    ['order', 'заказ'],
-    ['purchase', 'покупка'],
-    ['buy', 'покупать'],
-    ['sell', 'продавать'],
-    ['pay', 'платить'],
-    ['cost', 'стоить'],
-    ['cheap', 'дешёвый'],
-    ['expensive', 'дорогой'],
-    ['affordable', 'доступный по цене'],
-    ['available', 'доступный'],
-    ['sold out', 'распродано'],
-    ['fitting room', 'примерочная'],
-    ['opening hours', 'часы работы'],
-    ['shopping list', 'список покупок'],
-    ['bargain', 'выгодная покупка'],
-    ['warranty', 'гарантия'],
-    ['department store', 'универмаг'],
-    ['supermarket', 'супермаркет'],
-    ['boutique', 'бутик'],
-    ['market stall', 'рыночный прилавок'],
-    ['window display', 'витрина'],
-    ['sales assistant', 'продавец-консультант'],
-    ['manager', 'управляющий'],
-    ['queue', 'очередь'],
-    ['counter', 'прилавок'],
-    ['cash register', 'кассовый аппарат'],
-    ['barcode', 'штрихкод'],
-    ['price tag', 'ценник'],
-    ['label', 'этикетка'],
-    ['cashback', 'кэшбэк'],
-    ['loyalty card', 'карта лояльности'],
-    ['membership', 'членство'],
-    ['gift card', 'подарочная карта'],
-    ['voucher', 'ваучер'],
-    ['clearance', 'распродажа остатков'],
-    ['special offer', 'специальное предложение'],
-    ['bulk purchase', 'оптовая покупка'],
-    ['unit price', 'цена за единицу'],
-    ['deposit', 'задаток'],
-    ['instalment', 'платёж в рассрочку'],
-    ['balance', 'остаток'],
-    ['contactless payment', 'бесконтактная оплата'],
-    ['bank transfer', 'банковский перевод'],
-    ['bill', 'счёт'],
-    ['invoice', 'счёт-фактура'],
-    ['gift wrap', 'подарочная упаковка'],
-    ['parcel', 'посылка'],
-    ['pickup point', 'пункт выдачи'],
-    ['shipping fee', 'стоимость доставки'],
-    ['tracking number', 'номер отслеживания'],
-    ['home delivery', 'доставка на дом'],
-    ['next-day delivery', 'доставка на следующий день'],
-    ['order confirmation', 'подтверждение заказа'],
-    ['return policy', 'правила возврата'],
-    ['exchange policy', 'правила обмена'],
-    ['return label', 'этикетка для возврата'],
-    ['damaged goods', 'повреждённые товары'],
-    ['defect', 'дефект'],
-    ['complaint', 'жалоба'],
-    ['customer service', 'служба поддержки'],
-    ['back order', 'заказ с отсроченной поставкой'],
-    ['restock', 'пополнять запасы'],
-    ['outlet', 'аутлет'],
-    ['shop online', 'покупать онлайн'],
-    ['compare prices', 'сравнивать цены'],
-    ['place an order', 'оформить заказ'],
+    ['shop', 'магазин', 'boutique'],
+    ['store', 'магазин', 'magasin'],
+    ['customer', 'покупатель', 'client'],
+    ['cashier', 'кассир', 'caissier'],
+    ['checkout', 'касса', 'caisse'],
+    ['basket', 'корзина', 'panier'],
+    ['cart', 'тележка', 'chariot'],
+    ['aisle', 'проход', 'rayon'],
+    ['shelf', 'полка', 'étagère'],
+    ['price', 'цена', 'prix'],
+    ['discount', 'скидка', 'remise'],
+    ['sale', 'распродажа', 'soldes'],
+    ['offer', 'предложение', 'offre'],
+    ['coupon', 'купон', 'coupon'],
+    ['receipt', 'чек', 'ticket de caisse'],
+    ['refund', 'возврат денег', 'remboursement'],
+    ['return', 'возврат товара', 'retour'],
+    ['exchange', 'обмен', 'échange'],
+    ['payment', 'оплата', 'paiement'],
+    ['cash', 'наличные', 'espèces'],
+    ['card', 'карта', 'carte'],
+    ['change', 'сдача', 'monnaie'],
+    ['total', 'итоговая сумма', 'total'],
+    ['tax', 'налог', 'taxe'],
+    ['bag', 'пакет', 'sac'],
+    ['package', 'упаковка', 'paquet'],
+    ['brand', 'бренд', 'marque'],
+    ['size', 'размер', 'taille'],
+    ['colour', 'цвет', 'couleur'],
+    ['quality', 'качество', 'qualité'],
+    ['product', 'товар', 'produit'],
+    ['item', 'предмет', 'article'],
+    ['stock', 'запас', 'stock'],
+    ['delivery', 'доставка', 'livraison'],
+    ['order', 'заказ', 'commande'],
+    ['purchase', 'покупка', 'achat'],
+    ['buy', 'покупать', 'acheter'],
+    ['sell', 'продавать', 'vendre'],
+    ['pay', 'платить', 'payer'],
+    ['cost', 'стоить', 'coûter'],
+    ['cheap', 'дешёвый', 'bon marché'],
+    ['expensive', 'дорогой', 'cher'],
+    ['affordable', 'доступный по цене', 'abordable'],
+    ['available', 'доступный', 'disponible'],
+    ['sold out', 'распродано', 'épuisé'],
+    ['fitting room', 'примерочная', 'cabine d’essayage'],
+    ['opening hours', 'часы работы', 'horaires d’ouverture'],
+    ['shopping list', 'список покупок', 'liste de courses'],
+    ['bargain', 'выгодная покупка', 'bonne affaire'],
+    ['warranty', 'гарантия', 'garantie'],
+    ['department store', 'универмаг', 'grand magasin'],
+    ['supermarket', 'супермаркет', 'supermarché'],
+    ['boutique', 'бутик', 'petite boutique'],
+    ['market stall', 'рыночный прилавок', 'étal'],
+    ['window display', 'витрина', 'vitrine'],
+    ['sales assistant', 'продавец-консультант', 'vendeur'],
+    ['manager', 'управляющий', 'gérant'],
+    ['queue', 'очередь', 'file d’attente'],
+    ['counter', 'прилавок', 'comptoir'],
+    ['cash register', 'кассовый аппарат', 'caisse enregistreuse'],
+    ['barcode', 'штрихкод', 'code-barres'],
+    ['price tag', 'ценник', 'étiquette de prix'],
+    ['label', 'этикетка', 'étiquette'],
+    ['cashback', 'кэшбэк', 'remise en argent'],
+    ['loyalty card', 'карта лояльности', 'carte de fidélité'],
+    ['membership', 'членство', 'adhésion'],
+    ['gift card', 'подарочная карта', 'carte cadeau'],
+    ['voucher', 'ваучер', 'bon d’achat'],
+    ['clearance', 'распродажа остатков', 'liquidation'],
+    ['special offer', 'специальное предложение', 'offre spéciale'],
+    ['bulk purchase', 'оптовая покупка', 'achat en gros'],
+    ['unit price', 'цена за единицу', 'prix unitaire'],
+    ['deposit', 'задаток', 'acompte'],
+    ['instalment', 'платёж в рассрочку', 'mensualité'],
+    ['balance', 'остаток', 'solde'],
+    ['contactless payment', 'бесконтактная оплата', 'paiement sans contact'],
+    ['bank transfer', 'банковский перевод', 'virement bancaire'],
+    ['bill', 'счёт', 'addition'],
+    ['invoice', 'счёт-фактура', 'facture'],
+    ['gift wrap', 'подарочная упаковка', 'emballage cadeau'],
+    ['parcel', 'посылка', 'colis'],
+    ['pickup point', 'пункт выдачи', 'point de retrait'],
+    ['shipping fee', 'стоимость доставки', 'frais de port'],
+    ['tracking number', 'номер отслеживания', 'numéro de suivi'],
+    ['home delivery', 'доставка на дом', 'livraison à domicile'],
+    [
+        'next-day delivery',
+        'доставка на следующий день',
+        'livraison le lendemain',
+    ],
+    ['order confirmation', 'подтверждение заказа', 'confirmation de commande'],
+    ['return policy', 'правила возврата', 'conditions de retour'],
+    ['exchange policy', 'правила обмена', 'conditions d’échange'],
+    ['return label', 'этикетка для возврата', 'bordereau de retour'],
+    ['damaged goods', 'повреждённые товары', 'marchandises endommagées'],
+    ['defect', 'дефект', 'défaut'],
+    ['complaint', 'жалоба', 'réclamation'],
+    ['customer service', 'служба поддержки', 'service client'],
+    ['back order', 'заказ с отсроченной поставкой', 'commande en attente'],
+    ['restock', 'пополнять запасы', 'réapprovisionner'],
+    ['outlet', 'аутлет', 'magasin d’usine'],
+    ['shop online', 'покупать онлайн', 'acheter en ligne'],
+    ['compare prices', 'сравнивать цены', 'comparer les prix'],
+    ['place an order', 'оформить заказ', 'passer commande'],
 ] as const;
 
 /** Decode only the host's separate progress frame, never a task instruction. */
@@ -127,7 +131,8 @@ export function shoppingVocabularyBatch(
     if (
         task.id !== 'shopping-vocabulary' ||
         task.language !== 'en' ||
-        task.translationLanguage !== 'ru' ||
+        (task.translationLanguage !== 'ru' &&
+            task.translationLanguage !== 'fr') ||
         typeof offset !== 'number' ||
         !Number.isInteger(offset) ||
         offset < 0 ||
@@ -144,12 +149,51 @@ export function shoppingVocabularyBatch(
 
     return shoppingVocabulary
         .slice(offset, offset + count)
-        .map(([term, translation]) => ({
-            term,
-            translation,
-            pronunciation: term,
-            definition: `A common shopping expression used to discuss ${term} in a store.`,
-            example: `When I go shopping, I ask the assistant about ${term} before buying.`,
-            exampleTranslation: `Когда я хожу за покупками, я спрашиваю продавца: «${translation}».`,
-        }));
+        .map(([term, russian, french]) => {
+            const translation =
+                task.translationLanguage === 'fr' ? french : russian;
+
+            return {
+                term,
+                translation,
+                pronunciation: term,
+                definition: `A common shopping expression used to discuss ${term} in a store.`,
+                example: `When I go shopping, I ask the assistant about ${term} before buying.`,
+                exampleTranslation:
+                    task.translationLanguage === 'fr'
+                        ? `Quand je fais les courses, je demande au vendeur : « ${translation} ».`
+                        : `Когда я хожу за покупками, я спрашиваю продавца: «${translation}».`,
+            };
+        });
+}
+
+export function translatedShoppingEntries(input: {
+    translationLanguage: string;
+    entries: { id: string; term: string; exampleTranslation?: string }[];
+}) {
+    if (input.translationLanguage !== 'ru') {
+        throw new Error('Shopping translation fixture expects Russian.');
+    }
+
+    return {
+        entries: input.entries.map((entry) => {
+            const item = shoppingVocabulary.find(
+                ([term]) => term === entry.term,
+            );
+
+            if (!item) {
+                throw new Error(
+                    'Unknown source term in shopping translation fixture.',
+                );
+            }
+
+            return {
+                id: entry.id,
+                translation: item[1],
+                ...(entry.exampleTranslation && {
+                    exampleTranslation: `Когда я хожу за покупками, я спрашиваю продавца: «${item[1]}».`,
+                }),
+            };
+        }),
+    };
 }

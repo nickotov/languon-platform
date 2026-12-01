@@ -12,6 +12,11 @@ import {
 import { and, eq } from 'drizzle-orm';
 import { knowledgeWorkingBranchesTable as branches } from '../../../../knowledge/infrastructure/persistence/drizzle/schema';
 import type { ConversationsTransaction } from './conversation-source';
+import type { ChatRow } from './conversation-persistence-context';
+import {
+    assertWorkspaceTurnContext,
+    defaultWorkspaceContextLimits,
+} from '../../../application/workspace-turn-context';
 import { conflict } from './conversation-persistence-context';
 
 /** Explicit selected branch identity prevents proposals targeting another conflict alternative. */
@@ -80,4 +85,44 @@ export function assertConversationRetryAuthority(
             'Read-only conversations cannot retry a private draft snapshot.',
         );
     }
+}
+
+export async function captureWorkspaceTurnTarget(
+    tx: ConversationsTransaction,
+    chat: ChatRow,
+    input: SubmitConversationTurnRequest,
+    snapshot: ConversationSourceSnapshot,
+    generation: boolean,
+    limits = defaultWorkspaceContextLimits,
+) {
+    const sharedKnowledge = assertConversationEditorAuthority(
+        chat.source,
+        input,
+    );
+    const workspace =
+        chat.sourceKind === 'knowledge' &&
+        !sharedKnowledge &&
+        !input.retryOf &&
+        !generation;
+
+    if (workspace) {
+        assertWorkspaceTurnContext(input, limits);
+    } else if (input.editorContext && chat.sourceKind !== 'knowledge') {
+        throw new ConversationError(
+            'invalid_editor_context',
+            'Editor context is only available in a Knowledge workspace.',
+        );
+    }
+
+    if (workspace && input.editorContext?.workingBranch) {
+        const selectedBranch = input.editorContext.workingBranch;
+        snapshot.blockTarget = await captureConversationBlockTarget(
+            tx,
+            chat.sourceId,
+            selectedBranch.id,
+            selectedBranch.version,
+        );
+    }
+
+    return sharedKnowledge;
 }

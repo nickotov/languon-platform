@@ -1,4 +1,4 @@
-import { lessonCopyNodes } from './lesson-copy-nodes';
+import { appliedProposalBody } from './applied-proposal-body';
 import { readContentProposals } from './read-content-proposals';
 import {
     contentProposalView,
@@ -17,10 +17,17 @@ import { DrizzleActionAccountingParticipant } from '../../../../ai-credits/infra
 import { conversationTurnsTable as turns } from './schema';
 import { isReadOnlyKnowledgeSource } from '../../../domain/conversation';
 import { assertReferencedProposalTarget } from '../../../application/conversation-block-references';
-import { and, eq, getTableColumns, inArray, sql } from 'drizzle-orm';
+import {
+    and,
+    eq,
+    getTableColumns,
+    inArray,
+    isNotNull,
+    or,
+    sql,
+} from 'drizzle-orm';
 import {
     KnowledgeContentProposalSchema,
-    KnowledgeBodySchema,
     KnowledgeWorkingBranchSchema,
     LearningContentProposalInputSchema,
     type LearningContentProposalInput,
@@ -45,14 +52,14 @@ import {
     conflict,
     type ConversationPersistenceContext,
 } from './conversation-persistence-context';
-import { conversationContentProposalsTable as proposals } from './conversation-content-proposal-schema';
 import {
-    blockContentHash,
-    findProposalBlock,
+    conversationContentProposalsTable as proposals,
+    conversationProposalCopyReceiptsTable as copies,
+} from './conversation-content-proposal-schema';
+import {
+    copiedProposalIdentity,
     freshProposalBlocks,
-    replaceProposalBlock,
 } from './block-proposal-content';
-import { insertProposalBlocks } from './block-proposal-insertion';
 import type { ConversationsTransaction } from './conversation-source';
 
 async function ownerContext(
@@ -113,10 +120,11 @@ async function proposeContentInTransaction(
     const parsed = LearningContentProposalInputSchema.parse(input);
     assertReferencedProposalTarget(turn.sourceSnapshot, parsed.targetBlockId);
 
-    const blocks = parsed.targetBlockId
+    const revisionId = parsed.targetBlockId ?? parsed.parentBlock?.blockId;
+    const blocks = revisionId
         ? proposalBlocks(parsed.body).map((block) => ({
               ...block,
-              id: parsed.targetBlockId!,
+              id: revisionId,
           }))
         : freshProposalBlocks(proposalBlocks(parsed.body));
     const body = withProposalBlocks(parsed.body, blocks);
@@ -128,7 +136,7 @@ async function proposeContentInTransaction(
             sql`
         select public.languon_propose_learning_content_change(
             ${turn.id}::uuid, ${turn.leaseToken}::uuid,
-            ${JSON.stringify(body)}::jsonb, ${parsed.targetBlockId ?? null}::uuid
+            ${JSON.stringify({ ...body, parentBlock: parsed.parentBlock, sourceBlocks: parsed.sourceBlocks, operationId: parsed.operationId })}::jsonb, ${parsed.targetBlockId ?? null}::uuid
         ) as id
     `,
         )
@@ -181,8 +189,15 @@ export async function conversationProposeContentBatch(
         .parse(inputs);
 
     if (
-        new Set(parsed.map((input) => input.targetBlockId ?? 'append')).size !==
-        parsed.length
+        new Set(
+            parsed.map(
+                (input) =>
+                    input.operationId ??
+                    input.parentBlock?.blockId ??
+                    input.targetBlockId ??
+                    'append',
+            ),
+        ).size !== parsed.length
     ) {
         throw conflict(
             'Each proposal target must appear exactly once in a publication.',
@@ -241,13 +256,20 @@ export async function conversationListContentProposals(
     access: ConversationAccess,
     id: string,
     proposalId?: string,
+    before?: string,
 ) {
     return conversationTransaction(
         persistence,
         async (tx) => {
             await ownerContext(persistence, tx, access, id);
 
-            return readContentProposals(tx, access.ownerId, id, proposalId);
+            return readContentProposals(
+                tx,
+                access.ownerId,
+                id,
+                proposalId,
+                before,
+            );
         },
         false,
     );
@@ -262,6 +284,7 @@ export async function conversationApplyContentProposal(
     mode: 'proposal' | 'add-separately' | 'insert-lesson' = 'proposal',
     insertionPosition?: number,
     lessonCopy?: LessonCopy,
+    copyRequestId?: string,
 ) {
     if (insertionPosition !== undefined && mode === 'proposal') {
         throw conflict('Cursor insertion requires adding an independent copy.');
@@ -280,12 +303,15 @@ export async function conversationApplyContentProposal(
                     eq(proposals.id, proposalId),
                     eq(proposals.conversationId, id),
                     eq(proposals.noteId, chat.sourceId),
-                    inArray(
-                        proposals.turnId,
-                        tx
-                            .select({ id: turns.id })
-                            .from(turns)
-                            .where(eq(turns.status, 'succeeded')),
+                    or(
+                        isNotNull(proposals.operationId),
+                        inArray(
+                            proposals.turnId,
+                            tx
+                                .select({ id: turns.id })
+                                .from(turns)
+                                .where(eq(turns.status, 'succeeded')),
+                        ),
                     ),
                 ),
             )
@@ -359,8 +385,60 @@ export async function conversationApplyContentProposal(
             };
         }
 
-        if (proposal.appliedAt) {
+        if (
+            mode === 'add-separately' &&
+            proposal.completedRunId &&
+            !copyRequestId
+        ) {
+            throw conflict(
+                'Choose a lesson part or supply an independent copy request identity.',
+            );
+        }
+
+        let copyReplayed = false;
+        if (copyRequestId && mode === 'add-separately') {
+            const [receipt] = await tx
+                .select()
+                .from(copies)
+                .where(
+                    and(
+                        eq(copies.proposalId, proposal.id),
+                        eq(copies.requestId, copyRequestId),
+                    ),
+                );
+
+            if (
+                receipt &&
+                receipt.insertionPosition !== (insertionPosition ?? null)
+            ) {
+                throw conflict(
+                    'This copy request was already used at another position.',
+                );
+            }
+
+            copyReplayed = Boolean(receipt);
+        }
+
+        const copyScope =
+            mode === 'add-separately' && copyRequestId
+                ? proposal.id + '/' + copyRequestId
+                : undefined;
+        const copiedIds = copyScope
+            ? proposalBlocks(proposal.body).map((block) =>
+                  copiedProposalIdentity(copyScope, block.id),
+              )
+            : undefined;
+
+        if (
+            copyReplayed ||
+            (proposal.appliedAt &&
+                (mode !== 'add-separately' ||
+                    (!copyRequestId &&
+                        proposal.appliedBranchVersion ===
+                            expectedBranchVersion + 1)))
+        ) {
             return {
+                ...(copiedIds && { appliedBlockIds: copiedIds }),
                 proposal: contentProposalView(
                     proposal,
                     branch.content.body.document,
@@ -373,134 +451,20 @@ export async function conversationApplyContentProposal(
             };
         }
 
-        // Generic independent apply rewrites the proposal's IDs as a one-shot receipt.
-        // A completed lesson must stay available with its original IDs for every copy.
-        if (mode === 'add-separately' && proposal.completedRunId) {
-            throw conflict(
-                'Insert the lesson material from the completed lesson review.',
-            );
-        }
-
         if (branch.version !== expectedBranchVersion) {
             throw conflict(
                 'The working document changed. Review it before applying.',
             );
         }
 
-        const isUpdate = Boolean(
-            proposal.targetBlockId && proposal.targetSnapshot,
+        const body = appliedProposalBody(
+            proposal,
+            branch.content.body,
+            mode,
+            insertionPosition,
+            partsFor(branch.content.body),
+            copyScope,
         );
-
-        if (mode === 'proposal') {
-            for (const captured of proposal.dependencySnapshots) {
-                const current = findProposalBlock(
-                    branch.content.body.document,
-                    captured.id,
-                );
-
-                if (
-                    !current ||
-                    blockContentHash(current) !== blockContentHash(captured)
-                ) {
-                    throw conflict(
-                        'The source passage changed. Request a new proposal or add it separately with its captured source.',
-                    );
-                }
-            }
-        }
-
-        let document: unknown;
-        let appliedBody = proposal.body;
-        let appliedDependencies = proposal.dependencySnapshots;
-        const blocks = proposalBlocks(proposal.body);
-        if (layout) {
-            const current = branch.content.body.document;
-            const nodes = lessonCopyNodes(
-                proposal,
-                partsFor(branch.content.body)!,
-                current,
-            );
-
-            document = {
-                ...current,
-                content: [...(current.content ?? []), ...nodes],
-            };
-        } else if (isUpdate && mode === 'proposal') {
-            const current = findProposalBlock(
-                branch.content.body.document,
-                proposal.targetBlockId!,
-            );
-
-            if (
-                !current ||
-                blockContentHash(current) !==
-                    blockContentHash(proposal.targetSnapshot!)
-            ) {
-                throw conflict(
-                    'The target block changed. Request a new proposal or add it separately.',
-                );
-            }
-
-            const replacement = blocks[0]!;
-            if (current.type !== replacement.type || blocks.length !== 1) {
-                throw conflict('An update must keep the existing block type.');
-            }
-
-            document = replaceProposalBlock(
-                branch.content.body.document,
-                current.id,
-                { ...replacement, id: current.id },
-            );
-        } else {
-            const sources =
-                mode === 'add-separately' ? proposal.dependencySnapshots : [];
-            const added =
-                mode === 'add-separately'
-                    ? freshProposalBlocks([...sources, ...blocks])
-                    : blocks;
-
-            const mixed = proposal.body.document.content?.some(
-                (node) => node.type !== 'learningBlock',
-            );
-
-            if (mode === 'add-separately' && mixed) {
-                throw conflict(
-                    'Mixed content must be inserted as the complete proposal.',
-                );
-            }
-
-            appliedBody = withProposalBlocks(
-                proposal.body,
-                added.slice(sources.length),
-            );
-
-            if (mode === 'add-separately') {
-                appliedDependencies = added.slice(0, sources.length);
-            }
-
-            document =
-                insertionPosition !== undefined
-                    ? insertProposalBlocks(
-                          branch.content.body.document,
-                          added,
-                          insertionPosition,
-                      )
-                    : {
-                          ...branch.content.body.document,
-                          content: [
-                              ...(branch.content.body.document.content ?? []),
-                              ...added
-                                  .slice(0, sources.length)
-                                  .map((block) => ({
-                                      type: 'learningBlock',
-                                      attrs: { block },
-                                  })),
-                              ...(appliedBody.document.content ?? []),
-                          ],
-                      };
-        }
-
-        const body = KnowledgeBodySchema.parse({ schemaVersion: 2, document });
 
         await assertKnowledgeMediaGrants(tx, proposal.noteId, body);
         const now = persistence.now();
@@ -513,18 +477,26 @@ export async function conversationApplyContentProposal(
             })
             .where(eq(branches.id, branch.id))
             .returning();
+
+        if (copyRequestId && mode === 'add-separately') {
+            await tx.insert(copies).values({
+                proposalId: proposal.id,
+                requestId: copyRequestId,
+                insertionPosition: insertionPosition ?? null,
+            });
+        }
+
         const [applied] = await tx
             .update(proposals)
             .set({
                 appliedAt: now,
-                body: appliedBody,
-                dependencySnapshots: appliedDependencies,
                 appliedBranchVersion: updatedBranch!.version,
             })
             .where(eq(proposals.id, proposal.id))
             .returning();
 
         return {
+            ...(copiedIds && { appliedBlockIds: copiedIds }),
             proposal: contentProposalView(
                 {
                     ...applied!,

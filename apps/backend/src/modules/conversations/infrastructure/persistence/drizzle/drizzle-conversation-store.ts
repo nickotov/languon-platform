@@ -228,12 +228,14 @@ export class DrizzleConversationStore implements ConversationStore {
         access: ConversationAccess,
         conversationId: string,
         proposalId?: string,
+        before?: string,
     ) {
         return conversationListContentProposals(
             this.persistence,
             access,
             conversationId,
             proposalId,
+            before,
         );
     }
 
@@ -245,6 +247,7 @@ export class DrizzleConversationStore implements ConversationStore {
         mode?: 'proposal' | 'add-separately' | 'insert-lesson',
         insertionPosition?: number,
         lessonCopy?: LessonCopy,
+        copyRequestId?: string,
     ) {
         return conversationApplyContentProposal(
             this.persistence,
@@ -255,6 +258,7 @@ export class DrizzleConversationStore implements ConversationStore {
             mode,
             insertionPosition,
             lessonCopy,
+            copyRequestId,
         );
     }
 

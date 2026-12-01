@@ -1,32 +1,21 @@
-import { memo, type ReactNode } from 'react';
+import { memo } from 'react';
 import { canUseResponseInDocument } from '../../../../lib/response-document-use';
 import { MessageBlockReferences } from '../block-reference-controls';
-import type { KnowledgeBlockReference } from '@/fsd/features/knowledge-notes';
+import type { TutorMessageProps } from './types';
 import { BookOpen, Check } from 'lucide-react';
 import { KnowledgeContentProposalsForTurn } from '@/fsd/features/knowledge-notes';
 import { DictionarySnippetsForTurn } from '@/fsd/features/dictionary-chat-snippets';
-import type {
-    ConversationEditorTarget,
-    ConversationTurn,
-} from '@languon/contracts';
-import {
-    conversationCopy,
-    CopiedMaterial,
-    type ConversationUIMessage,
-} from '@/fsd/entities/conversation';
+import { conversationCopy, CopiedMaterial } from '@/fsd/entities/conversation';
 import { useI18n } from '@/fsd/shared/i18n';
 import { Button } from '@/fsd/shared/ui';
 import { ResponseLimitNotice } from '../response-limit-notice/response-limit-notice';
 import { ResponseActions } from '../response-actions/response-actions';
+import { promptCopy } from '../../../../lib/prompt-copy';
 import { messagesCopy } from '../../../../lib/messages-copy';
 import { ConversationErrorNotice } from '../conversation-error-notice/conversation-error-notice';
 import { PromptMessage } from '../prompt-message/prompt-message';
 import { ChatMarkdown } from '../chat-markdown/chat-markdown';
 import { useStreamingText } from '../../../../hooks/use-streaming-text';
-import type {
-    WorkspaceAssistantProps,
-    WorkspaceProposalAction,
-} from '../../../../types';
 import { WorkspaceProposal } from '../workspace-proposal/workspace-proposal';
 import {
     WorkspaceMessageMaterials,
@@ -47,6 +36,7 @@ export const TutorMessage = memo(function TutorMessage({
     onRetry,
     onContinue,
     onChooseReading,
+    onChooseBlock,
     onPropose,
     onAcceptWorkspaceProposal,
     workspaceTargetId,
@@ -56,40 +46,7 @@ export const TutorMessage = memo(function TutorMessage({
     workspace,
     reviewingProposalId,
     onReviewingProposal,
-}: {
-    blocks?: KnowledgeBlockReference[] | undefined;
-    message: ConversationUIMessage;
-    lesson?: ReactNode;
-    groupedProposalId?: string | undefined;
-    changed: boolean;
-    turn: ConversationTurn | undefined;
-    active: boolean;
-    hasAssistant: boolean;
-    question: string;
-    onRetry(turn: ConversationTurn): void;
-    onChooseReading?: ((title: string) => void) | undefined;
-    onContinue?: (() => void) | undefined;
-    onPropose?: ((message?: ConversationUIMessage) => void) | undefined;
-    workspaceTargetId?: string | undefined;
-    workspaceAnchor?: ConversationEditorTarget | undefined;
-    proposalRootId?: string | undefined;
-    onReviewProposal?: (() => void) | undefined;
-    workspace?: WorkspaceAssistantProps | undefined;
-    reviewingProposalId?: string | null | undefined;
-    onReviewingProposal?: ((id: string | null) => void) | undefined;
-    onAcceptWorkspaceProposal?:
-        | ((
-              text: string,
-              action: WorkspaceProposalAction,
-              turnId: string | null,
-              anchor?: ConversationEditorTarget,
-              trackedTargetId?: string,
-              format?: 'markdown' | 'plain-text',
-          ) => Promise<
-              'applied' | 'changed' | 'missing' | 'invalid' | undefined
-          >)
-        | undefined;
-}) {
+}: TutorMessageProps) {
     const { locale } = useI18n();
     const copy = conversationCopy(locale);
     const labels = messagesCopy(locale);
@@ -294,6 +251,19 @@ export const TutorMessage = memo(function TutorMessage({
                         )}
                     </div>
                 ) : null}
+                {complete &&
+                    !active &&
+                    canonical.responseMetadata?.chooseBlock &&
+                    onChooseBlock && (
+                        <Button
+                            type='button'
+                            variant='secondary'
+                            size='compact'
+                            onClick={onChooseBlock}
+                        >
+                            {promptCopy(locale).chooseBlock}
+                        </Button>
+                    )}
                 {lesson}
                 {!isUser && (
                     <KnowledgeContentProposalsForTurn

@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type UIEvent } from 'react';
 
-export type PromptPickerGroup = 'root' | 'exercises' | 'blocks' | 'texts';
+export type PromptPickerGroup =
+    'root' | 'exercises' | 'blocks' | 'generated' | 'texts';
 type Group = PromptPickerGroup;
 
 /** Keep each submenu's search and return position while browsing one surface. */
@@ -13,6 +14,7 @@ export function usePromptPickerNavigation() {
         root: '',
         exercises: '',
         blocks: '',
+        generated: '',
         texts: '',
     });
     const query = queries[group];

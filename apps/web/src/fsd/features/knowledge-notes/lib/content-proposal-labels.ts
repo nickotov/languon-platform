@@ -1,5 +1,18 @@
 import type { Locale } from '@/fsd/shared/i18n';
 const values = {
+    useInMessage: {
+        en: 'Use in message',
+        ru: 'Добавить в сообщение',
+        fr: 'Utiliser dans le message',
+        es: 'Usar en el mensaje',
+    },
+    version: { en: 'Version', ru: 'Версия', fr: 'Version', es: 'Versión' },
+    copyVersion: {
+        en: 'Insert a copy',
+        ru: 'Вставить копию',
+        fr: 'Insérer une copie',
+        es: 'Insertar una copia',
+    },
     backToChat: {
         en: 'Back to chat',
         ru: 'Назад в чат',
@@ -102,6 +115,12 @@ const values = {
         ru: 'Выберите другое место в документе или вставьте материал в конец.',
         es: 'Elige otra posición en el documento o inserta al final.',
         fr: 'Choisissez une autre position dans le document ou insérez le contenu à la fin.',
+    },
+    copyIncludesSources: {
+        en: 'Inserting a separate copy includes its source blocks.',
+        ru: 'При вставке копии добавятся и исходные блоки.',
+        es: 'Al insertar una copia, también se incluyen los bloques de origen.',
+        fr: 'Insérer une copie inclut aussi ses blocs sources.',
     },
     includedSources: {
         en: 'Missing source blocks are included with these exercises.',

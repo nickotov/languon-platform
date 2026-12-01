@@ -82,5 +82,5 @@ function Mention({
         );
     }
 
-    return <span data-prompt-mention='block'>{label}</span>;
+    return <span data-prompt-mention={mention.kind}>{label}</span>;
 }

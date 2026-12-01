@@ -2944,6 +2944,286 @@ describe.runIf(isDatabaseIntegrationEnabled())(
             ).not.toContain(sentinel);
         });
 
+        it('pages immutable proposals without skipping tied timestamps or admitting foreign history cursors', async () => {
+            const knowledge = new DrizzleKnowledgeStore(
+                db,
+                { beforeNoteDeletion: async () => undefined },
+                new KnowledgeShareCrypto(
+                    'conversation-knowledge-test-secret-47',
+                ),
+            );
+            const note = await knowledge.create(owner, {
+                operationId: randomUUID(),
+                content,
+            });
+            const workspace = await knowledge.getWorkspace(owner, note.id);
+            const branch = workspace.branches.find(
+                (b) => b.id === workspace.preferredBranchId,
+            )!;
+            const source = { kind: 'knowledge' as const, id: note.id };
+            const chat = await store.create(access(), { source });
+            const other = await store.create(access(), { source });
+            const editorContext = {
+                ...workspaceContext('Current grammar.'),
+                workingBranch: { id: branch.id, version: branch.version },
+            };
+            const initial = {
+                id: randomUUID(),
+                type: 'grammar' as const,
+                language: 'es',
+                rule: 'First version.',
+            };
+
+            await store.submit(access(), chat.id, {
+                ...submit('Make grammar'),
+                editorContext,
+            });
+
+            const turn = (await store.claim())!;
+            const historical = await proposeBlocks(store, turn, {
+                blocks: [initial],
+            });
+
+            await store.finish(turn, 'succeeded');
+            // Synthesize the history at one instant to exercise the UUID tie-breaker.
+            await client`
+                insert into conversation_content_proposals(id,conversation_id,turn_id,note_id,branch_id,base_branch_version,body,created_at,operation_id)
+                select gen_random_uuid(),p.conversation_id,p.turn_id,p.note_id,p.branch_id,p.base_branch_version,p.body,p.created_at + interval '1 second', 'fixture-' || n
+                from conversation_content_proposals p cross join generate_series(1,101) n where p.id=${historical.id}`;
+
+            const latest = await store.listContentProposals(access(), chat.id);
+            expect(latest.proposals).toHaveLength(100);
+            expect(latest.nextCursor).toBe(latest.proposals.at(-1)?.id);
+            expect(latest.proposals.some((p) => p.id === historical.id)).toBe(
+                false,
+            );
+
+            await client`
+                insert into conversation_content_proposals(id,conversation_id,turn_id,note_id,branch_id,base_branch_version,body,created_at,operation_id)
+                select gen_random_uuid(),p.conversation_id,p.turn_id,p.note_id,p.branch_id,p.base_branch_version,p.body,p.created_at + interval '2 seconds','newer'
+                from conversation_content_proposals p where p.id=${historical.id}`;
+
+            const earlier = await store.listContentProposals(
+                access(),
+                chat.id,
+                undefined,
+                latest.nextCursor,
+            );
+
+            expect(earlier.nextCursor).toBeUndefined();
+            expect(earlier.proposals).toHaveLength(2);
+            expect(earlier.proposals.at(-1)?.id).toBe(historical.id);
+            expect(
+                new Set(
+                    [...latest.proposals, ...earlier.proposals].map(
+                        (p) => p.id,
+                    ),
+                ).size,
+            ).toBe(102);
+
+            expect(
+                await store.listContentProposals(
+                    access(),
+                    other.id,
+                    undefined,
+                    latest.nextCursor,
+                ),
+            ).toEqual({ proposals: [] });
+
+            expect(
+                (
+                    await store.listContentProposals(
+                        access(),
+                        chat.id,
+                        historical.id,
+                    )
+                ).proposals.map((p) => p.id),
+            ).toEqual([historical.id]);
+        });
+
+        it('pins generated block versions, isolates references, and recovers independently published operations', async () => {
+            const knowledge = new DrizzleKnowledgeStore(
+                db,
+                { beforeNoteDeletion: async () => undefined },
+                new KnowledgeShareCrypto(
+                    'conversation-knowledge-test-secret-47',
+                ),
+            );
+            const note = await knowledge.create(owner, {
+                operationId: randomUUID(),
+                content,
+            });
+            const workspace = await knowledge.getWorkspace(owner, note.id);
+            const branch = workspace.branches.find(
+                (b) => b.id === workspace.preferredBranchId,
+            )!;
+            const source = { kind: 'knowledge' as const, id: note.id };
+            const chat = await store.create(access(), { source });
+            const other = await store.create(access(), { source });
+            const editorContext = {
+                ...workspaceContext('Current grammar.'),
+                workingBranch: { id: branch.id, version: branch.version },
+            };
+            const initial = {
+                id: randomUUID(),
+                type: 'grammar' as const,
+                language: 'es',
+                rule: 'First version.',
+            };
+
+            await store.submit(access(), chat.id, {
+                ...submit('Make grammar'),
+                editorContext,
+            });
+
+            const firstTurn = (await store.claim())!;
+            const first = await proposeBlocks(store, firstTurn, {
+                blocks: [initial],
+            });
+
+            await store.finish(firstTurn, 'succeeded');
+            const [root] = (await listBlockProposals(store, access(), chat.id))
+                .proposals;
+            const block = root!.blocks[0]!;
+            const ref = { proposalId: first.id, blockId: block.id };
+            const mention = {
+                kind: 'proposal-block' as const,
+                ...ref,
+                start: 0,
+                end: 7,
+            };
+            const request = {
+                ...submit('Grammar improvement'),
+                editorContext,
+                promptMentions: [mention],
+            };
+
+            await expect(
+                store.submit(access(), other.id, request),
+            ).rejects.toMatchObject({ code: 'invalid_block_reference' });
+
+            const admitted = await store.submit(access(), chat.id, {
+                ...submit('Make the explanation clearer'),
+                editorContext,
+            });
+            const revision = (await store.claim())!;
+            expect(revision.sourceSnapshot.proposalBlocks).toEqual([
+                { proposalId: first.id, block },
+            ]);
+
+            const edited = {
+                ...initial,
+                id: block.id,
+                rule: 'Second version.',
+            };
+
+            await expect(
+                store.proposeContent(revision, {
+                    body: proposalBody([edited]),
+                    parentBlock: { ...ref, proposalId: randomUUID() },
+                }),
+            ).rejects.toThrow();
+
+            const revised = await store.proposeContent(revision, {
+                body: proposalBody([edited]),
+                parentBlock: ref,
+                operationId: 'revise',
+            });
+            const child = await store.proposeContent(revision, {
+                body: proposalBody([initial]),
+                sourceBlocks: [{ proposalId: revised.id, blockId: block.id }],
+                operationId: 'create',
+            });
+
+            await store.finish(revision, 'failed');
+            const visible = (await listBlockProposals(store, access(), chat.id))
+                .proposals;
+
+            expect(visible.find((p) => p.id === revised.id)).toMatchObject({
+                parentBlock: ref,
+                blocks: [edited],
+            });
+
+            expect(visible.find((p) => p.id === child.id)).toBeDefined();
+            await store.submit(access(), chat.id, {
+                ...submit('Retry'),
+                retryOf: admitted.id,
+            });
+
+            const retry = (await store.claim())!;
+            expect(retry.sourceSnapshot.blockOperationRequestId).toBe(
+                revision.sourceSnapshot.blockOperationRequestId,
+            );
+
+            expect(
+                retry.sourceSnapshot.completedBlockOperations
+                    ?.map((o) => o.operationId)
+                    .sort(),
+            ).toEqual(['create', 'revise']);
+
+            await store.finish(retry, 'succeeded');
+            await store.submit(access(), chat.id, request);
+            const pinned = (await store.claim())!;
+            expect(pinned.sourceSnapshot.proposalBlocks).toEqual([
+                { proposalId: first.id, block },
+            ]);
+
+            await store.finish(pinned, 'succeeded');
+            const original = await applyBlockProposal(
+                store,
+                access(),
+                chat.id,
+                first.id,
+                branch.version,
+            );
+            const replacement = await applyBlockProposal(
+                store,
+                access(),
+                chat.id,
+                revised.id,
+                original.branch.version,
+            );
+
+            expect(blocksFromBody(replacement.branch.content.body)).toEqual([
+                edited,
+            ]);
+
+            const copyRequestId = randomUUID();
+            const historical = await applyBlockProposal(
+                store,
+                access(),
+                chat.id,
+                first.id,
+                replacement.branch.version,
+                'add-separately',
+                undefined,
+                undefined,
+                copyRequestId,
+            );
+
+            expect(
+                blocksFromBody(historical.branch.content.body),
+            ).toMatchObject([edited, { rule: 'First version.' }]);
+
+            expect(historical.proposal.blocks).toEqual([block]);
+            const replay = await applyBlockProposal(
+                store,
+                access(),
+                chat.id,
+                first.id,
+                historical.branch.version,
+                'add-separately',
+                undefined,
+                undefined,
+                copyRequestId,
+            );
+
+            expect(replay.branch.version).toBe(historical.branch.version);
+            expect(replay.appliedBlockIds).toEqual([
+                blocksFromBody(historical.branch.content.body).at(-1)?.id,
+            ]);
+        });
+
         it('updates only an unchanged target and copies a stale update separately with fresh identities', async () => {
             const knowledge = new DrizzleKnowledgeStore(
                 db,
@@ -3112,7 +3392,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
             );
 
             expect(replay.branch.content.body.document.content).toHaveLength(3);
-            expect(replay.proposal.blocks[0]?.id).toBe(added?.id);
+            expect(replay.proposal.blocks[0]?.id).toBe(blockId);
         });
 
         it('captures exercise source passages and copies stale grounding independently', async () => {

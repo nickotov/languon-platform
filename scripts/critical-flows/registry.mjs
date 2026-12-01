@@ -575,6 +575,15 @@ export const flows = [
         prerequisite: 'deterministic-assistant',
     },
     {
+        id: 'knowledge-generated-block-operations',
+        minimumTests: 1,
+        app: 'assistant',
+        file: 'knowledge-workspace.journeys.spec.ts',
+        env: { CONTEXTUAL_VOCABULARY_WALLET_FIXTURE: 'customer' },
+        grep: 'an uninserted vocabulary proposal can be translated and either version inserted',
+        prerequisite: 'deterministic-assistant',
+    },
+    {
         id: 'knowledge-block-revision-copy',
         minimumTests: 1,
         app: 'assistant',

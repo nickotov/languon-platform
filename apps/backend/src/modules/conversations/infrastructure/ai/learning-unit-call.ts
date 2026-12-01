@@ -1,3 +1,4 @@
+import { vocabularyTranslationCall } from './vocabulary-translation-call';
 import { ConversationError } from '../../domain/conversation';
 import { structuredCallInputBytes } from '../../application/structured-call-input-bytes';
 import { z } from 'zod';
@@ -154,6 +155,25 @@ function renderLearningUnitCall(
     unresolvedDependencies = false,
 ): LearningUnitProjection {
     const { brief, batch, completed, repair, maxOutputTokens } = input;
+    const translationTask = batch.brief.tasks.find(
+        (task) => task.vocabularyEdit,
+    );
+
+    if (translationTask) {
+        const part = batch.vocabularyPart;
+        const projection = vocabularyTranslationCall(
+            translationTask,
+            contexts.get(translationTask.id)?.blocks ?? [],
+            part?.offset ?? 0,
+            part?.total ?? translationTask.count ?? 0,
+            !!repair,
+        );
+
+        return projection.status === 'ready'
+            ? { ...projection, contexts }
+            : projection;
+    }
+
     const repairing = !!repair;
     const failureReason = repair?.reason;
     const failureDiagnostic = repair?.diagnostic;

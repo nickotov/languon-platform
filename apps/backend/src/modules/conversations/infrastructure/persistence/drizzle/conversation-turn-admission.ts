@@ -1,3 +1,4 @@
+import { captureProposalBlocks } from './admitted-proposal-blocks';
 import { isReadOnlyKnowledgeSource } from '../../../domain/conversation';
 import {
     lessonAdmissionOptions,
@@ -8,6 +9,7 @@ import { generationAdmissionInput } from '../../ai/generation-admission-input';
 import { persistConversationAdmissionMessages } from './conversation-admission-messages';
 import {
     applySubmittedDraftContext,
+    admissionEditorTarget,
     assertPreparedConversationCurrent,
 } from './conversation-admission-snapshot';
 import type { GenerationAdmission } from '../../../application/ports/generation-run';
@@ -19,7 +21,7 @@ import {
 } from './generation-run-admission';
 import {
     captureConversationBlockTarget,
-    assertConversationEditorAuthority,
+    captureWorkspaceTurnTarget,
     assertConversationRetryAuthority,
 } from './conversation-block-target';
 import { prepareReferencedTutorMessage } from '../../../application/conversation-block-references';
@@ -38,11 +40,7 @@ import {
     assertTutorCurrentMessageFits,
     projectTutorUserMessage,
 } from '../../../application/tutor-message-context';
-import {
-    assertWorkspaceTurnContext,
-    defaultWorkspaceContextLimits,
-    firstThreeWords,
-} from '../../../application/workspace-turn-context';
+import { firstThreeWords } from '../../../application/workspace-turn-context';
 import {
     ConversationActionConfirmationRequired,
     ConversationError,
@@ -178,38 +176,14 @@ export async function conversationSubmit(
                 );
             }
 
-            const sharedKnowledge = assertConversationEditorAuthority(
-                chat.source,
+            const sharedKnowledge = await captureWorkspaceTurnTarget(
+                tx,
+                chat,
                 input,
+                snapshot,
+                Boolean(generation),
+                persistence.dependencies.workspaceContextLimits,
             );
-            const workspace =
-                chat.sourceKind === 'knowledge' &&
-                !sharedKnowledge &&
-                !input.retryOf &&
-                !generation;
-
-            if (workspace) {
-                assertWorkspaceTurnContext(
-                    input,
-                    persistence.dependencies.workspaceContextLimits ??
-                        defaultWorkspaceContextLimits,
-                );
-            } else if (input.editorContext && chat.sourceKind !== 'knowledge') {
-                throw new ConversationError(
-                    'invalid_editor_context',
-                    'Editor context is only available in a Knowledge workspace.',
-                );
-            }
-
-            if (workspace && input.editorContext?.workingBranch) {
-                const selectedBranch = input.editorContext.workingBranch;
-                snapshot.blockTarget = await captureConversationBlockTarget(
-                    tx,
-                    chat.sourceId,
-                    selectedBranch.id,
-                    selectedBranch.version,
-                );
-            }
 
             let learnerContent = input.content;
             let promptMentions = input.promptMentions ?? [];
@@ -324,6 +298,20 @@ export async function conversationSubmit(
                 }
             }
 
+            if (!generation) {
+                await captureProposalBlocks(tx, {
+                    ownerId: access.ownerId,
+                    conversationId: id,
+                    noteId: chat.sourceId,
+                    writable:
+                        chat.sourceKind === 'knowledge' &&
+                        !sharedKnowledge &&
+                        authority.sourceOwnerId === access.ownerId,
+                    snapshot,
+                    request: input,
+                });
+            }
+
             const modelContent =
                 retryModelContent ??
                 (generationPrepared
@@ -343,19 +331,10 @@ export async function conversationSubmit(
                     content: learnerContent,
                     attachments: learnerAttachments,
                 });
-            const editorTarget = input.retryOf
-                ? retryEditorTarget
-                : input.editorContext?.proposalTarget
-                  ? {
-                        from: input.editorContext.proposalTarget.from,
-                        to: input.editorContext.proposalTarget.to,
-                        originalText:
-                            input.editorContext.proposalTarget.originalText,
-                        documentHash:
-                            input.editorContext.proposalTarget.documentHash,
-                        proposalMode: input.editorContext.proposalTarget.mode,
-                    }
-                  : (input.editorContext?.editorTarget ?? null);
+            const editorTarget = admissionEditorTarget(
+                input,
+                retryEditorTarget,
+            );
 
             // Reject synchronously before reserving credits or inserting queued
             // work. Accepted visible copies are retained whole and unchanged.
@@ -410,6 +389,13 @@ export async function conversationSubmit(
                 requestId: input.requestId,
                 inputTokenBound: admissionProjection.inputTokenBound,
                 minimumInputBound: admissionProjection.minimumInputBound,
+                ...(!generation &&
+                chat.source.kind === 'knowledge' &&
+                snapshot.blockTarget &&
+                authority.sourceOwnerId === access.ownerId &&
+                !isReadOnlyKnowledgeSource(chat.source)
+                    ? { mayTranslateVocabulary: true as const }
+                    : {}),
                 ...('vocabularyWallet' in admissionProjection &&
                 admissionProjection.vocabularyWallet === true &&
                 authority.sourceOwnerId === access.ownerId &&

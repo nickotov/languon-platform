@@ -1,3 +1,4 @@
+import type { ConversationSourceSnapshot } from '../../domain/conversation';
 import type { GenerationRunCallbacks } from './generation-run';
 import type { TextAiProviderUsage } from '../../../text-ai';
 import type {
@@ -8,6 +9,7 @@ import type {
     ConversationResponseMetadata,
     KnowledgeNoteContent,
     LearningContentProposalInput,
+    LearningBlock,
     KnowledgeBody,
     ConversationToolCall,
     ConversationEditorTarget,
@@ -103,7 +105,15 @@ export interface TutorContextMaterial {
     content: string;
 }
 
-export interface TutorRunInput extends GenerationRunCallbacks {
+export interface TutorRunInput
+    extends
+        GenerationRunCallbacks,
+        Pick<
+            ConversationSourceSnapshot,
+            | 'proposalBlocks'
+            | 'blockOperationRequestId'
+            | 'completedBlockOperations'
+        > {
     conversationId: string;
     /** Current authorized Knowledge identity/version for freezing selected prose. */
     sourceNote?: { noteId: string; noteVersion: number };
@@ -147,10 +157,13 @@ export interface TutorRunInput extends GenerationRunCallbacks {
     onTool?(call: ConversationToolCall): Promise<void>;
     onResponseMetadata?(metadata: ConversationResponseMetadata): Promise<void>;
     onDraft(content: KnowledgeNoteContent): Promise<{ id: string }>;
+    /** Host-only typed blocks explicitly selected in the admitted draft snapshot. */
+    readSelectedDraftBlocks?(ids: readonly string[]): LearningBlock[];
     readContext(input: {
         query: string;
         limit: number;
         blockIds?: string[] | undefined;
+        proposalBlock?: { proposalId: string; blockId: string } | undefined;
     }): Promise<{ material: TutorContextMaterial[]; total: number }>;
 }
 

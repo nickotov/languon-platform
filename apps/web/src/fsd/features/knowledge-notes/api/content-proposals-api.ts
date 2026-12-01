@@ -62,13 +62,19 @@ export const contentProposalsApi = {
         conversationId: string,
         signal?: AbortSignal,
         proposalId?: string,
+        before?: string,
     ) =>
         request(
             session,
             conversationId,
             proposalId
                 ? `?proposalId=${encodeURIComponent(c.KnowledgeContentProposalSchema.shape.id.parse(proposalId))}`
-                : '',
+                : before
+                  ? '?before=' +
+                    encodeURIComponent(
+                        c.KnowledgeContentProposalSchema.shape.id.parse(before),
+                    )
+                  : '',
             c.KnowledgeContentProposalsResponseSchema,
             undefined,
             signal,
@@ -81,6 +87,7 @@ export const contentProposalsApi = {
         mode?: 'proposal' | 'add-separately' | 'insert-lesson',
         insertionPosition?: number,
         lessonCopy?: c.LessonCopy,
+        copyRequestId?: string,
     ) => {
         const id = c.KnowledgeContentProposalSchema.shape.id.parse(proposalId);
 
@@ -93,6 +100,7 @@ export const contentProposalsApi = {
                 expectedBranchVersion,
                 mode,
                 lessonCopy,
+                copyRequestId,
                 ...(insertionPosition === undefined
                     ? {}
                     : { insertionPosition }),

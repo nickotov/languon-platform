@@ -26,7 +26,7 @@ export function useRichPromptEditor(
         contextOpen: boolean;
         contextDisabled?: boolean;
         canSend: boolean;
-        onContext(): void;
+        onContext(trigger: '/' | '@'): void;
         onDismissContext?(): void;
         onNavigateContext?(direction: 'ArrowDown' | 'ArrowUp'): void;
         onSend(): void;
@@ -124,7 +124,7 @@ export function useRichPromptEditor(
                 if (
                     !contextWasOpen &&
                     !latest.current.contextDisabled &&
-                    event.key === '/' &&
+                    (event.key === '/' || event.key === '@') &&
                     /(?:^|\s)$/u.test(
                         view.state.doc.textBetween(
                             0,
@@ -137,7 +137,7 @@ export function useRichPromptEditor(
                     const from = view.state.selection.from;
                     view.dispatch(
                         view.state.tr.insertText(
-                            '/',
+                            event.key,
                             from,
                             view.state.selection.to,
                         ),
@@ -145,7 +145,7 @@ export function useRichPromptEditor(
 
                     selection.current = { from, to: from + 1 };
 
-                    latest.current.onContext();
+                    latest.current.onContext(event.key);
 
                     return true;
                 }

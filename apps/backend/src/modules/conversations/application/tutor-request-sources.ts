@@ -212,8 +212,17 @@ export async function readFrozenLearningBlocks(
         limit: 10,
         ...(ids.length ? { blockIds: ids } : {}),
     });
+
+    return decodeFrozenLearningBlocks(result.material, ids);
+}
+
+/** Reassemble host-captured structured material, including segmented media transcripts. */
+export function decodeFrozenLearningBlocks(
+    materials: readonly { content: string }[],
+    ids: readonly string[],
+): LearningBlock[] {
     const candidates: unknown[] = [];
-    for (const material of result.material) {
+    for (const material of materials) {
         try {
             candidates.push(JSON.parse(material.content));
         } catch {

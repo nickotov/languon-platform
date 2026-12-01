@@ -228,3 +228,46 @@ it('submits the chosen reading title only after a user selects it', () => {
         screen.queryByRole('button', { name: titles[1]! }),
     ).not.toBeInTheDocument();
 });
+
+it('opens the source picker from a generated block clarification without submitting an answer', () => {
+    const metadata = ConversationMessageSchema.parse({
+        id: runId,
+        conversationId: runId,
+        turnId: runId,
+        role: 'assistant',
+        content: 'Which vocabulary should I revise?',
+        attachments: [],
+        toolCalls: [],
+        responseMetadata: {
+            kind: 'clarification',
+            documentUse: false,
+            chooseBlock: true,
+        },
+        status: 'complete',
+        sourceVersion: 'draft:1',
+        sourceProvenance: 'draft',
+        createdAt: '2026-11-16T00:00:00.000Z',
+    });
+    const choose = vi.fn();
+    render(
+        <TutorMessage
+            message={{
+                id: runId,
+                role: 'assistant',
+                metadata,
+                parts: [{ type: 'text', text: metadata.content }],
+            }}
+            changed={false}
+            turn={undefined}
+            active={false}
+            hasAssistant
+            question='Translate it'
+            onRetry={vi.fn()}
+            onChooseBlock={choose}
+        />,
+    );
+
+    expect(choose).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Choose a block' }));
+    expect(choose).toHaveBeenCalledOnce();
+});

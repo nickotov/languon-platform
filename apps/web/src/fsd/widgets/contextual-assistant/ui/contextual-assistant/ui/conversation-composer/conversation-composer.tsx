@@ -174,7 +174,7 @@ export function ConversationComposer({
             aria-label={copy.addContext}
             aria-expanded={contextOpen}
             aria-haspopup='dialog'
-            aria-keyshortcuts='/'
+            aria-keyshortcuts={workspace ? '/ @' : '/'}
             disabled={(!workspace && attachments.length >= 10) || busy}
         >
             <Plus size={16} aria-hidden='true' />

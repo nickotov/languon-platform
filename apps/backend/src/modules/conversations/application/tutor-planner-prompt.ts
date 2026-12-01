@@ -8,6 +8,8 @@ import { deserializeLearningContentBrief } from './learning-content-transport';
 import type { LearningContentBrief } from './learning-content-contract';
 import { tutorMessageModelContent } from './tutor-message-context';
 import {
+    OrdinaryTutorRequestSchema,
+    ReferencedTutorRequestSchema,
     TutorRequestResolutionSchema,
     TutorRequestStateSchema,
     tutorRequestStateKey,
@@ -117,8 +119,15 @@ export function buildTutorPlannerPrompt(
         !/\b(?:this|that text|that list|these|those|above|previous|editor|document|passage|selection|source|note|here|below|from the|based on|from my|attached|following)\b/iu.test(
             input.message.content,
         );
+    // A version mention pins its own source. The planner needs only the block
+    // descriptors; the host retains the complete document for later retrieval.
+    const mentionsVersion =
+        Array.isArray(currentMessage.promptMentions) &&
+        currentMessage.promptMentions.some(
+            (mention) => mention.kind === 'proposal-block',
+        );
     const planningMessage =
-        topicOnly && Array.isArray(currentMessage.parts)
+        (topicOnly || mentionsVersion) && Array.isArray(currentMessage.parts)
             ? {
                   ...currentMessage,
                   parts: currentMessage.parts.filter(
@@ -128,6 +137,8 @@ export function buildTutorPlannerPrompt(
                   ),
               }
             : currentMessage;
+
+    const { proposalBlocks, ...source } = input.sourceContext;
 
     return JSON.stringify({
         hostExecutionPolicy: {
@@ -157,7 +168,8 @@ export function buildTutorPlannerPrompt(
                 'Descriptors only; the host restores the exact retained source after planning.',
         },
         currentMessage: planningMessage,
-        source: input.sourceContext,
+        operationSources: proposalBlocks,
+        source,
         preferences: input.preferences,
         approvedPortrait: input.portraitContext,
         editorTarget: input.message.editorTarget,
@@ -187,6 +199,26 @@ export function buildTutorPlannerPrompt(
     });
 }
 
+/** Offer block operation tools only when there is a frozen block the planner can target. */
+export function tutorPlannerSchema(input: PlannerInput) {
+    const { proposalBlocks } = input.sourceContext;
+    const { blockReferences, promptMentions } = tutorMessageModelContent(
+        input.message,
+    );
+
+    if (
+        Array.isArray(promptMentions) &&
+        promptMentions.some((mention) => mention.kind === 'proposal-block')
+    ) {
+        return ReferencedTutorRequestSchema;
+    }
+
+    return (Array.isArray(proposalBlocks) && proposalBlocks.length > 0) ||
+        (Array.isArray(blockReferences) && blockReferences.length > 0)
+        ? TutorRequestResolutionSchema
+        : OrdinaryTutorRequestSchema;
+}
+
 /**
  * Pinned structured-output wire projection, checked against the real SDK model
  * boundary in tests. Count the JSON prompt as a string inside the native prompt:
@@ -197,7 +229,7 @@ export function tutorPlannerInputBytes(
     state: TutorRequestState = { pending: null, proposals: [] },
 ): number {
     return structuredCallInputBytes({
-        schema: TutorRequestResolutionSchema,
+        schema: tutorPlannerSchema(input),
         instructions: getLocalPrompt('tutor-request-resolution'),
         prompt: buildTutorPlannerPrompt(input, state),
     });

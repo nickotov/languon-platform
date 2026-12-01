@@ -20,16 +20,20 @@ import { useApplyContentProposal } from '../../../hooks/use-apply-content-propos
 import { ContentProposalReview } from '../content-proposal-review/content-proposal-review';
 import { ContentProposalActions } from '../content-proposal-actions/content-proposal-actions';
 
+import { useGeneratedBlockReferences } from '../knowledge-content-proposals/proposal-list-context';
+import { ProposalMentionActions } from '../proposal-mention-actions/proposal-mention-actions';
 export function ContentProposalCard({
     proposal,
     context,
     onApplied,
     disabled,
+    onCloseReview,
 }: {
     proposal: KnowledgeContentProposal;
     context: KnowledgeContentProposalContext;
     onApplied(): void;
     disabled: boolean;
+    onCloseReview?: () => void;
 }) {
     const { locale } = useI18n();
     const placement = useCompanionLayout();
@@ -40,7 +44,7 @@ export function ContentProposalCard({
     const media = useProposalAudio(
         proposal,
         context.requestWithSession,
-        review,
+        review || Boolean(onCloseReview),
     );
     const application = useApplyContentProposal({
         proposal,
@@ -50,6 +54,13 @@ export function ContentProposalCard({
     });
     const { error, appliedIds, isApplied, isStale } = application;
     const blocks = contentProposalBlocks(proposal);
+    const references = useGeneratedBlockReferences().filter(
+        (item) => item.proposalId === proposal.id,
+    );
+    const version = references.find((item) => item.hasVersions)?.versionLabel;
+    const mention = application.wrongBranch
+        ? undefined
+        : context.onMentionGeneratedBlock;
     const first = blocks[0];
     const mixed = proposal.body.document.content?.some(
         (node) => node.type !== 'learningBlock',
@@ -62,7 +73,13 @@ export function ContentProposalCard({
         first && !mixed
             ? (learningBlockCount(first) ?? blocks.length)
             : proposal.body.document.content?.length;
-    const summary = `${typeLabel} · ${count}`;
+    const summary = [
+        typeLabel,
+        count,
+        version && labels.version + ' ' + version,
+    ]
+        .filter(Boolean)
+        .join(' · ');
     const excerpt = contentProposalExcerpt(proposal);
     function dismiss() {
         setReview(false);
@@ -118,6 +135,26 @@ export function ContentProposalCard({
     }
 
     const badge = isApplied ? labels.appliedShort : labels.notInSheet;
+    const reviewDialog = (
+        <ContentProposalReview
+            proposal={proposal}
+            sources={references}
+            onMention={mention}
+            summary={summary}
+            application={application}
+            disabled={disabled}
+            open={review || Boolean(onCloseReview)}
+            onClose={onCloseReview ?? closeReview}
+            onDismiss={onCloseReview ?? dismiss}
+            playback={playback}
+            audioUrls={media.urls}
+        />
+    );
+
+    if (onCloseReview) {
+        return reviewDialog;
+    }
+
     if (dismissed) {
         return (
             <article className={styles.preview} aria-label={labels.title}>
@@ -160,6 +197,15 @@ export function ContentProposalCard({
                         audioUrls={media.urls}
                     />
                 )}
+                <ProposalMentionActions
+                    sources={references}
+                    onMention={mention}
+                />
+                {Boolean(proposal.dependencies?.length) && (
+                    <p className={styles.caption}>
+                        {labels.copyIncludesSources}
+                    </p>
+                )}
             </div>
             <div aria-live='polite' className={styles.notice}>
                 {isStale && (
@@ -180,17 +226,7 @@ export function ContentProposalCard({
                 showInSheet={showInSheet}
                 openReview={openReview}
             />
-            <ContentProposalReview
-                proposal={proposal}
-                summary={summary}
-                application={application}
-                disabled={disabled}
-                open={review}
-                onClose={closeReview}
-                onDismiss={dismiss}
-                playback={playback}
-                audioUrls={media.urls}
-            />
+            {reviewDialog}
         </article>
     );
 }

@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import type {
     KnowledgeBody,
     KnowledgeNode,
@@ -8,30 +8,17 @@ import type {
 import { ConversationError } from '../../../domain/conversation';
 import { proposalBlocks } from './content-proposal-view';
 import {
+    copiedProposalIdentity,
     freshProposalBlocks,
     blockContentHash,
 } from './block-proposal-content';
-
-function childIdentity(blockId: string, id: string) {
-    const hex = createHash('sha256')
-        .update(blockId + '/' + id)
-        .digest('hex');
-
-    return [
-        hex.slice(0, 8),
-        hex.slice(8, 12),
-        '8' + hex.slice(13, 16),
-        'a' + hex.slice(17, 20),
-        hex.slice(20, 32),
-    ].join('-');
-}
 
 /** A new block UUID isolates learner attempts. Deriving its child UUIDs from that
  * block lets a later exercise resolve precisely the same segments and entries. */
 function sourceCopy(source: LearningBlock, instanceId: string) {
     const ids = new Map([[source.id, instanceId]]);
     const [copy] = freshProposalBlocks([source], ids, (id) =>
-        childIdentity(instanceId, id),
+        copiedProposalIdentity(instanceId, id),
     );
 
     return { block: copy!, ids };

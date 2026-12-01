@@ -2,7 +2,6 @@
 
 import { ArrowLeft } from 'lucide-react';
 import {
-    useId,
     useLayoutEffect,
     useRef,
     type KeyboardEvent,
@@ -27,7 +26,6 @@ export function PanelPage({
     footer?: ReactNode;
 }) {
     const outlet = usePanelOutlet();
-    const titleId = useId();
     const heading = useRef<HTMLHeadingElement>(null);
     useLayoutEffect(() => {
         heading.current?.focus({ preventScroll: true });
@@ -50,7 +48,7 @@ export function PanelPage({
         <section
             data-panel-overlay-root
             className={styles.page}
-            aria-labelledby={titleId}
+            aria-label={title}
             onKeyDown={handleKey}
         >
             <header className={styles.header}>
@@ -62,7 +60,7 @@ export function PanelPage({
                 >
                     {backLabel}
                 </Button>
-                <h2 ref={heading} tabIndex={-1} id={titleId}>
+                <h2 ref={heading} tabIndex={-1}>
                     {title}
                 </h2>
             </header>

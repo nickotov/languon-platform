@@ -1,3 +1,4 @@
+import type { MessageRow } from './conversation-persistence-context';
 import type { SubmitConversationTurnRequest } from '@languon/contracts';
 import type { conversationAuthorize } from './conversation-persistence-authority';
 import {
@@ -56,4 +57,21 @@ export function applySubmittedDraftContext(
             },
         ];
     }
+}
+
+export function admissionEditorTarget(
+    input: SubmitConversationTurnRequest,
+    retryEditorTarget: MessageRow['editorTarget'],
+) {
+    return input.retryOf
+        ? retryEditorTarget
+        : input.editorContext?.proposalTarget
+          ? {
+                from: input.editorContext.proposalTarget.from,
+                to: input.editorContext.proposalTarget.to,
+                originalText: input.editorContext.proposalTarget.originalText,
+                documentHash: input.editorContext.proposalTarget.documentHash,
+                proposalMode: input.editorContext.proposalTarget.mode,
+            }
+          : (input.editorContext?.editorTarget ?? null);
 }

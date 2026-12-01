@@ -437,6 +437,7 @@ export function createLearningContentAuthoring(
                                 ),
                             ],
                             reservedIdentities,
+                            options.taskSources,
                         );
 
                         const next = mergeLearningContentBatchResults(
@@ -450,6 +451,7 @@ export function createLearningContentAuthoring(
                             next.results,
                             options.authorizedSources,
                             reservedIdentities,
+                            options.taskSources,
                         );
 
                         for (const result of next.results) {
@@ -602,6 +604,7 @@ export function createLearningContentAuthoring(
                 completed,
                 options.authorizedSources,
                 reservedIdentities,
+                options.taskSources,
             );
 
             return {

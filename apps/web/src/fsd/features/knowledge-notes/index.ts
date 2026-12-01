@@ -42,6 +42,14 @@ export { ExerciseGenerationPicker } from './ui/exercise-generation-picker/exerci
 export { exerciseGenerationCopy } from './lib/exercise-generation-copy';
 export type { PreparedExerciseRequest } from './hooks/use-exercise-generation';
 
+export {
+    generatedBlockReferences,
+    type GeneratedBlockReference,
+} from './lib/generated-block-references';
+export {
+    useGeneratedBlockHistory,
+    useGeneratedBlockReferences,
+} from './ui/content-proposals/knowledge-content-proposals/proposal-list-context';
 export { contentProposalBlocks } from './lib/content-proposal-blocks';
 
 export { LessonDocumentBlocks } from './ui/content-proposals/lesson-document-blocks/lesson-document-blocks';

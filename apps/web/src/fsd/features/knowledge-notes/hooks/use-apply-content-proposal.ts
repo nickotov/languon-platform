@@ -2,6 +2,10 @@ import { useRef, useState } from 'react';
 import type { KnowledgeContentProposal } from '@languon/contracts';
 import { ConversationApiError } from '@/fsd/entities/conversation';
 import { contentProposalsApi } from '../api/content-proposals-api';
+import {
+    pendingProposalCopy,
+    rememberProposalCopy,
+} from '../lib/proposal-copy-intent';
 import { contentProposalBlocks } from '../lib/content-proposal-blocks';
 import type { KnowledgeContentProposalContext } from '../ui/content-proposals/knowledge-content-proposals';
 
@@ -27,6 +31,13 @@ export function useApplyContentProposal({
     const isApplied = applied || proposal.appliedAt !== null;
     const isStale = !isApplied && (stale || changed);
     const canApply = !isApplied && !isStale;
+    const copyable = proposal.body.document.content?.every(
+        (node) => node.type === 'learningBlock',
+    );
+    const canCopyVersion =
+        copyable &&
+        !wrongBranch &&
+        (isApplied || Boolean(proposal.parentBlock && proposal.target));
     const canInsertAtCursor =
         Boolean(context.captureInsertion) && !isApplied && !wrongBranch;
 
@@ -35,17 +46,26 @@ export function useApplyContentProposal({
             lock.current ||
             busy ||
             disabled ||
-            isApplied ||
+            (isApplied && mode !== 'add-separately') ||
             wrongBranch ||
             (mode === 'proposal' && isStale)
         ) {
             return;
         }
 
+        const copyKey = [
+            'languon:proposal-copy',
+            context.conversationId,
+            context.branchId,
+            proposal.id,
+            mode,
+        ].join(':');
+        const pending =
+            mode === 'proposal' ? null : pendingProposalCopy(copyKey);
         const insertion =
-            mode === 'cursor' ? context.captureInsertion?.() : null;
+            mode === 'cursor' && !pending ? context.captureInsertion?.() : null;
 
-        if (mode === 'cursor' && !insertion) {
+        if (mode === 'cursor' && !insertion && !pending) {
             setChanged(true);
 
             return;
@@ -71,27 +91,50 @@ export function useApplyContentProposal({
                 return;
             }
 
+            const copy =
+                mode === 'proposal'
+                    ? null
+                    : (pending ?? {
+                          requestId: crypto.randomUUID(),
+                          version: branch.version,
+                          position: insertionPosition ?? undefined,
+                      });
+
+            if (copy) {
+                rememberProposalCopy(copyKey, copy);
+            }
+
             const result = await contentProposalsApi.apply(
                 context.requestWithSession,
                 context.conversationId,
                 proposal.id,
-                branch.version,
+                copy?.version ?? branch.version,
                 mode === 'proposal' ? undefined : 'add-separately',
-                insertionPosition ?? undefined,
+                copy?.position,
+                undefined,
+                copy?.requestId,
             );
 
             setAppliedIds(
-                contentProposalBlocks(result.proposal).map((block) => block.id),
+                result.appliedBlockIds ??
+                    contentProposalBlocks(result.proposal).map(
+                        (block) => block.id,
+                    ),
             );
 
             setApplied(true);
             await context.onApplied(result.branch);
+            if (copy) {
+                rememberProposalCopy(copyKey, null);
+            }
+
             onApplied();
         } catch (failure) {
             if (
                 failure instanceof ConversationApiError &&
                 failure.status === 409
             ) {
+                rememberProposalCopy(copyKey, null);
                 setChanged(true);
             } else {
                 setError(true);
@@ -124,6 +167,7 @@ export function useApplyContentProposal({
         isApplied,
         isStale,
         canApply,
+        canCopyVersion,
         canInsertAtCursor,
         apply,
         addAtCursor,

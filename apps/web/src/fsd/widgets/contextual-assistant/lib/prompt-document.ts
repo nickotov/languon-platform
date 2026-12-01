@@ -87,6 +87,13 @@ export function serializePrompt(document: JSONContent): PromptValue {
                     activityId: node.attrs.activityId,
                     catalogVersion: 1,
                 });
+            } else if (node.attrs.kind === 'proposal-block') {
+                mentions.push({
+                    ...base,
+                    kind: 'proposal-block',
+                    proposalId: node.attrs.proposalId,
+                    blockId: node.attrs.blockId,
+                });
             } else {
                 mentions.push({
                     ...base,
@@ -117,4 +124,43 @@ export function serializePrompt(document: JSONContent): PromptValue {
             end: item.end - leading,
         })),
     };
+}
+
+export function samePromptMentions(
+    left: ConversationPromptMention[],
+    right: ConversationPromptMention[],
+) {
+    return (
+        left.length === right.length &&
+        left.every((mention, index) => {
+            const other = right[index];
+            if (
+                !other ||
+                mention.start !== other.start ||
+                mention.end !== other.end
+            ) {
+                return false;
+            }
+
+            if (mention.kind === 'proposal-block') {
+                return (
+                    other.kind === 'proposal-block' &&
+                    mention.proposalId === other.proposalId &&
+                    mention.blockId === other.blockId
+                );
+            }
+
+            if (mention.kind === 'block') {
+                return (
+                    other.kind === 'block' && mention.blockId === other.blockId
+                );
+            }
+
+            return (
+                other.kind === 'exercise' &&
+                mention.activityId === other.activityId &&
+                mention.catalogVersion === other.catalogVersion
+            );
+        })
+    );
 }

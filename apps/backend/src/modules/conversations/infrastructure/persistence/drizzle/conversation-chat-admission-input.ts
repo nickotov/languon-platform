@@ -1,9 +1,10 @@
 import { requestsVocabularyList } from '../../../application/explicit-vocabulary-count';
 import { resolvePendingVocabularyCount } from '../../../application/pending-vocabulary-count';
+import { blockOperationsMemoryPrefix } from '../../../application/tutor-request-contract';
 import { tutorPlannerStateFromMemory } from '../../../application/tutor-planner-prompt';
 import { tutorMessageModelContent } from '../../../application/tutor-message-context';
 import { transcriptMessage } from './conversation-transcript';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, notLike } from 'drizzle-orm';
 import {
     tutorAdmissionInputBytes,
     tutorMinimumInputBytes,
@@ -32,7 +33,14 @@ export async function chatAdmissionInput(
     const retainedMemory = await tx
         .select({ key: memory.key, value: memory.value })
         .from(memory)
-        .where(eq(memory.conversationId, id));
+        .where(
+            and(
+                eq(memory.conversationId, id),
+                // Operation plans are private retry checkpoints and never form
+                // part of the chat prompt, even on a retry.
+                notLike(memory.key, blockOperationsMemoryPrefix + '%'),
+            ),
+        );
 
     const message = contextInput.message;
     const structured = tutorMessageModelContent(message);

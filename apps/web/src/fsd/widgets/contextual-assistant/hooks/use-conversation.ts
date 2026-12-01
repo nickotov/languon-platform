@@ -24,37 +24,7 @@ type ActionFailure =
       }
     | { kind: 'stop'; conversationId: string; turnId: string; error: unknown };
 
-function samePromptMentions(
-    left: ConversationPromptMention[],
-    right: ConversationPromptMention[],
-) {
-    return (
-        left.length === right.length &&
-        left.every((mention, index) => {
-            const other = right[index];
-            if (
-                !other ||
-                mention.start !== other.start ||
-                mention.end !== other.end
-            ) {
-                return false;
-            }
-
-            if (mention.kind === 'block') {
-                return (
-                    other.kind === 'block' && mention.blockId === other.blockId
-                );
-            }
-
-            return (
-                other.kind === 'exercise' &&
-                mention.activityId === other.activityId &&
-                mention.catalogVersion === other.catalogVersion
-            );
-        })
-    );
-}
-
+import { samePromptMentions } from '../lib/prompt-document';
 export function useConversation(
     actorId: string,
     source: ConversationSource,

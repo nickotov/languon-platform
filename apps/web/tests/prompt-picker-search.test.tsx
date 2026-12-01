@@ -56,3 +56,47 @@ it('root search reports one combined empty result while the exercise submenu ret
         'No matching exercises',
     );
 });
+
+it('keeps generated proposal versions distinct from the draft block with the same ID and label', () => {
+    const source = {
+        id: 'same-block',
+        type: 'grammar' as const,
+        title: 'Politics',
+    };
+    const choose = vi.fn();
+    const generated = ['first', 'second'].map((proposalId) => ({
+        ...source,
+        proposalId,
+        versionLabel: proposalId,
+        hasVersions: true,
+    }));
+
+    render(
+        <PromptPicker
+            locale='en'
+            blocks={[source]}
+            generated={generated}
+            texts={null}
+            onBlock={choose}
+            onExercise={vi.fn()}
+            onPreview={vi.fn()}
+            onClose={vi.fn()}
+        />,
+    );
+
+    fireEvent.change(screen.getByRole('textbox'), {
+        target: { value: 'politics' },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Politics · first' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Politics · second' }));
+    fireEvent.click(
+        screen.getByRole('button', { name: 'Politics', exact: true }),
+    );
+
+    expect(choose.mock.calls).toEqual([
+        [source.id, generated[0]],
+        [source.id, generated[1]],
+        [source.id],
+    ]);
+});

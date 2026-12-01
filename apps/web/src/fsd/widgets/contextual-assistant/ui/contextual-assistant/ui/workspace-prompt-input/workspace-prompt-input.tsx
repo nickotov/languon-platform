@@ -1,27 +1,22 @@
 'use client';
-import {
-    useEffect,
-    useEffectEvent,
-    useRef,
-    useState,
-    type ReactNode,
-} from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { Editor } from '@tiptap/react';
 import { EditorContent } from '@tiptap/react';
 import {
     getExerciseActivity,
-    type ConversationPromptMention,
     type ExerciseActivityId,
-    type SubmitConversationTurnRequest,
 } from '@languon/contracts';
-import type { KnowledgeBlockReference } from '@/fsd/features/knowledge-notes';
+import {
+    useGeneratedBlockReferences,
+    type GeneratedBlockReference,
+} from '@/fsd/features/knowledge-notes';
 import { ExerciseActivityPreview } from '@/fsd/entities/learning-blocks';
 import { Button, PopoverAnchor, PopoverContent } from '@/fsd/shared/ui';
-import type { Locale } from '@/fsd/shared/i18n';
+import { serializePrompt } from '../../../../lib/prompt-document';
 import {
-    serializePrompt,
-    type PromptValue,
-} from '../../../../lib/prompt-document';
+    promptBlockKeys,
+    generatedMentionLabel,
+} from '../../../../lib/prompt-block-selection';
 import { promptCopy } from '../../../../lib/prompt-copy';
 import { usePromptSources } from '../../../../hooks/use-prompt-sources';
 import { usePromptExerciseRequest } from '../../../../hooks/use-prompt-exercise-request';
@@ -30,31 +25,13 @@ import { usePromptPickerOverlay } from '../../../../hooks/use-prompt-picker-over
 import { PromptPicker } from '../prompt-picker/prompt-picker';
 import styles from '../../../styles/contextual-assistant-prompt-common.module.css';
 
-export function WorkspacePromptInput(props: {
-    content: string;
-    mentions: ConversationPromptMention[];
-    onChange(value: PromptValue): void;
-    label: string;
-    locale: Locale;
-    canSend: boolean;
-    onSend(): void;
-    contextOpen: boolean;
-    onPreviewOpenChange?: ((open: boolean) => void) | undefined;
-    contextDisabled?: boolean;
-    onContext(): void;
-    onClose(): void;
-    texts: ReactNode;
-    blocks: KnowledgeBlockReference[];
-    selectedBlocks: KnowledgeBlockReference[];
-    externalRequest?:
-        | { id: string; exerciseActivityId?: ExerciseActivityId | undefined }
-        | undefined;
-    exerciseRequest?: SubmitConversationTurnRequest['exerciseRequest'];
-}) {
+import type { WorkspacePromptInputProps } from './types';
+export function WorkspacePromptInput(props: WorkspacePromptInputProps) {
     const [limit, setLimit] = useState(false);
     const lastRequest = useRef<string | null>(null);
     const selection = useRef<{ from: number; to: number } | null>(null);
     const copy = promptCopy(props.locale);
+    const generated = useGeneratedBlockReferences();
     const editorRef = useRef<Editor | null>(null);
     const overlay = usePromptPickerOverlay({
         editor: editorRef,
@@ -66,7 +43,7 @@ export function WorkspacePromptInput(props: {
     const editor = useRichPromptEditor(
         {
             ...props,
-            onContext: overlay.openFromSlash,
+            onContext: overlay.openFromShortcut,
             onDismissContext: overlay.dismiss,
             onNavigateContext: overlay.navigate,
         },
@@ -117,25 +94,22 @@ export function WorkspacePromptInput(props: {
         insertActivity(id);
     }
 
-    function chooseBlock(id: string) {
+    function chooseBlock(id: string, source?: GeneratedBlockReference) {
         if (!editor) {
             return;
         }
 
-        const current = serializePrompt(editor.getJSON()).promptMentions.filter(
-            (item) => item.kind === 'block',
+        const keys = promptBlockKeys(
+            serializePrompt(editor.getJSON()).promptMentions,
         );
-
-        if (
-            new Set(current.map((item) => item.blockId)).size >= 8 &&
-            !current.some((item) => item.blockId === id)
-        ) {
+        const key = source ? source.proposalId + '/' + id : id;
+        if (keys.size >= 8 && !keys.has(key)) {
             setLimit(true);
 
             return;
         }
 
-        const block = props.blocks.find((item) => item.id === id);
+        const block = source ?? props.blocks.find((item) => item.id === id);
         if (!block) {
             return;
         }
@@ -147,7 +121,14 @@ export function WorkspacePromptInput(props: {
             .insertContent([
                 {
                     type: 'promptMention',
-                    attrs: { kind: 'block', blockId: id, label: block.title },
+                    attrs: {
+                        kind: source ? 'proposal-block' : 'block',
+                        proposalId: source?.proposalId,
+                        blockId: id,
+                        label: source
+                            ? generatedMentionLabel(source)
+                            : block.title,
+                    },
                 },
                 { type: 'text', text: ' ' },
             ])
@@ -219,6 +200,7 @@ export function WorkspacePromptInput(props: {
                 <PromptPicker
                     locale={props.locale}
                     blocks={props.blocks}
+                    generated={generated}
                     texts={props.texts}
                     keepSourceFocus={overlay.slash}
                     onResumeTyping={overlay.resume}

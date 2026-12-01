@@ -133,7 +133,7 @@ it('isolates proposal caches by actor even for the same conversation ID', async 
                 'owner-one',
                 id,
             ]),
-        ).toEqual({ proposals: [] }),
+        ).toMatchObject({ pages: [{ proposals: [] }] }),
     );
 
     rerender({ actorId: 'owner-two' });
@@ -145,67 +145,86 @@ it('isolates proposal caches by actor even for the same conversation ID', async 
                 'owner-two',
                 id,
             ]),
-        ).toEqual({ proposals: [] }),
+        ).toMatchObject({ pages: [{ proposals: [] }] }),
     );
 });
 
-it('uses one reconnect reconciliation when its snapshot already includes the completed publication', async () => {
-    let resolveReconnect!: (response: Response) => void;
-    const proposal = KnowledgeContentProposalSchema.parse({
-        id,
-        turnId: id,
-        conversationId: id,
-        noteId: id,
-        branchId: id,
-        baseBranchVersion: 1,
-        body: proposalBody([
-            { id, type: 'grammar', language: 'en', rule: 'A rule.' },
-        ]),
-        createdAt: '2026-11-06T00:00:00.000Z',
-        appliedAt: null,
-        appliedBranchVersion: null,
-    });
-    const fetch = vi
-        .fn()
-        .mockResolvedValueOnce(Response.json({ proposals: [] }))
-        .mockImplementationOnce(
-            () =>
-                new Promise<Response>((resolve) => {
-                    resolveReconnect = resolve;
+it.each([false, true])(
+    'coalesces an atomic publication and reconciles partial siblings (multiple=%s)',
+    async (multiple) => {
+        let resolveReconnect!: (response: Response) => void;
+        const proposal = KnowledgeContentProposalSchema.parse({
+            id,
+            turnId: id,
+            conversationId: id,
+            noteId: id,
+            branchId: id,
+            baseBranchVersion: 1,
+            body: proposalBody([
+                { id, type: 'grammar', language: 'en', rule: 'A rule.' },
+            ]),
+            createdAt: '2026-11-06T00:00:00.000Z',
+            appliedAt: null,
+            appliedBranchVersion: null,
+        });
+        const sibling = {
+            ...proposal,
+            id: '22222222-2222-4222-8222-222222222222',
+        };
+        const fetch = vi
+            .fn()
+            .mockResolvedValueOnce(Response.json({ proposals: [] }))
+            .mockImplementationOnce(
+                () =>
+                    new Promise<Response>((resolve) => {
+                        resolveReconnect = resolve;
+                    }),
+            )
+            .mockResolvedValueOnce(
+                Response.json({ proposals: [proposal, sibling] }),
+            );
+
+        vi.stubGlobal('fetch', fetch);
+        const { Wrapper } = fixture();
+        const { result, rerender } = renderHook(
+            ({ completionKey, reconciliationKey }) =>
+                useContentProposals({
+                    actorId: 'owner',
+                    conversationId: id,
+                    request,
+                    completionKey,
+                    reconciliationKey,
                 }),
+            {
+                wrapper: Wrapper,
+                initialProps: { completionKey: '', reconciliationKey: 0 },
+            },
         );
 
-    vi.stubGlobal('fetch', fetch);
-    const { Wrapper } = fixture();
-    const { result, rerender } = renderHook(
-        ({ completionKey, reconciliationKey }) =>
-            useContentProposals({
-                actorId: 'owner',
-                conversationId: id,
-                request,
-                completionKey,
-                reconciliationKey,
-            }),
-        {
-            wrapper: Wrapper,
-            initialProps: { completionKey: '', reconciliationKey: 0 },
-        },
-    );
+        await waitFor(() =>
+            expect(result.current.data).toEqual({ proposals: [] }),
+        );
 
-    await waitFor(() => expect(result.current.data).toEqual({ proposals: [] }));
-    rerender({ completionKey: '', reconciliationKey: 1 });
-    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
-    rerender({ completionKey: id, reconciliationKey: 1 });
-    await act(async () =>
-        resolveReconnect(Response.json({ proposals: [proposal] })),
-    );
+        rerender({ completionKey: '', reconciliationKey: 1 });
+        await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+        rerender({
+            completionKey: multiple ? id + ':reconcile' : id,
+            reconciliationKey: 1,
+        });
 
-    await waitFor(() =>
-        expect(result.current.data?.proposals).toEqual([proposal]),
-    );
+        await act(async () =>
+            resolveReconnect(Response.json({ proposals: [proposal] })),
+        );
 
-    expect(fetch).toHaveBeenCalledTimes(2);
-});
+        await waitFor(() =>
+            expect(result.current.data?.proposals).toEqual(
+                multiple ? [proposal, sibling] : [proposal],
+            ),
+        );
+
+        expect(fetch).toHaveBeenCalledTimes(multiple ? 3 : 2);
+    },
+);
 
 it('only successful durable proposal outcomes alter publication identity', () => {
     const date = '2026-11-06T00:00:00.000Z';
@@ -279,4 +298,48 @@ it('only successful durable proposal outcomes alter publication identity', () =>
     };
 
     expect(contentProposalCompletionKey(detail)).toBe('');
+
+    detail.messages[0]!.toolCalls = [
+        {
+            id: 'partial-result',
+            name: 'propose_learning_content',
+            state: 'succeeded',
+        },
+    ];
+
+    for (const status of ['failed', 'cancelled'] as const) {
+        detail.turns[0]!.status = status;
+        expect(contentProposalCompletionKey(detail)).toBe(id + ':reconcile');
+    }
+});
+
+it('fetches the next proposal page only on request and keeps the first page in the catalog', async () => {
+    const before = '22222222-2222-4222-8222-222222222222';
+    const fetch = vi.fn(async (url: string) =>
+        Response.json(
+            url.includes('before=')
+                ? { proposals: [] }
+                : { proposals: [], nextCursor: before },
+        ),
+    );
+
+    vi.stubGlobal('fetch', fetch);
+    const { Wrapper } = fixture();
+    const { result } = renderHook(
+        () =>
+            useContentProposals({
+                actorId: 'owner',
+                conversationId: id,
+                request,
+                completionKey: '',
+                reconciliationKey: 0,
+            }),
+        { wrapper: Wrapper },
+    );
+
+    await waitFor(() => expect(result.current.loadEarlier).toBeDefined());
+    expect(fetch).toHaveBeenCalledTimes(1);
+    act(() => result.current.loadEarlier?.());
+    await waitFor(() => expect(result.current.loadEarlier).toBeUndefined());
+    expect(fetch.mock.calls[1]?.[0]).toContain('?before=' + before);
 });

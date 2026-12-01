@@ -3,18 +3,18 @@ import {
     type LessonCopy,
 } from '@languon/contracts';
 
-type LessonCopyIntent = {
+type ProposalCopyIntent = {
     requestId: string;
     version: number;
     position?: number | undefined;
 };
-const memory = new Map<string, LessonCopyIntent>();
+const memory = new Map<string, ProposalCopyIntent>();
 
 // Keep only placement and operation identity. The server owns the canonical content.
 // An ambiguous timeout survives closing the review or reloading the tab.
-export function rememberLessonCopy(
+export function rememberProposalCopy(
     key: string,
-    intent: LessonCopyIntent | null,
+    intent: ProposalCopyIntent | null,
 ) {
     if (intent) {
         memory.set(key, intent);
@@ -33,7 +33,10 @@ export function rememberLessonCopy(
     }
 }
 
-export function pendingLessonCopy(key: string, taskId: LessonCopy['taskId']) {
+export function pendingProposalCopy(
+    key: string,
+    taskId?: LessonCopy['taskId'],
+) {
     const current = memory.get(key);
     if (current) {
         return current;

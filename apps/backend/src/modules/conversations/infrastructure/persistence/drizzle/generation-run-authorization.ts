@@ -22,6 +22,46 @@ import type { GenerationRunRow } from './generation-run-context';
 import type { ConversationsTransaction } from './conversation-source';
 import type { TurnRow } from './conversation-persistence-context';
 
+export function generationVocabularyWallet(
+    execution: TurnRow['execution'],
+    context: GenerationExecutionContext,
+): string | undefined {
+    const [task] = context.plan.tasks;
+    if (
+        context.purpose !== 'generation' ||
+        context.plan.tasks.length !== 1 ||
+        task?.kind !== 'vocabulary'
+    ) {
+        return;
+    }
+
+    if (typeof execution.vocabularyMaximumCreditsMilli === 'string') {
+        return execution.vocabularyMaximumCreditsMilli;
+    }
+
+    const [input] = task.inputs;
+    if (
+        task.vocabularyEdit !== 'translate' ||
+        task.inputs.length !== 1 ||
+        input?.kind !== 'source' ||
+        typeof execution.translationMaximumCreditsMilli !== 'string'
+    ) {
+        return;
+    }
+
+    const source = context.sources.find(
+        (item) => item.sourceId === input.sourceId,
+    );
+    const block = source?.blocks[0];
+    if (
+        source?.blocks.length === 1 &&
+        block?.type === 'vocabulary' &&
+        block.entries.length === task.count
+    ) {
+        return execution.translationMaximumCreditsMilli;
+    }
+}
+
 export async function createGenerationAuthorization(
     tx: ConversationsTransaction,
     turn: Pick<TurnRow, 'id' | 'execution'>,
@@ -66,13 +106,8 @@ export async function createGenerationAuthorization(
         .from(attempts)
         .where(eq(attempts.actionId, turn.id));
 
-    const wallet = execution.vocabularyMaximumCreditsMilli;
-    // The marker is absent on actions admitted under a previous spending policy.
-    const vocabularyByStage =
-        typeof wallet === 'string' &&
-        context.purpose === 'generation' &&
-        context.plan.tasks.length === 1 &&
-        context.plan.tasks[0]?.kind === 'vocabulary';
+    const wallet = generationVocabularyWallet(execution, context);
+    const vocabularyByStage = wallet !== undefined;
 
     if (vocabularyByStage) {
         if (receipts.some((receipt) => receipt.actualCostMicros === null)) {

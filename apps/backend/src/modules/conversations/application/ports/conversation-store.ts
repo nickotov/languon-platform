@@ -77,7 +77,8 @@ export interface ConversationStore extends GenerationRunStore {
         access: ConversationAccess,
         conversationId: string,
         proposalId?: string,
-    ): Promise<{ proposals: KnowledgeContentProposal[] }>;
+        before?: string,
+    ): Promise<{ proposals: KnowledgeContentProposal[]; nextCursor?: string }>;
     applyContentProposal?(
         access: ConversationAccess,
         conversationId: string,
@@ -86,8 +87,10 @@ export interface ConversationStore extends GenerationRunStore {
         mode?: 'proposal' | 'add-separately' | 'insert-lesson',
         insertionPosition?: number,
         lessonCopy?: LessonCopy,
+        copyRequestId?: string,
     ): Promise<{
         proposal: KnowledgeContentProposal;
+        appliedBlockIds?: string[];
         branch: KnowledgeWorkingBranch;
     }>;
 

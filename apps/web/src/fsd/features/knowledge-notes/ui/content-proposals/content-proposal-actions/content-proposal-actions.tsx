@@ -102,6 +102,18 @@ export function ContentProposalActions({
                     {labels.askAgain}
                 </Button>
             )}
+            {application.canCopyVersion && !isStale && (
+                <Button
+                    type='button'
+                    size='compact'
+                    variant='secondary'
+                    loading={busy}
+                    disabled={disabled}
+                    onClick={addSeparately}
+                >
+                    {labels.copyVersion}
+                </Button>
+            )}
             {isApplied && (
                 <Button
                     type='button'

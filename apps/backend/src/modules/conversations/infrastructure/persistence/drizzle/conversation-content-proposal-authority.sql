@@ -9,8 +9,23 @@ DECLARE t public.conversation_turns%ROWTYPE; c public.conversation_chats%ROWTYPE
  actual_version integer; proposal_value uuid := gen_random_uuid();
  branch_body jsonb; target_body jsonb; source_ref text; dependency_body jsonb;
  existing_proposal uuid; source_kind text;
+ operation_value text := body_value->>'operationId'; parent_value jsonb := body_value->'parentBlock';
+ refs_value jsonb := coalesce(body_value->'sourceBlocks','[]'::jsonb);
+ ref_value jsonb; ref_block jsonb; frozen_blocks jsonb := '[]'::jsonb;
+ original_draft jsonb; parent_source jsonb; parent_row public.conversation_content_proposals%ROWTYPE;
  dependencies_value jsonb := '[]'::jsonb; blocks_value jsonb;
 BEGIN
+  IF jsonb_typeof(body_value) IS DISTINCT FROM 'object' THEN
+    RAISE EXCEPTION 'Invalid proposed content' USING ERRCODE='23514';
+  END IF;
+  body_value := body_value - 'operationId' - 'parentBlock' - 'sourceBlocks';
+  IF operation_value IS NOT NULL AND operation_value !~ '^[A-Za-z0-9_-]{1,80}$' THEN
+    RAISE EXCEPTION 'Invalid operation identity' USING ERRCODE='23514';
+  END IF;
+  IF jsonb_typeof(refs_value) IS DISTINCT FROM 'array' OR jsonb_array_length(refs_value)>8
+    OR (parent_value IS NOT NULL AND target_value IS NOT NULL) THEN
+    RAISE EXCEPTION 'Invalid proposal references' USING ERRCODE='23514';
+  END IF;
   IF jsonb_typeof(body_value) IS DISTINCT FROM 'object'
      OR body_value->>'schemaVersion' IS DISTINCT FROM '2'
      OR body_value->'document'->>'type' IS DISTINCT FROM 'doc'
@@ -41,10 +56,55 @@ BEGIN
   WHERE id=branch_value AND note_id=n.id FOR UPDATE;
  IF NOT FOUND OR actual_version IS DISTINCT FROM version_value THEN
   RAISE EXCEPTION 'The working document changed during generation' USING ERRCODE='23514'; END IF;
+ -- Resolve each exact version under this active turn. Admitted references and
+ -- validated operations from this turn/retry chain are the only source capabilities.
+ FOR ref_value IN SELECT value FROM jsonb_array_elements(refs_value || CASE WHEN parent_value IS NULL THEN '[]'::jsonb ELSE jsonb_build_array(parent_value) END)
+ LOOP
+  SELECT p.* INTO parent_row FROM public.conversation_content_proposals p
+   WHERE p.id=(ref_value->>'proposalId')::uuid AND p.conversation_id=c.id AND p.note_id=n.id AND p.branch_id=branch_value
+    AND ((p.turn_id=t.id AND p.operation_id IS NOT NULL) OR EXISTS (
+      SELECT 1 FROM jsonb_array_elements(t.source_snapshot->'proposalBlocks') s
+      WHERE s->>'proposalId'=p.id::text AND s->'block'->>'id'=ref_value->>'blockId'
+    ) OR EXISTS (
+      SELECT 1 FROM jsonb_array_elements(t.source_snapshot->'completedBlockOperations') s
+      WHERE s->>'proposalId'=p.id::text
+    ));
+  IF NOT FOUND THEN RAISE EXCEPTION 'Unavailable generated source' USING ERRCODE='23514'; END IF;
+  SELECT node->'attrs'->'block' INTO ref_block FROM jsonb_array_elements(parent_row.body->'document'->'content') node
+   WHERE node->>'type'='learningBlock' AND node->'attrs'->'block'->>'id'=ref_value->>'blockId';
+  IF ref_block IS NULL THEN RAISE EXCEPTION 'Unavailable generated block' USING ERRCODE='23514'; END IF;
+  IF ref_value=parent_value THEN
+    parent_source := ref_block;
+    IF jsonb_array_length(blocks_value)<>1 OR jsonb_array_length(body_value->'document'->'content')<>1
+       OR blocks_value->0->>'id' IS DISTINCT FROM ref_block->>'id'
+       OR blocks_value->0->>'type' IS DISTINCT FROM ref_block->>'type' THEN
+       RAISE EXCEPTION 'A revision must retain its source identity and type' USING ERRCODE='23514'; END IF;
+    -- The draft target stays pinned to the original before-image even if
+    -- the draft was edited since that proposal. Applying rechecks that image.
+    target_value := parent_row.target_block_id;
+    target_body := parent_row.target_snapshot;
+    frozen_blocks := frozen_blocks || parent_row.dependency_snapshots;
+  ELSE
+    frozen_blocks := jsonb_build_array(ref_block) || frozen_blocks;
+  END IF;
+ END LOOP;
+ SELECT content->'body'->'document' INTO branch_body FROM public.knowledge_working_branches WHERE id=branch_value;
+ IF parent_source IS NOT NULL AND EXISTS(
+    SELECT 1 FROM jsonb_array_elements(branch_body->'content') node WHERE node->'attrs'->'block'->>'id'=parent_source->>'id'
+ ) THEN
+    -- Prefer the exact parent as before-image when it is present in the
+    -- draft, or when there was no earlier captured replacement target.
+    IF target_body IS NULL OR EXISTS (SELECT 1 FROM jsonb_array_elements(branch_body->'content') node
+       WHERE node->'attrs'->'block'=parent_source) THEN
+       target_value := (parent_source->>'id')::uuid;
+       target_body := parent_source;
+    END IF;
+ END IF;
  SELECT id INTO existing_proposal FROM public.conversation_content_proposals
-  WHERE turn_id=t.id AND target_block_id IS NOT DISTINCT FROM target_value;
+  WHERE turn_id=t.id AND (operation_value IS NOT NULL AND operation_id=operation_value
+   OR operation_value IS NULL AND operation_id IS NULL AND target_block_id IS NOT DISTINCT FROM target_value);
  IF FOUND THEN
-  IF EXISTS(SELECT 1 FROM public.conversation_content_proposals WHERE id=existing_proposal AND body=body_value) THEN RETURN existing_proposal; END IF;
+  IF EXISTS(SELECT 1 FROM public.conversation_content_proposals WHERE id=existing_proposal AND body=body_value AND parent_block IS NOT DISTINCT FROM parent_value) THEN RETURN existing_proposal; END IF;
   RAISE EXCEPTION 'A proposal already exists for this target' USING ERRCODE='23505';
  END IF;
  IF (SELECT count(*) FROM public.conversation_content_proposals WHERE turn_id=t.id)>=8 THEN
@@ -62,8 +122,7 @@ BEGIN
  IF EXISTS(SELECT 1 FROM jsonb_array_elements(blocks_value) b WHERE b->>'type'='audio'
   AND b ? 'assetId' AND NOT EXISTS(SELECT 1 FROM public.knowledge_media_assets a WHERE a.note_id=n.id AND a.id::text=b->>'assetId'))
  THEN RAISE EXCEPTION 'Audio content must belong to this note' USING ERRCODE='23514'; END IF;
- SELECT content->'body'->'document' INTO branch_body FROM public.knowledge_working_branches WHERE id=branch_value;
- IF target_value IS NOT NULL THEN
+ IF target_value IS NOT NULL AND parent_source IS NULL THEN
   IF jsonb_array_length(coalesce(t.source_snapshot->'blockReferences', '[]'::jsonb))>0
    AND NOT (t.source_snapshot->'blockReferences' ? target_value::text) THEN
    RAISE EXCEPTION 'An update must target an explicitly mentioned block' USING ERRCODE='23514'; END IF;
@@ -74,6 +133,16 @@ BEGIN
    SELECT child FROM nodes CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(value->'content')='array' THEN value->'content' ELSE '[]'::jsonb END) child
   ) SELECT value->'attrs'->'block' INTO target_body FROM nodes
     WHERE value->>'type'='learningBlock' AND value->'attrs'->'block'->>'id'=target_value::text;
+  -- Keep the exact authorized pre-edit source across automatic stages even
+  -- when the user explicitly continued with a historical draft snapshot.
+  SELECT b INTO original_draft FROM public.conversation_generation_run_actions a
+    JOIN public.conversation_generation_plan_revisions r ON r.run_id=a.run_id AND r.revision=a.revision
+    CROSS JOIN LATERAL jsonb_array_elements(r.sources) src
+    CROSS JOIN LATERAL jsonb_array_elements(src->'blocks') b
+    WHERE a.turn_id=t.id AND NOT src ? 'proposalId' AND b->>'id'=target_value::text
+      AND EXISTS(SELECT 1 FROM jsonb_array_elements(r.plan->'tasks') task
+        WHERE task->>'vocabularyEdit'='translate') LIMIT 1;
+  target_body := coalesce(original_draft,target_body);
   IF target_body IS NULL OR target_body->>'type' IS DISTINCT FROM blocks_value->0->>'type' THEN
    RAISE EXCEPTION 'The target block is unavailable or has a different type' USING ERRCODE='23514'; END IF;
   IF blocks_value->0->>'id' IS DISTINCT FROM target_value::text THEN RAISE EXCEPTION 'The replacement identity must match its target' USING ERRCODE='23514'; END IF;
@@ -111,13 +180,15 @@ BEGIN
     RAISE EXCEPTION 'The named question source has a different material kind' USING ERRCODE='23514'; END IF;
    CONTINUE;
   END IF;
-  dependency_body := NULL;
+  SELECT b INTO dependency_body FROM jsonb_array_elements(frozen_blocks) b WHERE b->>'id'=source_ref LIMIT 1;
+  IF dependency_body IS NULL THEN
   WITH RECURSIVE nodes(value) AS (
    SELECT branch_body
    UNION ALL
    SELECT child FROM nodes CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(value->'content')='array' THEN value->'content' ELSE '[]'::jsonb END) child
   ) SELECT value->'attrs'->'block' INTO dependency_body FROM nodes
     WHERE value->>'type'='learningBlock' AND value->'attrs'->'block'->>'id'=source_ref;
+  END IF;
   IF dependency_body IS NULL THEN RAISE EXCEPTION 'The question source is unavailable' USING ERRCODE='23514'; END IF;
   IF source_kind IS NOT NULL AND dependency_body->>'type' IS DISTINCT FROM source_kind THEN
    RAISE EXCEPTION 'The named question source has a different material kind' USING ERRCODE='23514'; END IF;
@@ -125,8 +196,8 @@ BEGIN
    dependencies_value := dependencies_value || jsonb_build_array(dependency_body);
   END IF;
  END LOOP;
- INSERT INTO public.conversation_content_proposals(id,conversation_id,turn_id,note_id,branch_id,base_branch_version,body,created_at,target_block_id,target_snapshot,dependency_snapshots)
- VALUES(proposal_value,c.id,t.id,n.id,branch_value,version_value,body_value,clock_timestamp(),target_value,target_body,dependencies_value);
+ INSERT INTO public.conversation_content_proposals(id,conversation_id,turn_id,note_id,branch_id,base_branch_version,body,created_at,target_block_id,target_snapshot,dependency_snapshots,parent_block,operation_id)
+ VALUES(proposal_value,c.id,t.id,n.id,branch_value,version_value,body_value,clock_timestamp(),target_value,coalesce(target_body,parent_source),dependencies_value,parent_value,operation_value);
  RETURN proposal_value;
 END $$;
 REVOKE ALL ON FUNCTION public.languon_propose_learning_content_change(uuid,uuid,jsonb,uuid) FROM PUBLIC;

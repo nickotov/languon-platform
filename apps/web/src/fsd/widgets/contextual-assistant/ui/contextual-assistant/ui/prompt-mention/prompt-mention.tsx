@@ -100,6 +100,7 @@ export const PromptMention = Node.create<{
                 'activityId',
                 'catalogVersion',
                 'blockId',
+                'proposalId',
                 'label',
                 'missing',
                 'selectionOwner',

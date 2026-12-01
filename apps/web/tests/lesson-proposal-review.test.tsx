@@ -199,6 +199,8 @@ it('keeps the lesson available for inspection and explains why a different branc
 
 it('looks up the exact published proposal once when the completed run is older than the loaded history', async () => {
     const refresh = vi.fn();
+    const mention = vi.fn();
+    const close = vi.fn();
     const request = <T,>(operation: (token: string) => Promise<T>) =>
         operation('test-only');
     const client = new QueryClient();
@@ -223,12 +225,13 @@ it('looks up the exact published proposal once when the completed run is older t
                             requestWithSession: request,
                             beforeApply: vi.fn(),
                             onApplied: vi.fn(),
+                            onMentionGeneratedBlock: mention,
                         },
                     }}
                 >
                     <LessonProposalReviewForRun
                         proposalId={proposal.id}
-                        onClose={vi.fn()}
+                        onClose={close}
                     />
                 </ProposalList.Provider>
             </QueryClientProvider>,
@@ -242,6 +245,15 @@ it('looks up the exact published proposal once when the completed run is older t
             proposal.id,
         );
 
+        fireEvent.click(screen.getByRole('button', { name: 'Use in message' }));
+        expect(mention).toHaveBeenCalledWith(
+            expect.objectContaining({
+                id: grammar.id,
+                proposalId: proposal.id,
+            }),
+        );
+
+        expect(close).toHaveBeenCalledOnce();
         expect(refresh).not.toHaveBeenCalled();
     } finally {
         list.mockRestore();

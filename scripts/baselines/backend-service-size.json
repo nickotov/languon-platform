@@ -12,16 +12,16 @@
         "file": 631
     },
     "conversations/application/conversation-source-context.ts": {
-        "projectConversationSource": 179
+        "projectConversationSource": 117
     },
     "conversations/application/conversation-worker-service.ts": {
-        "ConversationWorkerService.processNext": 369
+        "ConversationWorkerService.processNext": 361
     },
     "conversations/application/exercise-mention-resolution.ts": {
         "applyExerciseMentionChoices": 133
     },
     "conversations/application/learning-content-contract.ts": {
-        "learningContentRequirements": 190
+        "learningContentRequirements": 189
     },
     "dictionaries/application/dictionary-document-cleanup-processor.ts": {
         "DictionaryDocumentCleanupProcessor.processNext": 203

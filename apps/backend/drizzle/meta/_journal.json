@@ -1331,6 +1331,20 @@
       "when": 1795974792454,
       "tag": "0189_exercise-history-reset",
       "breakpoints": true
+    },
+    {
+      "idx": 190,
+      "version": "7",
+      "when": 1796129477888,
+      "tag": "0190_generated_block_operations",
+      "breakpoints": true
+    },
+    {
+      "idx": 191,
+      "version": "7",
+      "when": 1796129855583,
+      "tag": "0191_generated_block_copy_receipts",
+      "breakpoints": true
     }
   ]
 }

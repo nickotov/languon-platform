@@ -1,3 +1,4 @@
+import { generationProposalTarget } from '../../../application/learning-content-plan-sources';
 import { generationStageHasProgress } from './generation-stage-progress';
 import { captureGenerationSources } from './generation-source-capture';
 import { createGenerationAuthorization } from './generation-run-authorization';
@@ -510,8 +511,20 @@ export function conversationAssertGenerationProposal(
             return;
         }
 
-        if (active.action.kind !== 'generation' || input.targetBlockId) {
-            throw conflict('A lesson plan publishes one complete insertion.');
+        const target = generationProposalTarget(
+            active.context.plan,
+            active.context.sources,
+        );
+
+        if (
+            active.action.kind !== 'generation' ||
+            input.targetBlockId !== target.targetBlockId ||
+            input.parentBlock?.proposalId !== target.parentBlock?.proposalId ||
+            input.parentBlock?.blockId !== target.parentBlock?.blockId
+        ) {
+            throw conflict(
+                'The proposal must match the target of its frozen generation plan.',
+            );
         }
 
         const latest = new Map(

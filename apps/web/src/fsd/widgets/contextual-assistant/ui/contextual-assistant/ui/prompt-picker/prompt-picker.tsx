@@ -1,22 +1,11 @@
-import {
-    cloneElement,
-    isValidElement,
-    type ReactElement,
-    type ReactNode,
-} from 'react';
-import {
-    BookOpen,
-    ChevronRight,
-    FileText,
-    Layers,
-    ListChecks,
-} from 'lucide-react';
-import type { ExerciseActivityId } from '@languon/contracts';
+import { cloneElement, isValidElement, type ReactElement } from 'react';
+import { BookOpen, ChevronRight, Layers, ListChecks } from 'lucide-react';
 import { exerciseActivityCatalog } from '@languon/contracts';
-import type { KnowledgeBlockReference } from '@/fsd/features/knowledge-notes';
 import { ExerciseActivityBrowser } from '@/fsd/entities/learning-blocks';
-import type { Locale } from '@/fsd/shared/i18n';
 import { CommandMenu, CommandMenuItem } from '@/fsd/shared/ui';
+import { useGeneratedBlockHistory } from '@/fsd/features/knowledge-notes';
+import type { PromptPickerProps } from './types';
+import { BlockRow } from './ui/block-row/block-row';
 import { promptCopy } from '../../../../lib/prompt-copy';
 import { usePromptPickerNavigation } from '../../../../hooks/use-prompt-picker-navigation';
 import { WorkspaceReferencePicker } from '../workspace-reference-picker/workspace-reference-picker';
@@ -26,6 +15,7 @@ import styles from '../../../styles/contextual-assistant-prompt-common.module.cs
 export function PromptPicker({
     locale,
     blocks,
+    generated = [],
     texts,
     keepSourceFocus = false,
     onResumeTyping,
@@ -33,18 +23,14 @@ export function PromptPicker({
     onBlock,
     onPreview,
     onClose,
-}: {
-    locale: Locale;
-    blocks: KnowledgeBlockReference[];
-    texts: ReactNode;
-    keepSourceFocus?: boolean;
-    onResumeTyping?(text: string): void;
-    onExercise(id: ExerciseActivityId): void;
-    onBlock(id: string): void;
-    onPreview(id: ExerciseActivityId): void;
-    onClose(): void;
-}) {
+}: PromptPickerProps) {
     const copy = promptCopy(locale);
+    const history = useGeneratedBlockHistory();
+    function review(id: string) {
+        onClose();
+        history?.openReview(id);
+    }
+
     const { rootRef, group, query, changeGroup, search, rememberScroll } =
         usePromptPickerNavigation();
     let title = copy.title;
@@ -52,6 +38,8 @@ export function PromptPicker({
     if (group === 'exercises') {
         title = copy.exercises;
         searchLabel = copy.searchExercises;
+    } else if (group === 'generated') {
+        title = copy.generated;
     } else if (group === 'blocks') {
         title = copy.blocks;
         searchLabel = copy.search;
@@ -65,6 +53,10 @@ export function PromptPicker({
         changeGroup('exercises');
     }
 
+    function generatedBlocks() {
+        changeGroup('generated');
+    }
+
     function documentBlocks() {
         changeGroup('blocks');
     }
@@ -76,6 +68,11 @@ export function PromptPicker({
     const normalized = query.trim().toLocaleLowerCase(locale);
     const matches = blocks.filter((block) =>
         `${block.type} ${block.title}`
+            .toLocaleLowerCase(locale)
+            .includes(normalized),
+    );
+    const generatedMatches = generated.filter((block) =>
+        (block.type + ' ' + block.title)
             .toLocaleLowerCase(locale)
             .includes(normalized),
     );
@@ -147,6 +144,14 @@ export function PromptPicker({
                                 }
                                 onSelect={documentBlocks}
                             />
+                            {(generated.length > 0 || history?.loadEarlier) && (
+                                <CommandMenuItem
+                                    icon={<Layers size={18} />}
+                                    label={copy.generated}
+                                    trailing={<ChevronRight size={14} />}
+                                    onSelect={generatedBlocks}
+                                />
+                            )}
                             <CommandMenuItem
                                 icon={<BookOpen size={18} />}
                                 label={copy.texts}
@@ -183,7 +188,41 @@ export function PromptPicker({
                             )}
                         </>
                     )}
+                    {(group === 'generated' || hasGlobalQuery) && (
+                        <>
+                            {hasGlobalQuery && generatedMatches.length > 0 && (
+                                <p className={styles.caption}>
+                                    {copy.generated}
+                                </p>
+                            )}
+                            {generatedMatches.map((block) => (
+                                <BlockRow
+                                    key={block.proposalId + '/' + block.id}
+                                    block={block}
+                                    source={block}
+                                    onChoose={onBlock}
+                                    onReview={history && review}
+                                    reviewLabel={copy.review}
+                                />
+                            ))}
+                            {history?.loadEarlier && (
+                                <CommandMenuItem
+                                    label={copy.earlier}
+                                    onSelect={history.loadEarlier}
+                                    disabled={history.loading}
+                                />
+                            )}
+                            {group === 'generated' &&
+                                !history?.loadEarlier &&
+                                !generatedMatches.length && (
+                                    <p className={styles.empty}>
+                                        {copy.noResults}
+                                    </p>
+                                )}
+                        </>
+                    )}
                     {hasGlobalQuery &&
+                        !generatedMatches.length &&
                         !activitiesMatch &&
                         !matches.length &&
                         !textsMatch && (
@@ -203,32 +242,5 @@ export function PromptPicker({
             </div>
             <div hidden={group !== 'texts'}>{embeddedTexts}</div>
         </div>
-    );
-}
-
-function BlockRow({
-    block,
-    onChoose,
-}: {
-    block: KnowledgeBlockReference;
-    onChoose(id: string): void;
-}) {
-    function choose() {
-        onChoose(block.id);
-    }
-
-    let Icon = FileText;
-    if (block.type === 'exercise') {
-        Icon = ListChecks;
-    } else if (block.type === 'vocabulary') {
-        Icon = Layers;
-    }
-
-    return (
-        <CommandMenuItem
-            icon={<Icon size={18} />}
-            label={block.title}
-            onSelect={choose}
-        />
     );
 }

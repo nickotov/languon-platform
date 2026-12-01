@@ -129,6 +129,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                 confirmedQuoteId: string;
                 mayGenerateLesson: boolean;
                 vocabularyWallet: true;
+                mayTranslateVocabulary: true;
                 recordingPlanAuthorization: GenerationAutomaticAdmission;
                 inputTokenBound: number;
                 minimumInputBound: number;
@@ -151,6 +152,9 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                     fingerprint: input.fingerprint ?? randomUUID(),
                     ...(input.confirmedQuoteId
                         ? { confirmedQuoteId: input.confirmedQuoteId }
+                        : {}),
+                    ...(input.mayTranslateVocabulary
+                        ? { mayTranslateVocabulary: true as const }
                         : {}),
                     ...(input.vocabularyWallet
                         ? { vocabularyWallet: true as const }
@@ -316,6 +320,41 @@ describe.runIf(isDatabaseIntegrationEnabled())(
             expect(ordinary.generationMaximumCreditsMilli).toBe('100000');
             expect(ordinary.vocabularyPlanRequired).toBeUndefined();
         });
+
+        it.each(['operator', 'customer'] as const)(
+            'captures a conditional translation grant while keeping the %s planner under the configured ceiling',
+            async (funding) => {
+                await ready(funding);
+                await db.insert(textAiPreferencesTable).values({
+                    userId: ownerId,
+                    mode: 'auto',
+                    version: 1,
+                    maxCreditsPerAction: '100',
+                });
+
+                const root = await admit({
+                    mayGenerateLesson: true,
+                    mayTranslateVocabulary: true,
+                    inputTokenBound: 100,
+                    minimumInputBound: 100,
+                });
+
+                expect(root.translationMaximumCreditsMilli).toBe(
+                    funding === 'customer' ? '1000000' : '0',
+                );
+
+                expect(root.generationMaximumCreditsMilli).toBe(
+                    funding === 'customer' ? '100000' : '0',
+                );
+
+                expect(
+                    BigInt(root.heldCreditsMilli as string),
+                ).toBeLessThanOrEqual(100000n);
+
+                expect(root.vocabularyMaximumCreditsMilli).toBeUndefined();
+                expect(root.vocabularyPlanRequired).toBeUndefined();
+            },
+        );
 
         it('preserves the original grant and never charges the wallet for operator-funded vocabulary', async () => {
             await ready('operator');

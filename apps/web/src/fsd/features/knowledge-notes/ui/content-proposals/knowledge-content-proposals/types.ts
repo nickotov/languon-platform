@@ -1,3 +1,4 @@
+import type { GeneratedBlockReference } from '../../../lib/generated-block-references';
 import type { BlockInsertionBookmark } from '../../../lib/block-insertion-bookmark';
 import type {
     KnowledgeContentProposal,
@@ -23,5 +24,6 @@ export type KnowledgeContentProposalContext = {
     getPlayback?(
         proposal: KnowledgeContentProposal,
     ): LearningBlockPlayback | undefined;
+    onMentionGeneratedBlock?(source: GeneratedBlockReference): void;
     onAskAgain?(proposal: KnowledgeContentProposal): void;
 };

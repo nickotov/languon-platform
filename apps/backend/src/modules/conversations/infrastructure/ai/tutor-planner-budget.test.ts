@@ -14,6 +14,7 @@ import {
 import {
     buildTutorPlannerPrompt,
     tutorPlannerInputBytes,
+    tutorPlannerSchema,
 } from '../../application/tutor-planner-prompt';
 import { projectTutorUserMessage } from '../../application/tutor-message-context';
 import { TutorRequestResolutionSchema } from '../../application/tutor-request-contract';
@@ -124,6 +125,7 @@ describe('planner admission versus the real pinned SDK native boundary', () => {
 
     it.each([
         ['ordinary 16.7KB editor', 'A'.repeat(16_740), false, true, emptyState],
+        ['explicit block operation', 'grammar', false, true, emptyState],
         ['quotes', '"'.repeat(13_000), false, false, emptyState],
         ['backslashes', '\\'.repeat(13_000), false, false, emptyState],
         [
@@ -145,6 +147,12 @@ describe('planner admission versus the real pinned SDK native boundary', () => {
         'bounds %s using both JSON serialization layers',
         async (_name, editor, nested, fits, state) => {
             const input = inputFor(editor, nested);
+            if (_name === 'explicit block operation') {
+                input.sourceContext.proposalBlocks = [
+                    { proposalId: 'source', blockId: 'block', type: 'grammar' },
+                ];
+            }
+
             const before = structuredClone(input);
             const retained = [
                 {
@@ -181,7 +189,7 @@ describe('planner admission versus the real pinned SDK native boundary', () => {
             await generateTutorObject({
                 agent: agents.tutorRequestResolver,
                 prompt: buildTutorPlannerPrompt(input, state),
-                schema: TutorRequestResolutionSchema,
+                schema: tutorPlannerSchema(input),
                 signal: new AbortController().signal,
                 operationId: 'synthetic-projection',
                 maxOutputTokens: 2048,

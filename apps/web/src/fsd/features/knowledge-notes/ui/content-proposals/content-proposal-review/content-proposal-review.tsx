@@ -11,9 +11,13 @@ import { ContentProposalPreview } from '../content-proposal-preview/content-prop
 import { contentProposalLabels } from '../../../lib/content-proposal-labels';
 import styles from './content-proposal-review.module.css';
 
+import type { GeneratedBlockReference } from '../../../lib/generated-block-references';
+import { ProposalMentionActions } from '../proposal-mention-actions/proposal-mention-actions';
 export function ContentProposalReview({
     proposal,
     summary,
+    sources,
+    onMention,
     application,
     disabled,
     open,
@@ -24,6 +28,8 @@ export function ContentProposalReview({
 }: {
     proposal: KnowledgeContentProposal;
     summary: string;
+    sources: GeneratedBlockReference[];
+    onMention?: ((source: GeneratedBlockReference) => void) | undefined;
     application: ReturnType<typeof useApplyContentProposal>;
     disabled: boolean;
     open: boolean;
@@ -74,6 +80,27 @@ export function ContentProposalReview({
                         {isApplied ? labels.applied : labels.publicationNotice}
                     </p>
                     <DialogActions className={styles.panelActionButtons}>
+                        <ProposalMentionActions
+                            sources={sources}
+                            onMention={
+                                onMention &&
+                                ((source) => {
+                                    onClose();
+                                    onMention(source);
+                                })
+                            }
+                        />
+                        {(application.canCopyVersion ||
+                            (isStale && !application.wrongBranch)) && (
+                            <Button
+                                size='compact'
+                                variant='secondary'
+                                disabled={disabled || busy}
+                                onClick={application.addSeparately}
+                            >
+                                {labels.copyVersion}
+                            </Button>
+                        )}
                         <Button
                             type='button'
                             size='compact'

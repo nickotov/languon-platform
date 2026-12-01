@@ -10,7 +10,6 @@ import {
     dictionarySnippetCompletionKey,
     type DictionarySnippetContext,
 } from '@/fsd/features/dictionary-chat-snippets';
-import type { KnowledgeContentProposal } from '@languon/contracts';
 import {
     KnowledgeContentProposals,
     contentProposalCompletionKey,
@@ -31,6 +30,7 @@ import { WorkspaceReferencePicker } from '../workspace-reference-picker/workspac
 import { PublishedNoteNotice } from '../published-note-notice/published-note-notice';
 import { KnowledgeDraftCard } from '../knowledge-draft-card/knowledge-draft-card';
 import { ConversationErrorNotice } from '../conversation-error-notice/conversation-error-notice';
+import { workspaceProposalContext } from '../../../../lib/workspace-proposal-context';
 import { tutorModeCopy } from '../../tutor-mode-copy';
 import { ConversationHistory } from '../conversation-history/conversation-history';
 import { ActionBudgetConfirmation } from '../action-budget-confirmation/action-budget-confirmation';
@@ -148,32 +148,14 @@ export function AssistantPanel(
         }
     }
 
-    function askForBlocksAgain(proposal: KnowledgeContentProposal) {
-        const question = detail?.messages.find(
-            (message) =>
-                message.role === 'user' && message.turnId === proposal.turnId,
-        )?.content;
-
-        if (question) {
-            chat.setQuestion(question);
-        }
-    }
-
-    const contentProposalContext =
-        workspace?.contentProposalContext && chat.id
-            ? {
-                  ...workspace.contentProposalContext,
-                  requestWithSession: panel.requestWithSession,
-                  conversationId: chat.id,
-                  onAskAgain: askForBlocksAgain,
-                  getBlockLabel: (blockId: string) =>
-                      workspace.contentProposalContext?.getBlockLabel?.(
-                          blockId,
-                      ) ??
-                      props.blocks?.find((block) => block.id === blockId)
-                          ?.title,
-              }
-            : undefined;
+    const contentProposalContext = workspaceProposalContext(
+        workspace,
+        props.blocks,
+        panel,
+        lesson.composer,
+        placement,
+        locale,
+    );
     const proposalCompletionKey = contentProposalCompletionKey(detail);
     const snippetCompletionKey = dictionarySnippetCompletionKey(detail);
     const canUseDictionarySnippets =
@@ -300,13 +282,13 @@ export function AssistantPanel(
                     className={styles.view}
                     hidden={panel.history || panel.unavailable}
                 >
-                    {showContent && detail && (
-                        <KnowledgeContentProposals
-                            context={contentProposalContext}
-                            actorId={props.actorId}
-                            completionKey={proposalCompletionKey}
-                            reconciliationKey={chat.stream.reconciliations}
-                        >
+                    <KnowledgeContentProposals
+                        context={contentProposalContext}
+                        actorId={props.actorId}
+                        completionKey={proposalCompletionKey}
+                        reconciliationKey={chat.stream.reconciliations}
+                    >
+                        {showContent && detail && (
                             <DictionarySnippets
                                 visible={!props.folded && !panel.history}
                                 context={dictionarySnippetContext}
@@ -336,6 +318,11 @@ export function AssistantPanel(
                                     }
                                     workspaceTargets={panel.proposalTargets}
                                     onSuggest={chat.replaceQuestion}
+                                    onChooseBlock={
+                                        workspace
+                                            ? panel.openBlockPicker
+                                            : undefined
+                                    }
                                     onChooseReading={
                                         workspace && !panel.busy
                                             ? panel.send
@@ -396,141 +383,152 @@ export function AssistantPanel(
                                     )}
                                 </ConversationMessages>
                             </DictionarySnippets>
-                        </KnowledgeContentProposals>
-                    )}
-                    {panel.error && !chat.quote && (
-                        <div className={styles.notice}>
-                            <ConversationErrorNotice
-                                error={panel.error}
-                                onRetry={panel.retrySubmission}
-                            />
-                        </div>
-                    )}
-                    <ActionBudgetConfirmation
-                        quote={chat.quote}
-                        onSend={chat.confirmQuote}
-                        onClose={chat.cancelQuote}
-                    />
-                    {chat.actionError && (
-                        <div
-                            className={styles.notice}
-                            data-tutor-action-error={chat.actionFailure?.kind}
-                        >
-                            <ConversationErrorNotice
-                                error={chat.actionFailure?.error}
-                                onRetry={chat.retryAction}
-                                retryLabel={actionRetryLabel}
-                                disabled={busy}
-                            />
-                        </div>
-                    )}
-                    {panel.defaultsFailure && (
-                        <div
-                            className={styles.notice}
-                            data-tutor-defaults-error
-                        >
-                            <ConversationErrorNotice
-                                error={panel.defaultsFailure.error}
-                                onRetry={panel.retryDefaults}
-                                retryLabel={modeCopy.retrySettings}
-                                disabled={busy}
-                            />
-                        </div>
-                    )}
-                    {chat.stream.reconnecting && (
-                        <p className={styles.reconnecting} role='status'>
-                            {copy.reconnecting}
-                        </p>
-                    )}
-                    <div
-                        hidden={editing}
-                        className={styles.composer}
-                        ref={lesson.composer}
-                    >
-                        {lesson.selected && (
-                            <div className={styles.notice} role='status'>
-                                <span>{lessonCopy.adjusting}</span>
-                                <Button
-                                    size='compact'
-                                    variant='ghost'
-                                    onClick={lesson.cancelAdjustment}
-                                >
-                                    {lessonCopy.cancelAdjust}
-                                </Button>
+                        )}
+                        {panel.error && !chat.quote && (
+                            <div className={styles.notice}>
+                                <ConversationErrorNotice
+                                    error={panel.error}
+                                    onRetry={panel.retrySubmission}
+                                />
                             </div>
                         )}
-                        {panel.attachmentError && (
-                            <p role='alert' className={styles.notice}>
-                                {panel.attachmentError}
+                        <ActionBudgetConfirmation
+                            quote={chat.quote}
+                            onSend={chat.confirmQuote}
+                            onClose={chat.cancelQuote}
+                        />
+                        {chat.actionError && (
+                            <div
+                                className={styles.notice}
+                                data-tutor-action-error={
+                                    chat.actionFailure?.kind
+                                }
+                            >
+                                <ConversationErrorNotice
+                                    error={chat.actionFailure?.error}
+                                    onRetry={chat.retryAction}
+                                    retryLabel={actionRetryLabel}
+                                    disabled={busy}
+                                />
+                            </div>
+                        )}
+                        {panel.defaultsFailure && (
+                            <div
+                                className={styles.notice}
+                                data-tutor-defaults-error
+                            >
+                                <ConversationErrorNotice
+                                    error={panel.defaultsFailure.error}
+                                    onRetry={panel.retryDefaults}
+                                    retryLabel={modeCopy.retrySettings}
+                                    disabled={busy}
+                                />
+                            </div>
+                        )}
+                        {chat.stream.reconnecting && (
+                            <p className={styles.reconnecting} role='status'>
+                                {copy.reconnecting}
                             </p>
                         )}
-                        {preferences && (
-                            <ConversationComposer
-                                question={chat.question}
-                                promptMentions={chat.promptMentions}
-                                onPromptChange={panel.changePrompt}
-                                externalRequest={panel.composerRequest}
-                                onCloseContext={panel.closePicker}
-                                onQuestion={chat.setQuestion}
-                                attachments={chat.attachments}
-                                onRemove={panel.removeAttachment}
-                                preferences={preferences}
-                                portrait={portrait}
-                                onPreferences={panel.updatePreferences}
-                                onDefaults={panel.defaults}
-                                defaultsSaved={panel.defaultsSaved}
-                                onContext={panel.context}
-                                onSend={lesson.submit}
-                                onStop={
-                                    lesson.activeRun
-                                        ? lesson.stopRun
-                                        : chat.stop
-                                }
-                                stopDisabled={Boolean(
-                                    lesson.activeRun &&
-                                    (busy ||
-                                        chat.stream.reconnecting ||
-                                        lesson.state.rechecking ||
-                                        lesson.state.actions.stopping(
-                                            lesson.activeRun,
-                                        )),
-                                )}
-                                busy={busy}
-                                active={
-                                    panel.active || Boolean(lesson.activeRun)
-                                }
-                                hasDraft={Boolean(currentDraft)}
-                                useDraft={chat.useDraft}
-                                onUseDraft={chat.setUseDraft}
-                                contextPicker={contextPicker}
-                                contextOpen={panel.picker}
-                                onSelectFromPage={selectionAction}
-                                workspace={Boolean(workspace)}
-                                editorCharacters={workspace?.editorCharacters}
-                                editorLimit={workspace?.editorLimit}
-                                blockReferences={panel.blockReferences.selected}
-                                availableBlocks={props.blocks}
-                                onRemoveBlockReference={
-                                    panel.blockReferences.remove
-                                }
-                                blockReferenceLimitReached={
-                                    panel.blockReferences.limitReached
-                                }
-                                missingBlockReference={
-                                    panel.missingBlockReference
-                                }
-                                workspacePassage={panel.workspacePassage}
-                                onRemoveWorkspacePassage={
-                                    panel.removeWorkspacePassage
-                                }
-                                onGenerateExercises={
-                                    workspace ? openExercisePicker : undefined
-                                }
-                                exerciseRequest={panel.exercises.request}
-                                onClearExerciseRequest={panel.exercises.clear}
-                            />
-                        )}
-                    </div>
+                        <div
+                            hidden={editing}
+                            className={styles.composer}
+                            ref={lesson.composer}
+                        >
+                            {lesson.selected && (
+                                <div className={styles.notice} role='status'>
+                                    <span>{lessonCopy.adjusting}</span>
+                                    <Button
+                                        size='compact'
+                                        variant='ghost'
+                                        onClick={lesson.cancelAdjustment}
+                                    >
+                                        {lessonCopy.cancelAdjust}
+                                    </Button>
+                                </div>
+                            )}
+                            {panel.attachmentError && (
+                                <p role='alert' className={styles.notice}>
+                                    {panel.attachmentError}
+                                </p>
+                            )}
+                            {preferences && (
+                                <ConversationComposer
+                                    question={chat.question}
+                                    promptMentions={chat.promptMentions}
+                                    onPromptChange={panel.changePrompt}
+                                    externalRequest={panel.composerRequest}
+                                    onCloseContext={panel.closePicker}
+                                    onQuestion={chat.setQuestion}
+                                    attachments={chat.attachments}
+                                    onRemove={panel.removeAttachment}
+                                    preferences={preferences}
+                                    portrait={portrait}
+                                    onPreferences={panel.updatePreferences}
+                                    onDefaults={panel.defaults}
+                                    defaultsSaved={panel.defaultsSaved}
+                                    onContext={panel.context}
+                                    onSend={lesson.submit}
+                                    onStop={
+                                        lesson.activeRun
+                                            ? lesson.stopRun
+                                            : chat.stop
+                                    }
+                                    stopDisabled={Boolean(
+                                        lesson.activeRun &&
+                                        (busy ||
+                                            chat.stream.reconnecting ||
+                                            lesson.state.rechecking ||
+                                            lesson.state.actions.stopping(
+                                                lesson.activeRun,
+                                            )),
+                                    )}
+                                    busy={busy}
+                                    active={
+                                        panel.active ||
+                                        Boolean(lesson.activeRun)
+                                    }
+                                    hasDraft={Boolean(currentDraft)}
+                                    useDraft={chat.useDraft}
+                                    onUseDraft={chat.setUseDraft}
+                                    contextPicker={contextPicker}
+                                    contextOpen={panel.picker}
+                                    onSelectFromPage={selectionAction}
+                                    workspace={Boolean(workspace)}
+                                    editorCharacters={
+                                        workspace?.editorCharacters
+                                    }
+                                    editorLimit={workspace?.editorLimit}
+                                    blockReferences={
+                                        panel.blockReferences.selected
+                                    }
+                                    availableBlocks={props.blocks}
+                                    onRemoveBlockReference={
+                                        panel.blockReferences.remove
+                                    }
+                                    blockReferenceLimitReached={
+                                        panel.blockReferences.limitReached
+                                    }
+                                    missingBlockReference={
+                                        panel.missingBlockReference
+                                    }
+                                    workspacePassage={panel.workspacePassage}
+                                    onRemoveWorkspacePassage={
+                                        panel.removeWorkspacePassage
+                                    }
+                                    onGenerateExercises={
+                                        workspace
+                                            ? openExercisePicker
+                                            : undefined
+                                    }
+                                    exerciseRequest={panel.exercises.request}
+                                    onClearExerciseRequest={
+                                        panel.exercises.clear
+                                    }
+                                />
+                            )}
+                        </div>
+                    </KnowledgeContentProposals>
                     {panel.defaultsSaved && (
                         <span role='status' className={styles.srOnly}>
                             {copy.saved}

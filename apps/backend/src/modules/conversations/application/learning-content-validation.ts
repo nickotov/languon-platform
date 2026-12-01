@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import { learningContentProseText } from './learning-content-prose';
 import {
     LearningContentProposalInputSchema,
@@ -29,6 +30,7 @@ function validateReferences(
     blocks: LearningBlock[],
     authorizedSources: readonly LearningBlock[],
     reservedIdentities: readonly LearningBlock[],
+    revisedIds: ReadonlySet<string>,
 ) {
     const sources = new Map(
         [...authorizedSources, ...blocks].map((block) => [block.id, block]),
@@ -96,7 +98,11 @@ function validateReferences(
     collectSourceIds(authorizedSources);
     collectSourceIds(reservedIdentities);
 
-    if ([...ids, ...groups.keys()].some((id) => sourceIds.has(id))) {
+    if (
+        [...ids, ...groups.keys()].some(
+            (id) => sourceIds.has(id) && !revisedIds.has(id),
+        )
+    ) {
         throw new Error(
             'New content must not replace authorized source identities.',
         );
@@ -143,6 +149,53 @@ function validateReferences(
     }
 }
 
+/** Validate resumed artifacts against the frozen target before accepting any shared identity. */
+function preservedTranslationIds(
+    source: LearningBlock | undefined,
+    candidate: LearningBlock | undefined,
+) {
+    if (source?.type !== 'vocabulary' || candidate?.type !== 'vocabulary') {
+        throw new Error(
+            'Vocabulary translation requires a pinned vocabulary source.',
+        );
+    }
+
+    const { entries, translationLanguage: _oldLanguage, ...original } = source;
+    const {
+        entries: revised,
+        translationLanguage: _newLanguage,
+        ...metadata
+    } = candidate;
+    const offset = entries.findIndex((entry) => entry.id === revised[0]?.id);
+    if (offset < 0 || !isDeepStrictEqual(metadata, original)) {
+        throw new Error(
+            'Vocabulary translation changed the source identity or metadata.',
+        );
+    }
+
+    for (const [index, entry] of revised.entries()) {
+        const previous = entries[offset + index];
+        if (
+            !previous ||
+            !isDeepStrictEqual(entry, {
+                ...previous,
+                translation: entry.translation,
+                ...(previous.exampleTranslation !== undefined
+                    ? { exampleTranslation: entry.exampleTranslation }
+                    : {}),
+            }) ||
+            (entry.exampleTranslation === undefined) !==
+                (previous.exampleTranslation === undefined)
+        ) {
+            throw new Error(
+                'Vocabulary translation changed the source entries or order.',
+            );
+        }
+    }
+
+    return [source.id, ...revised.map((entry) => entry.id)];
+}
+
 /** Provider task identities are matched to the brief; provider ordering cannot reorder the proposal. */
 export function validateLearningContent(
     brief: LearningContentBrief,
@@ -153,6 +206,8 @@ export function validateLearningContent(
     }[],
     authorizedSources: readonly LearningBlock[] = [],
     reservedIdentities: readonly LearningBlock[] = [],
+    taskSources?:
+        ReadonlyMap<string, { blocks: readonly LearningBlock[] }> | undefined,
 ): LearningContentProposalInput {
     if (
         tasks.length !== brief.tasks.length ||
@@ -170,6 +225,7 @@ export function validateLearningContent(
     }
 
     const blocks: LearningBlock[] = [];
+    const revisedIds = new Set<string>();
     const content = ordered.flatMap(
         (taskId): KnowledgeBody['document']['content'] => {
             const task = brief.tasks.find((item) => item.id === taskId)!;
@@ -203,6 +259,22 @@ export function validateLearningContent(
             );
 
             validateTask(task, parsed);
+            if (task.vocabularyEdit) {
+                const sources = taskSources?.get(task.id)?.blocks;
+                if (sources?.length !== 1) {
+                    throw new Error(
+                        'A vocabulary translation must identify one frozen target.',
+                    );
+                }
+
+                for (const id of preservedTranslationIds(
+                    sources[0],
+                    parsed[0],
+                )) {
+                    revisedIds.add(id);
+                }
+            }
+
             blocks.push(...parsed);
 
             return parsed.map((block) => ({
@@ -212,7 +284,12 @@ export function validateLearningContent(
         },
     );
 
-    validateReferences(blocks, authorizedSources, reservedIdentities);
+    validateReferences(
+        blocks,
+        authorizedSources,
+        reservedIdentities,
+        revisedIds,
+    );
 
     return LearningContentProposalInputSchema.parse({
         body: { schemaVersion: 2, document: { type: 'doc', content } },

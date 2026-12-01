@@ -6,7 +6,9 @@ import {
     integer,
     jsonb,
     pgTable,
+    primaryKey,
     timestamp,
+    text,
     uuid,
     uniqueIndex,
 } from 'drizzle-orm/pg-core';
@@ -38,6 +40,11 @@ export const conversationContentProposalsTable = pgTable(
         baseBranchVersion: integer('base_branch_version').notNull(),
         body: jsonb('body').$type<KnowledgeBody>().notNull(),
         targetBlockId: uuid('target_block_id'),
+        parentBlock: jsonb('parent_block').$type<{
+            proposalId: string;
+            blockId: string;
+        }>(),
+        operationId: text('operation_id'),
         targetSnapshot: jsonb('target_snapshot').$type<LearningBlock>(),
         dependencySnapshots: jsonb('dependency_snapshots')
             .$type<LearningBlock[]>()
@@ -48,9 +55,9 @@ export const conversationContentProposalsTable = pgTable(
         appliedBranchVersion: integer('applied_branch_version'),
     },
     (t) => [
-        uniqueIndex('conversation_content_proposals_turn_target_unique').on(
+        uniqueIndex('conversation_content_proposals_turn_operation_unique').on(
             t.turnId,
-            sql`coalesce(${t.targetBlockId}, '00000000-0000-0000-0000-000000000000'::uuid)`,
+            sql`coalesce('op:' || ${t.operationId}, ${t.targetBlockId}::text, 'append')`,
         ),
         index('conversation_content_proposals_conversation_idx').on(
             t.conversationId,
@@ -65,4 +72,18 @@ export const conversationContentProposalsTable = pgTable(
             sql`(${t.appliedAt} is null) = (${t.appliedBranchVersion} is null)`,
         ),
     ],
+);
+
+export const conversationProposalCopyReceiptsTable = pgTable(
+    'conversation_proposal_copy_receipts',
+    {
+        proposalId: uuid('proposal_id')
+            .notNull()
+            .references(() => conversationContentProposalsTable.id, {
+                onDelete: 'cascade',
+            }),
+        requestId: uuid('request_id').notNull(),
+        insertionPosition: integer('insertion_position'),
+    },
+    (t) => [primaryKey({ columns: [t.proposalId, t.requestId] })],
 );

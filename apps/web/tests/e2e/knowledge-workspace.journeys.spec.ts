@@ -2,11 +2,13 @@ import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import type {
     GenerationRunSummary,
     LearnerAiCreditBalance,
+    KnowledgeContentProposal,
+    KnowledgeWorkspace,
 } from '@languon/contracts';
 
 import { verifyIdleLessonRecovery } from './lesson-reconnect-fixture';
 
-// @user-flow-revision knowledge-workspace sha256:10b9d495dc89a6e2
+// @user-flow-revision knowledge-workspace sha256:e01deb23d7a27d5e
 
 type Share = { locator: string; key: string };
 
@@ -3283,6 +3285,322 @@ test('one hundred shopping words become one complete vocabulary proposal and sur
     expect(requests.filter((item) => item.endsWith('/workspace'))).toHaveLength(
         0,
     );
+
+    assertRuntime();
+});
+
+// @user-flow knowledge-workspace/workspace-generated-vocabulary-versions
+test('an uninserted vocabulary proposal can be translated and either version inserted', async ({
+    page,
+}, info) => {
+    const assertRuntime = runtimeErrors(page);
+    const token = await signup(page, info);
+    await createDraft(page);
+    await page
+        .getByRole('textbox', { name: 'Title', exact: true })
+        .fill('Translations for shopping');
+
+    await waitForRecovery(page);
+
+    const tutor = page.getByRole('region', {
+        name: 'Language tutor',
+        exact: true,
+    });
+    const composer = tutor.getByLabel('Your question');
+    const proposals = tutor.getByRole('group', {
+        name: 'Proposed content',
+        exact: true,
+    });
+    const review = page.locator('[data-panel-overlay-root]').filter({
+        has: page.getByRole('heading', {
+            name: 'Review proposed content',
+            exact: true,
+        }),
+    });
+    const draftBlocks = page
+        .getByRole('textbox', { name: 'Document', exact: true })
+        .locator('[data-learning-block-id]');
+
+    const generationQuestion =
+        'Generate vocabulary with top 100 words that are used in the context of shopping, English to French.';
+    const revisionQuestion = 'Good, but the translations should be in Russian.';
+    function proposalFollowing(question: string) {
+        return tutor
+            .locator('article')
+            .filter({ has: page.getByText(question, { exact: true }) })
+            .locator('xpath=following-sibling::article[1]')
+            .getByRole('group', { name: 'Proposed content', exact: true });
+    }
+
+    async function send() {
+        const submitted = page.waitForResponse(
+            (response) =>
+                response.request().method() === 'POST' &&
+                /\/conversations\/[^/]+\/turns$/u.test(
+                    new URL(response.url()).pathname,
+                ),
+        );
+
+        await tutor.getByRole('button', { name: 'Send', exact: true }).click();
+        const response = await submitted;
+        expect(response.ok(), await response.text()).toBe(true);
+
+        return response;
+    }
+
+    await composer.fill(generationQuestion);
+    const response = await send();
+    const catalogPath = new URL(response.url()).pathname
+        .replace(/^\/api/u, '')
+        .replace(/\/turns$/u, '/content-proposals');
+
+    await expect(proposals).toHaveCount(1, { timeout: 60_000 });
+    await expect(draftBlocks).toHaveCount(0);
+
+    await composer.fill(revisionQuestion);
+    await send();
+    await expect(proposals).toHaveCount(2, { timeout: 60_000 });
+    await expect(draftBlocks).toHaveCount(0);
+    await page.reload();
+    await expect(proposals).toHaveCount(2);
+
+    const stored = await api<{ proposals: KnowledgeContentProposal[] }>(
+        page,
+        token,
+        catalogPath,
+    );
+    const vocabularies = stored.proposals.flatMap(
+        (proposal) =>
+            proposal.body.document.content?.flatMap((node) => {
+                const block = node.attrs?.block;
+
+                return block?.type === 'vocabulary' ? [block] : [];
+            }) ?? [],
+    );
+    const original = vocabularies.find(
+        (block) => block.translationLanguage === 'fr',
+    );
+    const translated = vocabularies.find(
+        (block) => block.translationLanguage === 'ru',
+    );
+
+    if (!original || !translated) {
+        throw new Error('Both stored vocabulary versions are required.');
+    }
+
+    expect(original.entries).toHaveLength(100);
+    expect(translated.entries).toHaveLength(100);
+    for (const [index, entry] of translated.entries.entries()) {
+        const { translation, exampleTranslation, ...preserved } = entry;
+        const {
+            translation: oldTranslation,
+            exampleTranslation: oldExample,
+            ...source
+        } = original.entries[index]!;
+
+        expect(preserved).toEqual(source);
+        expect(translation).toMatch(/\p{Script=Cyrillic}/u);
+        expect(exampleTranslation).toMatch(/\p{Script=Cyrillic}/u);
+        expect(translation).not.toBe(oldTranslation);
+        expect(exampleTranslation).not.toBe(oldExample);
+    }
+
+    await proposalFollowing(revisionQuestion)
+        .getByRole('button', { name: 'Review', exact: true })
+        .click();
+
+    await expect(review.locator('li span[lang="en"]')).toHaveText(
+        translated.entries.map((entry) => entry.term),
+    );
+
+    const translatedFirst = review.getByRole('listitem').first();
+    await translatedFirst
+        .getByRole('button', { name: 'Expand', exact: true })
+        .click();
+
+    await expect(
+        translatedFirst.getByText(translated.entries[0]!.translation, {
+            exact: true,
+        }),
+    ).toBeVisible();
+
+    await expect(
+        translatedFirst.getByText(translated.entries[0]!.exampleTranslation!, {
+            exact: true,
+        }),
+    ).toBeVisible();
+
+    await capture(page, info, 'revised-vocabulary-review');
+    await review
+        .getByRole('button', { name: 'Use in message', exact: true })
+        .click();
+
+    await expect(composer).toBeVisible();
+    const mention = composer.locator('[data-prompt-mention="proposal-block"]');
+    await expect(mention).toHaveCount(1);
+    await mention.getByRole('button', { name: /^Remove/u }).click();
+    await expect(mention).toHaveCount(0);
+
+    await proposalFollowing(generationQuestion)
+        .getByRole('button', { name: 'Review', exact: true })
+        .click();
+
+    await expect(review.locator('li span[lang="en"]')).toHaveText(
+        original.entries.map((entry) => entry.term),
+    );
+
+    const originalFirst = review.getByRole('listitem').first();
+    await originalFirst
+        .getByRole('button', { name: 'Expand', exact: true })
+        .click();
+
+    await expect(
+        originalFirst.getByText(original.entries[0]!.translation, {
+            exact: true,
+        }),
+    ).toBeVisible();
+
+    await expect(
+        originalFirst.getByText(original.entries[0]!.exampleTranslation!, {
+            exact: true,
+        }),
+    ).toBeVisible();
+
+    await review
+        .getByRole('button', { name: 'Insert remaining at end', exact: true })
+        .click();
+
+    await review
+        .getByRole('button', { name: 'Back to chat', exact: true })
+        .click();
+
+    await expect(draftBlocks).toHaveCount(1);
+    await waitForRecovery(page);
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(
+        page.locator('[data-workspace-topbar] [data-state="saved"]'),
+    ).toBeVisible();
+
+    await page.reload();
+    await expect(draftBlocks.locator('li span[lang="en"]')).toHaveText(
+        original.entries.map((entry) => entry.term),
+    );
+
+    const noteId = new URL(page.url()).pathname.split('/').at(-1);
+    const { workspace } = await api<{ workspace: KnowledgeWorkspace }>(
+        page,
+        token,
+        `/knowledge/${noteId}/workspace`,
+    );
+    const inserted = workspace.published?.body.document.content?.find(
+        (node) => node.attrs?.block,
+    )?.attrs?.block;
+
+    if (inserted?.type !== 'vocabulary') {
+        throw new Error('Expected the published original vocabulary.');
+    }
+
+    expect(inserted.translationLanguage).toBe('fr');
+    expect(
+        inserted.entries.map(({ term, translation }) => ({
+            term,
+            translation,
+        })),
+    ).toEqual(
+        original.entries.map(({ term, translation }) => ({
+            term,
+            translation,
+        })),
+    );
+
+    await proposalFollowing(revisionQuestion)
+        .getByRole('button', { name: 'Use in message', exact: true })
+        .click();
+
+    await expect(mention).toHaveCount(1);
+    await composer.press('End');
+    await page.keyboard.insertText(' Make one recall exercise from this list.');
+    const recallRequest = (await send()).request();
+    const revisedProposal = stored.proposals.find(
+        (proposal) => proposal.parentBlock,
+    );
+
+    expect(recallRequest.postDataJSON().promptMentions).toMatchObject([
+        {
+            kind: 'proposal-block',
+            proposalId: revisedProposal?.id,
+            blockId: translated.id,
+        },
+    ]);
+
+    const exerciseCard = tutor.getByRole('article', {
+        name: 'Proposed content',
+        exact: true,
+    });
+
+    await expect(exerciseCard).toHaveCount(1, { timeout: 30_000 });
+    await exerciseCard
+        .getByRole('button', { name: 'Review', exact: true })
+        .click();
+
+    await expect(
+        review.getByText('V01 fixture', { exact: true }).first(),
+    ).toBeVisible();
+
+    const latest = await api<{ proposals: KnowledgeContentProposal[] }>(
+        page,
+        token,
+        catalogPath,
+    );
+    const derived = latest.proposals.find((proposal) =>
+        proposal.body.document.content?.some(
+            (node) => node.attrs?.block?.type === 'exercise',
+        ),
+    );
+
+    const exercise = derived?.body.document.content
+        ?.map((node) => node.attrs?.block)
+        .find((block) => block?.type === 'exercise');
+
+    expect(exercise?.semantics?.sources).toMatchObject([
+        {
+            kind: 'vocabulary',
+            origin: {
+                kind: 'proposal',
+                proposalId: revisedProposal?.id,
+                blockId: translated.id,
+            },
+            entries: [
+                {
+                    entryId: translated.entries[0]!.id,
+                    term: translated.entries[0]!.term,
+                },
+            ],
+        },
+    ]);
+
+    expect(exercise?.question).toContain(translated.entries[0]!.translation);
+    await expect(draftBlocks).toHaveCount(1);
+    await page
+        .getByRole('dialog', { name: 'Review proposed content', exact: true })
+        .getByRole('button', { name: 'Close', exact: true })
+        .click();
+
+    await proposalFollowing(revisionQuestion)
+        .getByRole('button', { name: 'Insert remaining at end', exact: true })
+        .click();
+
+    await expect(draftBlocks).toHaveCount(2);
+    const revisedDraftEntry = draftBlocks.last().getByRole('listitem').first();
+    await revisedDraftEntry
+        .getByRole('button', { name: 'Expand', exact: true })
+        .click();
+
+    await expect(
+        revisedDraftEntry.getByText(translated.entries[0]!.translation, {
+            exact: true,
+        }),
+    ).toBeVisible();
 
     assertRuntime();
 });

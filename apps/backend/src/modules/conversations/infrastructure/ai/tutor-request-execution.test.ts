@@ -11,6 +11,7 @@ function resultBody(input: { taskId: string; blocks: unknown[] }) {
     });
 }
 
+import { projectConversationSource } from '../../application/conversation-source-context';
 import { projectTutorUserMessage } from '../../application/tutor-message-context';
 import {
     LearningBlockSchema,
@@ -292,6 +293,471 @@ async function run(input: TutorRunInput, responses: string[]) {
 }
 
 describe('Knowledge request planning with real pinned Mastra execution', () => {
+    it('translates a mentioned proposal, grounds a quiz in the new version and leaves the original intact', async () => {
+        const { input } = fixture();
+        const vocabulary: Extract<LearningBlock, { type: 'vocabulary' }> = {
+            type: 'vocabulary',
+            id: blockId,
+            language: 'fr',
+            translationLanguage: 'en',
+            entries: [
+                { id: randomUUID(), term: 'le vote', translation: 'vote' },
+            ],
+        };
+
+        input.message.content =
+            'Translate the politics list into Russian, then make a quiz.';
+
+        input.proposalBlocks = [{ proposalId, block: vocabulary }];
+        input.sourceContext.proposalBlocks = [
+            { kind: 'proposal', proposalId, blockId, type: 'vocabulary' },
+        ];
+
+        const ref = { kind: 'proposal', blockId, proposalId };
+        const revisedId = randomUUID();
+        const publish = vi
+            .fn<NonNullable<TutorRunInput['onContentProposal']>>()
+            .mockResolvedValueOnce({ id: revisedId })
+            .mockResolvedValueOnce({ id: randomUUID() });
+
+        input.onContentProposal = publish;
+        const revised = {
+            ...vocabulary,
+            translationLanguage: 'ru',
+            entries: [
+                { ...vocabulary.entries[0]!, translation: 'голосование' },
+            ],
+        };
+        const wire = namedExerciseFixture({
+            activityId: 'V07',
+            sources: [revised],
+        });
+        const { provider } = await run(input, [
+            JSON.stringify({
+                kind: 'block-operations',
+                replyLanguage: 'en',
+                operations: [
+                    {
+                        id: 'translation',
+                        kind: 'translate-vocabulary',
+                        sources: [ref],
+                        dependsOn: [],
+                        instruction: 'Translate the list',
+                        translationLanguage: 'ru',
+                    },
+                    {
+                        id: 'quiz',
+                        kind: 'create',
+                        sources: [],
+                        dependsOn: ['translation'],
+                        instruction: 'Make a quiz',
+                        task: {
+                            id: 'quiz',
+                            kind: 'exercises',
+                            count: 1,
+                            language: 'fr',
+                            activities: [{ activityId: 'V07', count: 1 }],
+                            instruction: 'Use the revised list.',
+                        },
+                    },
+                ],
+            }),
+            JSON.stringify({
+                entries: [
+                    {
+                        id: vocabulary.entries[0]!.id,
+                        translation: 'голосование',
+                    },
+                ],
+            }),
+            JSON.stringify({ tasks: [{ taskId: 'quiz', blocks: [wire] }] }),
+        ]);
+
+        expect(provider.requests).toHaveLength(3);
+        expect(publish.mock.calls[0]![0]).toMatchObject({
+            operationId: 'translation',
+            parentBlock: { proposalId, blockId },
+        });
+
+        expect(bodyBlocks(publish.mock.calls[0]![0].body)).toEqual([revised]);
+        expect(publish.mock.calls[1]![0]).toMatchObject({
+            operationId: 'quiz',
+            sourceBlocks: [{ proposalId: revisedId, blockId }],
+        });
+
+        expect(vocabulary.entries[0]!.translation).toBe('vote');
+    });
+
+    it('publishes the independent edit after a failed sibling and retries only unfinished operations', async () => {
+        const { input } = fixture();
+        const source = LearningBlockSchema.parse(grammar);
+        const other = LearningBlockSchema.parse({
+            ...grammar,
+            id: randomUUID(),
+            title: 'Tenses',
+        });
+        const otherProposal = randomUUID();
+        input.proposalBlocks = [
+            { proposalId, block: source },
+            { proposalId: otherProposal, block: other },
+        ];
+
+        input.sourceContext.proposalBlocks = input.proposalBlocks.map((p) => ({
+            proposalId: p.proposalId,
+            blockId: p.block.id,
+            type: p.block.type,
+        }));
+
+        input.blockOperationRequestId = randomUUID();
+        input.message.content =
+            'Edit @first and @second independently, then derive notes from @first.';
+
+        input.message.modelContent = projectTutorUserMessage({
+            content: input.message.content,
+            promptMentions: [
+                {
+                    kind: 'proposal-block',
+                    proposalId,
+                    blockId,
+                    start: 5,
+                    end: 11,
+                },
+                {
+                    kind: 'proposal-block',
+                    proposalId: otherProposal,
+                    blockId: other.id,
+                    start: 16,
+                    end: 23,
+                },
+            ],
+        });
+
+        const op = (id: string, proposal: string, block: string) => ({
+            id,
+            kind: 'revise-block',
+            sources: [
+                { kind: 'proposal', proposalId: proposal, blockId: block },
+            ],
+            dependsOn: [],
+            instruction: 'Update ' + id,
+        });
+        const resolution = {
+            kind: 'block-operations',
+            replyLanguage: 'en',
+            operations: [
+                op('first', proposalId, source.id),
+                {
+                    id: 'notes',
+                    kind: 'create',
+                    sources: [],
+                    dependsOn: ['first'],
+                    instruction: 'Write grammar notes',
+                    task: { ...task, id: 'notes' },
+                },
+                op('second', otherProposal, other.id),
+            ],
+        };
+        const write = (block: LearningBlock) =>
+            JSON.stringify({
+                proposals: [{ targetBlockId: block.id, blocks: [block] }],
+            });
+        const independent = { ...other, rule: 'Une règle indépendante.' };
+        const edited = { ...source, rule: 'Une règle révisée.' };
+        await expect(
+            run(input, [
+                JSON.stringify(resolution),
+                JSON.stringify({ proposals: [] }),
+                JSON.stringify({ proposals: [] }),
+                write(independent),
+            ]),
+        ).rejects.toMatchObject({ code: 'generation_invalid_output' });
+
+        const publish = vi.mocked(input.onContentProposal!);
+        expect(publish.mock.calls.map(([p]) => p.operationId)).toEqual([
+            'second',
+        ]);
+
+        expect(input.onDelta).toHaveBeenCalledWith(
+            expect.objectContaining({
+                text: expect.stringContaining(
+                    'Waiting for its source — Write grammar notes',
+                ),
+            }),
+        );
+
+        input.completedBlockOperations = [
+            {
+                operationId: 'second',
+                proposalId: randomUUID(),
+                blocks: [independent],
+            },
+        ];
+
+        input.operationId = randomUUID();
+        const { provider } = await run(input, [
+            write(edited),
+            JSON.stringify({
+                tasks: [
+                    {
+                        taskId: 'notes',
+                        blocks: [{ ...grammar, id: randomUUID() }],
+                    },
+                ],
+            }),
+        ]);
+
+        expect(provider.requests).toHaveLength(2);
+        expect(publish.mock.calls.map(([p]) => p.operationId)).toEqual([
+            'second',
+            'first',
+            'notes',
+        ]);
+    });
+
+    it('uses a large vocabulary as quiz material without demanding coverage of every entry', async () => {
+        const { input } = fixture();
+        const vocabulary: Extract<LearningBlock, { type: 'vocabulary' }> = {
+            type: 'vocabulary',
+            id: blockId,
+            language: 'fr',
+            translationLanguage: 'ru',
+            entries: Array.from({ length: 100 }, (_, i) => ({
+                id: randomUUID(),
+                term: 'terme ' + i,
+                translation: 'термин ' + i,
+            })),
+        };
+
+        input.message.content =
+            'Make a one-question quiz from this vocabulary.';
+
+        input.proposalBlocks = [{ proposalId, block: vocabulary }];
+        input.sourceContext.proposalBlocks = [
+            { kind: 'proposal', proposalId, blockId, type: 'vocabulary' },
+        ];
+
+        const wire = namedExerciseFixture({
+            activityId: 'V07',
+            sources: [vocabulary],
+        });
+        const quiz = {
+            id: 'quiz',
+            kind: 'create',
+            sources: [{ kind: 'proposal', proposalId, blockId }],
+            dependsOn: [],
+            instruction: 'Make a quiz',
+            task: {
+                id: 'quiz',
+                kind: 'exercises',
+                count: 1,
+                language: 'fr',
+                activities: [{ activityId: 'V07', count: 1 }],
+                instruction: input.message.content,
+            },
+        };
+        const { provider } = await run(input, [
+            JSON.stringify({
+                kind: 'block-operations',
+                replyLanguage: 'en',
+                operations: [quiz],
+            }),
+            JSON.stringify({ tasks: [{ taskId: 'quiz', blocks: [wire] }] }),
+        ]);
+
+        expect(provider.requests).toHaveLength(2);
+        expect(input.onContentProposal).toHaveBeenCalledOnce();
+    });
+
+    it('edits the exact published result of a preceding operation', async () => {
+        const { input } = fixture();
+        const original = LearningBlockSchema.parse(grammar);
+        input.proposalBlocks = [{ proposalId, block: original }];
+        input.sourceContext.proposalBlocks = [
+            { kind: 'proposal', proposalId, blockId, type: 'grammar' },
+        ];
+
+        const revisionId = randomUUID();
+        const publish = vi
+            .fn<NonNullable<TutorRunInput['onContentProposal']>>()
+            .mockResolvedValueOnce({ id: revisionId })
+            .mockResolvedValueOnce({ id: randomUUID() });
+
+        input.onContentProposal = publish;
+        const plan = {
+            kind: 'block-operations',
+            replyLanguage: 'en',
+            operations: [
+                {
+                    kind: 'revise-block',
+                    id: 'short',
+                    instruction: 'Shorten the rule.',
+                    sources: [{ kind: 'proposal', proposalId, blockId }],
+                    dependsOn: [],
+                },
+                {
+                    kind: 'revise-block',
+                    id: 'example',
+                    instruction: 'Add an example to the shorter version.',
+                    sources: [],
+                    dependsOn: ['short'],
+                },
+            ],
+        };
+        const short = { ...grammar, rule: 'Une règle courte.' };
+        const answer = (block: unknown) =>
+            JSON.stringify({
+                proposals: [{ targetBlockId: blockId, blocks: [block] }],
+            });
+        const { provider } = await run(input, [
+            JSON.stringify(plan),
+            answer(short),
+            answer({ ...short, title: 'Version finale' }),
+        ]);
+
+        expect(provider.requests).toHaveLength(3);
+        expect(publish.mock.calls[1]![0]).toMatchObject({
+            operationId: 'example',
+            parentBlock: { proposalId: revisionId, blockId },
+        });
+    });
+
+    it('explains the mentioned generated version using read-only tools and keeps it unchanged', async () => {
+        const { input } = fixture();
+        const original = LearningBlockSchema.parse({
+            ...grammar,
+            rule: 'Une règle historique.',
+        });
+        const later = LearningBlockSchema.parse({
+            ...grammar,
+            rule: 'Une règle récente.',
+        });
+        const laterId = randomUUID();
+        const source = projectConversationSource(
+            'knowledge',
+            {
+                version: 'draft:1',
+                description: null,
+                title: 'Grammar',
+                studiedLanguage: 'fr',
+                provenance: 'draft',
+                scope: 'workspace',
+                material: [],
+                proposalBlocks: [
+                    { proposalId, block: original },
+                    { proposalId: laterId, block: later },
+                ],
+                blockTarget: {
+                    branchId: randomUUID(),
+                    version: 1,
+                    material: [],
+                },
+            },
+            'Explain the earlier rule',
+        );
+
+        Object.assign(input, {
+            ...source.operationContext,
+            sourceContext: source.initialContext,
+        });
+
+        input.readContext = vi.fn(async (query) => source.read(query));
+        const ref = { proposalId, blockId };
+        input.message.content = 'Explain @old.';
+        input.message.modelContent = projectTutorUserMessage({
+            content: input.message.content,
+            promptMentions: [
+                { kind: 'proposal-block', ...ref, start: 8, end: 12 },
+            ],
+        });
+
+        const provider = scriptedTutorModel([
+            JSON.stringify({
+                kind: 'answer',
+                purpose: 'learning-explanation',
+                documentUse: true,
+                replyLanguage: 'en',
+            }),
+            {
+                toolName: 'read_source_context',
+                input: { query: 'rule', limit: 1, proposalBlock: ref },
+            },
+            'It describes the historical rule.',
+        ]);
+        const result = await createContextualTutorRunner({
+            model: provider.model,
+            accounting: tutorAccountingFixture(),
+            maxInputTokens: 100_000,
+        }).run(input);
+
+        expect(result.text).toContain('historical');
+        expect(input.readContext).toHaveBeenCalledWith({
+            query: 'rule',
+            limit: 1,
+            proposalBlock: ref,
+        });
+
+        const toolResponse = provider.requests[2]!.prompt.filter(
+            (message) => message.role === 'tool',
+        );
+
+        expect(JSON.stringify(toolResponse)).toContain('Une règle historique.');
+        expect(JSON.stringify(toolResponse)).not.toContain(
+            'Une règle récente.',
+        );
+
+        expect(input.onContentProposal).not.toHaveBeenCalled();
+        expect(() =>
+            source.read({
+                query: 'rule',
+                limit: 1,
+                proposalBlock: { ...ref, proposalId: randomUUID() },
+            }),
+        ).toThrow('unavailable');
+    });
+
+    it('clarifies ambiguous versions before authoring', async () => {
+        const { input } = fixture();
+        const source = LearningBlockSchema.parse(grammar);
+        input.proposalBlocks = [
+            { proposalId, block: source },
+            {
+                proposalId: randomUUID(),
+                block: { ...source, id: randomUUID() },
+            },
+        ];
+
+        input.sourceContext.proposalBlocks = input.proposalBlocks.map((p) => ({
+            proposalId: p.proposalId,
+            blockId: p.block.id,
+            type: p.block.type,
+        }));
+
+        const { provider } = await run(input, [
+            JSON.stringify({
+                kind: 'block-operations',
+                replyLanguage: 'en',
+                operations: [
+                    {
+                        id: 'edit',
+                        kind: 'revise-block',
+                        sources: [{ kind: 'proposal', blockId, proposalId }],
+                        dependsOn: [],
+                        instruction: 'Fix it',
+                    },
+                ],
+            }),
+        ]);
+
+        expect(provider.requests).toHaveLength(1);
+        expect(input.onContentProposal).not.toHaveBeenCalled();
+        expect(input.onResponseMetadata).toHaveBeenCalledWith(
+            expect.objectContaining({
+                kind: 'clarification',
+                chooseBlock: true,
+            }),
+        );
+    });
+
     it.each([
         { kind: 'answer', purpose: 'conversation', documentUse: false },
         {

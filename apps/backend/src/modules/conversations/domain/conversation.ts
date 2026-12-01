@@ -2,6 +2,7 @@ import type {
     ConversationActionQuote,
     DictionaryChatGenerationContext,
     CopiedAttachment,
+    LearningBlock,
     ConversationSource,
 } from '@languon/contracts';
 
@@ -40,6 +41,13 @@ export type SourceAuthority = {
 export type SourceMaterial = CopiedAttachment;
 export type ConversationSourceSnapshot = {
     dictionaryGenerationContext?: DictionaryChatGenerationContext;
+    proposalBlocks?: { proposalId: string; block: LearningBlock }[];
+    blockOperationRequestId?: string;
+    completedBlockOperations?: {
+        operationId: string;
+        proposalId: string;
+        blocks: LearningBlock[];
+    }[];
     blockReferences?: string[];
     learningBlocks?: SourceMaterial[];
     blockTarget?: {

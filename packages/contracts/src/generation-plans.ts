@@ -109,6 +109,7 @@ export const GenerationTaskSchema = z.discriminatedUnion('kind', [
         .object({
             ...materialFields,
             kind: z.literal('vocabulary'),
+            vocabularyEdit: z.literal('translate').optional(),
             translationLanguage: language,
             count: z.number().int().min(1).max(200),
             words: z
@@ -246,6 +247,20 @@ export const GenerationPlanSchema = z
                 }
 
                 sourceKinds.push(sourceKind);
+            }
+
+            if (
+                task.kind === 'vocabulary' &&
+                task.vocabularyEdit &&
+                (plan.tasks.length !== 1 ||
+                    task.inputs.length !== 1 ||
+                    task.inputs[0]?.kind !== 'source' ||
+                    sourceKinds[0] !== 'vocabulary')
+            ) {
+                issue(
+                    ['tasks', index, 'inputs'],
+                    'A translation needs one frozen vocabulary block.',
+                );
             }
 
             if (

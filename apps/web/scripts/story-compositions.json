@@ -380,6 +380,15 @@
         "src/fsd/widgets/app-shell/ui/command-palette/command-palette.tsx",
         "src/fsd/widgets/app-shell/ui/command-palette/ui/palette-row/palette-row.tsx"
     ],
+    "src/fsd/widgets/contextual-assistant/ui/contextual-assistant/ui/assistant-panel/assistant-panel.stories.tsx#ReviewAndMention": [
+        "src/fsd/features/knowledge-notes/ui/content-proposals/content-proposal-actions/content-proposal-actions.tsx",
+        "src/fsd/features/knowledge-notes/ui/content-proposals/content-proposal-card/content-proposal-card.tsx",
+        "src/fsd/features/knowledge-notes/ui/content-proposals/content-proposal-review/content-proposal-review.tsx",
+        "src/fsd/features/knowledge-notes/ui/content-proposals/knowledge-content-proposals/knowledge-content-proposals.tsx",
+        "src/fsd/features/knowledge-notes/ui/content-proposals/proposal-mention-actions/proposal-mention-actions.tsx",
+        "src/fsd/widgets/contextual-assistant/ui/contextual-assistant/ui/conversation-composer/conversation-composer.tsx",
+        "src/fsd/widgets/contextual-assistant/ui/contextual-assistant/ui/prompt-mention/prompt-mention.tsx"
+    ],
     "src/fsd/widgets/contextual-assistant/ui/contextual-assistant/ui/conversation-messages/conversation-messages.stories.tsx#Completed": [
         "src/fsd/widgets/contextual-assistant/ui/contextual-assistant/ui/chat-markdown/chat-markdown.tsx",
         "src/fsd/widgets/contextual-assistant/ui/contextual-assistant/ui/prompt-message/prompt-message.tsx",
@@ -392,7 +401,8 @@
         "src/fsd/widgets/contextual-assistant/ui/contextual-assistant/ui/tutor-note-form/tutor-note-form.tsx"
     ],
     "src/fsd/widgets/contextual-assistant/ui/contextual-assistant/ui/prompt-picker/prompt-picker.stories.tsx#BrowseAndSearch": [
-        "src/fsd/shared/ui/command-menu/ui/command-menu-item/command-menu-item.tsx"
+        "src/fsd/shared/ui/command-menu/ui/command-menu-item/command-menu-item.tsx",
+        "src/fsd/widgets/contextual-assistant/ui/contextual-assistant/ui/prompt-picker/ui/block-row/block-row.tsx"
     ],
     "src/fsd/widgets/dictionary-editor/ui/dictionary-editor/dictionary-editor.stories.tsx#DictionaryUnavailable": [
         "src/fsd/widgets/dictionary-editor/ui/editor-load-error/editor-load-error.tsx"

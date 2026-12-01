@@ -44,7 +44,15 @@ export function contentProposalView(
     lessonParts?: LessonPart[],
 ) {
     const captured = [...row.dependencySnapshots];
-    if (row.targetSnapshot) {
+    const targetId =
+        row.targetBlockId ??
+        (row.parentBlock &&
+        currentDocument &&
+        findProposalBlock(currentDocument, row.parentBlock.blockId)
+            ? row.parentBlock.blockId
+            : undefined);
+
+    if (targetId && row.targetSnapshot) {
         captured.push(row.targetSnapshot);
     }
 
@@ -65,14 +73,15 @@ export function contentProposalView(
         ...(lessonParts ? { lessonParts } : {}),
         conversationId: row.conversationId,
         turnId: row.turnId,
-        ...(row.targetBlockId && row.targetSnapshot
+        ...(targetId && row.targetSnapshot
             ? {
                   target: {
-                      blockId: row.targetBlockId,
+                      blockId: targetId,
                       blockHash: blockContentHash(row.targetSnapshot),
                   },
               }
             : {}),
+        ...(row.parentBlock && { parentBlock: row.parentBlock }),
         targetStale,
         dependencies: row.dependencySnapshots,
         noteId: row.noteId,

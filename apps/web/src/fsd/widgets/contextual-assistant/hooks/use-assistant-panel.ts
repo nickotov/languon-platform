@@ -54,7 +54,6 @@ export function useAssistantPanel(
         requestWithSession,
         props.shareKey,
     );
-    const detail = chat.detail.data;
     const {
         preferences,
         manualPreferences,
@@ -66,6 +65,7 @@ export function useAssistantPanel(
         updatePreferences,
     } = useAssistantPreferences(chat, requestWithSession);
     const { setAttachments, replaceQuestion } = chat;
+    const detail = chat.detail.data;
     const createConversation = chat.create.mutate;
     const { navigation, draftDirty, discardRevision } =
         useAssistantNavigation();
@@ -79,7 +79,7 @@ export function useAssistantPanel(
     const [localError, setLocalError] = useState<unknown>(null);
     const deletion = useConversationDeletion({
         remove: chat.remove,
-        onDeleted: closeDeletedDraft,
+        onDeleted: () => setEditingDraft(null),
         onError: setLocalError,
     });
     const {
@@ -89,10 +89,6 @@ export function useAssistantPanel(
         cancelDelete,
         confirmDelete,
     } = deletion;
-
-    function closeDeletedDraft() {
-        setEditingDraft(null);
-    }
 
     const [attachmentError, setAttachmentError] = useState<string | null>(null);
     const attachmentSnapshot = useRef(chat.attachments);
@@ -558,6 +554,7 @@ export function useAssistantPanel(
         continueResponse,
         context,
         closePicker,
+        openBlockPicker: () => setPicker(true),
         attach,
         removeAttachment,
         defaults,

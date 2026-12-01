@@ -1,6 +1,8 @@
+import { decodeFrozenLearningBlocks } from './tutor-request-sources';
 import {
     ConversationError,
     type ConversationSourceSnapshot,
+    type SourceMaterial,
 } from '../domain/conversation';
 import type {
     CopiedAttachment,
@@ -36,6 +38,51 @@ export function blockReferenceCatalog(snapshot: ConversationSourceSnapshot) {
             return [];
         }
     });
+}
+
+export function selectFrozenBlockMaterial(
+    materials: readonly SourceMaterial[],
+    ids: readonly string[],
+) {
+    return materials.filter((item) =>
+        ids.some(
+            (id) =>
+                item.id === id ||
+                item.label.startsWith(`Block ${id}; segment `),
+        ),
+    );
+}
+
+/** Internal operations can slice a large selected block before projecting one bounded model call. */
+export function selectedDraftBlockContext(
+    snapshot: ConversationSourceSnapshot,
+) {
+    const material = snapshot.blockTarget?.material;
+    if (!material || !snapshot.blockReferences?.length) {
+        return {};
+    }
+
+    const admitted = new Set(snapshot.blockReferences);
+
+    return {
+        readSelectedDraftBlocks(ids: readonly string[]) {
+            if (
+                !ids.length ||
+                ids.some((id) => !admitted.has(id)) ||
+                new Set(ids).size !== ids.length
+            ) {
+                throw new ConversationError(
+                    'invalid_block_reference',
+                    'Select a block from the current frozen draft.',
+                );
+            }
+
+            return decodeFrozenLearningBlocks(
+                selectFrozenBlockMaterial(material, ids),
+                ids,
+            );
+        },
+    };
 }
 
 /** References identify server-frozen material; client content and foreign IDs grant no access. */

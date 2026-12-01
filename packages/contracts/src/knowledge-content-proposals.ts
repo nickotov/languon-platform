@@ -1,3 +1,4 @@
+import { ProposalBlockReferenceSchema } from './conversation-prompt-mentions';
 import { z } from 'zod';
 import { LessonTaskIdSchema } from './lesson-part-identity';
 import { GenerationTaskKindSchema } from './generation-plans';
@@ -28,6 +29,12 @@ export const LearningContentProposalInputSchema = z
     .object({
         body: proposalBody,
         targetBlockId: z.uuid().optional(),
+        parentBlock: ProposalBlockReferenceSchema.optional(),
+        sourceBlocks: z.array(ProposalBlockReferenceSchema).max(8).optional(),
+        operationId: z
+            .string()
+            .regex(/^[A-Za-z0-9_-]{1,80}$/u)
+            .optional(),
     })
     .strict()
     .refine(
@@ -35,7 +42,9 @@ export const LearningContentProposalInputSchema = z
         'The proposed content is too large.',
     )
     .refine(
-        (value) => !value.targetBlockId || isSingleBlock(value.body),
+        (value) =>
+            !(value.targetBlockId || value.parentBlock) ||
+            isSingleBlock(value.body),
         'An update must propose exactly one replacement block.',
     );
 const lessonPartSchema = z
@@ -99,6 +108,7 @@ export const KnowledgeContentProposalSchema = z
             .strict()
             .optional(),
         targetStale: z.boolean().optional(),
+        parentBlock: ProposalBlockReferenceSchema.optional(),
         /** Derived from the completed run at read time; never supplied by an author. */
         isCompletedLesson: z.literal(true).optional(),
         lessonParts: z.array(lessonPartSchema).min(1).max(8).optional(),
@@ -159,8 +169,22 @@ export const KnowledgeContentProposalSchema = z
             }
         }
     });
+export const KnowledgeContentProposalsQuerySchema = z
+    .object({
+        proposalId: z.uuid().optional(),
+        before: z.uuid().optional(),
+    })
+    .strict()
+    .refine(
+        (value) => !(value.proposalId && value.before),
+        'Choose an exact proposal or a history cursor.',
+    );
+
 export const KnowledgeContentProposalsResponseSchema = z
-    .object({ proposals: z.array(KnowledgeContentProposalSchema).max(100) })
+    .object({
+        proposals: z.array(KnowledgeContentProposalSchema).max(100),
+        nextCursor: z.uuid().optional(),
+    })
     .strict();
 const LessonCopySchema = z
     .object({
@@ -178,9 +202,14 @@ export const ApplyKnowledgeContentProposalRequestSchema = z
             .enum(['proposal', 'add-separately', 'insert-lesson'])
             .optional(),
         lessonCopy: LessonCopySchema.optional(),
+        copyRequestId: z.uuid().optional(),
         insertionPosition: z.number().int().min(0).max(1_000_000).optional(),
     })
     .strict()
+    .refine(
+        (value) => !value.copyRequestId || value.mode === 'add-separately',
+        'Copy identity requires an independent copy.',
+    )
     .refine(
         (value) =>
             value.insertionPosition === undefined ||
@@ -197,6 +226,7 @@ export const ApplyKnowledgeContentProposalResponseSchema = z
     .object({
         proposal: KnowledgeContentProposalSchema,
         branch: KnowledgeWorkingBranchSchema,
+        appliedBlockIds: z.array(z.uuid()).max(25).optional(),
     })
     .strict();
 export type LearningContentProposalInput = z.infer<

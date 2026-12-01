@@ -7,6 +7,13 @@ const range = {
 };
 
 /** Labels are slices of canonical text, never identities or source authority. */
+export const ProposalBlockReferenceSchema = z
+    .object({
+        proposalId: z.uuid(),
+        blockId: z.uuid(),
+    })
+    .strict();
+
 export const ConversationPromptMentionSchema = z.discriminatedUnion('kind', [
     z
         .object({
@@ -19,6 +26,10 @@ export const ConversationPromptMentionSchema = z.discriminatedUnion('kind', [
     z
         .object({ ...range, kind: z.literal('block'), blockId: z.uuid() })
         .strict(),
+    ProposalBlockReferenceSchema.extend({
+        ...range,
+        kind: z.literal('proposal-block'),
+    }),
 ]);
 export const ConversationPromptMentionsSchema = z
     .array(ConversationPromptMentionSchema)
@@ -48,6 +59,8 @@ export function validConversationPromptMentions(
         previousEnd = mention.end;
         if (mention.kind === 'block') {
             blocks.add(mention.blockId);
+        } else if (mention.kind === 'proposal-block') {
+            blocks.add(mention.proposalId + '/' + mention.blockId);
         }
     }
 

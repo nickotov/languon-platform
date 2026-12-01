@@ -73,3 +73,28 @@ describe('typed inline prompt serialization', () => {
         });
     });
 });
+
+it('round trips references to the same block in different proposal versions', () => {
+    const content = 'Compare Politics to Politics';
+    const mentions = [
+        {
+            kind: 'proposal-block' as const,
+            proposalId: 'original',
+            blockId: 'vocabulary',
+            start: 8,
+            end: 16,
+        },
+        {
+            kind: 'proposal-block' as const,
+            proposalId: 'revision',
+            blockId: 'vocabulary',
+            start: 20,
+            end: 28,
+        },
+    ];
+
+    expect(serializePrompt(promptDocument(content, mentions))).toEqual({
+        content,
+        promptMentions: mentions,
+    });
+});

@@ -24,10 +24,10 @@ BEGIN
         'appliedAt',CASE WHEN p.applied_at IS NULL THEN NULL ELSE
             to_char(p.applied_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') END,
         'appliedBranchVersion',p.applied_branch_version
-    ) INTO result_value
+    ) || CASE WHEN p.parent_block IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('parentBlock',p.parent_block) END INTO result_value
  FROM public.conversation_content_proposals p
  WHERE p.id=proposal_value AND p.conversation_id=c.id AND p.note_id=c.source_id
- AND (p.turn_id=t.id OR EXISTS(SELECT 1 FROM public.conversation_turns origin_turn
+ AND (p.turn_id=t.id OR p.operation_id IS NOT NULL OR EXISTS(SELECT 1 FROM public.conversation_turns origin_turn
   WHERE origin_turn.id=p.turn_id AND origin_turn.status='succeeded'));
  IF result_value IS NULL THEN RAISE EXCEPTION 'The proposal is unavailable' USING ERRCODE='23514'; END IF;
  RETURN result_value;

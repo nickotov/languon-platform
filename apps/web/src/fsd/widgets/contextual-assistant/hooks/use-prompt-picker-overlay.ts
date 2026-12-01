@@ -47,8 +47,8 @@ export function usePromptPickerOverlay({
         }
     }, [open]);
 
-    function openFromSlash() {
-        setSlash(true);
+    function openFromShortcut(trigger: '/' | '@') {
+        setSlash(trigger === '/');
         onOpen();
     }
 
@@ -112,7 +112,7 @@ export function usePromptPickerOverlay({
         preview,
         setPreview,
         virtualAnchor,
-        openFromSlash,
+        openFromShortcut,
         dismiss,
         close,
         navigate,

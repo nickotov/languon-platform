@@ -165,6 +165,9 @@ export function createGenerationPlan(
                 ...common,
                 translationLanguage: task.translationLanguage,
                 count: task.count,
+                ...(task.vocabularyEdit
+                    ? { vocabularyEdit: task.vocabularyEdit }
+                    : {}),
                 ...(task.words ? { words: task.words } : {}),
             };
         }
@@ -333,6 +336,9 @@ export function restoreGenerationExecution(
                 : {}),
             ...('explanationLanguage' in task
                 ? { explanationLanguage: task.explanationLanguage }
+                : {}),
+            ...(task.kind === 'vocabulary' && task.vocabularyEdit
+                ? { vocabularyEdit: task.vocabularyEdit }
                 : {}),
             ...('words' in task && task.words ? { words: task.words } : {}),
             ...('count' in task ? { count: task.count } : {}),

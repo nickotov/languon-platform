@@ -2,7 +2,10 @@ import type {
     ConversationPromptMention,
     ExerciseGenerationRequest,
 } from '@languon/contracts';
-import type { TutorRequestResolution } from './tutor-request-contract';
+import type {
+    BlockOperationsPlan,
+    TutorRequestResolution,
+} from './tutor-request-contract';
 
 /** A catalog mention pins identity only, and never turns an explanation into generation. */
 export function applyExerciseMentionChoices(
@@ -147,4 +150,47 @@ export function applyExerciseMentionChoices(
         ...planned,
         brief: pinnedBrief,
     };
+}
+
+/** The operation owns the source version and dependencies. Activity mentions
+ * constrain only the exercise the learner asked the assistant to create. */
+export function applyBlockExerciseMentions(
+    plan: BlockOperationsPlan,
+    mentions: readonly ConversationPromptMention[],
+): TutorRequestResolution {
+    if (!mentions.some((m) => m.kind === 'exercise')) {
+        return plan;
+    }
+
+    const operations: BlockOperationsPlan['operations'] = [];
+    for (const operation of plan.operations) {
+        if (
+            operation.kind !== 'create' ||
+            operation.task.kind !== 'exercises'
+        ) {
+            operations.push(operation);
+            continue;
+        }
+
+        const result = applyExerciseMentionChoices(
+            mentions,
+            {
+                kind: 'generate',
+                replyLanguage: plan.replyLanguage,
+                brief: { tasks: [operation.task] },
+            },
+            Boolean(operation.sources.length || operation.dependsOn.length),
+        );
+
+        if (result.kind !== 'generate') {
+            return result;
+        }
+
+        operations.push({
+            ...operation,
+            task: { ...result.brief.tasks[0]!, kind: 'exercises' },
+        });
+    }
+
+    return { ...plan, operations };
 }

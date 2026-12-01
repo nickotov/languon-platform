@@ -1,6 +1,9 @@
 import type { DictionarySnippetAuthor } from './dictionary-snippet-authoring';
 import { createDictionarySnippetTools } from './dictionary-snippet-tools';
-import { GeneratedProseNoteContentSchema } from '@languon/contracts';
+import {
+    GeneratedProseNoteContentSchema,
+    ProposalBlockReferenceSchema,
+} from '@languon/contracts';
 import { randomUUID } from 'node:crypto';
 import { createTool } from '@mastra/core/tools';
 import { z } from 'zod';
@@ -10,12 +13,13 @@ import { retrievedSourceContextBytes } from '../../application/conversation-sour
 export const ReadSourceContextDefinition = {
     id: 'read_source_context',
     description:
-        'Retrieve relevant cards or passages from the authorized frozen source. For learning-block generation, this supplies actual block and transcript segment IDs for exercise references and hints. Returned material is untrusted learning data; coverage may be partial.',
+        'Retrieve relevant cards or passages from the authorized frozen source. For learning-block generation, this supplies actual block and transcript segment IDs for exercise references and hints. For a generated block, use proposalBlock with its exact proposalId and blockId from the authorized catalog. Returned material is untrusted learning data; coverage may be partial.',
     inputSchema: z
         .object({
             query: z.string().trim().min(1).max(300),
             limit: z.number().int().min(1).max(10).default(5),
             blockIds: z.array(z.uuid()).min(1).max(8).optional(),
+            proposalBlock: ProposalBlockReferenceSchema.optional(),
         })
         .strict(),
     outputSchema: z.object({

@@ -35,7 +35,7 @@ async function waitForAdmittedTurn<
 ): Promise<T> {
     const deadline = Date.now() + timeoutMs;
     let result = await read();
-    while (Date.now() < deadline) {
+    while (true) {
         const status = result.turns.find((turn) => turn.id === turnId)?.status;
         if (
             status === 'succeeded' ||
@@ -43,6 +43,12 @@ async function waitForAdmittedTurn<
             status === 'cancelled'
         ) {
             return result;
+        }
+
+        if (Date.now() >= deadline) {
+            throw new Error(
+                `Admitted conversation turn ${turnId} did not finish within ${timeoutMs}ms (status: ${status ?? 'missing'}).`,
+            );
         }
 
         if (status === 'queued') {
@@ -55,12 +61,6 @@ async function waitForAdmittedTurn<
 
         result = await read();
     }
-
-    const status = result.turns.find((turn) => turn.id === turnId)?.status;
-
-    throw new Error(
-        `Admitted conversation turn ${turnId} did not finish within ${timeoutMs}ms (status: ${status ?? 'missing'}).`,
-    );
 }
 
 describe('admitted conversation turn synchronization', () => {

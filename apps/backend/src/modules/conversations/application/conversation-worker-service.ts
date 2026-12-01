@@ -128,6 +128,15 @@ export class ConversationWorkerService {
                 await this.dependencies.store.generationContext?.(turn);
 
             await runner.run({
+                ...source.operationContext,
+                ...(turn.source.kind === 'knowledge' && {
+                    sourceNote: {
+                        noteId: turn.source.id,
+                        noteVersion: Number(
+                            turn.sourceSnapshot.version.replace(/^draft:/u, ''),
+                        ),
+                    },
+                }),
                 ...(generation ? { generation } : {}),
                 ...(this.dependencies.store.startGeneration
                     ? {
@@ -250,19 +259,6 @@ export class ConversationWorkerService {
                 ownerId: turn.ownerId,
                 operationId: turn.id,
                 conversationCreatedAt: turn.conversationCreatedAt,
-                ...(turn.source.kind === 'knowledge'
-                    ? {
-                          sourceNote: {
-                              noteId: turn.source.id,
-                              noteVersion: Number(
-                                  turn.sourceSnapshot.version.replace(
-                                      /^draft:/u,
-                                      '',
-                                  ),
-                              ),
-                          },
-                      }
-                    : {}),
                 message: turn.message,
                 canProposeBlocks:
                     !!turn.sourceSnapshot.blockTarget &&
@@ -422,14 +418,10 @@ export class ConversationWorkerService {
                             : undefined,
                     );
                 },
-                readContext: async ({ query, limit, blockIds }) => {
+                readContext: async (query) => {
                     combined.throwIfAborted();
                     await this.dependencies.store.heartbeat(turn);
-                    const selected = source.read({
-                        query,
-                        limit,
-                        ...(blockIds ? { blockIds } : {}),
-                    });
+                    const selected = source.read(query);
 
                     await this.dependencies.store.recordMaterial(
                         turn,

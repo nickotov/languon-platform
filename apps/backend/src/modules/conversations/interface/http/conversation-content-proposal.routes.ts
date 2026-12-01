@@ -4,6 +4,7 @@ import {
     ApplyKnowledgeContentProposalRequestSchema,
     ApplyKnowledgeContentProposalResponseSchema,
     KnowledgeContentProposalsResponseSchema,
+    KnowledgeContentProposalsQuerySchema,
 } from '@languon/contracts';
 import type {
     ConversationStore,
@@ -48,7 +49,7 @@ export function registerConversationContentProposalRoutes(
             security,
             request: {
                 params: z.object({ conversationId: z.uuid() }),
-                query: z.object({ proposalId: z.uuid().optional() }).strict(),
+                query: KnowledgeContentProposalsQuerySchema,
             },
             responses: {
                 200: json(KnowledgeContentProposalsResponseSchema),
@@ -68,6 +69,7 @@ export function registerConversationContentProposalRoutes(
                     await access(c),
                     c.req.valid('param').conversationId,
                     c.req.valid('query').proposalId,
+                    c.req.valid('query').before,
                 ),
                 200,
             );
@@ -117,6 +119,7 @@ export function registerConversationContentProposalRoutes(
                     c.req.valid('json').mode,
                     c.req.valid('json').insertionPosition,
                     c.req.valid('json').lessonCopy,
+                    c.req.valid('json').copyRequestId,
                 ),
                 200,
             );

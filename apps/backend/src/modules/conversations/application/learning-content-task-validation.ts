@@ -18,7 +18,7 @@ export function validateVocabulary(
     }
 
     const terms = block.entries.map((entry) => normalized(entry.term));
-    if (new Set(terms).size !== terms.length) {
+    if (!task.vocabularyEdit && new Set(terms).size !== terms.length) {
         throw new Error('Vocabulary entries must not repeat.');
     }
 

@@ -47,6 +47,7 @@ export function ConversationMessages({
     onPropose,
     onSuggest,
     onChooseReading,
+    onChooseBlock,
     children,
     sourceKind,
     contextLabel,
@@ -66,6 +67,7 @@ export function ConversationMessages({
     onContinue?: (() => void) | undefined;
     onPropose?: ((message?: ConversationUIMessage) => void) | undefined;
     onSuggest?: (text: string) => void;
+    onChooseBlock?: (() => void) | undefined;
     onChooseReading?: ((title: string) => void) | undefined;
     children?: ReactNode;
     sourceKind?: ConversationSource['kind'] | undefined;
@@ -267,6 +269,11 @@ export function ConversationMessages({
                                     ''
                                 }
                                 onRetry={retryMessage}
+                                onChooseBlock={
+                                    index === messages.length - 1
+                                        ? onChooseBlock
+                                        : undefined
+                                }
                                 onChooseReading={
                                     index === messages.length - 1
                                         ? stableChooseReading

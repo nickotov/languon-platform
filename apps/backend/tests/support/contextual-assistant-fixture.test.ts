@@ -507,7 +507,7 @@ describe('contextual assistant browser fixture', () => {
         ).toThrow('actual bounded host brief');
 
         const result = fixtureAuthoringOutput(prompt);
-        if (!result.tasks) {
+        if (!('tasks' in result) || !result.tasks) {
             throw new Error('Expected generated task output.');
         }
 
@@ -575,7 +575,7 @@ describe('contextual assistant browser fixture', () => {
                 },
             ]);
 
-            if (!output.tasks) {
+            if (!('tasks' in output) || !output.tasks) {
                 throw new Error('Expected generated task output.');
             }
 

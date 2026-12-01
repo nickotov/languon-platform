@@ -8,8 +8,10 @@ import {
 import {
     KnowledgeContentProposals,
     KnowledgeContentProposalsForTurn,
+    useGeneratedBlockReferences,
     type KnowledgeContentProposalContext,
 } from '../src/fsd/features/knowledge-notes';
+import { PromptPicker } from '../src/fsd/widgets/contextual-assistant/ui/contextual-assistant/ui/prompt-picker/prompt-picker';
 import { render as renderWithLocale } from './render';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactElement, ReactNode } from 'react';
@@ -361,7 +363,11 @@ it('adds a stale proposal separately only after explicit confirmation with the c
     fireEvent.click(button);
     await waitFor(() => expect(current.onApplied).toHaveBeenCalled());
     expect(requests).toEqual([
-        { expectedBranchVersion: 4, mode: 'add-separately' },
+        {
+            expectedBranchVersion: 4,
+            mode: 'add-separately',
+            copyRequestId: expect.any(String),
+        },
     ]);
 });
 
@@ -553,10 +559,10 @@ it('reviews stale source dependencies before an explicit independent copy and re
                 ? Response.json({
                       proposal: {
                           ...captured,
-                          body: proposalBody([{ ...exercise, id: copiedId }]),
                           appliedAt: '2026-10-28T00:00:00.000Z',
                           appliedBranchVersion: 4,
                       },
+                      appliedBlockIds: [copiedId],
                       branch,
                   })
                 : Response.json({ proposals: [captured] }),
@@ -680,6 +686,7 @@ it('captures the insertion cursor before flush and sends its mapped position wit
             expectedBranchVersion: 4,
             mode: 'add-separately',
             insertionPosition: 7,
+            copyRequestId: expect.any(String),
         },
     ]);
 
@@ -710,4 +717,184 @@ it('identifies the original target independently of the proposed block title', a
 
     expect(await screen.findByText('Original grammar material')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Update' })).toBeVisible();
+});
+
+it('mentions each immutable version from chat and review without applying the proposal', async () => {
+    const revised = {
+        ...proposal,
+        id: '33333333-3333-4333-8333-333333333333',
+        parentBlock: { proposalId: proposal.id, blockId: id },
+        createdAt: '2026-10-29T00:00:00.000Z',
+    };
+
+    vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => Response.json({ proposals: [revised, proposal] })),
+    );
+
+    const mention = vi.fn();
+    const current = context();
+    render(
+        <KnowledgeContentProposals
+            actorId='owner'
+            context={{ ...current, onMentionGeneratedBlock: mention }}
+        />,
+    );
+
+    const cards = await screen.findAllByRole('article');
+    fireEvent.click(
+        within(cards[0]!).getByRole('button', { name: 'Use in message' }),
+    );
+
+    expect(mention).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+            proposalId: revised.id,
+            id,
+            hasVersions: true,
+        }),
+    );
+
+    fireEvent.click(within(cards[1]!).getByRole('button', { name: 'Review' }));
+    fireEvent.click(
+        within(screen.getByRole('dialog')).getByRole('button', {
+            name: 'Use in message',
+        }),
+    );
+
+    expect(mention).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+            proposalId: proposal.id,
+            id,
+            hasVersions: true,
+        }),
+    );
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(current.beforeApply).not.toHaveBeenCalled();
+});
+
+it('replays the same independent insertion after a lost response and starts a fresh intent on the next explicit copy', async () => {
+    const applied = {
+        ...proposal,
+        appliedAt: proposal.createdAt,
+        appliedBranchVersion: 4,
+    };
+    const requests: { copyRequestId: string; expectedBranchVersion: number }[] =
+        [];
+
+    vi.stubGlobal(
+        'fetch',
+        vi.fn(async (_url: string, init: RequestInit) => {
+            if (init.method !== 'POST') {
+                return Response.json({ proposals: [applied] });
+            }
+
+            requests.push(JSON.parse(String(init.body)));
+            if (requests.length === 1) {
+                throw new TypeError('Response lost');
+            }
+
+            return Response.json({ proposal: applied, branch });
+        }),
+    );
+
+    const current = context();
+    current.beforeApply = vi
+        .fn()
+        .mockResolvedValueOnce({ branchId, version: 4 })
+        .mockResolvedValue({ branchId, version: 5 });
+
+    render(
+        <KnowledgeContentProposals actorId='copy-owner' context={current} />,
+    );
+
+    const copy = await screen.findByRole('button', { name: 'Insert a copy' });
+    fireEvent.click(copy);
+    await screen.findByRole('alert');
+    fireEvent.click(copy);
+    await waitFor(() => expect(current.onApplied).toHaveBeenCalledTimes(1));
+    expect(requests[1]).toEqual(requests[0]);
+    fireEvent.click(copy);
+    await waitFor(() => expect(current.onApplied).toHaveBeenCalledTimes(2));
+    expect(requests[2]?.copyRequestId).not.toBe(requests[1]?.copyRequestId);
+    expect(requests[2]?.expectedBranchVersion).toBe(5);
+});
+
+it('opens an older generated block directly from the picker even outside the loaded transcript', async () => {
+    const olderId = '33333333-3333-4333-8333-333333333333';
+    const older = {
+        ...proposal,
+        id: olderId,
+        turnId: olderId,
+        body: proposalBody([
+            { id, type: 'grammar', language: 'en', rule: 'Earlier version' },
+        ]),
+    };
+
+    vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string) =>
+            Response.json(
+                url.includes('before=')
+                    ? { proposals: [older] }
+                    : {
+                          proposals: [{ ...proposal, turnId: id }],
+                          nextCursor: id,
+                      },
+            ),
+        ),
+    );
+
+    const mention = vi.fn();
+    function Picker() {
+        const generated = useGeneratedBlockReferences();
+
+        return (
+            <PromptPicker
+                locale='en'
+                blocks={[]}
+                generated={generated}
+                texts={null}
+                onBlock={vi.fn()}
+                onExercise={vi.fn()}
+                onClose={vi.fn()}
+                onPreview={vi.fn()}
+            />
+        );
+    }
+
+    render(
+        <KnowledgeContentProposals
+            actorId='history-owner'
+            context={{ ...context(), onMentionGeneratedBlock: mention }}
+        >
+            <Picker />
+        </KnowledgeContentProposals>,
+    );
+
+    fireEvent.click(
+        await screen.findByRole('button', { name: 'Generated in this chat' }),
+    );
+
+    fireEvent.click(
+        screen.getByRole('button', { name: 'Load earlier materials' }),
+    );
+
+    fireEvent.click(
+        await screen.findByRole('button', { name: 'Review · Earlier version' }),
+    );
+
+    const review = await screen.findByRole('dialog', {
+        name: 'Review proposed content',
+    });
+
+    fireEvent.click(
+        within(review).getByRole('button', { name: 'Use in message' }),
+    );
+
+    expect(mention).toHaveBeenCalledWith(
+        expect.objectContaining({ id, proposalId: olderId }),
+    );
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });

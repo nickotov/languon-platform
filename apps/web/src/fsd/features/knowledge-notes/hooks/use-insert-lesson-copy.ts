@@ -8,9 +8,9 @@ import { ConversationApiError } from '@/fsd/entities/conversation';
 import { contentProposalsApi } from '../api/content-proposals-api';
 import type { KnowledgeContentProposalContext } from '../ui/content-proposals/knowledge-content-proposals';
 import {
-    pendingLessonCopy,
-    rememberLessonCopy,
-} from '../lib/lesson-copy-intent';
+    pendingProposalCopy,
+    rememberProposalCopy,
+} from '../lib/proposal-copy-intent';
 
 type LessonPlacement = 'cursor' | 'end';
 type LessonInsertStatus = {
@@ -113,7 +113,7 @@ export function useInsertLessonCopy({
 
         setLessonInsertStatus(null);
         setFailureReason(null);
-        const pending = pendingLessonCopy(key, taskId);
+        const pending = pendingProposalCopy(key, taskId);
         if (placement === 'cursor' && !bookmark && !pending) {
             setFailureReason('cursor');
 
@@ -152,7 +152,7 @@ export function useInsertLessonCopy({
                 position,
             };
 
-            rememberLessonCopy(key, intent);
+            rememberProposalCopy(key, intent);
             submittedVersion = intent.version;
             const result = await contentProposalsApi.apply(
                 context.requestWithSession,
@@ -166,7 +166,7 @@ export function useInsertLessonCopy({
 
             acknowledged = true;
             await context.onApplied(result.branch);
-            rememberLessonCopy(key, null);
+            rememberProposalCopy(key, null);
             setLessonInsertStatus({ taskId, placement });
             onApplied();
         } catch (failure) {
@@ -177,7 +177,7 @@ export function useInsertLessonCopy({
                     failure.status === 409 ||
                     failure.status === 422)
             ) {
-                rememberLessonCopy(key, null);
+                rememberProposalCopy(key, null);
             }
 
             const code =

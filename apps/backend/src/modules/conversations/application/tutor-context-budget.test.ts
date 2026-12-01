@@ -67,6 +67,51 @@ describe('conversation admitted input budget', () => {
         );
     });
 
+    it('plans against a mentioned generated version after a large dictionary has been inserted into the draft', () => {
+        const original = 'ORIGINAL_TRANSLATIONS '.repeat(2_000);
+        const content = 'Make one quiz from @revised.';
+        const proposalId = '01900000-0000-4000-8000-000000000001';
+        const blockId = '01900000-0000-4000-8000-000000000002';
+        const input = {
+            ...context,
+            message: {
+                ...context.message,
+                content,
+                modelContent: projectTutorUserMessage({
+                    content,
+                    editorContext: {
+                        content: original,
+                        selectedText: 'retained selection',
+                    },
+                    promptMentions: [
+                        {
+                            kind: 'proposal-block',
+                            proposalId,
+                            blockId,
+                            start: 19,
+                            end: 27,
+                        },
+                    ],
+                }),
+            },
+            sourceContext: {
+                sourceKind: 'knowledge',
+                snapshotScope: 'workspace',
+                blockProposalsAvailable: true,
+                proposalBlocks: [
+                    { proposalId, blockId, type: 'vocabulary', count: 100 },
+                ],
+            },
+        };
+        const before = structuredClone(input);
+        const prompt = buildTutorPlannerPrompt(input);
+        expect(prompt).not.toContain('ORIGINAL_TRANSLATIONS');
+        expect(prompt).toContain(proposalId);
+        expect(prompt).toContain('retained selection');
+        expect(input).toEqual(before);
+        expect(tutorMinimumInputBytes(input)).toBeLessThan(64_000);
+    });
+
     it('can return a pending topic list exactly as the planner sees it', () => {
         const tasks = ['first', 'second'].map((id) => ({
             id,

@@ -1,9 +1,11 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { Check, ListEnd, TextCursorInput } from 'lucide-react';
 import type { KnowledgeContentProposal } from '@languon/contracts';
 import { Button, PanelPage, useCompanionLayout } from '@/fsd/shared/ui';
+import { ProposalMentionActions } from '../proposal-mention-actions/proposal-mention-actions';
+import type { GeneratedBlockReference } from '../../../lib/generated-block-references';
 import type { LearningBlockPlayback } from '@/fsd/entities/learning-blocks';
 import { useI18n } from '@/fsd/shared/i18n';
 import { contentProposalLabels } from '../../../lib/content-proposal-labels';
@@ -24,67 +26,22 @@ type Application = LessonInsertFeedback &
         | 'isPartPresent'
     >;
 
-function buildSections(proposal: KnowledgeContentProposal) {
-    const nodes = proposal.body.document.content ?? [];
-    const sourceBlocks = nodes.flatMap((node) => node.attrs?.block ?? []);
-    const dependencies = [...sourceBlocks, ...(proposal.dependencies ?? [])];
-
-    const sections = (proposal.lessonParts ?? []).map((part) => {
-        const content = nodes.slice(
-            part.startIndex,
-            part.startIndex + part.nodeCount,
-        );
-        const ownIds = new Set(content.map((node) => node.attrs?.block?.id));
-
-        const includesSource = content.some(({ attrs }) => {
-            const block = attrs?.block;
-
-            return (
-                block?.type === 'exercise' &&
-                (block.source ||
-                    block.group?.parentBlockId ||
-                    block.semantics?.sources.some(
-                        (source) =>
-                            source.kind !== 'text-selection' &&
-                            source.origin.kind === 'block',
-                    ))
-            );
-        });
-
-        return {
-            ...part,
-            includesSource,
-            body: {
-                ...proposal.body,
-                document: { ...proposal.body.document, content },
-            },
-            dependencies: dependencies.filter((block) => !ownIds.has(block.id)),
-        };
-    });
-
-    const dependenciesBody = {
-        ...proposal.body,
-        document: {
-            ...proposal.body.document,
-            content: (proposal.dependencies ?? []).map((block) => ({
-                type: 'learningBlock' as const,
-                attrs: { block },
-            })),
-        },
-    };
-
-    return { sections, sourceBlocks, dependenciesBody };
-}
-
+import { buildSections } from '../../../lib/lesson-review-sections';
 export function LessonProposalReview({
     proposal,
     application,
+    sources = [],
+    onMention,
+    materialActions,
     onClose,
     playback,
     audioUrls,
 }: {
     proposal: KnowledgeContentProposal;
     application: Application;
+    sources?: GeneratedBlockReference[];
+    onMention?: ((source: GeneratedBlockReference) => void) | undefined;
+    materialActions?: ReactNode;
     audioUrls?: Record<string, string> | undefined;
     playback?: LearningBlockPlayback | undefined;
     onClose(): void;
@@ -179,7 +136,8 @@ export function LessonProposalReview({
             footer={
                 <>
                     <LessonInsertNotice application={application} />
-                    {placementActions()}
+                    {materialActions}
+                    {!proposal.target && placementActions()}
                 </>
             }
         >
@@ -203,6 +161,15 @@ export function LessonProposalReview({
                                 {labels.inDocument}
                             </span>
                         )}
+                        <ProposalMentionActions
+                            sources={sources.filter((source) =>
+                                part.body.document.content.some(
+                                    (node) =>
+                                        node.attrs?.block?.id === source.id,
+                                ),
+                            )}
+                            onMention={onMention}
+                        />
                     </header>
                     <LessonDocumentBlocks
                         body={part.body}
@@ -215,7 +182,8 @@ export function LessonProposalReview({
                             {labels.includedSources}
                         </p>
                     )}
-                    {placementActions(part.taskId)}
+
+                    {!proposal.target && placementActions(part.taskId)}
                 </section>
             ))}
             {proposal.dependencies?.length ? (

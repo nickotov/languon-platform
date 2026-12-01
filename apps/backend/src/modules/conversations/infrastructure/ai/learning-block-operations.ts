@@ -1,3 +1,6 @@
+import type { LearningBlock } from '@languon/contracts';
+import { ConversationError } from '../../domain/conversation';
+import { GenerationExecutionFailure } from '../../application/generation-failure';
 import { randomUUID } from 'node:crypto';
 import type { StructuredCallValidation } from './learning-generation-execution';
 import { resultBody } from './learning-generation-plan';
@@ -29,6 +32,8 @@ export async function executeLearningBlockOperation(options: {
         TutorRequestResolution,
         { kind: 'copy' | 'revise-blocks' | 'revise' }
     >;
+    /** Supplied only after admission against the operation's frozen source catalog. */
+    resolvedTarget?: { block: LearningBlock };
     agents: ReturnType<typeof createTutorRequestAgents>;
     signal: AbortSignal;
     readBudget: (() => LearningContentExecutionBudget) | undefined;
@@ -64,7 +69,7 @@ export async function executeLearningBlockOperation(options: {
             ? referenced
             : input.sourceContext.availableBlocks;
 
-    if (Array.isArray(catalog)) {
+    if (!options.resolvedTarget && Array.isArray(catalog)) {
         const authorized = new Set(
             catalog.flatMap((item: unknown) =>
                 item &&
@@ -83,7 +88,9 @@ export async function executeLearningBlockOperation(options: {
         }
     }
 
-    const material = await readFrozenLearningBlocks(input, ids);
+    const material = options.resolvedTarget
+        ? [options.resolvedTarget.block]
+        : await readFrozenLearningBlocks(input, ids);
     const publish = {
         publish: input.onContentProposal,
         signal,
@@ -121,7 +128,8 @@ export async function executeLearningBlockOperation(options: {
             budget &&
             (budget.remainingCalls < 1 || budget.remainingOutputTokens < 512)
         ) {
-            throw new Error(
+            throw new ConversationError(
+                'generation_scope_change',
                 'The complete revision exceeds the remaining request allowance.',
             );
         }
@@ -231,10 +239,10 @@ export async function executeLearningBlockOperation(options: {
             }
 
             if (repaired) {
-                throw new Error(
-                    'The complete revision could not be validated.',
-                    { cause: error },
-                );
+                throw new GenerationExecutionFailure({
+                    code: 'schema-invalid',
+                    phase: 'validation',
+                });
             }
 
             repaired = true;

@@ -922,6 +922,7 @@ export const ConversationResponseMetadataSchema = z
             'limitation',
         ]),
         documentUse: z.boolean(),
+        chooseBlock: z.literal(true).optional(),
         readingChoices: z
             .array(z.string().trim().min(1).max(240))
             .min(2)
@@ -936,6 +937,10 @@ export const ConversationResponseMetadataSchema = z
                 new Set(value.readingChoices).size ===
                     value.readingChoices.length),
         'Reading choices must be distinct clarification actions.',
+    )
+    .refine(
+        (value) => !value.chooseBlock || value.kind === 'clarification',
+        'Block selection requires a clarification.',
     )
     .refine(
         (value) =>

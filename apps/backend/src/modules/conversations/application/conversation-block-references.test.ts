@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import {
     captureBlockReferences,
@@ -379,4 +380,48 @@ describe('source-bound exercise picker manifests', () => {
             assertTutorCurrentMessageFits(selected, selectedBytes),
         ).not.toThrow();
     });
+});
+
+it('only the host can read a complete selected large draft block before slicing its provider input', () => {
+    const vocabulary = {
+        id,
+        type: 'vocabulary' as const,
+        language: 'fr',
+        translationLanguage: 'ru',
+        entries: Array.from({ length: 100 }, (_, i) => ({
+            id: randomUUID(),
+            term: 'terme ' + i,
+            translation: 'перевод ' + i,
+            example: 'exemple '.repeat(40).trim(),
+        })),
+    };
+    const branch = ownedSnapshot();
+    branch.scope = 'workspace';
+    branch.blockTarget!.material = learningBlockSourceMaterial([
+        vocabulary,
+        { ...grammar, id: foreign },
+    ]);
+
+    captureBlockReferences(branch, [id], 'knowledge');
+    const source = projectConversationSource(
+        'knowledge',
+        branch,
+        'Change the translations.',
+    );
+
+    expect(() =>
+        source.read({ blockIds: [id], query: 'snapshot', limit: 1 }),
+    ).toThrow('retrieval limit');
+
+    expect(JSON.stringify(source.initialContext)).not.toContain(
+        vocabulary.entries[0]!.example,
+    );
+
+    expect(source.operationContext.readSelectedDraftBlocks?.([id])).toEqual([
+        vocabulary,
+    ]);
+
+    expect(() =>
+        source.operationContext.readSelectedDraftBlocks?.([foreign]),
+    ).toThrow('current frozen draft');
 });

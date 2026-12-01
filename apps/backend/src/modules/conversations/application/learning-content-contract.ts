@@ -47,6 +47,7 @@ export const LearningContentTaskSchema = z
         dependencies: z.array(z.string().min(1).max(80)).max(8).optional(),
         instruction: z.string().trim().min(1).max(4_000),
         language: language.optional(),
+        vocabularyEdit: z.literal('translate').optional(),
         translationLanguage: language.optional(),
         explanationLanguage: language.optional(),
         activities: z
@@ -235,6 +236,20 @@ export const learningContentCapabilities = [
     },
 ] as const;
 
+function vocabularyWordConflict(task: LearningContentTask) {
+    if (task.kind !== 'vocabulary' || !task.words) {
+        return;
+    }
+
+    if (task.count !== undefined && task.count !== task.words.length) {
+        return ['words', 'count'];
+    }
+
+    const unique = new Set(task.words.map((word) => word.normalize('NFKC')));
+
+    return unique.size !== task.words.length ? ['words'] : undefined;
+}
+
 export function learningContentRequirements(
     brief: LearningContentBrief,
 ): LearningContentResult | null {
@@ -246,6 +261,14 @@ export function learningContentRequirements(
         const capability = learningContentCapabilities.find(
             (item) => item.kind === task.kind,
         )!;
+
+        if (
+            task.vocabularyEdit &&
+            (task.kind !== 'vocabulary' || !task.count)
+        ) {
+            return { status: 'failed', reason: 'invalid-brief' };
+        }
+
         const fields = capability.required.filter((field) => !task[field]);
         if (fields.length) {
             missing.push({ taskId: task.id, fields: [...fields] });
@@ -274,6 +297,7 @@ export function learningContentRequirements(
             task.source &&
             task.source.kind !== 'task' &&
             task.kind !== 'exercises' &&
+            !task.vocabularyEdit &&
             !task.sourceText
         ) {
             missing.push({ taskId: task.id, fields: ['sourceText'] });
@@ -290,19 +314,10 @@ export function learningContentRequirements(
             };
         }
 
-        if (task.kind === 'vocabulary' && task.words) {
-            const words = task.words.map((word) => word.normalize('NFKC'));
-            const conflictingWords = new Set(words).size !== words.length;
-            const conflictingCount =
-                task.count !== undefined && task.count !== words.length;
-
-            if (conflictingWords || conflictingCount) {
-                hasWordConflict = true;
-                missing.push({
-                    taskId: task.id,
-                    fields: conflictingCount ? ['words', 'count'] : ['words'],
-                });
-            }
+        const wordConflict = vocabularyWordConflict(task);
+        if (wordConflict) {
+            hasWordConflict = true;
+            missing.push({ taskId: task.id, fields: wordConflict });
         }
 
         if (

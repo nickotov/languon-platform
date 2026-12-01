@@ -7,7 +7,10 @@ import { getLocalPrompt } from '@languon/prompts';
 import { deserializeLearningContentBrief } from '../../src/modules/conversations/application/learning-content-transport';
 import { markdownGrammarProposal } from './contextual-block-proposal-fixture';
 import { randomUUID } from 'node:crypto';
-import { shoppingVocabularyBatch } from './contextual-shopping-vocabulary-fixture';
+import {
+    shoppingVocabularyBatch,
+    translatedShoppingEntries,
+} from './contextual-shopping-vocabulary-fixture';
 import { namedExerciseFixture } from './named-exercise-fixture';
 
 function planningSourceCatalog(
@@ -280,6 +283,54 @@ export function fixtureRequestResolution(question: string, prompt: unknown) {
                 fixtureQuestion = prose.join('').trim();
             }
 
+            if (
+                fixtureQuestion ===
+                    'Make one recall exercise from this list.' &&
+                mentions.success
+            ) {
+                const selected = mentions.data.filter(
+                    (mention) => mention.kind === 'proposal-block',
+                );
+
+                if (selected.length !== 1) {
+                    throw new Error(
+                        'The recall fixture requires one explicit generated version.',
+                    );
+                }
+
+                const source = selected[0]!;
+
+                return {
+                    kind: 'block-operations',
+                    replyLanguage: 'en',
+                    operations: [
+                        {
+                            id: 'recall-from-revision',
+                            kind: 'create',
+                            instruction:
+                                'Create a recall exercise from the selected version.',
+                            dependsOn: [],
+                            sources: [
+                                {
+                                    kind: 'proposal',
+                                    proposalId: source.proposalId,
+                                    blockId: source.blockId,
+                                },
+                            ],
+                            task: {
+                                id: 'recall-from-revision',
+                                kind: 'exercises',
+                                instruction:
+                                    'Recall the first word from its Russian meaning.',
+                                language: 'en',
+                                count: 1,
+                                activities: [{ activityId: 'V01', count: 1 }],
+                            },
+                        },
+                    ],
+                };
+            }
+
             const activityIds = mentions.success
                 ? [
                       ...new Set(
@@ -393,6 +444,50 @@ export function fixtureRequestResolution(question: string, prompt: unknown) {
             question,
         );
 
+    if (question === 'Good, but the translations should be in Russian.') {
+        const messages = Array.isArray(prompt) ? prompt : [];
+        const user = messages.findLast((message) => message.role === 'user');
+        const text =
+            typeof user?.content === 'string'
+                ? user.content
+                : user?.content?.find(
+                      (part: { type: string }) => part.type === 'text',
+                  )?.text;
+        const inputs = JSON.parse(text).operationSources as {
+            kind: string;
+            proposalId?: string;
+            blockId: string;
+            type: string;
+        }[];
+        const vocabulary = inputs.filter(
+            (item) => item.kind === 'proposal' && item.type === 'vocabulary',
+        );
+
+        if (vocabulary.length !== 1 || !vocabulary[0]?.proposalId) {
+            throw new Error(
+                'The translation planner fixture needs the exact uninserted proposal version.',
+            );
+        }
+
+        const { blockId, proposalId } = vocabulary[0];
+
+        return {
+            kind: 'block-operations',
+            replyLanguage: 'en',
+            operations: [
+                {
+                    id: 'translate-list',
+                    kind: 'translate-vocabulary',
+                    sources: [{ kind: 'proposal', proposalId, blockId }],
+                    dependsOn: [],
+                    instruction:
+                        'Translate the existing vocabulary and example translations into Russian.',
+                    translationLanguage: 'ru',
+                },
+            ],
+        };
+    }
+
     if (shopping) {
         return {
             kind: 'generate',
@@ -411,7 +506,11 @@ export function fixtureRequestResolution(question: string, prompt: unknown) {
                                 ? undefined
                                 : 'Teach common words used when shopping.',
                         language: 'en',
-                        translationLanguage: 'ru',
+                        translationLanguage: question.endsWith(
+                            'English to French.',
+                        )
+                            ? 'fr'
+                            : 'ru',
                         // Reproduce a planner carrying the previously offered count into a correction.
                         count: shopping[2] ? 50 : Number(shopping[1]),
                     },
@@ -585,6 +684,19 @@ export function fixtureAuthoringOutput(prompt: unknown) {
                 )
               : [];
     });
+    const markerTranslation = 'Vocabulary translation input: ';
+    for (const text of texts) {
+        const input = text
+            .split('\n')
+            .find((line: string) => line.startsWith(markerTranslation));
+
+        if (input) {
+            return translatedShoppingEntries(
+                JSON.parse(input.slice(markerTranslation.length)),
+            );
+        }
+    }
+
     const revision = texts.find((text) =>
         text.startsWith('Revise every exact authorized frozen target below.'),
     );
@@ -864,6 +976,24 @@ export function fixtureAuthoringOutput(prompt: unknown) {
         }
 
         if (task.kind === 'exercises') {
+            let recallQuestion: string | undefined;
+            if (task.id === 'recall-from-revision') {
+                const source = sourceBlocks.find(
+                    (block) => block.type === 'vocabulary',
+                );
+
+                if (
+                    source?.translationLanguage !== 'ru' ||
+                    source.entries[0]?.translation !== 'магазин'
+                ) {
+                    throw new Error(
+                        'The recall fixture requires the Russian revision as its authorized source.',
+                    );
+                }
+
+                recallQuestion = `Which English word means «${source.entries[0].translation}»?`;
+            }
+
             const activities = task.activities?.flatMap((activity) =>
                 Array.from(
                     { length: activity.count ?? task.count ?? 5 },
@@ -896,6 +1026,7 @@ export function fixtureAuthoringOutput(prompt: unknown) {
                                 : block,
                         ),
                     }),
+                    ...(recallQuestion && { question: recallQuestion }),
                     ...(task.id === 'composable-grammar-exercises'
                         ? {
                               hint: 'Observez le genre du nom.',

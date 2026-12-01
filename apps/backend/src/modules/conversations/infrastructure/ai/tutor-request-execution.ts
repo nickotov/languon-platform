@@ -31,6 +31,11 @@ import {
     createLearningContentOperations,
     type LearningContentReceipt,
 } from './learning-content-operations';
+import {
+    executeGeneratedBlockPlan,
+    BlockSelectionRequired,
+} from './generated-block-operations';
+import { blockSelectionQuestion } from '../../application/block-operation-presentation';
 import { executeLearningBlockOperation } from './learning-block-operations';
 import { learningProposalReadyPresentation } from '../../application/learning-content-presentation';
 import type { LearningContentExecutionBudget } from '../../application/learning-content-batches';
@@ -57,7 +62,10 @@ import { GenerationExecutionFailure } from '../../application/generation-failure
 import { schemaFailureDiagnostic } from './structured-output-diagnostics';
 import { ExerciseGenerationRequestSchema } from '@languon/contracts';
 import { tutorMessageModelContent } from '../../application/tutor-message-context';
-import { applyExerciseMentionChoices } from '../../application/exercise-mention-resolution';
+import {
+    applyBlockExerciseMentions,
+    applyExerciseMentionChoices,
+} from '../../application/exercise-mention-resolution';
 import { ConversationPromptMentionsSchema } from '@languon/contracts';
 import { applyExercisePickerChoices } from '../../application/exercise-picker-resolution';
 import {
@@ -72,12 +80,15 @@ import {
     type LearningContentBrief,
 } from '../../application/learning-content-contract';
 import {
+    BlockOperationsPlanSchema,
+    blockOperationsMemoryPrefix,
     TutorRequestResolutionSchema,
     TutorRequestStateSchema,
     tutorRequestStateKey,
 } from '../../application/tutor-request-contract';
 import {
     buildTutorPlannerPrompt,
+    tutorPlannerSchema,
     projectTutorPendingBrief,
     readTutorPlannerState,
 } from '../../application/tutor-planner-prompt';
@@ -141,6 +152,7 @@ export async function executeTutorRequest(
         );
     }
 
+    const plannerSchema = tutorPlannerSchema(input);
     const pendingPlanningReceipts: string[] = [];
     const planCall = async (prompt: string, operationId: string) => {
         const id = randomUUID();
@@ -148,7 +160,7 @@ export async function executeTutorRequest(
             generateTutorObject({
                 agent: agents.tutorRequestResolver,
                 prompt,
-                schema: TutorRequestResolutionSchema,
+                schema: plannerSchema,
                 completedResponse: structuredResponseReader(validation, id),
                 signal,
                 operationId,
@@ -156,7 +168,7 @@ export async function executeTutorRequest(
             });
 
         try {
-            const parsed = TutorRequestResolutionSchema.safeParse(
+            const parsed = plannerSchema.safeParse(
                 await (validation
                     ? validation.withStructuredValidation(id, work)
                     : work()),
@@ -282,6 +294,7 @@ export async function executeTutorRequest(
             | 'generation'
             | 'revision',
         readingChoices?: string[],
+        chooseBlock?: true,
     ) => {
         if (pendingPlanningReceipts.length) {
             await saveState();
@@ -292,6 +305,7 @@ export async function executeTutorRequest(
             kind,
             documentUse: false,
             ...(readingChoices && { readingChoices }),
+            ...(chooseBlock && { chooseBlock }),
         });
 
         await input.onDelta({ messageId: input.operationId, text });
@@ -379,24 +393,44 @@ export async function executeTutorRequest(
         : undefined;
     const continuedBrief =
         countEdit ?? (selectedReading ? state.pending : null);
-    const planned = continuedBrief
-        ? TutorRequestResolutionSchema.parse({
-              kind: 'generate',
-              replyLanguage: state.replyLanguage ?? 'en',
-              brief: continuedBrief,
-              continuesPending: Boolean(countEdit),
-          })
-        : await resolveRequest(
-              buildTutorPlannerPrompt(input, state, history),
-              `${input.operationId}:planning`,
-          );
+    const operationPlanKey =
+        blockOperationsMemoryPrefix +
+        (input.blockOperationRequestId ?? input.message.id);
+    const previousOperationPlan =
+        input.completedBlockOperations === undefined
+            ? undefined
+            : BlockOperationsPlanSchema.safeParse(
+                  await input.memory.readState(operationPlanKey),
+              ).data;
 
-    const resolvedMentions = applyExerciseMentionChoices(
-        mentionChoices,
-        planned,
-        Boolean(frozenSources.selection) || mentionedSourceIds.length > 0,
-        exerciseRequest,
-    );
+    if (input.completedBlockOperations?.length && !previousOperationPlan) {
+        throw new Error('The saved block operation plan is unavailable.');
+    }
+
+    const planned =
+        previousOperationPlan ??
+        (continuedBrief
+            ? TutorRequestResolutionSchema.parse({
+                  kind: 'generate',
+                  replyLanguage: state.replyLanguage ?? 'en',
+                  brief: continuedBrief,
+                  continuesPending: Boolean(countEdit),
+              })
+            : await resolveRequest(
+                  buildTutorPlannerPrompt(input, state, history),
+                  `${input.operationId}:planning`,
+              ));
+
+    const resolvedMentions =
+        planned.kind === 'block-operations'
+            ? applyBlockExerciseMentions(planned, mentionChoices)
+            : applyExerciseMentionChoices(
+                  mentionChoices,
+                  planned,
+                  Boolean(frozenSources.selection) ||
+                      mentionedSourceIds.length > 0,
+                  exerciseRequest,
+              );
     const resolution = exerciseRequest
         ? applyExercisePickerChoices(
               exerciseRequest,
@@ -585,6 +619,91 @@ export async function executeTutorRequest(
             resolution.kind === 'copy' ||
             resolution.kind === 'revise-blocks' ||
             resolution.kind === 'revise')
+    ) {
+        return clarifyVocabularyPlan();
+    }
+
+    if (resolution.kind === 'choose-block') {
+        return finishText(
+            resolution.question,
+            'clarification',
+            undefined,
+            true,
+        );
+    }
+
+    if (resolution.kind === 'block-operations') {
+        if (
+            input.vocabularyPlanRequired &&
+            !(
+                resolution.operations.length === 1 &&
+                resolution.operations[0]?.kind === 'translate-vocabulary'
+            )
+        ) {
+            return clarifyVocabularyPlan();
+        }
+
+        try {
+            await input.memory.writeState(
+                { [operationPlanKey]: resolution },
+                pendingPlanningReceipts.splice(0),
+            );
+
+            const result = await executeGeneratedBlockPlan(
+                { input, agents, signal, readBudget, validation },
+                resolution,
+            );
+
+            if ('stage' in result && result.stage) {
+                return result.stage;
+            }
+
+            state.pending = null;
+            for (const output of result.outputs ?? []) {
+                state.proposals = [
+                    ...state.proposals.filter(
+                        (p) => p.id !== output.proposalId,
+                    ),
+                    describeLearningProposal(
+                        output.proposalId,
+                        output.blocks,
+                        'Learning block proposal',
+                        Math.max(
+                            0,
+                            ...state.proposals.map((p) => p.ordinal ?? 0),
+                        ) + 1,
+                    ),
+                ].slice(-8);
+            }
+
+            await saveState();
+
+            return finishText(
+                learningProposalReadyPresentation({
+                    preferences: input.preferences,
+                    message: input.message.content,
+                    replyLanguage: resolution.replyLanguage,
+                }),
+                'revision',
+            );
+        } catch (error) {
+            if (!(error instanceof BlockSelectionRequired)) {
+                throw error;
+            }
+
+            return finishText(
+                blockSelectionQuestion(resolution.replyLanguage),
+                'clarification',
+                undefined,
+                true,
+            );
+        }
+    }
+
+    // Only the operation compiler may bind a translation patch to a frozen source.
+    if (
+        'brief' in resolution &&
+        resolution.brief.tasks.some((task) => task.vocabularyEdit)
     ) {
         return clarifyVocabularyPlan();
     }

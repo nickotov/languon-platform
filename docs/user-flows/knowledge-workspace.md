@@ -2,11 +2,12 @@
 feature: knowledge-workspace
 title: Knowledge workspace
 status: current
-last_verified: 2026-11-24
+last_verified: 2026-12-01
 surfaces:
     - browser
     - api
 source_paths:
+    - .agent/features/080-generated-block-operations/**
     - .agent/features/074-intent-driven-listening/**
     - .agent/features/073-listening-exercises/**
     - .agent/features/072-lesson-review-insertion/**
@@ -61,7 +62,9 @@ e2e_scenarios:
     - workspace-mobile-tutor-sheet
     - workspace-intent-content-generation
     - workspace-large-vocabulary-generation
+    - workspace-generated-vocabulary-versions
 related_features:
+    - generated-block-operations
     - knowledge-document-embeds
     - listening-exercises
     - lesson-review-insertion
@@ -285,14 +288,17 @@ access. Cancelling insertion/preview leaves the draft editable.
    calls. Review one complete vocabulary block before inserting it. A stopped
    list keeps its own resume action beside its chat turn. A failed stage never
    leaves an applicable partial proposal.
-4. Before applying vocabulary, ask **Now make exercises for those words**. The
-   tutor reads the exact prior proposal in this conversation. When several
-   proposals are plausible, identify the intended one when asked. Reloading or
-   memory compaction does not authorize silently substituting newer document
-   wording. Exact conversational reference resolution covers the eight most recent
-   generated proposals. For older or ambiguous material, restate the words or
-   select the relevant content in the document when asked. Prior proposals from
-   another chat or note are outside this flow.
+4. Before inserting a vocabulary proposal, ask **Good, but the translations
+   should be in Russian**. The tutor prepares a version with new translations
+   for all terms and translated examples. Review the same terms in their
+   original order. Both versions remain available in chat.
+   Use **Use in message** on a generated block to reference that exact version.
+   Remove a reference before sending if you selected the wrong block. You can
+   also select several current draft or chat blocks in the composer, then
+   describe what to change in each. For example, ask to translate a dictionary
+   and create a quiz based on the revised entries. Review each result
+   individually. If the intended block is ambiguous, select it when asked.
+   Reopen an earlier proposal to review and insert its original content.
 5. Review and explicitly apply the complete proposal. Verify the working draft
    changes, then select **Save** separately to publish. A failed or incomplete
    generation offers retry or a request adjustment; it does not report success
@@ -492,6 +498,13 @@ The owner-scoped `/conversations/:id/generation-runs` list and `/:runId` detail 
   document actions and coordinated interactive generation in the owned workspace.
   Exact scope and current execution results are recorded in
   [feature 060 evidence](../../.agent/features/060-intent-aware-learning-content/EVIDENCE.md).
+- `workspace-generated-vocabulary-versions` generates 100 entries with French
+  translations, then asks for Russian translations before insertion. It checks
+  both exact versions after reload, stable entry IDs and wording, and insertion
+  of the original version into the draft followed by explicit Save. It then
+  mentions the Russian version in a new message, reviews a recall exercise
+  grounded in that exact vocabulary entry, and inserts the revised list beside
+  the saved original.
 - `workspace-large-vocabulary-generation` requests 100 shopping words with a
   funded learner wallet and a smaller per-action credit preference. An invalid
   first plan is corrected in the same turn. The learner submits one request,
