@@ -2,7 +2,7 @@ import type { Locale } from '@/fsd/shared/i18n';
 const copy = {
     en: {
         title: 'AI preferences',
-        description: 'Set the maximum credits available for each AI action.',
+        description: 'Set your default credit limit for paid AI actions.',
         scope: 'Languon manages AI services. Your language, tone and explanation preferences remain available in each chat.',
         draft: 'Your unsaved choice',
         loadingPreference: 'Loading your AI model preference…',
@@ -39,7 +39,8 @@ const copy = {
     },
     ru: {
         title: 'Настройки ИИ',
-        description: 'Установите максимум кредитов на одно действие ИИ.',
+        description:
+            'Задайте лимит кредитов по умолчанию для платных действий ИИ.',
         scope: 'Languon управляет сервисами ИИ. Язык, тон и стиль объяснений можно настроить в чате.',
         draft: 'Ваш несохранённый выбор',
         loadingPreference: 'Загрузка выбранной модели…',
@@ -75,7 +76,8 @@ const copy = {
     },
     fr: {
         title: 'Préférences IA',
-        description: 'Définissez le maximum de crédits par action IA.',
+        description:
+            'Définissez votre plafond de crédits par défaut pour les actions IA payantes.',
         scope: 'Languon gère les services IA. La langue, le ton et le style restent réglables dans le chat.',
         draft: 'Votre choix non enregistré',
         loadingPreference: 'Chargement du choix IA…',
@@ -112,7 +114,8 @@ const copy = {
     },
     es: {
         title: 'Preferencias de IA',
-        description: 'Define el máximo de créditos por acción de IA.',
+        description:
+            'Configura tu límite de créditos predeterminado para las acciones de IA de pago.',
         scope: 'Languon gestiona los servicios de IA. El idioma, tono y estilo siguen disponibles en cada chat.',
         draft: 'Tu elección sin guardar',
         loadingPreference: 'Cargando tu preferencia de IA…',

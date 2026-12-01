@@ -15,7 +15,10 @@ import {
     type ActionTariff,
 } from '../../../../ai-credits/domain/action-pricing';
 import { nativeTextProviderReservationMicros } from '../../../../ai-credits';
-import { ConversationError } from '../../../domain/conversation';
+import {
+    ConversationError,
+    LessonAllowanceExceededError,
+} from '../../../domain/conversation';
 
 const tokens = z.number().int().nonnegative().safe();
 const lessonPricing = z.object({
@@ -173,24 +176,63 @@ export function forecastLessonEnvelope(input: LessonEnvelopeInput) {
     };
 }
 
+interface LessonAllowance {
+    maximumProviderCostMicros: number;
+    maximumCreditsMilli: string;
+    funding: 'customer' | 'operator' | 'unlimited';
+}
+
+function exceedsAllowance(
+    forecast: ReturnType<typeof forecastLessonEnvelope>,
+    allowance: LessonAllowance,
+) {
+    return (
+        forecast.providerCostMicros >
+            BigInt(allowance.maximumProviderCostMicros) ||
+        (allowance.funding === 'customer' &&
+            forecast.customerCreditsMilli >
+                BigInt(allowance.maximumCreditsMilli))
+    );
+}
+
 /** This preflight supplements the exact limits checked when each unit is dispatched. */
 export function assertLessonEnvelopeFits(
-    input: LessonEnvelopeInput & {
-        maximumProviderCostMicros: number;
-        maximumCreditsMilli: string;
-        funding: 'customer' | 'operator' | 'unlimited';
-    },
+    input: LessonEnvelopeInput & LessonAllowance,
+    smallerVocabulary: Iterable<{
+        count: number;
+        calls: LessonEnvelopeInput['calls'];
+    }> = [],
 ) {
-    if (!input.calls.length) {
+    if (
+        !input.calls.length ||
+        !exceedsAllowance(forecastLessonEnvelope(input), input)
+    ) {
         return;
     }
 
-    const forecast = forecastLessonEnvelope(input);
-    if (
-        forecast.providerCostMicros > BigInt(input.maximumProviderCostMicros) ||
-        (input.funding === 'customer' &&
-            forecast.customerCreditsMilli > BigInt(input.maximumCreditsMilli))
-    ) {
-        throw unavailable();
+    for (const candidate of smallerVocabulary) {
+        let forecast;
+        try {
+            forecast = forecastLessonEnvelope({
+                ...input,
+                calls: candidate.calls,
+            });
+        } catch (error) {
+            // A smaller request can fall in a different native price tier.
+            if (
+                error instanceof ConversationError &&
+                error.code === 'generation_scope_change'
+            ) {
+                continue;
+            }
+
+            throw error;
+        }
+
+        if (!exceedsAllowance(forecast, input)) {
+            throw new LessonAllowanceExceededError(candidate.count);
+        }
     }
+
+    throw new LessonAllowanceExceededError();
 }

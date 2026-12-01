@@ -1,5 +1,6 @@
 import { serializeLearningContentBrief } from './learning-content-transport';
 import {
+    TutorRequestResolutionSchema,
     tutorRequestStateKey,
     type TutorRequestState,
 } from './tutor-request-contract';
@@ -32,6 +33,67 @@ const context = {
 };
 
 describe('conversation admitted input budget', () => {
+    it('can plan a fresh topic after a large vocabulary block is inserted and retains explicitly referenced editor text', () => {
+        const original = 'PRIOR_SAVED_TERMS '.repeat(1300);
+        const plan = (content: string) =>
+            JSON.parse(
+                buildTutorPlannerPrompt({
+                    ...context,
+                    message: {
+                        ...context.message,
+                        content,
+                        modelContent: projectTutorUserMessage({
+                            content,
+                            editorContext: { content: original },
+                        }),
+                    },
+                }),
+            );
+        const fresh = plan(
+            'Generate vocabulary with top 10 words that are used in context of shopping, English to Russian.',
+        );
+
+        expect(JSON.stringify(fresh.currentMessage)).not.toContain(
+            'PRIOR_SAVED_TERMS',
+        );
+
+        expect(fresh.availableTextSources.editor).toBe(original.length);
+        const referenced = plan(
+            'Generate vocabulary about politics from the passage.',
+        );
+
+        expect(JSON.stringify(referenced.currentMessage)).toContain(
+            'PRIOR_SAVED_TERMS',
+        );
+    });
+
+    it('can return a pending topic list exactly as the planner sees it', () => {
+        const tasks = ['first', 'second'].map((id) => ({
+            id,
+            kind: 'vocabulary' as const,
+            language: 'fr',
+            translationLanguage: 'ru',
+            maxCount: 50,
+            instruction: 'Political vocabulary.',
+        }));
+        const state = {
+            pending: { tasks, outputOrder: ['second', 'first'] },
+            proposals: [],
+        };
+        const { pendingBrief } = JSON.parse(
+            buildTutorPlannerPrompt(context, state),
+        );
+
+        expect(
+            TutorRequestResolutionSchema.parse({
+                kind: 'generate',
+                replyLanguage: 'fr',
+                continuesPending: true,
+                brief: pendingBrief,
+            }),
+        ).toMatchObject({ brief: state.pending });
+    });
+
     it('fits a realistic Knowledge editor without reserving unrelated authoring and retrieval calls', () => {
         const input = {
             ...context,
@@ -149,8 +211,26 @@ describe('conversation admitted input budget', () => {
         const prompt = buildTutorPlannerPrompt(input, state);
         expect(prompt).not.toContain('OLD_PENDING_SOURCE');
         expect(prompt).toContain('CHANGED_CURRENT_EDITOR');
-        expect(prompt).toContain('sourceTextRef');
-        expect(prompt).toContain('server-pending-registry');
+        const { pendingBrief, pendingSourceDescriptors } = JSON.parse(prompt);
+        expect(pendingBrief).toEqual({
+            tasks: [
+                {
+                    id: 'grammar',
+                    kind: 'grammar',
+                    instruction: 'Explain the retained source.',
+                    source: { kind: 'editor' },
+                },
+            ],
+        });
+
+        expect(pendingSourceDescriptors).toEqual([
+            {
+                taskId: 'grammar',
+                characters: passage.length,
+                utf8Bytes: Buffer.byteLength(passage),
+            },
+        ]);
+
         expect(prompt).toContain(String(passage.length));
         expect(tutorMinimumInputBytes(input, retained)).toBe(
             tutorPlannerInputBytes(input, state) + 4096,

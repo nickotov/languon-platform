@@ -128,6 +128,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                 fingerprint: string;
                 confirmedQuoteId: string;
                 mayGenerateLesson: boolean;
+                vocabularyWallet: true;
                 recordingPlanAuthorization: GenerationAutomaticAdmission;
                 inputTokenBound: number;
                 minimumInputBound: number;
@@ -150,6 +151,9 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                     fingerprint: input.fingerprint ?? randomUUID(),
                     ...(input.confirmedQuoteId
                         ? { confirmedQuoteId: input.confirmedQuoteId }
+                        : {}),
+                    ...(input.vocabularyWallet
+                        ? { vocabularyWallet: true as const }
                         : {}),
                     ...(input.mayGenerateLesson
                         ? { mayGenerateLesson: true }
@@ -239,6 +243,92 @@ describe.runIf(isDatabaseIntegrationEnabled())(
 
                 return execution;
             });
+
+        it('uses the available wallet for vocabulary, reserves one stage, and leaves unrelated turns under the configured limit', async () => {
+            await ready();
+            await db.insert(textAiPreferencesTable).values({
+                userId: ownerId,
+                mode: 'auto',
+                version: 1,
+                maxCreditsPerAction: '0.1',
+            });
+
+            await expect(
+                admit({ mayGenerateLesson: true }),
+            ).rejects.toMatchObject({ code: 'credits_exhausted' });
+
+            const [first, second] = await Promise.all([
+                admit({ mayGenerateLesson: true, vocabularyWallet: true }),
+                admit({ mayGenerateLesson: true, vocabularyWallet: true }),
+            ]);
+
+            expect(first.confirmationRequired).toBeUndefined();
+            expect(second.confirmationRequired).toBeUndefined();
+            const sorted = [first, second].sort(
+                (a, b) =>
+                    Number(b.vocabularyMaximumCreditsMilli) -
+                    Number(a.vocabularyMaximumCreditsMilli),
+            );
+
+            expect(sorted[0]!.vocabularyMaximumCreditsMilli).toBe('1000000');
+            const hold = BigInt(sorted[0]!.heldCreditsMilli as string);
+            expect(hold).toBeGreaterThan(100n);
+            expect(hold).toBeLessThan(1_000_000n);
+            expect(sorted[1]!.vocabularyMaximumCreditsMilli).toBe(
+                (1_000_000n - hold).toString(),
+            );
+
+            expect(first.generationMaximumCreditsMilli).toBe('100');
+            expect(first.vocabularyPlanRequired).toBe(true);
+            expect(first.recordingConsentMilli).toBeUndefined();
+        });
+
+        it('rejects a paid vocabulary request when the real wallet is empty', async () => {
+            ownerId = randomUUID();
+            await client`insert into users(id,status) values(${ownerId},'active')`;
+            await ready();
+            await expect(
+                admit({ mayGenerateLesson: true, vocabularyWallet: true }),
+            ).rejects.toMatchObject({ code: 'credits_exhausted' });
+
+            const [actions] =
+                await client`select count(*) from ai_credit_actions where owner_id=${ownerId}`;
+
+            expect(Number(actions!.count)).toBe(0);
+        });
+
+        it('keeps an ordinary action under its declared ceiling if the planner subsequently chooses vocabulary', async () => {
+            await ready();
+            await db.insert(textAiPreferencesTable).values({
+                userId: ownerId,
+                mode: 'auto',
+                version: 1,
+                maxCreditsPerAction: '100',
+            });
+
+            const ordinary = await admit({
+                mayGenerateLesson: true,
+                inputTokenBound: 100,
+                minimumInputBound: 100,
+            });
+
+            expect(ordinary.vocabularyMaximumCreditsMilli).toBeUndefined();
+            expect(ordinary.generationMaximumCreditsMilli).toBe('100000');
+            expect(ordinary.vocabularyPlanRequired).toBeUndefined();
+        });
+
+        it('preserves the original grant and never charges the wallet for operator-funded vocabulary', async () => {
+            await ready('operator');
+            const execution = await admit({
+                mayGenerateLesson: true,
+                vocabularyWallet: true,
+            });
+
+            expect(execution).toMatchObject({
+                vocabularyMaximumCreditsMilli: '0',
+                heldCreditsMilli: '0',
+            });
+        });
 
         it('allows an admitted automatic recording stage to use its original speech grant without issuing another budget', async () => {
             await ready('operator');

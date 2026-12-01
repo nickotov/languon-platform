@@ -1433,6 +1433,103 @@ describe.runIf(isDatabaseIntegrationEnabled())(
             });
         });
 
+        it('finds an older run resumed after a newer run without changing creation-ordered history', async () => {
+            const knowledge = new DrizzleKnowledgeStore(
+                db,
+                { beforeNoteDeletion: async () => undefined },
+                new KnowledgeShareCrypto(
+                    'conversation-knowledge-test-secret-47',
+                ),
+            );
+            const note = await knowledge.create(owner, {
+                operationId: randomUUID(),
+                content,
+            });
+            const workspace = await knowledge.getWorkspace(owner, note.id);
+            const branch = workspace.branches.find(
+                (item) => item.id === workspace.preferredBranchId,
+            )!;
+            const chat = await store.create(access(), {
+                source: { kind: 'knowledge', id: note.id },
+            });
+            const context = {
+                ...workspaceContext(''),
+                workingBranch: { id: branch.id, version: branch.version },
+            };
+
+            async function pauseVocabularyRun(count: number) {
+                await store.submit(access(), chat.id, {
+                    ...submit(`Generate ${count} French words.`),
+                    editorContext: context,
+                });
+
+                const turn = (await store.claim())!;
+                const plan = GenerationPlanSchema.parse({
+                    schemaVersion: 1,
+                    replyLanguage: 'en',
+                    sources: [],
+                    tasks: [
+                        {
+                            id: 'words',
+                            kind: 'vocabulary',
+                            instruction: `Generate ${count} French words.`,
+                            language: 'fr',
+                            translationLanguage: 'ru',
+                            count,
+                            inputs: [],
+                        },
+                    ],
+                    outputOrder: ['words'],
+                });
+                const run = await store.startGeneration(turn, plan, []);
+                await store.pauseGeneration(turn);
+                await store.finish(turn, 'succeeded');
+
+                return run.runId;
+            }
+
+            const older = await pauseVocabularyRun(50);
+            clock = new Date(clock.getTime() + 1000);
+            const newer = await pauseVocabularyRun(100);
+
+            expect(
+                (
+                    await store.listGenerationRuns(
+                        access(),
+                        chat.id,
+                        'most-recent-activity',
+                    )
+                ).runs.map(({ id }) => id),
+            ).toEqual([newer]);
+
+            clock = new Date(clock.getTime() + 1000);
+            await store.continueGenerationRun(access(), chat.id, older, {
+                requestId: randomUUID(),
+                expectedRevision: 1,
+            });
+
+            const resumed = (await store.claim())!;
+            expect((await store.generationContext(resumed))?.runId).toBe(older);
+
+            expect(
+                (
+                    await store.listGenerationRuns(
+                        access(),
+                        chat.id,
+                        'most-recent-activity',
+                    )
+                ).runs.map(({ id }) => id),
+            ).toEqual([older]);
+
+            expect(
+                (await store.listGenerationRuns(access(), chat.id)).runs.map(
+                    ({ id }) => id,
+                ),
+            ).toEqual([newer, older]);
+
+            await store.finish(resumed, 'cancelled');
+        });
+
         it('previews a validated vocabulary prefix and preserves output order with pending parts', async () => {
             const knowledge = new DrizzleKnowledgeStore(
                 db,

@@ -246,7 +246,7 @@ export const learningContentReplyLanguageSchema =
         'The reply language must have supported product copy.',
     );
 
-function presentationLanguage(
+export function presentationLanguage(
     preferences: ChatPreferences,
     message: string,
     replyLanguage?: string,

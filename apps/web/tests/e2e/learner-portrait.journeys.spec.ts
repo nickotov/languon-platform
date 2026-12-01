@@ -1,4 +1,4 @@
-// @user-flow-revision ai-accounting sha256:1c4a76dd9129b96d
+// @user-flow-revision ai-accounting sha256:77ee911a5bd426da
 // @user-flow-revision learner-portrait sha256:ab89017ff9742d4b
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { customerBalance } from './support/action-accounting-fixture';

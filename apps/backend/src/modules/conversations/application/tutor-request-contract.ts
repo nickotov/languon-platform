@@ -32,6 +32,12 @@ const generation = {
 export const TutorRequestResolutionSchema = z.discriminatedUnion('kind', [
     z
         .object({
+            kind: z.literal('generation-status'),
+            replyLanguage: AssistantLanguageSchema.optional(),
+        })
+        .strict(),
+    z
+        .object({
             replyLanguage: AssistantLanguageSchema.optional(),
             kind: z.literal('answer'),
             purpose: z.enum(['conversation', 'learning-explanation']),
@@ -119,6 +125,14 @@ export const TutorRequestStateSchema = z
                 }),
             )
             .max(8)
+            .optional(),
+        pendingCapacityRefusal: z.literal(true).optional(),
+        pendingAllowanceRefusal: z.literal(true).optional(),
+        pendingVocabularyCountOffer: z
+            .number()
+            .int()
+            .min(1)
+            .max(200)
             .optional(),
         pendingReadingChoices: z
             .array(

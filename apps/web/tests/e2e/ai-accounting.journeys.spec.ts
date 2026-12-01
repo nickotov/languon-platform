@@ -1,4 +1,4 @@
-// @user-flow-revision ai-accounting sha256:1c4a76dd9129b96d
+// @user-flow-revision ai-accounting sha256:77ee911a5bd426da
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import type {
     ConversationDetail,

@@ -35,6 +35,10 @@ export function ConversationErrorNotice({
         </Button>
     );
 
+    if (failureCode === 'generation_invalid_output') {
+        message = copy.generationInvalidOutput;
+    }
+
     if (failureCode === 'generation_scope_change') {
         message = copy.generationScopeChanged;
     }

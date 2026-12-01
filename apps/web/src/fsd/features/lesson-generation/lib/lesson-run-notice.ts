@@ -19,6 +19,18 @@ export function lessonRunNotice(
         return copy.repairing;
     }
 
+    if (
+        run.pauseReason === 'technical-failure' &&
+        run.tasks.length === 1 &&
+        run.tasks[0]?.kind === 'vocabulary' &&
+        (run.failure?.code === 'schema-invalid' ||
+            run.failure?.code === 'content-invalid')
+    ) {
+        return run.failure.recoveryExhausted
+            ? copy.invalidVocabularyAdjust
+            : copy.invalidVocabularyRetry;
+    }
+
     if (run.failure?.recoveryExhausted) {
         return copy.recoveryExhausted;
     }

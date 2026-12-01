@@ -1,3 +1,4 @@
+import { getLocalPrompt } from '@languon/prompts';
 import { serializeLearningContentBrief } from '../../application/learning-content-transport';
 import {
     tutorRequestStateKey,
@@ -98,6 +99,29 @@ const requiredState: TutorRequestState = {
 };
 
 describe('planner admission versus the real pinned SDK native boundary', () => {
+    it('sends a vocabulary example accepted by the same strict resolution schema', () => {
+        const example = getLocalPrompt('tutor-request-resolution')
+            .split('\n')
+            .find((line) => line.startsWith('{"kind":"generate"'));
+
+        expect(example).toBeDefined();
+        expect(
+            TutorRequestResolutionSchema.parse(JSON.parse(example!)),
+        ).toMatchObject({
+            kind: 'generate',
+            brief: {
+                tasks: [
+                    {
+                        kind: 'vocabulary',
+                        count: 30,
+                        language: 'fr',
+                        translationLanguage: 'es',
+                    },
+                ],
+            },
+        });
+    });
+
     it.each([
         ['ordinary 16.7KB editor', 'A'.repeat(16_740), false, true, emptyState],
         ['quotes', '"'.repeat(13_000), false, false, emptyState],

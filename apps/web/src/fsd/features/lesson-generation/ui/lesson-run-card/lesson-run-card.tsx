@@ -13,7 +13,10 @@ import type {
 } from '@languon/contracts';
 import { Button } from '@/fsd/shared/ui';
 import { useI18n } from '@/fsd/shared/i18n';
-import { failedLessonExercise } from '../../lib/failed-lesson-exercise';
+import {
+    continueActionLabel,
+    pausedVocabularyCount,
+} from '../../lib/lesson-run-recovery-label';
 import { LessonRunPlan } from '../lesson-run-plan/lesson-run-plan';
 import { lessonRunNotice } from '../../lib/lesson-run-notice';
 import { lessonRunCopy } from '../../lib/lesson-run-copy';
@@ -89,11 +92,16 @@ export function LessonRunCard({
     const uncertain =
         Boolean(run.uncertainTurnId) ||
         run.failure?.code === 'provider-outcome-unknown';
+    const count = pausedVocabularyCount(run);
     let title = copy.title;
     if (awaitingRecording) {
         title = recordingApprovalCopy(locale).title;
     } else if (completed) {
         title = copy.complete;
+    } else if (count !== undefined && run.pauseReason === 'stopped') {
+        title = copy.stoppedVocabulary(count);
+    } else if (count !== undefined && run.pauseReason === 'technical-failure') {
+        title = copy.failedVocabulary(count);
     } else if (run.failure?.recoveryExhausted) {
         title = copy.planChangeNeeded;
     }
@@ -251,34 +259,4 @@ export function LessonRunCard({
             {result && <div className={styles.result}>{result}</div>}
         </article>
     );
-}
-
-function continueActionLabel(
-    run: GenerationRunSummary,
-    copy: ReturnType<typeof lessonRunCopy>,
-    uncertain: boolean,
-) {
-    if (uncertain) {
-        return copy.authorizeAttempt;
-    }
-
-    if (
-        run.failure?.code === 'admission-blocked' &&
-        run.failure.admissionReason === 'allowance-required'
-    ) {
-        return copy.reviewBudget;
-    }
-
-    if (
-        run.pauseReason === 'technical-failure' ||
-        run.pauseReason === 'interrupted'
-    ) {
-        const exercise = failedLessonExercise(run);
-
-        return exercise
-            ? copy.retryExercise(exercise.index)
-            : copy.retryRemaining;
-    }
-
-    return copy.continue;
 }

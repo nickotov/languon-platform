@@ -241,3 +241,39 @@ export function prospectiveLessonCalls(context: GenerationExecutionContext) {
         };
     });
 }
+
+/** Only a fresh, standalone topic list can safely change count without dropping named material. */
+export function* smallerTopicVocabularyCalls(
+    context: GenerationExecutionContext,
+) {
+    const { plan } = context;
+    const [task] = plan.tasks;
+    if (
+        context.purpose !== 'generation' ||
+        context.revision !== 1 ||
+        context.artifacts.length ||
+        context.unitAttempts?.length ||
+        context.sources.length ||
+        plan.sources.length ||
+        plan.tasks.length !== 1 ||
+        task?.kind !== 'vocabulary' ||
+        task.inputs.length ||
+        task.words ||
+        task.sourceText
+    ) {
+        return;
+    }
+
+    for (
+        let count = Math.floor(task.count / 2);
+        count >= 1;
+        count = Math.floor(count / 2)
+    ) {
+        const calls = prospectiveLessonCalls({
+            ...context,
+            plan: { ...plan, tasks: [{ ...task, count }] },
+        });
+
+        yield { count, calls };
+    }
+}

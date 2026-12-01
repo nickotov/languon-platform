@@ -9,6 +9,16 @@ export const lessonRunSpanish = {
     discarded: 'Lección descartada',
     details: 'Plan y detalles',
     continue: 'Continuar',
+    invalidVocabularyAdjust:
+        'No se pudieron validar algunas entradas. Ajusta el plan para volver a intentarlo.',
+    invalidVocabularyRetry:
+        'No se pudieron validar algunas entradas. Vuelve a intentarlo para completar esta lista.',
+    stoppedVocabulary: (count: number) =>
+        `Lista de vocabulario detenida (${count} entradas)`,
+    failedVocabulary: (count: number) =>
+        `Lista de vocabulario sin terminar (${count} entradas)`,
+    resumeVocabulary: (count: number) =>
+        `Reanudar la lista (${count} entradas)`,
     reviewBudget: 'Revisar el presupuesto',
     allowanceRequired:
         'Revisa el presupuesto del trabajo pendiente antes de continuar.',
@@ -87,7 +97,7 @@ export const lessonRunSpanish = {
     reconnecting:
         'Reconectando… Se está comprobando el progreso antes de otra acción.',
     capacity:
-        'Esta parte excede los límites actuales. Ajusta el plan o aumenta el presupuesto de IA en Configuración y pulsa Actualizar.',
+        'Esta parte supera los límites actuales. Ajusta el plan y vuelve a intentarlo.',
     authorizeAttempt: 'Autorizar otro intento',
     authorizeAdjustment: 'Autorizar un ajuste del plan',
     outcomeUnknown:
@@ -98,7 +108,7 @@ export const lessonRunSpanish = {
         'La preparación automática está en pausa porque caducó la autorización. Continúa para autorizar el trabajo pendiente.',
     stageLimit:
         'Esta autorización alcanzó su límite de etapas. Continúa para autorizar el trabajo pendiente.',
-    balance: 'Comprueba tu saldo de créditos antes de continuar.',
+    balance: conversationCopy('es').creditsExhausted,
     sourceUnavailable:
         'La fuente no está disponible. Restablece el acceso o actualiza las fuentes de la lección.',
     predispatchRetry:

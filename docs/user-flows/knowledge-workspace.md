@@ -279,11 +279,12 @@ access. Cancelling insertion/preview leaves the draft editable.
    exercise count defaults to five, with a balanced selection of supported
    multiple-choice, fill-in-the-blank and free-text formats. Review the stated
    assumptions and prepared content. No part is applied or saved automatically.
-   For example, request **Generate vocabulary with top 50 words that are used in
-   context of shopping, English to Russian**. Review one vocabulary block with
-   all 50 distinct entries. Larger vocabulary requests can use several bounded
-   authoring calls internally; the tutor offers one complete proposal after all
-   parts validate. A failed part never leaves an applicable partial proposal.
+   For example, request **Generate vocabulary with top 100 words that are used in
+   the context of shopping, English to Russian**. With sufficient available
+   credits, the tutor can prepare the complete 100-entry list across several
+   calls. Review one complete vocabulary block before inserting it. A stopped
+   list keeps its own resume action beside its chat turn. A failed stage never
+   leaves an applicable partial proposal.
 4. Before applying vocabulary, ask **Now make exercises for those words**. The
    tutor reads the exact prior proposal in this conversation. When several
    proposals are plausible, identify the intended one when asked. Reloading or
@@ -296,7 +297,7 @@ access. Cancelling insertion/preview leaves the draft editable.
    changes, then select **Save** separately to publish. A failed or incomplete
    generation offers retry or a request adjustment; it does not report success
    with a Markdown exercise list or a partial proposal.
-6. After applying and saving the 50-entry vocabulary block, request a new
+6. After applying and saving the 100-entry vocabulary block, request a new
    10-entry vocabulary block for a different topic using the established language
    pair. The current editor remains complete; the earlier count does not replace
    the new request. Review the new proposal beside its own reply. Reopen the chat
@@ -491,10 +492,15 @@ The owner-scoped `/conversations/:id/generation-runs` list and `/:runId` detail 
   document actions and coordinated interactive generation in the owned workspace.
   Exact scope and current execution results are recorded in
   [feature 060 evidence](../../.agent/features/060-intent-aware-learning-content/EVIDENCE.md).
-- `workspace-large-vocabulary-generation` proves a request for 50 shopping words
-  produces one complete vocabulary proposal, with 50 distinct entries in review,
-  and one interactive block after explicit Apply, Save and reload. A subsequent
-  10-entry request succeeds with that populated editor and retains its own count.
+- `workspace-large-vocabulary-generation` requests 100 shopping words with a
+  funded learner wallet and a smaller per-action credit preference. An invalid
+  first plan is corrected in the same turn. The learner submits one request,
+  reviews all 100 distinct entries in one proposal, explicitly inserts one
+  interactive block, saves and reloads it. A fresh request for 10 words
+  creates a separate proposal and preserves the 100 saved entries.
+  The registered critical check uses a $0.10 operator limit per action and customer
+  funding. The guarded browser runner also accepts
+  `CONTEXTUAL_VOCABULARY_WALLET_FIXTURE=operator` to verify operator funding.
   Network assertions distinguish the single turn submission and durable event
   delivery from proposal reads: no active polling or admission-triggered unchanged
   workspace/detail reload, with proposal refresh only for initial history and

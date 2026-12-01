@@ -63,6 +63,7 @@ export async function executePreparedGeneration(
         ...(input.onGenerationAttempt
             ? { onGenerationAttempt: input.onGenerationAttempt }
             : {}),
+        vocabularyByStage: context.vocabularyByStage === true,
         planCreatedInStage: planOrigin === 'created-in-stage',
         ...(readBudget ? { readBudget } : {}),
         authorizedSources: context.sources

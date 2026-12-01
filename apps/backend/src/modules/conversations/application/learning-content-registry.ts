@@ -1,9 +1,9 @@
+import { generatedVocabularySchema } from './learning-content-vocabulary';
 import { listeningScriptSchema } from './listening-script';
 import { z } from 'zod';
 import { generatedReadingSchema } from './learning-content-prose';
 import {
     GeneratedProseBodySchema,
-    VocabularyLearningBlockSchema,
     GrammarLearningBlockSchema,
     BilingualTextLearningBlockSchema,
     ExerciseLearningBlockSchema,
@@ -24,7 +24,7 @@ const briefInput = LearningContentTaskSchema.omit({ id: true, kind: true });
 const outputSchemas = {
     audio: listeningScriptSchema,
     prose: GeneratedProseBodySchema,
-    vocabulary: VocabularyLearningBlockSchema,
+    vocabulary: generatedVocabularySchema,
     grammar: GrammarLearningBlockSchema,
     'bilingual-text': BilingualTextLearningBlockSchema,
     exercises: ExerciseLearningBlockSchema,

@@ -1,5 +1,23 @@
+import {
+    isVocabularyCapacityReply,
+    learningContentLimitationCopy,
+} from '../../application/learning-content-limitations';
+import {
+    honorExplicitVocabularyCount,
+    vocabularyListsQuestion,
+} from '../../application/explicit-vocabulary-count';
 import { resolveListeningReading } from './listening-reading-source';
-import { ConversationError } from '../../domain/conversation';
+import {
+    ConversationError,
+    LessonAllowanceExceededError,
+} from '../../domain/conversation';
+import { isAllowanceFollowup } from '../../application/pending-allowance-followup';
+import {
+    learningAllowanceCopy,
+    learningAllowanceStatus,
+    learningRunStatus,
+    isLearningAllowanceReply,
+} from '../../application/learning-allowance-copy';
 import { createGenerationPlan, bodyBlocks } from './learning-generation-plan';
 import {
     executePreparedGeneration,
@@ -29,10 +47,14 @@ import {
 } from './tutor-request-proposals';
 import {
     normalizeLearningContentDefaults,
+    presentationLanguage,
     learningContentPresentation,
 } from '../../application/learning-content-presentation';
+import { resolvePendingVocabularyCount } from '../../application/pending-vocabulary-count';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
+import { GenerationExecutionFailure } from '../../application/generation-failure';
+import { schemaFailureDiagnostic } from './structured-output-diagnostics';
 import { ExerciseGenerationRequestSchema } from '@languon/contracts';
 import { tutorMessageModelContent } from '../../application/tutor-message-context';
 import { applyExerciseMentionChoices } from '../../application/exercise-mention-resolution';
@@ -56,6 +78,7 @@ import {
 } from '../../application/tutor-request-contract';
 import {
     buildTutorPlannerPrompt,
+    projectTutorPendingBrief,
     readTutorPlannerState,
 } from '../../application/tutor-planner-prompt';
 import type { TutorRunInput } from '../../application/ports/tutor-runner';
@@ -63,6 +86,7 @@ import { createLearningContentAuthoring } from './learning-content-authoring';
 import {
     structuredResponseReader,
     generateTutorObject,
+    TutorStructuredOutputError,
     type createTutorRequestAgents,
 } from './tutor-request-agents';
 
@@ -118,7 +142,7 @@ export async function executeTutorRequest(
     }
 
     const pendingPlanningReceipts: string[] = [];
-    const resolveRequest = async (prompt: string, operationId: string) => {
+    const planCall = async (prompt: string, operationId: string) => {
         const id = randomUUID();
         const work = () =>
             generateTutorObject({
@@ -132,21 +156,72 @@ export async function executeTutorRequest(
             });
 
         try {
-            const parsed = TutorRequestResolutionSchema.parse(
+            const parsed = TutorRequestResolutionSchema.safeParse(
                 await (validation
                     ? validation.withStructuredValidation(id, work)
                     : work()),
             );
 
+            if (!parsed.success) {
+                throw new GenerationExecutionFailure({
+                    ...schemaFailureDiagnostic(parsed.error),
+                    phase: 'validation',
+                });
+            }
+
             if (validation) {
                 pendingPlanningReceipts.push(id);
             }
 
-            return parsed;
+            return parsed.data;
         } catch (error) {
             await validation?.rejectStructuredCall(id);
 
+            if (error instanceof TutorStructuredOutputError) {
+                throw new GenerationExecutionFailure(error.diagnostic);
+            }
+
             throw error;
+        }
+    };
+    let plannerRepairUsed = false;
+    const resolveRequest = async (prompt: string, operationId: string) => {
+        try {
+            return await planCall(prompt, operationId);
+        } catch (error) {
+            signal.throwIfAborted();
+            if (
+                !(error instanceof GenerationExecutionFailure) ||
+                error.generationFailure.code !== 'schema-invalid' ||
+                plannerRepairUsed
+            ) {
+                throw error;
+            }
+
+            const remaining = readBudget?.();
+            if (
+                remaining &&
+                (remaining.remainingCalls < 1 ||
+                    remaining.remainingOutputTokens < 1 ||
+                    remaining.remainingTimeMs === 0)
+            ) {
+                throw error;
+            }
+
+            // One fresh plan under the same metered turn, with a separate receipt.
+            // Only allowlisted schema paths from the rejected object reach the model.
+            plannerRepairUsed = true;
+            const correctedPrompt = JSON.stringify({
+                ...JSON.parse(prompt),
+                planCorrection: {
+                    code: error.generationFailure.code,
+                    paths: error.generationFailure.paths ?? [],
+                    instruction:
+                        'Your previous plan did not match the response schema. Resolve the original request again. Return a single valid plan with the required fields for its kind. Do not generate the learning material.',
+                },
+            });
+
+            return planCall(correctedPrompt, operationId + ':repair');
         }
     };
     const stored = await input.memory.readState(tutorRequestStateKey);
@@ -154,7 +229,8 @@ export async function executeTutorRequest(
     const loaded = await loadLearningProposalCatalog(input, state);
     state.proposals = loaded.catalog;
     const frozenSources = frozenTutorTextSources(input);
-    const choices = tutorMessageModelContent(input.message).exerciseRequest;
+    const messageContent = tutorMessageModelContent(input.message);
+    const choices = messageContent.exerciseRequest;
     const exerciseRequest =
         choices === undefined
             ? undefined
@@ -162,28 +238,159 @@ export async function executeTutorRequest(
     const selectedReading = state.pendingReadingChoices?.find(
         (choice) => choice.label === input.message.content.trim(),
     );
-    const planned =
-        selectedReading && state.pending
-            ? TutorRequestResolutionSchema.parse({
-                  kind: 'generate',
-                  replyLanguage: state.replyLanguage ?? 'en',
-                  brief: state.pending,
-                  continuesPending: false,
-              })
-            : TutorRequestResolutionSchema.parse(
-                  await resolveRequest(
-                      buildTutorPlannerPrompt(input, state, history),
-                      `${input.operationId}:planning`,
-                  ),
-              );
-
-    state.pendingReadingChoices = undefined;
     const mentionChoices = ConversationPromptMentionsSchema.parse(
-        tutorMessageModelContent(input.message).promptMentions ?? [],
+        messageContent.promptMentions ?? [],
     );
     const mentionedSourceIds = z
         .array(z.uuid())
-        .parse(tutorMessageModelContent(input.message).blockReferences ?? []);
+        .parse(messageContent.blockReferences ?? []);
+    const saveState = async () => {
+        const validationIds = [...pendingPlanningReceipts];
+        await input.memory.writeState(
+            {
+                [tutorRequestStateKey]: {
+                    ...state,
+                    ...(!state.pending
+                        ? {
+                              pendingCapacityRefusal: undefined,
+                              pendingAllowanceRefusal: undefined,
+                              pendingVocabularyCountOffer: undefined,
+                              pendingSources: undefined,
+                              pendingProposalIds: undefined,
+                              pendingReadingChoices: undefined,
+                              pendingExplanationOverrides: undefined,
+                          }
+                        : {}),
+                    pending: state.pending
+                        ? JSON.parse(
+                              serializeLearningContentBrief(state.pending),
+                          )
+                        : null,
+                },
+            },
+            validationIds.length ? validationIds : undefined,
+        );
+
+        pendingPlanningReceipts.splice(0, validationIds.length);
+    };
+    const finishText = async (
+        text: string,
+        kind:
+            | 'clarification'
+            | 'limitation'
+            | 'conversation'
+            | 'generation'
+            | 'revision',
+        readingChoices?: string[],
+    ) => {
+        if (pendingPlanningReceipts.length) {
+            await saveState();
+        }
+
+        signal.throwIfAborted();
+        await input.onResponseMetadata?.({
+            kind,
+            documentUse: false,
+            ...(readingChoices && { readingChoices }),
+        });
+
+        await input.onDelta({ messageId: input.operationId, text });
+        await input.memory.saveMessages([
+            input.message,
+            {
+                id: randomUUID(),
+                role: 'assistant',
+                content: text,
+                createdAt: new Date().toISOString(),
+            },
+        ]);
+
+        return { text };
+    };
+    const plainMessage =
+        !exerciseRequest &&
+        !mentionChoices.length &&
+        !mentionedSourceIds.length &&
+        !frozenSources.selection &&
+        !input.message.attachments?.length &&
+        !input.message.editorTarget?.originalText;
+    const lastReply =
+        history.messages
+            .findLast(
+                (message) =>
+                    message.role === 'assistant' && message.content.trim(),
+            )
+            ?.content.trim() ?? '';
+    const previouslyRefused = Boolean(
+        state.pending &&
+        (state.pendingAllowanceRefusal ||
+            state.pendingVocabularyCountOffer ||
+            isLearningAllowanceReply(lastReply)),
+    );
+    const legacyCapacity = Boolean(
+        state.pending &&
+        (state.pendingCapacityRefusal || isVocabularyCapacityReply(lastReply)),
+    );
+    const showAllowanceStatus = async () => {
+        if (legacyCapacity && !previouslyRefused) {
+            state.pendingCapacityRefusal = true;
+            await saveState();
+            const language = presentationLanguage(
+                input.preferences,
+                input.message.content,
+                state.replyLanguage,
+            );
+
+            return finishText(
+                learningContentLimitationCopy(language, 'output-capacity'),
+                'limitation',
+            );
+        }
+
+        const latest = await input.readLatestGeneration?.();
+        // Keep legacy refusals recoverable after a status reply replaces the old message.
+        state.pendingAllowanceRefusal = true;
+        await saveState();
+
+        return finishText(
+            learningAllowanceStatus(
+                presentationLanguage(
+                    input.preferences,
+                    input.message.content,
+                    state.replyLanguage,
+                ),
+                state.pendingVocabularyCountOffer,
+                latest,
+            ),
+            'limitation',
+        );
+    };
+
+    if (
+        plainMessage &&
+        (previouslyRefused || legacyCapacity) &&
+        isAllowanceFollowup(input.message.content, state)
+    ) {
+        return showAllowanceStatus();
+    }
+
+    const countEdit = plainMessage
+        ? resolvePendingVocabularyCount(state, input.message.content, history)
+        : undefined;
+    const continuedBrief =
+        countEdit ?? (selectedReading ? state.pending : null);
+    const planned = continuedBrief
+        ? TutorRequestResolutionSchema.parse({
+              kind: 'generate',
+              replyLanguage: state.replyLanguage ?? 'en',
+              brief: continuedBrief,
+              continuesPending: Boolean(countEdit),
+          })
+        : await resolveRequest(
+              buildTutorPlannerPrompt(input, state, history),
+              `${input.operationId}:planning`,
+          );
+
     const resolvedMentions = applyExerciseMentionChoices(
         mentionChoices,
         planned,
@@ -203,6 +410,42 @@ export async function executeTutorRequest(
                   ),
           )
         : resolvedMentions;
+
+    const rejectOffScopePlanning = async () => {
+        if (input.vocabularyPlanRequired) {
+            for (const id of pendingPlanningReceipts) {
+                await validation?.rejectStructuredCall(id);
+            }
+
+            pendingPlanningReceipts.length = 0;
+        }
+    };
+
+    if (resolution.kind === 'generation-status') {
+        await rejectOffScopePlanning();
+        if (previouslyRefused || legacyCapacity) {
+            return showAllowanceStatus();
+        }
+
+        const latest = await input.readLatestGeneration?.();
+
+        return finishText(
+            learningRunStatus(
+                presentationLanguage(
+                    input.preferences,
+                    input.message.content,
+                    state.replyLanguage ?? resolution.replyLanguage,
+                ),
+                latest,
+            ),
+            'conversation',
+        );
+    }
+
+    state.pendingCapacityRefusal = undefined;
+    state.pendingAllowanceRefusal = undefined;
+    state.pendingReadingChoices = undefined;
+    state.pendingVocabularyCountOffer = undefined;
 
     if (
         (resolution.kind === 'generate' || resolution.kind === 'clarify') &&
@@ -264,66 +507,6 @@ export async function executeTutorRequest(
 
         return normalized.brief;
     };
-    const saveState = async () => {
-        const validationIds = [...pendingPlanningReceipts];
-        await input.memory.writeState(
-            {
-                [tutorRequestStateKey]: {
-                    ...state,
-                    ...(!state.pending
-                        ? {
-                              pendingSources: undefined,
-                              pendingProposalIds: undefined,
-                              pendingReadingChoices: undefined,
-                              pendingExplanationOverrides: undefined,
-                          }
-                        : {}),
-                    pending: state.pending
-                        ? JSON.parse(
-                              serializeLearningContentBrief(state.pending),
-                          )
-                        : null,
-                },
-            },
-            validationIds.length ? validationIds : undefined,
-        );
-
-        pendingPlanningReceipts.splice(0, validationIds.length);
-    };
-    const finishText = async (
-        text: string,
-        kind:
-            | 'clarification'
-            | 'limitation'
-            | 'conversation'
-            | 'generation'
-            | 'revision',
-        readingChoices?: string[],
-    ) => {
-        if (pendingPlanningReceipts.length) {
-            await saveState();
-        }
-
-        signal.throwIfAborted();
-        await input.onResponseMetadata?.({
-            kind,
-            documentUse: false,
-            ...(readingChoices && { readingChoices }),
-        });
-
-        await input.onDelta({ messageId: input.operationId, text });
-        await input.memory.saveMessages([
-            input.message,
-            {
-                id: randomUUID(),
-                role: 'assistant',
-                content: text,
-                createdAt: new Date().toISOString(),
-            },
-        ]);
-
-        return { text };
-    };
     const clarifySourceSize = async () => {
         const questions = {
             en: 'Please choose a smaller vocabulary set, a shorter passage, or fewer source blocks, then send the exercise request again.',
@@ -373,6 +556,37 @@ export async function executeTutorRequest(
               };
 
         state.proposals = [...state.proposals, descriptor].slice(-8);
+    }
+
+    const clarifyVocabularyPlan = async () => {
+        await rejectOffScopePlanning();
+        state.pending = null;
+        await saveState();
+
+        return finishText(
+            vocabularyListsQuestion(
+                presentationLanguage(
+                    input.preferences,
+                    input.message.content,
+                    'replyLanguage' in resolution
+                        ? resolution.replyLanguage
+                        : state.replyLanguage,
+                ),
+            ),
+            'clarification',
+        );
+    };
+
+    // The larger wallet reservation was authorized only for this vocabulary
+    // request. A mistaken planner classification cannot fund another operation.
+    if (
+        input.vocabularyPlanRequired &&
+        (resolution.kind === 'answer' ||
+            resolution.kind === 'copy' ||
+            resolution.kind === 'revise-blocks' ||
+            resolution.kind === 'revise')
+    ) {
+        return clarifyVocabularyPlan();
     }
 
     if (resolution.kind === 'answer') {
@@ -432,6 +646,14 @@ export async function executeTutorRequest(
                 : extracted,
         );
 
+        if (
+            input.vocabularyPlanRequired &&
+            (pending.tasks.length !== 1 ||
+                pending.tasks[0]?.kind !== 'vocabulary')
+        ) {
+            return clarifyVocabularyPlan();
+        }
+
         let preserved:
             ReturnType<typeof restorePendingExerciseSources> | undefined;
 
@@ -489,6 +711,7 @@ export async function executeTutorRequest(
     }
 
     if (resolution.kind === 'abandon' || resolution.kind === 'unsupported') {
+        await rejectOffScopePlanning();
         if (resolution.kind === 'abandon') {
             state.pending = null;
             await saveState();
@@ -540,11 +763,39 @@ export async function executeTutorRequest(
                   }),
               }
             : state.pending;
-    const resolvedBrief = explanationPolicy(
-        resolution.continuesPending
-            ? mergePendingLearningContentBrief(pendingForMerge, extractedBrief)
-            : extractedBrief,
-    );
+    const mergedBrief = resolution.continuesPending
+        ? mergePendingLearningContentBrief(pendingForMerge, extractedBrief)
+        : extractedBrief;
+    const countedBrief =
+        resolution.kind === 'generate'
+            ? honorExplicitVocabularyCount(mergedBrief, input.message.content)
+            : mergedBrief;
+
+    if (
+        countedBrief === 'clarify-lists' ||
+        (input.vocabularyPlanRequired &&
+            typeof countedBrief !== 'string' &&
+            (countedBrief.tasks.length !== 1 ||
+                countedBrief.tasks[0]?.kind !== 'vocabulary'))
+    ) {
+        return clarifyVocabularyPlan();
+    }
+
+    if (countedBrief === 'output-capacity') {
+        return finishText(
+            learningContentPresentation({
+                status: 'unsupported',
+                limitationCode: 'output-capacity',
+                brief: mergedBrief,
+                preferences: input.preferences,
+                message: input.message.content,
+                replyLanguage: resolution.replyLanguage,
+            }),
+            'limitation',
+        );
+    }
+
+    const resolvedBrief = explanationPolicy(countedBrief);
     const reading = await resolveListeningReading({
         brief: resolvedBrief,
         selection: frozenSources.selection,
@@ -611,12 +862,7 @@ export async function executeTutorRequest(
                         'Ask one concise localized clarification: the requested source is unavailable, outside the recent eight proposals, or ambiguous. Ask the learner to choose a recent source or restate/copy the material. Return kind clarify and preserve every known task.',
                     preferences: input.preferences,
                     currentMessage: input.message.content,
-                    pendingBrief: JSON.parse(
-                        serializeLearningContentBrief(
-                            requestedBrief,
-                            frozenSources,
-                        ),
-                    ),
+                    ...projectTutorPendingBrief(requestedBrief),
                     priorProposals: state.proposals,
                 }),
                 `${input.operationId}:source-clarification`,
@@ -799,6 +1045,26 @@ export async function executeTutorRequest(
                     executable.sources,
                 );
             } catch (error) {
+                if (error instanceof LessonAllowanceExceededError) {
+                    state.pendingAllowanceRefusal = true;
+                    state.pendingVocabularyCountOffer =
+                        error.suggestedVocabularyCount;
+
+                    await saveState();
+
+                    return finishText(
+                        learningAllowanceCopy(
+                            presentationLanguage(
+                                input.preferences,
+                                input.message.content,
+                                resolution.replyLanguage,
+                            ),
+                            error.suggestedVocabularyCount,
+                        ),
+                        'limitation',
+                    );
+                }
+
                 if (
                     !(error instanceof ConversationError) ||
                     error.code !== 'generation_scope_change'
@@ -917,9 +1183,7 @@ export async function executeTutorRequest(
                         'The host found material requirements missing. Return kind clarify with one concise localized question. Do not generate or discard any known requirements.',
                     currentMessage: input.message.content,
                     preferences: input.preferences,
-                    pendingBrief: JSON.parse(
-                        serializeLearningContentBrief(brief, frozenSources),
-                    ),
+                    ...projectTutorPendingBrief(brief),
                     missing: result.missing,
                     capabilities: learningContentCapabilities,
                 }),

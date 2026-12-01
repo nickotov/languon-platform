@@ -35,6 +35,7 @@ export type ConversationWorkerStore = Pick<
     | 'memory'
     | 'linkGenerationProposal'
     | 'assertGenerationProposal'
+    | 'listGenerationRuns'
     | 'generationContext'
     | 'startGeneration'
     | 'checkpointGeneration'
@@ -57,6 +58,32 @@ export class ConversationWorkerService {
             timeoutMs?: number;
         },
     ) {}
+
+    private generationAccess(turn: ClaimedConversationTurn) {
+        const { store } = this.dependencies;
+
+        return {
+            vocabularyPlanRequired:
+                turn.execution.vocabularyPlanRequired === true,
+            ...(turn.source.kind === 'knowledge' &&
+                !isReadOnlyKnowledgeSource(turn.source) &&
+                turn.authority.sourceOwnerId === turn.ownerId &&
+                store.listGenerationRuns && {
+                    readLatestGeneration: async () => {
+                        const { runs } = await store.listGenerationRuns!(
+                            { ownerId: turn.ownerId },
+                            turn.conversationId,
+                            'most-recent-activity',
+                        );
+
+                        return runs[0];
+                    },
+                }),
+            ...(store.readGeneratedReadings && {
+                readGeneratedReadings: () => store.readGeneratedReadings!(turn),
+            }),
+        };
+    }
 
     async processNext(signal: AbortSignal): Promise<boolean> {
         signal.throwIfAborted();
@@ -334,10 +361,7 @@ export class ConversationWorkerService {
                         validationIds,
                     );
                 },
-                ...(this.dependencies.store.readGeneratedReadings && {
-                    readGeneratedReadings: () =>
-                        this.dependencies.store.readGeneratedReadings!(turn),
-                }),
+                ...this.generationAccess(turn),
                 ...(this.dependencies.store.readContentProposal
                     ? {
                           readContentProposal: async (id: string) => {

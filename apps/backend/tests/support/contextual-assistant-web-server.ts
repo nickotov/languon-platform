@@ -8,7 +8,20 @@ import {
 } from '@languon/contracts';
 import { createContextualAssistantFixture } from './contextual-assistant-fixture';
 
-const fixture = await createContextualAssistantFixture();
+const vocabularyFunding = process.env.CONTEXTUAL_VOCABULARY_WALLET_FIXTURE;
+if (
+    vocabularyFunding !== undefined &&
+    vocabularyFunding !== 'customer' &&
+    vocabularyFunding !== 'operator'
+) {
+    throw new Error('Unsupported synthetic vocabulary funding mode.');
+}
+
+const fixture = await createContextualAssistantFixture(
+    undefined,
+    vocabularyFunding,
+);
+
 try {
     const [flashcards, sentences] = await Promise.all([
         fixture.request('/learning/capabilities'),

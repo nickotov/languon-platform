@@ -1,3 +1,7 @@
+import { requestsVocabularyList } from '../../../application/explicit-vocabulary-count';
+import { resolvePendingVocabularyCount } from '../../../application/pending-vocabulary-count';
+import { tutorPlannerStateFromMemory } from '../../../application/tutor-planner-prompt';
+import { tutorMessageModelContent } from '../../../application/tutor-message-context';
 import { transcriptMessage } from './conversation-transcript';
 import { and, desc, eq } from 'drizzle-orm';
 import {
@@ -30,7 +34,31 @@ export async function chatAdmissionInput(
         .from(memory)
         .where(eq(memory.conversationId, id));
 
+    const message = contextInput.message;
+    const structured = tutorMessageModelContent(message);
+    const offer = tutorPlannerStateFromMemory(retainedMemory);
+    const acceptsVocabularyOffer =
+        (offer.pendingVocabularyCountOffer !== undefined ||
+            offer.pendingAllowanceRefusal) &&
+        resolvePendingVocabularyCount(offer, message.content, {
+            messages: [],
+        }) !== undefined;
+    const vocabularyWallet =
+        contextInput.sourceContext.sourceKind === 'knowledge' &&
+        contextInput.sourceContext.snapshotScope === 'workspace' &&
+        contextInput.sourceContext.blockProposalsAvailable === true &&
+        !message.attachments?.length &&
+        !message.editorTarget?.originalText &&
+        !message.editorTarget?.proposalMode &&
+        !structured.exerciseRequest &&
+        !(
+            Array.isArray(structured.promptMentions) &&
+            structured.promptMentions.length
+        ) &&
+        (acceptsVocabularyOffer || requestsVocabularyList(message.content));
+
     return {
+        vocabularyWallet,
         inputTokenBound: tutorAdmissionInputBytes(
             contextInput,
             recent,

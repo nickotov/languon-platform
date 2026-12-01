@@ -12,6 +12,9 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Retryable: Story = { args: { failedTurnCode: null } };
+export const InvalidResponse: Story = {
+    args: { failedTurnCode: 'generation_invalid_output' },
+};
 export const RetryPending: Story = {
     args: { failedTurnCode: null, disabled: true },
 };

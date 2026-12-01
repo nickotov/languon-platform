@@ -108,6 +108,10 @@ describe('model preference persistence and concurrent edits', () => {
             name: 'Maximum credits per action',
         });
 
+        expect(input).toHaveAccessibleDescription(
+            /paid vocabulary list.*full available credit balance/i,
+        );
+
         fireEvent.change(input, { target: { value: '0.0001' } });
         expect(
             screen.getByRole('button', { name: 'Save preference' }),

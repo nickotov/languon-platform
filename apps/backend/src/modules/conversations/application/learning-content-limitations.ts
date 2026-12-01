@@ -226,3 +226,10 @@ export function learningContentLimitationCopy(
 
     return (messages[baseLanguage] ?? messages.en!)[messageIndex[code]]!;
 }
+
+/** Recognize the capacity reply saved before vocabulary count offers were recorded. */
+export function isVocabularyCapacityReply(text: string): boolean {
+    return Object.values(messages).some(
+        (localized) => localized[messageIndex['output-capacity']] === text,
+    );
+}

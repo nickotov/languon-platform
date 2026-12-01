@@ -160,6 +160,9 @@ export async function generationContext(
         runId: run.id,
         revision: run.revision,
         plan: revision.plan,
+        ...(run.automation?.vocabularyByStage
+            ? { vocabularyByStage: true }
+            : {}),
         sources: revision.sources,
         ...(run.pauseReason === 'recording-confirmation'
             ? { awaitingRecordingAuthorization: true as const }

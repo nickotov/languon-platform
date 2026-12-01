@@ -75,12 +75,16 @@ it.each([
     },
 );
 
-it('directs exhausted credits to the balance instead of a model change or blind retry', () => {
+it('explains insufficient available credit and links to the balance', () => {
     render(
         <ConversationErrorNotice
             error={error('credits_exhausted')}
             onRetry={vi.fn()}
         />,
+    );
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+        'too few available AI credits',
     );
 
     expect(screen.getByRole('alert')).toHaveTextContent('Check your balance');
@@ -137,7 +141,6 @@ it('offers retry for temporary capacity exhaustion and keeps unknown failures ge
 });
 
 it.each([
-    'generation_invalid_output',
     'generation_transport_failure',
     'generation_output_limit',
     'generation_publication_failed',
@@ -155,6 +158,38 @@ it.each([
         );
     },
 );
+
+it.each([
+    [
+        'en',
+        'The assistant produced a response we couldn’t use. Your message is saved. Try again or send a rephrased request.',
+    ],
+    [
+        'ru',
+        'Ассистент подготовил ответ, который не удалось использовать. Ваше сообщение сохранено. Повторите попытку или отправьте запрос с другой формулировкой.',
+    ],
+    [
+        'es',
+        'El asistente generó una respuesta que no pudimos usar. Tu mensaje está guardado. Vuelve a intentarlo o reformula la petición y envíala de nuevo.',
+    ],
+    [
+        'fr',
+        'L’assistant a généré une réponse que nous n’avons pas pu utiliser. Votre message est conservé. Réessayez ou reformulez votre demande et envoyez-la à nouveau.',
+    ],
+] as const)('explains an unusable saved response in %s', (locale, message) => {
+    const retry = vi.fn();
+    render(
+        <ConversationErrorNotice
+            failedTurnCode='generation_invalid_output'
+            onRetry={retry}
+        />,
+        { locale },
+    );
+
+    expect(screen.getByRole('alert')).toHaveTextContent(message);
+    fireEvent.click(screen.getByRole('button'));
+    expect(retry).toHaveBeenCalledOnce();
+});
 
 it('explains a generation scope failure in Russian and preserves explicit retry', () => {
     const retry = vi.fn();

@@ -50,6 +50,11 @@ export function lessonAdmissionOptions(
     renewRecording = false,
 ) {
     return {
+        ...(generation?.kind === 'generation' &&
+        context?.plan.tasks.length === 1 &&
+        context.plan.tasks[0]?.kind === 'vocabulary'
+            ? { vocabularyWallet: true as const }
+            : {}),
         ...(renewRecording ? { renewRecording: true } : {}),
         ...(recordingPlanAuthorization ? { recordingPlanAuthorization } : {}),
         ...(context && includeListeningSpeech(generation, context)

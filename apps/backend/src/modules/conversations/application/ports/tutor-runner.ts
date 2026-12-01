@@ -1,6 +1,7 @@
 import type { GenerationRunCallbacks } from './generation-run';
 import type { TextAiProviderUsage } from '../../../text-ai';
 import type {
+    GenerationRunSummary,
     ChatPreferences,
     DictionaryChatSnippetInput,
     DictionaryChatSnippet,
@@ -113,6 +114,8 @@ export interface TutorRunInput extends GenerationRunCallbacks {
         input: DictionaryChatSnippetInput,
     ): Promise<{ id: string }>;
     readDictionarySnippet?(id: string): Promise<DictionaryChatSnippet>;
+    /** Extra wallet authority was granted only for planning and a single vocabulary list. */
+    vocabularyPlanRequired?: boolean;
     canProposeBlocks?: boolean;
     onContentProposal?(
         input: LearningContentProposalInput,
@@ -123,6 +126,10 @@ export interface TutorRunInput extends GenerationRunCallbacks {
         inputs: LearningContentProposalInput[],
         validationIds?: string[],
     ): Promise<{ id: string }[]>;
+    readLatestGeneration?(): Promise<
+        | Pick<GenerationRunSummary, 'state' | 'pauseReason' | 'tasks'>
+        | undefined
+    >;
     readGeneratedReadings?(): Promise<GeneratedReading[]>;
     readContentProposal?(id: string): Promise<TutorProposalReadback>;
     ownerId: string;

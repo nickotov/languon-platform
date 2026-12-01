@@ -7,7 +7,7 @@ import { serializeLearningContentBrief } from '../../src/modules/conversations/a
 import type { LearningContentBrief } from '../../src/modules/conversations/application/learning-content-contract';
 import { randomUUID } from 'node:crypto';
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
     exerciseActivityCatalog,
     LearningBlockSchema,
@@ -346,24 +346,28 @@ describe('contextual assistant browser fixture', () => {
         );
     });
 
-    it('binds the admitted actor purpose through the real accounting gate', async () => {
+    it('binds the admitted actor purpose and forwards a planner rejection through the real accounting gate', async () => {
         const purpose = new AsyncLocalStorage<TutorCallPurpose>();
-        const accounting = tutorAccountingFixture();
+        const accounting = {
+            ...tutorAccountingFixture(),
+            validateStructuredCall: vi.fn(async () => undefined),
+        };
         const provider = scriptedTutorModel(['Synthetic answer']);
         const original = provider.model.doGenerate.bind(provider.model);
         provider.model.doGenerate = async (input) => {
-            expect(purpose.getStore()).toBe('answer');
+            expect(purpose.getStore()).toBe('planning');
 
             return original(input);
         };
 
-        await createTutorModelGate({
+        const gate = createTutorModelGate({
             accounting: purposeAwareFixtureAccounting(accounting, purpose),
             signal: new AbortController().signal,
             maxInputTokens: 64_000,
-        })
-            .wrap(provider.model, 'answer')
-            .doGenerate({
+        });
+
+        await gate.withStructuredValidation('planner-rejection', () =>
+            gate.wrap(provider.model, 'planning').doGenerate({
                 prompt: [
                     {
                         role: 'user',
@@ -372,7 +376,16 @@ describe('contextual assistant browser fixture', () => {
                         ],
                     },
                 ],
-            });
+            }),
+        );
+
+        await gate.rejectStructuredCall('planner-rejection');
+        expect(
+            accounting.validateStructuredCall,
+        ).toHaveBeenCalledExactlyOnceWith(
+            expect.objectContaining({ purpose: 'planning' }),
+            { accepted: false },
+        );
     });
 
     it('round-trips generated grammar Markdown with actual narrative boundaries', () => {
@@ -554,7 +567,7 @@ describe('contextual assistant browser fixture', () => {
                     },
                 ],
             };
-            const part = { taskId: 'shopping-vocabulary', offset, total: 50 };
+            const part = { taskId: 'shopping-vocabulary', offset, total: 100 };
             const output = fixtureAuthoringOutput([
                 {
                     role: 'user',
@@ -580,12 +593,17 @@ describe('contextual assistant browser fixture', () => {
 
             return block.entries;
         };
-        const entries = [...authorBatch(0, 31), ...authorBatch(31, 19)];
+        const entries = [
+            ...authorBatch(0, 31),
+            ...authorBatch(31, 31),
+            ...authorBatch(62, 31),
+            ...authorBatch(93, 7),
+        ];
 
-        expect(new Set(entries.map((entry) => entry.id)).size).toBe(50);
-        expect(new Set(entries.map((entry) => entry.term)).size).toBe(50);
+        expect(new Set(entries.map((entry) => entry.id)).size).toBe(100);
+        expect(new Set(entries.map((entry) => entry.term)).size).toBe(100);
         expect(entries[0]?.term).toBe('shop');
-        expect(entries.at(-1)?.term).toBe('warranty');
+        expect(entries.at(-1)?.term).toBe('place an order');
         expect(
             fixtureRequestResolution(
                 'Generate vocabulary with top 50 words that are used in context of shopping, English to Russian.',

@@ -51,6 +51,56 @@ const shoppingVocabulary = [
     ['shopping list', 'список покупок'],
     ['bargain', 'выгодная покупка'],
     ['warranty', 'гарантия'],
+    ['department store', 'универмаг'],
+    ['supermarket', 'супермаркет'],
+    ['boutique', 'бутик'],
+    ['market stall', 'рыночный прилавок'],
+    ['window display', 'витрина'],
+    ['sales assistant', 'продавец-консультант'],
+    ['manager', 'управляющий'],
+    ['queue', 'очередь'],
+    ['counter', 'прилавок'],
+    ['cash register', 'кассовый аппарат'],
+    ['barcode', 'штрихкод'],
+    ['price tag', 'ценник'],
+    ['label', 'этикетка'],
+    ['cashback', 'кэшбэк'],
+    ['loyalty card', 'карта лояльности'],
+    ['membership', 'членство'],
+    ['gift card', 'подарочная карта'],
+    ['voucher', 'ваучер'],
+    ['clearance', 'распродажа остатков'],
+    ['special offer', 'специальное предложение'],
+    ['bulk purchase', 'оптовая покупка'],
+    ['unit price', 'цена за единицу'],
+    ['deposit', 'задаток'],
+    ['instalment', 'платёж в рассрочку'],
+    ['balance', 'остаток'],
+    ['contactless payment', 'бесконтактная оплата'],
+    ['bank transfer', 'банковский перевод'],
+    ['bill', 'счёт'],
+    ['invoice', 'счёт-фактура'],
+    ['gift wrap', 'подарочная упаковка'],
+    ['parcel', 'посылка'],
+    ['pickup point', 'пункт выдачи'],
+    ['shipping fee', 'стоимость доставки'],
+    ['tracking number', 'номер отслеживания'],
+    ['home delivery', 'доставка на дом'],
+    ['next-day delivery', 'доставка на следующий день'],
+    ['order confirmation', 'подтверждение заказа'],
+    ['return policy', 'правила возврата'],
+    ['exchange policy', 'правила обмена'],
+    ['return label', 'этикетка для возврата'],
+    ['damaged goods', 'повреждённые товары'],
+    ['defect', 'дефект'],
+    ['complaint', 'жалоба'],
+    ['customer service', 'служба поддержки'],
+    ['back order', 'заказ с отсроченной поставкой'],
+    ['restock', 'пополнять запасы'],
+    ['outlet', 'аутлет'],
+    ['shop online', 'покупать онлайн'],
+    ['compare prices', 'сравнивать цены'],
+    ['place an order', 'оформить заказ'],
 ] as const;
 
 /** Decode only the host's separate progress frame, never a task instruction. */
@@ -82,7 +132,12 @@ export function shoppingVocabularyBatch(
         !Number.isInteger(offset) ||
         offset < 0 ||
         offset + count > shoppingVocabulary.length ||
-        (part !== null && (part.taskId !== task.id || part.total !== 50))
+        (part !== null &&
+            (part.taskId !== task.id ||
+                typeof part.total !== 'number' ||
+                !Number.isInteger(part.total) ||
+                part.total > shoppingVocabulary.length ||
+                offset + count > part.total))
     ) {
         throw new Error('Shopping fixture requires the exact bounded batch.');
     }

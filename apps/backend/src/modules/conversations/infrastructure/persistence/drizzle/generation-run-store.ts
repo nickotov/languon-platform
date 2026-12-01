@@ -136,11 +136,16 @@ export function createGenerationRunStore(
             );
         },
 
-        listGenerationRuns(access: ConversationAccess, conversationId: string) {
+        listGenerationRuns(
+            access: ConversationAccess,
+            conversationId: string,
+            view?: 'most-recent-activity',
+        ) {
             return conversationListGenerationRuns(
                 persistence,
                 access,
                 conversationId,
+                view,
             );
         },
 

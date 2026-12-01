@@ -12,6 +12,15 @@ const en = {
     discarded: 'Lesson discarded',
     details: 'Plan and details',
     continue: 'Continue',
+    invalidVocabularyAdjust:
+        'Some generated entries could not be validated. Adjust the plan to try again.',
+    invalidVocabularyRetry:
+        'Some generated entries could not be validated. Retry to finish this list.',
+    stoppedVocabulary: (count: number) =>
+        `Stopped vocabulary list (${count} entries)`,
+    failedVocabulary: (count: number) =>
+        `Couldn’t finish the vocabulary list (${count} entries)`,
+    resumeVocabulary: (count: number) => `Resume ${count}-entry list`,
     reviewBudget: 'Review budget',
     allowanceRequired:
         'Review the budget for the remaining work before continuing.',
@@ -88,7 +97,7 @@ const en = {
     reconnecting:
         'Reconnecting… Checking the latest progress before another action.',
     capacity:
-        'This part cannot fit the current limits. Adjust the plan, or increase your AI budget in Settings, then Refresh.',
+        'This part exceeds the current limits. Adjust the plan and try again.',
     authorizeAttempt: 'Authorize another attempt',
     authorizeAdjustment: 'Authorize a plan adjustment',
     outcomeUnknown:
@@ -99,7 +108,7 @@ const en = {
         'Automatic preparation paused because the authorization expired. Continue to authorize the remaining work.',
     stageLimit:
         'This authorization reached its stage limit. Continue to authorize the remaining work.',
-    balance: 'Check your credit balance before continuing.',
+    balance: conversationCopy('en').creditsExhausted,
     sourceUnavailable:
         'The source is unavailable. Restore access or update the lesson sources.',
     predispatchRetry:
@@ -170,13 +179,22 @@ const ru: typeof en = {
     recordingBudget:
         'В этот бюджет входят оставшиеся материалы урока и озвучивание.',
     capacity:
-        'Эта часть не помещается в текущие лимиты. Измените план или увеличьте бюджет ИИ в настройках, затем нажмите «Обновить».',
+        'Эта часть превышает допустимый объём. Измените план и попробуйте ещё раз.',
     title: 'Готовим ваш урок',
     complete: 'Урок готов',
     planChangeNeeded: 'Измените план урока',
     discarded: 'Урок удалён',
     details: 'План и подробности',
     continue: 'Продолжить',
+    invalidVocabularyAdjust:
+        'Часть записей не прошла проверку. Измените план, чтобы попробовать снова.',
+    invalidVocabularyRetry:
+        'Часть записей не прошла проверку. Повторите попытку, чтобы закончить список.',
+    stoppedVocabulary: (count: number) =>
+        `Подготовка списка остановлена (${count})`,
+    failedVocabulary: (count: number) =>
+        `Не удалось подготовить список (${count})`,
+    resumeVocabulary: (count: number) => `Продолжить список (${count})`,
     reviewBudget: 'Проверить бюджет',
     allowanceRequired:
         'Перед продолжением проверьте бюджет для оставшейся части урока.',
@@ -259,7 +277,7 @@ const ru: typeof en = {
         'Срок разрешения на автоматическую подготовку истёк. Продолжите, чтобы разрешить подготовку оставшихся частей.',
     stageLimit:
         'Достигнут лимит этапов по текущему разрешению. Продолжите, чтобы разрешить подготовку оставшихся частей.',
-    balance: 'Перед продолжением проверьте баланс кредитов.',
+    balance: conversationCopy('ru').creditsExhausted,
     sourceUnavailable:
         'Исходный материал недоступен. Восстановите доступ или обновите источники урока.',
     predispatchRetry:

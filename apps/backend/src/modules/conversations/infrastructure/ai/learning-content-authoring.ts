@@ -77,6 +77,7 @@ export interface LearningContentAuthoringOptions {
     completedTaskIds?: readonly string[];
     run?: { runId: string; revision: number };
     planCreatedInStage?: boolean;
+    vocabularyByStage?: boolean;
     unitAttempts?: readonly GenerationUnitAttempt[];
     onGenerationAttempt?: (event: GenerationAttemptEvent) => Promise<void>;
     onValidatedBatch?: (batch: {
@@ -204,6 +205,12 @@ export function createLearningContentAuthoring(
             // repair across every batch to keep repeat provider work bounded.
             let singleRequestRepairSpent = false;
             for (const [index, batch] of plan.batches.entries()) {
+                // Settle the completed batch before the scheduler reserves the next
+                // one against the current wallet and operator capacity.
+                if (options.vocabularyByStage && progress && !exhausted) {
+                    return { status: 'paused', reason: 'budget', completed };
+                }
+
                 const batchKey = generationFingerprint(batch);
                 if (
                     batch.brief.tasks.some((task) => blocked.has(task.id)) ||

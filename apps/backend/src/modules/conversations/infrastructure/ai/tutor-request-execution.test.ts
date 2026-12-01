@@ -34,6 +34,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import type { GenerationSourceSnapshot } from '../../application/ports/generation-run';
 import type { TutorRunInput } from '../../application/ports/tutor-runner';
+import { LessonAllowanceExceededError } from '../../domain/conversation';
 import {
     TutorRequestResolutionSchema,
     tutorRequestStateKey,
@@ -169,7 +170,7 @@ const shoppingPlan = {
     },
 };
 
-function shoppingModel(plan = shoppingPlan) {
+function vocabularyModel(plan: unknown = shoppingPlan) {
     const responses = [JSON.stringify(plan)];
     const provider = scriptedTutorModel(responses);
     const generate = provider.model.doGenerate.bind(provider.model);
@@ -213,7 +214,7 @@ function shoppingModel(plan = shoppingPlan) {
                             { length: task.count! },
                             (_, index) => ({
                                 id: randomUUID(),
-                                term: `shopping-${(progress?.offset ?? 0) + index + 1}`,
+                                term: `${task.id}-${(progress?.offset ?? 0) + index + 1}`,
                                 translation: `traduction-${(progress?.offset ?? 0) + index + 1}`,
                             }),
                         ),
@@ -291,6 +292,338 @@ async function run(input: TutorRunInput, responses: string[]) {
 }
 
 describe('Knowledge request planning with real pinned Mastra execution', () => {
+    it.each([
+        { kind: 'answer', purpose: 'conversation', documentUse: false },
+        {
+            kind: 'clarify',
+            question: 'Which voice?',
+            brief: {
+                tasks: [
+                    {
+                        id: 'audio',
+                        kind: 'audio',
+                        language: 'fr',
+                        instruction: 'Record the material.',
+                    },
+                ],
+            },
+        },
+
+        {
+            kind: 'generate',
+            replyLanguage: 'en',
+            brief: {
+                tasks: [
+                    {
+                        id: 'audio',
+                        kind: 'audio',
+                        language: 'fr',
+                        instruction: 'Produce a recording.',
+                    },
+                ],
+            },
+        },
+    ])(
+        'restricts a vocabulary-authorized planner turn to its declared spending purpose ($kind)',
+        async (resolution) => {
+            const { input } = fixture();
+            input.vocabularyPlanRequired = true;
+            input.message.content =
+                'Generate a vocabulary list about politics.';
+
+            input.onGenerationStart = vi.fn();
+            const provider = scriptedTutorModel([JSON.stringify(resolution)]);
+            const validateStructuredCall = vi.fn(async () => undefined);
+            const result = await createContextualTutorRunner({
+                model: provider.model,
+                accounting: {
+                    ...tutorAccountingFixture(),
+                    validateStructuredCall,
+                },
+                maxInputTokens: 100_000,
+            }).run(input);
+
+            expect(validateStructuredCall).toHaveBeenCalledExactlyOnceWith(
+                expect.anything(),
+                { accepted: false },
+            );
+
+            expect(result.text).toContain('topic');
+            expect(provider.requests).toHaveLength(1);
+            expect(input.onGenerationStart).not.toHaveBeenCalled();
+            expect(input.onContentProposal).not.toHaveBeenCalled();
+        },
+    );
+
+    it.each([
+        ['are you gonna generate or what?', false],
+        ['100', true],
+        ['continue', false],
+        ['no thanks', false],
+        ['Dove siamo con la richiesta?', true],
+    ] as const)(
+        'reports the pending refusal and the prior failed run for %s without starting work',
+        async (message, usesPlanner) => {
+            const { input, memory } = fixture();
+            input.message.content = message;
+            input.onGenerationStart = vi.fn();
+            input.readLatestGeneration = vi.fn(async () => ({
+                state: 'paused' as const,
+                pauseReason: 'technical-failure' as const,
+                tasks: [
+                    {
+                        id: 'list',
+                        kind: 'vocabulary' as const,
+                        status: 'failed' as const,
+                        label: 'Political vocabulary',
+                    },
+                ],
+            }));
+
+            await memory.port.writeState({
+                [tutorRequestStateKey]: {
+                    pending: {
+                        tasks: [
+                            {
+                                id: 'list',
+                                kind: 'vocabulary',
+                                instruction: 'French politics.',
+                                language: 'fr',
+                                maxCount: 100,
+                            },
+                        ],
+                    },
+                    replyLanguage: 'fr',
+                    proposals: [],
+                    pendingVocabularyCountOffer: 50,
+                },
+            });
+
+            const { result, provider } = await run(
+                input,
+                usesPlanner
+                    ? [JSON.stringify({ kind: 'generation-status' })]
+                    : [],
+            );
+
+            expect(result.text).toContain('n’a pas démarré');
+            expect(result.text).toContain('tentative précédente a échoué');
+            expect(result.text).toContain('Répondez par 50');
+            expect(provider.requests).toHaveLength(usesPlanner ? 1 : 0);
+            expect(input.onGenerationStart).not.toHaveBeenCalled();
+            expect(input.onContentProposal).not.toHaveBeenCalled();
+            expect(memory.state.get(tutorRequestStateKey)).toMatchObject({
+                pendingAllowanceRefusal: true,
+                pendingVocabularyCountOffer: 50,
+            });
+        },
+    );
+
+    it('keeps a legacy output-capacity refusal recoverable after a status question', async () => {
+        const { input, memory } = fixture();
+        input.message.content = 'so?';
+        await memory.port.writeState({
+            [tutorRequestStateKey]: {
+                pending: {
+                    tasks: [
+                        {
+                            id: 'politics',
+                            kind: 'vocabulary',
+                            instruction: 'French politics',
+                            language: 'fr',
+                            translationLanguage: 'ru',
+                            maxCount: 100,
+                        },
+                    ],
+                },
+                replyLanguage: 'fr',
+                proposals: [],
+            },
+        });
+
+        const historical =
+            'Le contenu complet ne tient pas dans une génération. Réduisez le vocabulaire, raccourcissez le texte source ou divisez la demande. Aucun mot ni passage n’a été omis.';
+
+        await memory.port.saveMessages([
+            {
+                id: 'previous-assistant',
+                role: 'assistant',
+                content: historical,
+                createdAt: '2026-10-19T00:01:00.000Z',
+            },
+        ]);
+
+        const status = await run(input, []);
+        expect(status.result.text).toBe(historical);
+        expect(memory.state.get(tutorRequestStateKey)).toMatchObject({
+            pendingCapacityRefusal: true,
+        });
+
+        input.message = {
+            ...input.message,
+            id: 'next-user',
+            content: 'top 50',
+        };
+
+        input.onGenerationStart = vi.fn(async () => {
+            throw new LessonAllowanceExceededError(25);
+        });
+
+        const followup = await run(input, []);
+        expect(followup.provider.requests).toHaveLength(0);
+        expect(input.onGenerationStart).toHaveBeenCalledWith(
+            expect.objectContaining({
+                tasks: [
+                    expect.objectContaining({ kind: 'vocabulary', count: 50 }),
+                ],
+            }),
+            [],
+        );
+    });
+
+    it.each([
+        {
+            outcome: 'valid replacement',
+            replacement: JSON.stringify({
+                kind: 'unsupported',
+                replyLanguage: 'en',
+                answer: 'Only learning-material requests can be prepared here.',
+            }),
+        },
+        {
+            outcome: 'invalid replacement',
+            replacement: JSON.stringify({ kind: 'another invalid value' }),
+        },
+    ])(
+        'repairs malformed planning once and fences both receipts for $outcome',
+        async ({ outcome, replacement }) => {
+            const { input, memory } = fixture();
+            const provider = scriptedTutorModel([
+                JSON.stringify({ kind: 'private provider value' }),
+                replacement,
+            ]);
+            const accounting = tutorAccountingFixture();
+            const validateStructuredCall = vi.fn(async () => undefined);
+            const writeState = vi.spyOn(memory.port, 'writeState');
+            const runner = createContextualTutorRunner({
+                model: provider.model,
+                accounting: { ...accounting, validateStructuredCall },
+                maxInputTokens: 100_000,
+            });
+
+            if (outcome === 'valid replacement') {
+                await expect(runner.run(input)).resolves.toMatchObject({
+                    text: 'Only learning-material requests can be prepared here.',
+                });
+
+                const repaired =
+                    accounting.admit.mock.calls[1]?.[0].validationId;
+
+                expect(repaired).toEqual(expect.any(String));
+                expect(writeState).toHaveBeenCalledWith(expect.anything(), [
+                    repaired,
+                ]);
+            } else {
+                await expect(runner.run(input)).rejects.toMatchObject({
+                    code: 'generation_invalid_output',
+                    generationFailure: {
+                        code: 'schema-invalid',
+                        finishReason: 'stop',
+                        phase: 'decode',
+                        paths: ['kind'],
+                    },
+                });
+
+                expect(
+                    writeState.mock.calls.some(
+                        ([, validationIds]) => validationIds?.length,
+                    ),
+                ).toBe(false);
+            }
+
+            expect(provider.requests).toHaveLength(2);
+            expect(accounting.admit).toHaveBeenCalledTimes(2);
+            expect(
+                new Set(
+                    accounting.admit.mock.calls.map(
+                        ([call]) => call.validationId,
+                    ),
+                ).size,
+            ).toBe(2);
+
+            expect(validateStructuredCall).toHaveBeenCalledTimes(
+                outcome === 'valid replacement' ? 1 : 2,
+            );
+
+            expect(validateStructuredCall).toHaveBeenCalledWith(
+                expect.anything(),
+                { accepted: false },
+            );
+
+            const repair = JSON.stringify(provider.requests[1]!.prompt);
+            expect(repair).toContain('schema-invalid');
+            expect(repair).not.toContain('private provider value');
+            expect(input.onContentProposal).not.toHaveBeenCalled();
+        },
+    );
+
+    it('preserves cancellation at rejection before a planner repair can dispatch', async () => {
+        const { input, memory } = fixture();
+        const controller = new AbortController();
+        const stop = new DOMException(
+            'Learner stopped this turn.',
+            'AbortError',
+        );
+
+        input.signal = controller.signal;
+        const provider = scriptedTutorModel([
+            JSON.stringify({ kind: 'malformed' }),
+        ]);
+        const accounting = tutorAccountingFixture();
+        const validateStructuredCall = vi.fn(async () => {
+            controller.abort(stop);
+        });
+        const runner = createContextualTutorRunner({
+            model: provider.model,
+            accounting: { ...accounting, validateStructuredCall },
+            maxInputTokens: 100_000,
+        });
+
+        await expect(runner.run(input)).rejects.toBe(stop);
+        expect(validateStructuredCall).toHaveBeenCalledExactlyOnceWith(
+            expect.anything(),
+            { accepted: false },
+        );
+
+        expect(accounting.admit).toHaveBeenCalledTimes(1);
+        expect(provider.requests).toHaveLength(1);
+        expect(memory.state.has(tutorRequestStateKey)).toBe(false);
+        expect(input.onContentProposal).not.toHaveBeenCalled();
+    });
+
+    it('honors the original turn admission when a planner repair cannot be funded', async () => {
+        const { input } = fixture();
+        const provider = scriptedTutorModel([
+            JSON.stringify({ kind: 'malformed' }),
+        ]);
+        const accounting = tutorAccountingFixture();
+        const blocked = new Error('The turn cannot admit another call.');
+        accounting.admit
+            .mockResolvedValueOnce(undefined)
+            .mockRejectedValueOnce(blocked);
+
+        const runner = createContextualTutorRunner({
+            model: provider.model,
+            accounting,
+            maxInputTokens: 100_000,
+        });
+
+        await expect(runner.run(input)).rejects.toThrow();
+        expect(accounting.admit).toHaveBeenCalledTimes(2);
+        expect(provider.requests).toHaveLength(1);
+        expect(input.onContentProposal).not.toHaveBeenCalled();
+    });
+
     it.each([
         { selections: [{ activityId: 'L01', count: 1 }], count: 1 },
         {
@@ -2065,6 +2398,231 @@ describe('Knowledge request planning with real pinned Mastra execution', () => {
         expect(input.onContentProposal).toHaveBeenCalledOnce();
     });
 
+    it('clarifies ambiguous vocabulary lists before calling admission', async () => {
+        const { input, memory } = fixture();
+        input.message.content =
+            'Generate 100 words to discuss the 2024 elections';
+
+        input.onGenerationStart = vi.fn();
+        const firstTask = {
+            id: 'elections',
+            kind: 'vocabulary',
+            language: 'fr',
+            translationLanguage: 'ru',
+            count: 25,
+            instruction: 'Vocabulaire des élections.',
+        };
+
+        memory.state.set(tutorRequestStateKey, {
+            pending: { tasks: [firstTask] },
+            pendingVocabularyCountOffer: 12,
+            replyLanguage: 'fr',
+            proposals: [],
+        });
+
+        const provider = vocabularyModel({
+            kind: 'generate',
+            replyLanguage: 'fr',
+            brief: {
+                tasks: [
+                    firstTask,
+                    {
+                        ...firstTask,
+                        id: 'votes',
+                        instruction: 'Vocabulaire du vote.',
+                    },
+                ],
+            },
+        });
+
+        const result = await createContextualTutorRunner({
+            model: provider.model,
+            accounting: tutorAccountingFixture(),
+            maxInputTokens: 100_000,
+        }).run(input);
+
+        expect(result.text).toContain('Reformulez votre demande');
+        expect(result.text).toContain('une seule liste');
+        const saved = memory.state.get(tutorRequestStateKey);
+        expect(saved?.pending).toBeNull();
+        expect(saved?.pendingVocabularyCountOffer).toBeUndefined();
+        expect(input.onResponseMetadata).toHaveBeenLastCalledWith({
+            kind: 'clarification',
+            documentUse: false,
+        });
+
+        expect(input.onGenerationStart).not.toHaveBeenCalled();
+        expect(provider.requests).toHaveLength(1);
+    });
+
+    it.each(['top 50', '50', 'the generate 50 words'])(
+        'offers an affordable vocabulary count and recovers with "%s" without rerunning the planner',
+        async (reply) => {
+            const { input, memory } = fixture();
+            const instruction =
+                reply === '50'
+                    ? 'Generate vocabulary of top 100 (not 50, but 100!) words/phrases that are very useful to discuss political topics'
+                    : 'Generate vocabulary of top 100 words/phrases that are very useful to discuss political topics';
+
+            input.message.content = instruction;
+            input.message.editorTarget = {
+                from: 18,
+                to: 18,
+                originalText: '',
+                documentHash: 'a'.repeat(64),
+            };
+
+            const vocabularyTask = {
+                id: 'politique',
+                kind: 'vocabulary',
+                instruction,
+                language: 'fr',
+                translationLanguage: 'ru',
+                maxCount: 100,
+            };
+            const staleTasks =
+                reply === '50'
+                    ? [
+                          {
+                              ...vocabularyTask,
+                              instruction: 'Première partie (mots 1 à 50).',
+                              maxCount: 50,
+                          },
+                          {
+                              ...vocabularyTask,
+                              id: 'politique-suite',
+                              instruction: 'Seconde partie (mots 51 à 100).',
+                              maxCount: 50,
+                          },
+                      ]
+                    : [{ ...vocabularyTask, maxCount: 50 }];
+
+            memory.state.set(tutorRequestStateKey, {
+                pending: { tasks: staleTasks },
+                replyLanguage: 'fr',
+                proposals: [],
+            });
+
+            const provider = vocabularyModel({
+                kind: 'generate',
+                replyLanguage: 'fr',
+                continuesPending: true,
+                brief: { tasks: staleTasks },
+            });
+            const accounting = tutorAccountingFixture();
+            const tutor = createContextualTutorRunner({
+                model: provider.model,
+                accounting,
+                maxInputTokens: 100_000,
+            });
+            const start = vi
+                .fn<NonNullable<TutorRunInput['onGenerationStart']>>()
+                .mockRejectedValueOnce(new LessonAllowanceExceededError(50))
+                .mockImplementation(async (plan, sources) => ({
+                    runId: randomUUID(),
+                    revision: 1,
+                    plan,
+                    sources,
+                    artifacts: [],
+                    purpose: 'generation',
+                }));
+            const checkpoint = vi.fn<
+                NonNullable<TutorRunInput['onGenerationCheckpoint']>
+            >(async () => undefined);
+
+            input.onGenerationStart = start;
+            input.onGenerationCheckpoint = checkpoint;
+
+            const limitation = await tutor.run(input);
+            expect(limitation.text).toContain('50');
+            expect(limitation.text).toContain('budget');
+            expect(input.onResponseMetadata).toHaveBeenLastCalledWith({
+                kind: 'limitation',
+                documentUse: false,
+            });
+
+            expect(start.mock.calls[0]?.[0].tasks).toMatchObject([
+                { count: 100, language: 'fr', translationLanguage: 'ru' },
+            ]);
+
+            expect(provider.requests).toHaveLength(1);
+            expect(checkpoint).not.toHaveBeenCalled();
+            expect(input.onContentProposal).not.toHaveBeenCalled();
+            expect(memory.state.get(tutorRequestStateKey)).toMatchObject({
+                replyLanguage: 'fr',
+                pending: { tasks: [vocabularyTask] },
+            });
+
+            input.operationId = 'operation-2';
+            input.message = {
+                ...input.message,
+                id: 'user-2',
+                content: reply,
+                modelContent: projectTutorUserMessage({
+                    content: reply,
+                    editorContext: { content: 'Politics.' },
+                }),
+                editorTarget: {
+                    from: 9,
+                    to: 9,
+                    originalText: '',
+                    documentHash: 'a'.repeat(64),
+                },
+                createdAt: '2026-10-19T00:11:00.000Z',
+            };
+
+            memory.messages.set(input.message.id, input.message);
+            await tutor.run(input);
+
+            expect(start).toHaveBeenCalledTimes(2);
+            expect(start.mock.calls[1]?.[0]).toMatchObject({
+                replyLanguage: 'fr',
+                tasks: [
+                    {
+                        id: 'politique',
+                        count: 50,
+                        language: 'fr',
+                        translationLanguage: 'ru',
+                        instruction,
+                    },
+                ],
+            });
+
+            expect(provider.requests).toHaveLength(3);
+            expect(
+                accounting.admit.mock.calls.map(([call]) => call.purpose),
+            ).toEqual(['planning', 'authoring', 'authoring']);
+
+            expect(checkpoint).toHaveBeenCalledTimes(2);
+            expect(input.onContentProposal).toHaveBeenCalledOnce();
+            const proposal = vi.mocked(input.onContentProposal!).mock
+                .calls[0]![0];
+            const blocks = bodyBlocks(proposal.body);
+            expect(blocks).toHaveLength(1);
+            const block = blocks[0];
+            if (block?.type !== 'vocabulary') {
+                throw new Error('Expected a vocabulary block.');
+            }
+
+            expect(block).toMatchObject({
+                language: 'fr',
+                translationLanguage: 'ru',
+            });
+
+            expect(block.entries.map(({ term }) => term)).toEqual(
+                Array.from(
+                    { length: 50 },
+                    (_, index) => `politique-${index + 1}`,
+                ),
+            );
+
+            expect(memory.state.get(tutorRequestStateKey)).toMatchObject({
+                pending: null,
+                proposals: [{ id: proposalId }],
+            });
+        },
+    );
+
     it('supplies host-owned batching policy alongside a complete pending request and an obsolete refusal', async () => {
         const { input, memory } = fixture();
         const plan = structuredClone(shoppingPlan);
@@ -2091,7 +2649,7 @@ describe('Knowledge request planning with real pinned Mastra execution', () => {
             createdAt: '2026-10-19T00:09:00.000Z',
         });
 
-        const provider = shoppingModel(plan);
+        const provider = vocabularyModel(plan);
         await createContextualTutorRunner({
             model: provider.model,
             accounting: tutorAccountingFixture(),
@@ -2118,6 +2676,12 @@ describe('Knowledge request planning with real pinned Mastra execution', () => {
         expect(prompt.join('\n')).toContain(
             'Capacity decisions belong exclusively to the host after intent resolution.',
         );
+
+        expect(prompt.join('\n')).toContain(
+            'The latest explicit count supersedes earlier requests and assistant offers',
+        );
+
+        expect(prompt.join('\n')).toContain('Choose generation-status.');
 
         expect(planningInput).toMatchObject({
             hostExecutionPolicy: {
@@ -2150,7 +2714,7 @@ describe('Knowledge request planning with real pinned Mastra execution', () => {
         input.message.content =
             'Generate vocabulary with the top 50 words used in the context of shopping.';
 
-        const provider = shoppingModel();
+        const provider = vocabularyModel();
         const accounting = tutorAccountingFixture();
         const result = await createContextualTutorRunner({
             model: provider.model,
@@ -2593,7 +3157,7 @@ describe('Knowledge request planning with real pinned Mastra execution', () => {
         const { input } = fixture();
         const controller = new AbortController();
         input.signal = controller.signal;
-        const provider = shoppingModel();
+        const provider = vocabularyModel();
         const accounting = tutorAccountingFixture();
         accounting.settle.mockImplementation(async (call) => {
             if (call.purpose === 'authoring') {
@@ -3353,6 +3917,82 @@ describe('Knowledge request planning with real pinned Mastra execution', () => {
         expect(memory.state.get(tutorRequestStateKey)?.pending).toBeNull();
     });
 
+    it('asks for an unavailable source using a returnable brief without exposing the retained passage', async () => {
+        const { input, memory } = fixture();
+        const passage = 'PRIVATE_SAVED_PASSAGE_FOR_LATER_AUTHORING';
+        const first = {
+            id: 'notes',
+            kind: 'grammar',
+            language: 'fr',
+            instruction: 'Explain the saved passage.',
+            source: { kind: 'editor' },
+        };
+        const second = {
+            id: 'practice',
+            kind: 'exercises',
+            language: 'fr',
+            instruction: 'Practise the previous proposal.',
+            source: { kind: 'proposal', proposalId },
+        };
+
+        memory.state.set(tutorRequestStateKey, {
+            pending: { tasks: [{ ...first, sourceText: passage }, second] },
+            replyLanguage: 'en',
+            proposals: [],
+        });
+
+        input.message.content =
+            'Also make exercises for the previous proposal.';
+
+        const { provider, result } = await run(input, [
+            JSON.stringify({
+                kind: 'generate',
+                replyLanguage: 'en',
+                continuesPending: true,
+                brief: { tasks: [first, second] },
+            }),
+            JSON.stringify({
+                kind: 'clarify',
+                replyLanguage: 'en',
+                question: 'Which proposal should the exercises use?',
+                brief: { tasks: [first, second] },
+            }),
+        ]);
+
+        expect(result.text).toBe('Which proposal should the exercises use?');
+        expect(provider.requests).toHaveLength(2);
+        const request = provider.requests[1]!.prompt.flatMap((msg) =>
+            typeof msg.content === 'string'
+                ? [msg.content]
+                : msg.content.flatMap((part) =>
+                      part.type === 'text' ? [part.text] : [],
+                  ),
+        );
+
+        expect(request.join(' ')).not.toContain(passage);
+        const clarification = request
+            .flatMap((text) => {
+                try {
+                    return [JSON.parse(text)];
+                } catch {
+                    return [];
+                }
+            })
+            .find((value) => value.pendingBrief);
+
+        expect(
+            LearningContentBriefSchema.parse(clarification.pendingBrief).tasks,
+        ).toHaveLength(2);
+
+        expect(clarification.pendingSourceDescriptors).toEqual([
+            {
+                taskId: 'notes',
+                characters: passage.length,
+                utf8Bytes: Buffer.byteLength(passage),
+            },
+        ]);
+    });
+
     it('keeps a near-limit older pending source out of a changed-editor plan and restores it exactly for authoring', async () => {
         const { input, memory } = fixture();
         input.sourceNote = {
@@ -3457,8 +4097,8 @@ describe('Knowledge request planning with real pinned Mastra execution', () => {
         expect(plannerPrompt).not.toContain('BASIS_BEGIN');
         expect(plannerPrompt).not.toContain('BASIS_END');
         expect(plannerPrompt).toContain('CURRENT_EDITOR_REPLACEMENT');
-        expect(plannerPrompt).toContain('sourceTextRef');
-        expect(plannerPrompt).toContain('server-pending-registry');
+        expect(plannerPrompt).toContain('pendingSourceDescriptors');
+        expect(plannerPrompt).not.toContain('BASIS_BEGIN');
         expect(plannerPrompt).toContain(String(passage.length));
 
         expect(

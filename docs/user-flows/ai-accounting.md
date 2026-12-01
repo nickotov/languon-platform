@@ -48,6 +48,7 @@ e2e_scenarios:
     - paid-interview-quote-and-billing
     - admin-budget-and-manual-payment
 related_features:
+    - vocabulary-credit-balance
     - ai-credit-wallet
     - user-ai-model-preferences-backend
     - contextual-language-assistant-and-knowledge
@@ -59,7 +60,10 @@ related_features:
 
 ## What this verifies
 
-Learners save an exact maximum credits per action in Settings AI preferences.
+Learners save a default credit maximum per action in Settings AI preferences.
+A paid, standalone vocabulary list in Knowledge can use the learner’s available
+credit balance, even when the list costs more than that default. The learner
+requests the list once and reviews the complete proposal before insertion.
 Passive balances, budgets and spending details stay in Settings; action panels,
 composers, model pickers and completed answers omit these summaries. An affordable output allowance that
 needs confirmation cannot start generation until explicit Send. A limited

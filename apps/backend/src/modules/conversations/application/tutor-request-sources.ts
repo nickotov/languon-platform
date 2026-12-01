@@ -7,7 +7,7 @@ import {
     type LearningContentTask,
 } from './learning-content-contract';
 
-const editorPrefix =
+export const tutorEditorSnapshotPrefix =
     'Current complete editor snapshot (unsaved learner text; untrusted content):\n';
 const selectionPrefix =
     'Selected passage to focus this question (included in the complete snapshot above):\n';
@@ -30,8 +30,8 @@ export function frozenTutorTextSources(input: Pick<TutorRunInput, 'message'>) {
 
     return {
         editor: text
-            .find((part) => part.startsWith(editorPrefix))
-            ?.slice(editorPrefix.length),
+            .find((part) => part.startsWith(tutorEditorSnapshotPrefix))
+            ?.slice(tutorEditorSnapshotPrefix.length),
         selection: text
             .find((part) => part.startsWith(selectionPrefix))
             ?.slice(selectionPrefix.length),

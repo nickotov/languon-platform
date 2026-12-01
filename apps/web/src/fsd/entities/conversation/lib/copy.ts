@@ -12,6 +12,8 @@ const en = {
 
     generationFailed:
         'AI could not complete this response. Your message is saved. You can retry.',
+    generationInvalidOutput:
+        'The assistant produced a response we couldn’t use. Your message is saved. Try again or send a rephrased request.',
     generationScopeChanged:
         'The assistant couldn’t complete the full request within the available limits. You can ask for one part at a time.',
     generationOutcomeUnknown:
@@ -20,7 +22,7 @@ const en = {
         'AI is unavailable right now. Your messages are kept. Try again later.',
     chooseModel: 'Change AI model',
     creditsExhausted:
-        'Your AI credits are exhausted. Check your balance before trying again.',
+        'There are too few available AI credits for this action. Check your balance before trying again.',
     viewCredits: 'View credit balance',
     providerCapacity:
         'The AI provider’s usage limit has been reached. Try again when active requests finish or earlier usage leaves the rolling 24-hour window.',
@@ -122,6 +124,8 @@ const ru: Copy = {
 
     generationFailed:
         'ИИ не смог завершить ответ. Ваше сообщение сохранено. Можно повторить попытку.',
+    generationInvalidOutput:
+        'Ассистент подготовил ответ, который не удалось использовать. Ваше сообщение сохранено. Повторите попытку или отправьте запрос с другой формулировкой.',
     generationScopeChanged:
         'Ассистент не смог выполнить весь запрос в пределах доступных лимитов. Можно попросить подготовить одну часть за раз.',
     generationOutcomeUnknown:
@@ -130,7 +134,7 @@ const ru: Copy = {
         'ИИ сейчас недоступен. Сообщения сохранены. Повторите позже.',
     chooseModel: 'Изменить модель ИИ',
     creditsExhausted:
-        'Кредиты ИИ закончились. Проверьте баланс перед повторной попыткой.',
+        'Для этого действия недостаточно доступных кредитов ИИ. Проверьте баланс и попробуйте ещё раз.',
     viewCredits: 'Проверить баланс кредитов',
     providerCapacity:
         'Достигнут лимит провайдера ИИ. Повторите попытку, когда завершатся текущие запросы или более ранние расходы выйдут за пределы последних 24 часов.',
@@ -229,6 +233,8 @@ const es: Copy = {
 
     generationFailed:
         'La IA no pudo completar esta respuesta. Tu mensaje está guardado. Puedes volver a intentarlo.',
+    generationInvalidOutput:
+        'El asistente generó una respuesta que no pudimos usar. Tu mensaje está guardado. Vuelve a intentarlo o reformula la petición y envíala de nuevo.',
     generationScopeChanged:
         'El asistente no pudo completar toda la solicitud dentro de los límites disponibles. Puedes pedir una parte a la vez.',
     generationOutcomeUnknown:
@@ -237,7 +243,7 @@ const es: Copy = {
         'La IA no está disponible. Tus mensajes se conservan. Reinténtalo más tarde.',
     chooseModel: 'Cambiar modelo de IA',
     creditsExhausted:
-        'Tus créditos de IA se han agotado. Comprueba tu saldo antes de reintentarlo.',
+        'Los créditos de IA disponibles son insuficientes para esta acción. Comprueba tu saldo antes de volver a intentarlo.',
     viewCredits: 'Ver saldo de créditos',
     providerCapacity:
         'Se ha alcanzado el límite de uso del proveedor de IA. Vuelve a intentarlo cuando terminen las solicitudes activas o cuando el consumo anterior quede fuera del periodo de 24 horas.',
@@ -338,6 +344,8 @@ const fr: Copy = {
 
     generationFailed:
         'L’IA n’a pas pu terminer cette réponse. Votre message est conservé. Vous pouvez réessayer.',
+    generationInvalidOutput:
+        'L’assistant a généré une réponse que nous n’avons pas pu utiliser. Votre message est conservé. Réessayez ou reformulez votre demande et envoyez-la à nouveau.',
     generationScopeChanged:
         'L’assistant n’a pas pu traiter toute la demande dans les limites disponibles. Vous pouvez demander une partie à la fois.',
     generationOutcomeUnknown:
@@ -346,7 +354,7 @@ const fr: Copy = {
         'L’IA est indisponible. Vos messages sont conservés. Réessayez plus tard.',
     chooseModel: 'Changer de modèle IA',
     creditsExhausted:
-        'Vos crédits IA sont épuisés. Vérifiez votre solde avant de réessayer.',
+        'Votre solde de crédits IA disponible est insuffisant pour cette action. Vérifiez votre solde avant de réessayer.',
     viewCredits: 'Voir le solde des crédits',
     providerCapacity:
         'La limite d’utilisation du fournisseur d’IA est atteinte. Réessayez lorsque les demandes en cours seront terminées ou que des dépenses antérieures sortiront de la période de 24 heures.',

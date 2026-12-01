@@ -27,6 +27,16 @@ const meta = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
+export const VocabularyBalance: Story = {
+    parameters: { locale: 'ru' },
+    play: async ({ canvas }) => {
+        await expect(
+            await canvas.findByRole('textbox', {
+                name: 'Максимум кредитов на действие',
+            }),
+        ).toHaveAccessibleDescription(/весь доступный баланс кредитов/);
+    },
+};
 export const ActiveTask: Story = {
     args: { taskInProgress: true },
     play: async ({ canvas }) => {

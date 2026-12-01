@@ -145,6 +145,7 @@ export interface ConversationPersistenceDependencies {
             renewRecording?: boolean;
             forceConfirmation?: boolean;
             mayGenerateLesson?: boolean;
+            vocabularyWallet?: true;
             listeningTextCalls?: ReturnType<typeof prospectiveLessonCalls>;
             minimumOutputTokens?: number;
         },

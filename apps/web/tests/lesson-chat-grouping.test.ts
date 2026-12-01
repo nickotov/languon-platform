@@ -93,16 +93,55 @@ it('attaches each completed run to its publishing answer even with history in a 
         [listed],
     );
 
-    expect(results.byTurn.get(first)).toEqual({
+    expect(results.byMessage.get(first)).toEqual({
         run: recent,
         proposal: listed,
     });
 
-    expect(results.byTurn.get(second)).toEqual({ run: older });
-    expect(results.remaining).toEqual([paused]);
+    expect(results.byMessage.get(second)).toEqual({ run: older });
+    expect(results.byMessage.get(third)).toEqual({ run: paused });
+    expect(results.remaining).toEqual([]);
 
     // The run can finish before its response arrives. Keep the plan accessible at the end in that interval.
     expect(groupLessonResults([recent], [], turns, [listed]).remaining).toEqual(
         [recent],
     );
+});
+
+it('keeps a stopped plan on its original request when a new spending-limit reply and later resume arrive', () => {
+    const run = { ...lessonRun, pauseReason: 'stopped' as const };
+    const turns = new Map([
+        [first, { ...lessonTurn, id: first, generationRunId: run.id }],
+        [second, { ...lessonTurn, id: second, generationRunId: undefined }],
+        [third, { ...lessonTurn, id: third, generationRunId: run.id }],
+    ]);
+    const original = answer(first, false);
+    const refusal = answer(second, false);
+    const resumed = answer(third, false);
+    const results = groupLessonResults(
+        [run],
+        [original, refusal, resumed],
+        turns,
+        [],
+    );
+
+    expect([...results.byMessage.keys()]).toEqual([original.id]);
+    expect(results.remaining).toEqual([]);
+
+    const question: ConversationUIMessage = {
+        ...original,
+        role: 'user',
+        id: 'original-user-message',
+    };
+    const stoppedBeforeAnswer = groupLessonResults(
+        [run],
+        [question, refusal],
+        turns,
+        [],
+    );
+
+    expect([...stoppedBeforeAnswer.byMessage.keys()]).toEqual([question.id]);
+    const outsideHistory = groupLessonResults([run], [refusal], turns, []);
+    expect(outsideHistory.earlierPaused).toEqual([run]);
+    expect(outsideHistory.remaining).toEqual([]);
 });

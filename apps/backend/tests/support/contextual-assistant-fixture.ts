@@ -285,6 +285,10 @@ export function purposeAwareFixtureAccounting(
             return accounting.admit(call);
         },
         settle: (call, usage) => accounting.settle(call, usage),
+        ...(accounting.validateStructuredCall && {
+            validateStructuredCall:
+                accounting.validateStructuredCall.bind(accounting),
+        }),
         fail: (call, reason, usage) => accounting.fail(call, reason, usage),
     };
 }
@@ -784,6 +788,7 @@ function deterministicModel(
 
 export async function createContextualAssistantFixture(
     origin = 'http://localhost:3336',
+    vocabularyFunding?: 'customer' | 'operator',
 ) {
     assertFixtureTarget();
     const migration = createTestPostgresClient();
@@ -833,7 +838,11 @@ export async function createContextualAssistantFixture(
 
     try {
         const d = authentication.productDependencies;
-        await seedContextualAssistantAccountingFixture(d.database);
+        await seedContextualAssistantAccountingFixture(
+            d.database,
+            vocabularyFunding,
+        );
+
         const consumeRateLimit = d.rateLimiter.consume.bind(d.rateLimiter);
         // The one guarded browser server shares a loopback client address across
         // its six synthetic journeys (and the share recipient). Keep the real

@@ -8,7 +8,7 @@ import {
 } from '@playwright/test';
 import { customerBalance } from './support/action-accounting-fixture';
 
-// @user-flow-revision ai-accounting sha256:1c4a76dd9129b96d
+// @user-flow-revision ai-accounting sha256:77ee911a5bd426da
 async function signup(page: Page, info: TestInfo) {
     await page.goto('/signup?returnTo=%2Fdictionaries');
     await page

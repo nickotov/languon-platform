@@ -17,6 +17,8 @@ export const generationValidationVersion = 'learning-content-v1';
 
 /** One finite spending authorization, independent of individual worker stages. */
 export interface GenerationAutomationAuthorization {
+    /** A validated vocabulary plan renews the provider reservation for each checkpoint. */
+    vocabularyByStage?: true;
     authorizationId: string;
     revision: number;
     rootActionId: string;
@@ -33,6 +35,7 @@ export interface GenerationAutomationAuthorization {
 }
 
 export interface GenerationAutomaticAdmission {
+    vocabularyByStage?: true;
     recordingConsent?: { rootTurnId: string; remainingCreditsMilli: string };
     permitsListeningRecording?: true;
     expiresAt: string;
@@ -123,6 +126,7 @@ export function acknowledgedGenerationAttempts(
 }
 
 export interface GenerationExecutionContext {
+    vocabularyByStage?: true;
     awaitingRecordingAuthorization?: true;
     unitAttempts?: GenerationUnitAttempt[];
     runId: string;

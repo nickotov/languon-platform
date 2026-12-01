@@ -532,7 +532,9 @@ proposal: complete aggregate validation exposes one canonical mixed preview.
 The serialized proposal including dependencies is limited to 100,000 characters
 and 25 custom blocks, in addition to existing document limits.
 
-[ADR-0061](adr/0061-bounded-automatic-lesson-continuation.md) adds server-owned
+Standalone Knowledge vocabulary can use the available learner balance across several metered generation stages. The worker reserves bounded amounts, rechecks funding as work advances, and publishes one complete list. Each new stage is subject to the provider action and daily spending controls. [ADR-0068](adr/0068-vocabulary-credit-balance.md)
+
+For other lessons, [ADR-0061](adr/0061-bounded-automatic-lesson-continuation.md) adds server-owned
 automatic advancement after a successful stage with new validated progress. The
 initial admitted action pins one authorization: its configured customer-credit
 ceiling, reviewed configured provider-cost ceiling before per-stage prediction

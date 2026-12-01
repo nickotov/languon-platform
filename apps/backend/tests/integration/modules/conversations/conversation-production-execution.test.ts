@@ -4072,6 +4072,11 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                 true,
             );
 
+            // The second batch is admitted automatically after the first settles.
+            expect(await worker.processNext(new AbortController().signal)).toBe(
+                true,
+            );
+
             const firstDetail = await store.detail({ ownerId }, chat.id);
             expect(
                 firstDetail.turns.find((turn) => turn.id === firstTurn.id),

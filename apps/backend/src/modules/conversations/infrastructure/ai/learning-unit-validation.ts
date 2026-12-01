@@ -2,6 +2,7 @@ import {
     listeningScriptSchema,
     validateListeningScriptDuration,
 } from '../../application/listening-script';
+import { compileGeneratedVocabulary } from '../../application/learning-content-vocabulary';
 import { randomUUID } from 'node:crypto';
 import type { LearningBlock } from '@languon/contracts';
 import { resolveExerciseActivityAllocations } from '../../application/exercise-activity-allocation';
@@ -85,6 +86,10 @@ export function compileLearningUnit(input: {
                 ? { prose: compileGeneratedReading(task.prose) }
                 : {}),
         };
+
+        if (requested?.kind === 'vocabulary') {
+            result.blocks = result.blocks.map(compileGeneratedVocabulary);
+        }
 
         if (requested?.kind !== 'exercises') {
             return result;

@@ -1,8 +1,12 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import type {
+    GenerationRunSummary,
+    LearnerAiCreditBalance,
+} from '@languon/contracts';
 
 import { verifyIdleLessonRecovery } from './lesson-reconnect-fixture';
 
-// @user-flow-revision knowledge-workspace sha256:bb9f46c7a3b4f7fb
+// @user-flow-revision knowledge-workspace sha256:10b9d495dc89a6e2
 
 type Share = { locator: string; key: string };
 
@@ -3062,63 +3066,145 @@ test('a typed dialogue request reuses an uninserted reading without enabling rec
 });
 
 // @user-flow knowledge-workspace/workspace-large-vocabulary-generation
-test('fifty shopping words become one complete vocabulary proposal and survive explicit publication', async ({
+test('one hundred shopping words become one complete vocabulary proposal and survive explicit publication', async ({
     page,
 }, info) => {
+    const { parseCreditMilli } = await import('@languon/contracts');
     const assertRuntime = runtimeErrors(page);
-    await signup(page, info);
+    const token = await signup(page, info);
+    const preferencePath = '/users/me/ai-model-preference';
+    const preference = await api<{
+        version: number;
+        maxCreditsPerAction: string;
+    }>(page, token, preferencePath);
+
+    const limited = await api<{ version: number }>(
+        page,
+        token,
+        preferencePath,
+        {
+            method: 'PUT',
+            data: {
+                mode: 'auto',
+                expectedVersion: preference.version,
+                maxCreditsPerAction: '0.1',
+            },
+        },
+    );
+
     await createDraft(page);
+    await page
+        .getByRole('textbox', { name: 'Title', exact: true })
+        .fill('Shopping');
+
+    await waitForRecovery(page);
     const tutor = page.getByRole('region', {
         name: 'Language tutor',
         exact: true,
     });
 
+    async function availableCredits() {
+        const balance = await api<LearnerAiCreditBalance>(
+            page,
+            token,
+            '/users/me/ai-credits',
+        );
+
+        if (balance.mode !== 'limited') {
+            throw new Error(
+                'The shopping vocabulary journey requires a funded learner wallet.',
+            );
+        }
+
+        return parseCreditMilli(balance.availableCredits);
+    }
+
+    const balanceBefore = await availableCredits();
+    const turnRequest = page.waitForResponse(
+        (response) =>
+            response.request().method() === 'POST' &&
+            /\/conversations\/[^/]+\/turns$/u.test(
+                new URL(response.url()).pathname,
+            ),
+    );
+
     await tutor
         .getByLabel('Your question')
         .fill(
-            'Generate vocabulary with top 50 words that are used in context of shopping, English to Russian.',
+            'Generate vocabulary with top 100 words that are used in the context of shopping, English to Russian.',
         );
 
     await tutor.getByRole('button', { name: 'Send', exact: true }).click();
-    const proposal = tutor.getByRole('article', {
+    const response = await turnRequest;
+    expect(response.ok(), await response.text()).toBe(true);
+    const runsPath = new URL(response.url()).pathname
+        .replace(/^\/api/u, '')
+        .replace(/\/turns$/u, '/generation-runs');
+    const proposal = tutor.getByRole('group', {
         name: 'Proposed content',
         exact: true,
     });
 
-    await expect(proposal).toHaveCount(1);
-    await expect(
-        proposal.getByRole('heading', {
-            name: 'Shopping vocabulary',
-            exact: true,
-        }),
-    ).toBeVisible();
+    await expect(proposal).toHaveCount(1, { timeout: 60_000 });
+    await expect(tutor.getByText(/Reply with 50 to generate/u)).toHaveCount(0);
+    const { runs } = await api<{ runs: GenerationRunSummary[] }>(
+        page,
+        token,
+        runsPath,
+    );
 
+    expect(runs).toHaveLength(1);
+    expect(runs[0]).toMatchObject({
+        state: 'completed',
+        tasks: [
+            {
+                kind: 'vocabulary',
+                status: 'completed',
+                completedUnitCount: 100,
+                totalUnitCount: 100,
+            },
+        ],
+    });
+
+    const charged = parseCreditMilli(runs[0]!.chargedCredits);
+    if (process.env.CONTEXTUAL_VOCABULARY_WALLET_FIXTURE === 'operator') {
+        expect(charged).toBe(0n);
+    } else {
+        expect(charged).toBeGreaterThan(parseCreditMilli('0.1'));
+    }
+
+    expect(balanceBefore - (await availableCredits())).toBe(charged);
     await expect(page.locator('[data-learning-block-id]')).toHaveCount(0);
     await proposal.getByRole('button', { name: 'Review', exact: true }).click();
-    const review = page.getByRole('dialog', {
+    const review = page.getByRole('region', {
         name: 'Review proposed content',
         exact: true,
     });
     const terms = review.locator('li span[lang="en"]');
 
-    await expect(terms).toHaveCount(50);
+    await expect(terms).toHaveCount(100);
     const reviewedTerms = await terms.allTextContents();
-    expect(new Set(reviewedTerms).size).toBe(50);
+    expect(new Set(reviewedTerms).size).toBe(100);
     expect(reviewedTerms[0]).toBe('shop');
-    expect(reviewedTerms.at(-1)).toBe('warranty');
+    expect(reviewedTerms.at(-1)).toBe('place an order');
     await terms.last().scrollIntoViewIfNeeded();
     await expect(terms.last()).toBeInViewport();
 
-    await capture(page, info, 'shopping-fifty-vocabulary-review');
+    await capture(page, info, 'shopping-hundred-vocabulary-review');
     await review
-        .getByRole('button', { name: 'Insert all', exact: true })
+        .getByRole('button', { name: 'Insert remaining at end', exact: true })
         .click();
 
-    await review.getByRole('button', { name: 'Close', exact: true }).click();
-    const block = page.locator('[data-learning-block-id]');
+    await review
+        .getByRole('button', { name: 'Back to chat', exact: true })
+        .click();
+
+    const block = page
+        .getByRole('textbox', { name: 'Document', exact: true })
+        .locator('[data-learning-block-id]');
 
     await expect(block).toHaveCount(1);
-    await expect(block.locator('li span[lang="en"]')).toHaveCount(50);
+    await expect(block.locator('li span[lang="en"]')).toHaveCount(100);
     await page
         .getByRole('textbox', { name: 'Title', exact: true })
         .fill('Shopping vocabulary');
@@ -3133,11 +3219,20 @@ test('fifty shopping words become one complete vocabulary proposal and survive e
     await expect(block).toHaveCount(1);
     await expect(block.locator('li span[lang="en"]')).toHaveText(reviewedTerms);
     await expect(
-        tutor.getByRole('article', {
+        tutor.getByRole('group', {
             name: 'Proposed content',
             exact: true,
         }),
     ).toHaveCount(1);
+
+    await api(page, token, preferencePath, {
+        method: 'PUT',
+        data: {
+            mode: 'auto',
+            expectedVersion: limited.version,
+            maxCreditsPerAction: preference.maxCreditsPerAction,
+        },
+    });
 
     const requests: string[] = [];
     page.on('request', (request) => {
@@ -3154,18 +3249,17 @@ test('fifty shopping words become one complete vocabulary proposal and survive e
         );
 
     await tutor.getByRole('button', { name: 'Send', exact: true }).click();
-    const proposals = tutor.getByRole('article', {
+    const proposals = tutor.getByRole('group', {
         name: 'Proposed content',
         exact: true,
     });
 
     await expect(proposals).toHaveCount(2);
     const followup = proposals.last();
-    await expect(followup).toContainText('Vocabulary · 10');
     await followup.getByRole('button', { name: 'Review', exact: true }).click();
     await expect(review.locator('li span[lang="en"]')).toHaveCount(10);
-    await expect(block.locator('li span[lang="en"]')).toHaveCount(50);
-    await capture(page, info, 'shopping-ten-after-fifty-review');
+    await expect(block.locator('li span[lang="en"]')).toHaveCount(100);
+    await capture(page, info, 'shopping-ten-after-hundred-review');
     await expect
         .poll(() =>
             requests.filter((item) => item.endsWith('/content-proposals')),

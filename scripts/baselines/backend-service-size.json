@@ -15,7 +15,7 @@
         "projectConversationSource": 179
     },
     "conversations/application/conversation-worker-service.ts": {
-        "ConversationWorkerService.processNext": 372
+        "ConversationWorkerService.processNext": 369
     },
     "conversations/application/exercise-mention-resolution.ts": {
         "applyExerciseMentionChoices": 133

@@ -20,6 +20,7 @@ export function conversationListGenerationRuns(
     persistence: ConversationPersistenceContext,
     access: ConversationAccess,
     conversationId: string,
+    view?: 'most-recent-activity',
 ) {
     return conversationReadTransaction(persistence, async (tx) => {
         await generationOwnerContext(
@@ -34,8 +35,14 @@ export function conversationListGenerationRuns(
             .select()
             .from(runs)
             .where(eq(runs.conversationId, conversationId))
-            .orderBy(desc(runs.createdAt))
-            .limit(100);
+            .orderBy(
+                view === 'most-recent-activity'
+                    ? desc(runs.updatedAt)
+                    : desc(runs.createdAt),
+                desc(runs.createdAt),
+                desc(runs.id),
+            )
+            .limit(view === 'most-recent-activity' ? 1 : 100);
 
         return {
             runs: await Promise.all(

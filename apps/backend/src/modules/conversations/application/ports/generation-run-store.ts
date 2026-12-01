@@ -73,6 +73,7 @@ export interface GenerationRunStore {
     listGenerationRuns?(
         access: ConversationAccess,
         conversationId: string,
+        view?: 'most-recent-activity',
     ): Promise<{ runs: GenerationRunSummary[] }>;
     getGenerationRunPreview?(
         access: ConversationAccess,

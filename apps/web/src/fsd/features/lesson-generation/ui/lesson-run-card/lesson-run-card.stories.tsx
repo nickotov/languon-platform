@@ -1,5 +1,6 @@
 import styles from './lesson-run-card.stories.module.css';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { expect } from 'storybook/test';
 import { GenerationRunSummarySchema } from '@languon/contracts';
 import { LessonRunCard } from './lesson-run-card';
 
@@ -186,6 +187,61 @@ export const PartialVocabulary: Story = {
                     totalUnitCount: 200,
                 },
             ],
+        }),
+    },
+};
+const stoppedVocabulary = GenerationRunSummarySchema.parse({
+    ...run,
+    pauseReason: 'stopped',
+    completedTaskCount: 0,
+    totalTaskCount: 1,
+    tasks: [
+        {
+            id: 'politics',
+            kind: 'vocabulary',
+            label: 'Political vocabulary in French',
+            status: 'pending',
+            completedUnitCount: 0,
+            totalUnitCount: 50,
+        },
+    ],
+});
+
+export const StoppedVocabulary: Story = { args: { run: stoppedVocabulary } };
+export const VocabularyValidationFailure: Story = {
+    globals: { locale: 'en' },
+    play: async ({ canvas }) => {
+        await expect(
+            canvas.getByRole('heading', {
+                name: /vocabulary list \(50 entries\)/,
+            }),
+        ).toBeVisible();
+
+        await expect(
+            canvas.getByText(
+                'Some generated entries could not be validated. Adjust the plan to try again.',
+            ),
+        ).toBeVisible();
+
+        await expect(
+            canvas.queryByRole('button', { name: /resume/i }),
+        ).toBeNull();
+    },
+    args: {
+        run: GenerationRunSummarySchema.parse({
+            ...stoppedVocabulary,
+            pauseReason: 'technical-failure',
+            failure: {
+                code: 'schema-invalid',
+                phase: 'decode',
+                taskId: 'politics',
+                referenceId: run.id,
+                recoveryExhausted: true,
+            },
+            tasks: stoppedVocabulary.tasks.map((task) => ({
+                ...task,
+                status: 'failed',
+            })),
         }),
     },
 };

@@ -87,6 +87,7 @@ export function conversationAdmission(availability: TextAiAvailabilityPolicy) {
             confirmedQuoteId?: string;
             forceConfirmation?: boolean;
             mayGenerateLesson?: boolean;
+            vocabularyWallet?: true;
             listeningTextCalls?: ReturnType<typeof prospectiveLessonCalls>;
             minimumOutputTokens?: number;
             inputTokenBound?: number;
@@ -168,7 +169,20 @@ export function conversationAdmission(availability: TextAiAvailabilityPolicy) {
                 execution.snapshot.creditPricing.inputCreditsPerMillionTokens,
         ].every((rate) => rate === 0);
 
-        if (funding === 'customer' && !budget && !zeroCustomerTariff) {
+        const automatic = input.generationAuthorization;
+        const plannedRecording = input.recordingPlanAuthorization;
+        const vocabularyWallet =
+            input.vocabularyWallet === true &&
+            !input.listeningTextCalls &&
+            !plannedRecording &&
+            (!automatic || automatic.vocabularyByStage === true);
+
+        if (
+            funding === 'customer' &&
+            !budget &&
+            !zeroCustomerTariff &&
+            !vocabularyWallet
+        ) {
             throw new ConversationError(
                 'action_budget_unconfigured',
                 'An AI action budget must be configured before sending.',
@@ -266,8 +280,6 @@ export function conversationAdmission(availability: TextAiAvailabilityPolicy) {
             settings,
             customerBudget: budget,
         });
-        const automatic = input.generationAuthorization;
-        const plannedRecording = input.recordingPlanAuthorization;
         const prior = plannedRecording ?? automatic;
         const stageDeadline = now.getTime() + 15 * 60_000;
         const deadline = prior
@@ -339,6 +351,10 @@ export function conversationAdmission(availability: TextAiAvailabilityPolicy) {
             execution.budget.maxCostMicrosPerAttempt;
         const textCustomerPays = funding === 'customer' && !zeroCustomerTariff;
         const configuredBudgetMilli = budget ? parseCreditMilli(budget) : 0n;
+        const spendingBudgetMilli =
+            vocabularyWallet && textCustomerPays
+                ? account.availableCredits
+                : configuredBudgetMilli;
         // An operator-funded planner has no customer allowance. Any new paid
         // speech in that case needs its own explicit combined quote below.
         const recordingConsent =
@@ -348,10 +364,10 @@ export function conversationAdmission(availability: TextAiAvailabilityPolicy) {
                 ? BigInt(recordingConsent)
                 : prior && (automatic || textCustomerPays)
                   ? BigInt(prior.maximumCreditsMilli)
-                  : configuredBudgetMilli;
+                  : spendingBudgetMilli;
         const totalAuthorizedBudgetMilli =
-            configuredBudgetMilli < remainingCredits
-                ? configuredBudgetMilli
+            spendingBudgetMilli < remainingCredits
+                ? spendingBudgetMilli
                 : remainingCredits;
 
         const speechPolicy = combined
@@ -532,6 +548,14 @@ export function conversationAdmission(availability: TextAiAvailabilityPolicy) {
         const customerPays = textCustomerPays;
         const wholeLessonQuote = input.mayGenerateLesson && !automatic;
         let generationMaximumCreditsMilli = authorizedBudgetMilli;
+        // A vocabulary grant is used only after the server validates a text-only
+        // vocabulary plan. Capture the unreserved balance before taking this
+        // stage's hold so that the first stage counts toward the same ceiling.
+        let vocabularyMaximumCreditsMilli = customerPays
+            ? automatic
+                ? authorizedBudgetMilli
+                : account.availableCredits
+            : 0n;
         let recordingConsentMilli: string | undefined;
         if (customerPays || combined || input.forceConfirmation || automatic) {
             const available = account.availableCredits;
@@ -689,11 +713,12 @@ export function conversationAdmission(availability: TextAiAvailabilityPolicy) {
             const needsConfirmation = plannedRecording
                 ? speechCustomerPays && recordingConsent === undefined
                 : input.renewRecording ||
-                  input.forceConfirmation ||
-                  (combined &&
-                      availableCombined < totalAuthorizedBudgetMilli) ||
-                  allowance < learningContentActionOutputLimit ||
-                  (customerPays && held < acceptedBudgetMilli);
+                  (!vocabularyWallet &&
+                      (input.forceConfirmation ||
+                          (combined &&
+                              availableCombined < totalAuthorizedBudgetMilli) ||
+                          allowance < learningContentActionOutputLimit ||
+                          (customerPays && held < acceptedBudgetMilli)));
 
             if (
                 !automatic &&
@@ -746,7 +771,12 @@ export function conversationAdmission(availability: TextAiAvailabilityPolicy) {
             }
 
             if (validQuote) {
-                if (wholeLessonQuote && !combined && confirmed.heldMilli > 0n) {
+                if (
+                    wholeLessonQuote &&
+                    !combined &&
+                    !vocabularyWallet &&
+                    confirmed.heldMilli > 0n
+                ) {
                     recordingConsentMilli = confirmed.heldMilli.toString();
                 }
 
@@ -754,9 +784,20 @@ export function conversationAdmission(availability: TextAiAvailabilityPolicy) {
                     ? confirmed.heldMilli - speechMaximumMilli
                     : 0n;
 
+                vocabularyMaximumCreditsMilli = generationMaximumCreditsMilli;
                 acceptedBudgetMilli =
                     held < confirmed.heldMilli ? held : confirmed.heldMilli;
             }
+        }
+
+        // A text request may still resolve to a different plan. Wallet authority
+        // belongs only to a validated vocabulary run, never to an audio or mixed lesson.
+        if (
+            vocabularyWallet &&
+            !automatic &&
+            generationMaximumCreditsMilli > configuredBudgetMilli
+        ) {
+            generationMaximumCreditsMilli = configuredBudgetMilli;
         }
 
         const pinned = await capability.pinAction({
@@ -828,8 +869,20 @@ export function conversationAdmission(availability: TextAiAvailabilityPolicy) {
                       },
                   }
                 : {}),
+            ...(vocabularyWallet &&
+            !automatic &&
+            textCustomerPays &&
+            authorizedBudgetMilli > configuredBudgetMilli
+                ? { vocabularyPlanRequired: true }
+                : {}),
             actionAccountingVersion: 1,
             generationAuthorizationFingerprint,
+            ...(input.mayGenerateLesson && vocabularyWallet && !combined
+                ? {
+                      vocabularyMaximumCreditsMilli:
+                          vocabularyMaximumCreditsMilli.toString(),
+                  }
+                : {}),
             generationMaximumProviderCostMicros,
             generationMaximumCreditsMilli: customerPays
                 ? generationMaximumCreditsMilli.toString()

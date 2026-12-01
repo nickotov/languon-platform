@@ -9,6 +9,16 @@ export const lessonRunFrench = {
     discarded: 'Leçon supprimée',
     details: 'Plan et détails',
     continue: 'Continuer',
+    invalidVocabularyAdjust:
+        'Certaines entrées n’ont pas pu être validées. Modifiez le plan pour réessayer.',
+    invalidVocabularyRetry:
+        'Certaines entrées n’ont pas pu être validées. Réessayez pour terminer cette liste.',
+    stoppedVocabulary: (count: number) =>
+        `Liste de vocabulaire arrêtée (${count} entrées)`,
+    failedVocabulary: (count: number) =>
+        `Liste de vocabulaire inachevée (${count} entrées)`,
+    resumeVocabulary: (count: number) =>
+        `Reprendre la liste (${count} entrées)`,
     reviewBudget: 'Vérifier le budget',
     allowanceRequired:
         'Vérifiez le budget du travail restant avant de continuer.',
@@ -87,7 +97,7 @@ export const lessonRunFrench = {
     reconnecting:
         'Reconnexion… Vérification de la progression avant toute nouvelle action.',
     capacity:
-        'Les limites actuelles ne permettent pas de préparer cette partie. Modifiez le plan ou augmentez votre budget IA dans les paramètres, puis actualisez.',
+        'Cette partie dépasse les limites actuelles. Modifiez le plan et réessayez.',
     authorizeAttempt: 'Autoriser une nouvelle tentative',
     authorizeAdjustment: 'Autoriser une modification du plan',
     outcomeUnknown:
@@ -98,7 +108,7 @@ export const lessonRunFrench = {
         'La préparation automatique est en pause, car l’autorisation a expiré. Continuez pour autoriser le travail restant.',
     stageLimit:
         'Le nombre d’étapes autorisées a été atteint. Continuez pour autoriser le travail restant.',
-    balance: 'Vérifiez votre solde de crédits avant de continuer.',
+    balance: conversationCopy('fr').creditsExhausted,
     sourceUnavailable:
         'La source est indisponible. Rétablissez son accès ou mettez à jour les sources de la leçon.',
     predispatchRetry:

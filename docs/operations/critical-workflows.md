@@ -100,8 +100,8 @@ Use `--list` for current entries. The initial registry covers:
 - Knowledge tutor capability replies without document actions, followed by coordinated
   vocabulary/grammar/exercise generation, review, Apply, Save and reload
   (`knowledge-intent-content-generation`).
-- Large vocabulary requests: bounded internal calls produce one complete 50-entry
-  vocabulary proposal, explicit Apply/Save and reload
+- Large vocabulary requests use available credits across metered stages to produce
+  a complete 100-entry list. The learner explicitly applies and saves it, then reloads
   (`knowledge-large-vocabulary-generation`).
 - Interactive workbook block authoring and uploaded audio, saved private practice,
   confirmed erasure of personal exercise attempts, ordered shared reading,

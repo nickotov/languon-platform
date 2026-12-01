@@ -1,4 +1,4 @@
-// @user-flow-revision ai-accounting sha256:1c4a76dd9129b96d
+// @user-flow-revision ai-accounting sha256:77ee911a5bd426da
 // @user-flow-revision shared-pronunciation-playback sha256:4432d47d2e2be1db
 import { execFile, spawn, type ChildProcess } from 'node:child_process';
 import { promisify } from 'node:util';

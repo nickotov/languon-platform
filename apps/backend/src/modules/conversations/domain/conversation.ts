@@ -15,6 +15,17 @@ export class ConversationError extends Error {
     }
 }
 
+export class LessonAllowanceExceededError extends ConversationError {
+    constructor(public readonly suggestedVocabularyCount?: number) {
+        super(
+            'generation_scope_change',
+            'The planned lesson exceeds its available allowance. Request fewer units or a smaller lesson.',
+        );
+
+        this.name = 'LessonAllowanceExceededError';
+    }
+}
+
 export const conversationUnavailable = () =>
     new ConversationError(
         'conversation_not_found',

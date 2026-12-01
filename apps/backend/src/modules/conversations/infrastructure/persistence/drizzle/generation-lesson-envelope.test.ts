@@ -1,4 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import type { GenerationExecutionContext } from '../../../application/ports/generation-run';
+import { LessonAllowanceExceededError } from '../../../domain/conversation';
+import {
+    prospectiveLessonCalls,
+    smallerTopicVocabularyCalls,
+} from '../../ai/generation-admission-input';
 import {
     assertLessonEnvelopeFits,
     forecastLessonEnvelope,
@@ -222,5 +228,132 @@ describe('lesson financial preflight', () => {
                 ],
             }),
         ).toThrow('reconciliation');
+    });
+});
+
+describe('smaller topic vocabulary offers', () => {
+    const task = {
+        id: 'vocabulary',
+        kind: 'vocabulary' as const,
+        language: 'fr',
+        translationLanguage: 'ru',
+        instruction: 'Useful terms for discussing political topics',
+        count: 100,
+        inputs: [],
+    };
+    const context: GenerationExecutionContext = {
+        runId: '00000000-0000-4000-8000-000000000001',
+        revision: 1,
+        purpose: 'generation',
+        plan: {
+            schemaVersion: 1,
+            replyLanguage: 'ru',
+            tasks: [task],
+            sources: [],
+            outputOrder: [task.id],
+        },
+        sources: [],
+        artifacts: [],
+    };
+    const allowance = {
+        ...lesson,
+        funding: 'operator' as const,
+        calls: prospectiveLessonCalls(context),
+    };
+
+    it('offers a halved count only when its real planned calls fit the same allowance', () => {
+        expect(() =>
+            assertLessonEnvelopeFits(
+                allowance,
+                smallerTopicVocabularyCalls(context),
+            ),
+        ).toThrow(
+            expect.objectContaining({
+                code: 'generation_scope_change',
+                suggestedVocabularyCount: 50,
+            }),
+        );
+
+        expect(task.count).toBe(100);
+    });
+
+    it('includes previous spending when checking each smaller count', () => {
+        expect(() =>
+            assertLessonEnvelopeFits(
+                {
+                    ...allowance,
+                    receipts: [
+                        {
+                            actualCostMicros: 1n,
+                            inputTokens: 4,
+                            inputLimit: 16,
+                            outputTokens: 1,
+                            cacheReadTokens: 0,
+                            successful: 1,
+                        },
+                    ],
+                },
+                smallerTopicVocabularyCalls(context),
+            ),
+        ).toThrow(expect.objectContaining({ suggestedVocabularyCount: 25 }));
+    });
+
+    it('omits a count if even one entry would exceed the customer allowance', () => {
+        expect(() =>
+            assertLessonEnvelopeFits(
+                {
+                    ...allowance,
+                    funding: 'customer',
+                    maximumCreditsMilli: '0',
+                },
+                smallerTopicVocabularyCalls(context),
+            ),
+        ).toThrow(
+            expect.objectContaining({
+                name: 'LessonAllowanceExceededError',
+                suggestedVocabularyCount: undefined,
+            }),
+        );
+    });
+
+    it('preserves explicit words, source material, and ongoing work', () => {
+        const words = { ...task, count: 2, words: ['vote', 'mandat'] };
+        const sourced = { ...task, sourceText: 'La participation électorale.' };
+        for (const candidate of [words, sourced]) {
+            expect([
+                ...smallerTopicVocabularyCalls({
+                    ...context,
+                    plan: { ...context.plan, tasks: [candidate] },
+                }),
+            ]).toEqual([]);
+        }
+
+        expect([
+            ...smallerTopicVocabularyCalls({ ...context, revision: 2 }),
+        ]).toEqual([]);
+    });
+
+    it('keeps a technical ceiling distinct from a financial refusal', () => {
+        const excessive = {
+            ...allowance,
+            calls: [
+                {
+                    requestBytes: [16],
+                    futureSourceTokens: 0,
+                    outputTokens: 10_000_000,
+                },
+            ],
+        };
+
+        expect(() => assertLessonEnvelopeFits(excessive)).toThrow(
+            expect.objectContaining({
+                code: 'generation_scope_change',
+                name: 'ConversationError',
+            }),
+        );
+
+        expect(() => assertLessonEnvelopeFits(excessive)).not.toThrow(
+            LessonAllowanceExceededError,
+        );
     });
 });

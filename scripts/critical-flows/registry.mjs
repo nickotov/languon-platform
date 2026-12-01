@@ -570,7 +570,8 @@ export const flows = [
         minimumTests: 1,
         app: 'assistant',
         file: 'knowledge-workspace.journeys.spec.ts',
-        grep: 'fifty shopping words become one complete vocabulary proposal and survive explicit publication',
+        env: { CONTEXTUAL_VOCABULARY_WALLET_FIXTURE: 'customer' },
+        grep: 'one hundred shopping words become one complete vocabulary proposal and survive explicit publication',
         prerequisite: 'deterministic-assistant',
     },
     {
@@ -873,6 +874,7 @@ export function assertPassingReport(report, flow = { minimumTests: 1 }) {
 }
 
 const featureFlags = {
+    CONTEXTUAL_VOCABULARY_WALLET_FIXTURE: ['customer', 'operator'],
     ADMIN_E2E_MCP: ['true'],
     AUTH_E2E_SENTENCE_SERVICES: ['true'],
     ADMIN_E2E_SETUP_JOURNEY: ['true'],

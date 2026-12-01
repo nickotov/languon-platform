@@ -113,13 +113,15 @@ export function tutorAdmissionInputBytes(
                   return row;
               }
 
+              const { pendingBrief, pendingSourceDescriptors } =
+                  projectTutorPendingBrief(state.pending);
+
               return {
                   ...row,
                   value: {
                       ...state,
-                      pending: state.pending
-                          ? projectTutorPendingBrief(state.pending)
-                          : null,
+                      pending: pendingBrief,
+                      pendingSourceDescriptors,
                   },
               };
           })

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { desc } from 'drizzle-orm';
+import { desc, eq } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type { databaseSchema } from '../../src/infrastructure/database/schema';
 import {
@@ -8,7 +8,10 @@ import {
     type ActionTariff,
 } from '../../src/modules/ai-credits/domain/action-pricing';
 import { formatCreditMilli } from '../../src/modules/ai-credits/domain/exact-credit-amount';
-import { aiAccountingSettingsRevisionsTable as settings } from '../../src/modules/ai-credits/infrastructure/persistence/drizzle/capability-policy-schema';
+import {
+    aiAccountingSettingsRevisionsTable as settings,
+    capabilityPolicyRevisionsTable as charging,
+} from '../../src/modules/ai-credits/infrastructure/persistence/drizzle/capability-policy-schema';
 import {
     textAiModelCatalog,
     type TextAiModelDefinition,
@@ -38,6 +41,7 @@ export function contextualAssistantFixtureAllowance(
 /** Keep real customer accounting; calibrate only this composed journey's synthetic action limit. */
 export async function seedContextualAssistantAccountingFixture(
     db: PostgresJsDatabase<typeof databaseSchema>,
+    vocabularyFunding?: 'customer' | 'operator',
 ) {
     await seedLegacyActionFixture(db);
     // Existing routing is retained, but prompt/tool contract changes require fresh
@@ -77,12 +81,40 @@ export async function seedContextualAssistantAccountingFixture(
                 : String(tariff.cachedInputCreditsPerMillionTokens),
     });
 
-    if (previous.defaultMaxCreditsPerAction !== allowance) {
+    if (vocabularyFunding) {
+        const [policy] = await db
+            .select()
+            .from(charging)
+            .where(eq(charging.capability, 'conversation'))
+            .orderBy(desc(charging.version))
+            .limit(1);
+
+        if (policy?.funding !== vocabularyFunding) {
+            await db.insert(charging).values({
+                id: randomUUID(),
+                capability: 'conversation',
+                version: (policy?.version ?? 0) + 1,
+                funding: vocabularyFunding,
+                createdAt: new Date(),
+                reason: 'Synthetic vocabulary funding regression',
+            });
+        }
+    }
+
+    const providerLimit = vocabularyFunding
+        ? '0.1'
+        : previous.maxProviderCostUsdPerAction;
+
+    if (
+        previous.defaultMaxCreditsPerAction !== allowance ||
+        previous.maxProviderCostUsdPerAction !== providerLimit
+    ) {
         await db.insert(settings).values({
             ...previous,
             id: randomUUID(),
             version: previous.version + 1,
             defaultMaxCreditsPerAction: allowance,
+            maxProviderCostUsdPerAction: providerLimit,
             reason: 'Synthetic tutor allowance derived from selected aggregate token bounds and seeded tariff',
         });
     }

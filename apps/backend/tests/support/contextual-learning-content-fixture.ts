@@ -213,6 +213,7 @@ export function fixtureRequestResolution(question: string, prompt: unknown) {
     }
 
     let fixtureQuestion = question;
+    let repairingPlan = false;
     for (const message of Array.isArray(prompt) ? prompt : []) {
         const contents =
             typeof message?.content === 'string'
@@ -229,6 +230,7 @@ export function fixtureRequestResolution(question: string, prompt: unknown) {
             let input;
             try {
                 input = JSON.parse(content) as {
+                    planCorrection?: { code?: string };
                     currentMessage?: {
                         promptMentions?: unknown;
                         exerciseRequest?: {
@@ -247,6 +249,14 @@ export function fixtureRequestResolution(question: string, prompt: unknown) {
                 };
             } catch {
                 continue;
+            }
+
+            if (
+                message.role === 'user' &&
+                input.currentMessage &&
+                input.planCorrection?.code === 'schema-invalid'
+            ) {
+                repairingPlan = true;
             }
 
             let request = input.currentMessage?.exerciseRequest;
@@ -378,7 +388,12 @@ export function fixtureRequestResolution(question: string, prompt: unknown) {
         }
     }
 
-    if (/^Generate vocabulary with top (50|10) words/u.test(question)) {
+    const shopping =
+        /^Generate vocabulary with top (100|50|10)( \(not 50, but 100!\))? words/u.exec(
+            question,
+        );
+
+    if (shopping) {
         return {
             kind: 'generate',
             replyLanguage: 'en',
@@ -387,14 +402,18 @@ export function fixtureRequestResolution(question: string, prompt: unknown) {
                     {
                         id: 'shopping-vocabulary',
                         kind: 'vocabulary',
-                        instruction: 'Teach common words used when shopping.',
+                        // The first 100-entry plan omits a required field, as a model can
+                        // return parseable JSON that still violates the planner schema.
+                        instruction:
+                            shopping[1] === '100' &&
+                            !shopping[2] &&
+                            !repairingPlan
+                                ? undefined
+                                : 'Teach common words used when shopping.',
                         language: 'en',
                         translationLanguage: 'ru',
-                        count: question.startsWith(
-                            'Generate vocabulary with top 10 words',
-                        )
-                            ? 10
-                            : 50,
+                        // Reproduce a planner carrying the previously offered count into a correction.
+                        count: shopping[2] ? 50 : Number(shopping[1]),
                     },
                 ],
             },

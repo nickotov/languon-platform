@@ -1,4 +1,7 @@
-import { prospectiveLessonCalls } from '../../ai/generation-admission-input';
+import {
+    prospectiveLessonCalls,
+    smallerTopicVocabularyCalls,
+} from '../../ai/generation-admission-input';
 import type { GenerationExecutionContext } from '../../../application/ports/generation-run';
 import { assertLessonEnvelopeFits } from './generation-lesson-envelope';
 import { maximumAutomaticGenerationStages } from '../../../application/ports/generation-run';
@@ -63,23 +66,46 @@ export async function createGenerationAuthorization(
         .from(attempts)
         .where(eq(attempts.actionId, turn.id));
 
-    assertLessonEnvelopeFits({
-        budget: execution.budget,
-        calls: prospectiveLessonCalls(context),
-        maximumProviderCostMicros,
-        maximumCreditsMilli: execution.generationMaximumCreditsMilli,
-        tariff: action.tariff,
-        funding: action.funding,
-        receipts,
-        now,
-    });
+    const wallet = execution.vocabularyMaximumCreditsMilli;
+    // The marker is absent on actions admitted under a previous spending policy.
+    const vocabularyByStage =
+        typeof wallet === 'string' &&
+        context.purpose === 'generation' &&
+        context.plan.tasks.length === 1 &&
+        context.plan.tasks[0]?.kind === 'vocabulary';
+
+    if (vocabularyByStage) {
+        if (receipts.some((receipt) => receipt.actualCostMicros === null)) {
+            throw new ConversationError(
+                'generation_provider_outcome_unknown',
+                'The planner cost requires reconciliation.',
+            );
+        }
+    } else {
+        assertLessonEnvelopeFits(
+            {
+                budget: execution.budget,
+                calls: prospectiveLessonCalls(context),
+                maximumProviderCostMicros,
+                maximumCreditsMilli: execution.generationMaximumCreditsMilli,
+                tariff: action.tariff,
+                funding: action.funding,
+                receipts,
+                now,
+            },
+            smallerTopicVocabularyCalls(context),
+        );
+    }
 
     return {
         authorizationId: randomUUID(),
         revision,
         rootActionId: turn.id,
         actionIds: [turn.id],
-        maximumCreditsMilli: execution.generationMaximumCreditsMilli,
+        ...(vocabularyByStage ? { vocabularyByStage: true } : {}),
+        maximumCreditsMilli: vocabularyByStage
+            ? wallet
+            : execution.generationMaximumCreditsMilli,
         maximumProviderCostMicros,
         authorizationFingerprint: execution.generationAuthorizationFingerprint,
         expiresAt: new Date(
@@ -162,8 +188,9 @@ export async function remainingGenerationAuthorization(
         0n,
     );
     const credits = BigInt(authorization.maximumCreditsMilli) - charged;
-    const provider =
-        BigInt(authorization.maximumProviderCostMicros) - providerSpent;
+    const provider = authorization.vocabularyByStage
+        ? BigInt(authorization.maximumProviderCostMicros)
+        : BigInt(authorization.maximumProviderCostMicros) - providerSpent;
 
     // Projection runs under the restricted worker as well. Only automatic admission needs the private grant.
     const target = run.sourceSnapshot.blockTarget;
@@ -195,6 +222,7 @@ export async function remainingGenerationAuthorization(
             : [];
 
     return {
+        ...(authorization.vocabularyByStage ? { vocabularyByStage: true } : {}),
         ...(listening?.preauthorizedCredits === null
             ? { permitsListeningRecording: true as const }
             : {}),

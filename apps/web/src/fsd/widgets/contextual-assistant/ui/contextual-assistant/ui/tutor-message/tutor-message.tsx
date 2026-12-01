@@ -138,12 +138,12 @@ export const TutorMessage = memo(function TutorMessage({
         : undefined;
     const failed =
         !generationRun &&
-        turn &&
-        (turn.status === 'failed' || turn.status === 'cancelled');
+        (turn?.status === 'failed' || turn?.status === 'cancelled');
 
     if (
         !isUser &&
         !failed &&
+        !lesson &&
         canonical.status === 'streaming' &&
         !text &&
         !materials.length &&

@@ -110,7 +110,7 @@ export function ConversationMessages({
     const stableReviewProposal = useCommittedCallback(onReviewProposal);
 
     const proposals = useListedContentProposals();
-    const { byTurn, remaining } = groupLessonResults(
+    const { byMessage, earlierPaused, remaining } = groupLessonResults(
         lessons?.state.runs ?? [],
         uiMessages,
         turns,
@@ -176,34 +176,14 @@ export function ConversationMessages({
                 part.type === 'tool-read_dictionary_snippet') &&
             part.state === 'input-available',
     );
-    let tool:
-        | 'reading'
-        | 'preparing'
-        | 'preparingBlocks'
-        | 'preparingCards'
-        | 'readingSnippet'
-        | undefined;
-
-    if (currentTool?.type === 'tool-read_source_context') {
-        tool = 'reading';
-    }
-
-    if (currentTool?.type === 'tool-propose_knowledge_note') {
-        tool = 'preparing';
-    }
-
-    if (currentTool?.type === 'tool-propose_learning_content') {
-        tool = 'preparingBlocks';
-    }
-
-    if (currentTool?.type === 'tool-propose_dictionary_snippet') {
-        tool = 'preparingCards';
-    }
-
-    if (currentTool?.type === 'tool-read_dictionary_snippet') {
-        tool = 'readingSnippet';
-    }
-
+    const toolLabels = {
+        'tool-read_source_context': 'reading',
+        'tool-propose_knowledge_note': 'preparing',
+        'tool-propose_learning_content': 'preparingBlocks',
+        'tool-propose_dictionary_snippet': 'preparingCards',
+        'tool-read_dictionary_snippet': 'readingSnippet',
+    } as const;
+    const tool = currentTool && toolLabels[currentTool.type];
     const showsLessonProgress = remaining.some(
         (run) =>
             run.state === 'running' &&
@@ -230,6 +210,15 @@ export function ConversationMessages({
                 tabIndex={0}
             >
                 <div className={styles.messages}>
+                    {lessons &&
+                        earlierPaused.map((run) => (
+                            <LessonRunItem
+                                key={run.id}
+                                {...lessons}
+                                run={run}
+                                previewSelection={previewSelection}
+                            />
+                        ))}
                     {messages.length === 0 && (
                         <ConversationEmpty
                             onSuggest={onSuggest}
@@ -240,11 +229,7 @@ export function ConversationMessages({
                         />
                     )}
                     {messages.map(({ message, changed, turn }, index) => {
-                        const result =
-                            message.role === 'assistant' &&
-                            message.metadata?.turnId
-                                ? byTurn.get(message.metadata.turnId)
-                                : undefined;
+                        const result = byMessage.get(message.id);
 
                         return (
                             <TutorMessage

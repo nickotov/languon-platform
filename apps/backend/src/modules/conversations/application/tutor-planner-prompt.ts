@@ -1,12 +1,10 @@
+import { requestsVocabularyList } from './explicit-vocabulary-count';
 import { getLocalPrompt } from '@languon/prompts';
 import { structuredCallInputBytes } from './structured-call-input-bytes';
 import { exerciseActivityCatalog } from '@languon/contracts';
 import type { PreparedTutorHistory, TutorRunInput } from './ports/tutor-runner';
 import { learningContentCapabilities } from './learning-content-contract';
-import {
-    deserializeLearningContentBrief,
-    serializeLearningContentBrief,
-} from './learning-content-transport';
+import { deserializeLearningContentBrief } from './learning-content-transport';
 import type { LearningContentBrief } from './learning-content-contract';
 import { tutorMessageModelContent } from './tutor-message-context';
 import {
@@ -15,28 +13,38 @@ import {
     tutorRequestStateKey,
     type TutorRequestState,
 } from './tutor-request-contract';
-import { frozenTutorTextSources } from './tutor-request-sources';
+import {
+    frozenTutorTextSources,
+    tutorEditorSnapshotPrefix,
+} from './tutor-request-sources';
 
 type PlannerInput = Pick<
     TutorRunInput,
     'message' | 'sourceContext' | 'preferences' | 'portraitContext'
 >;
 
-/** Source text stays in the server registry even when the current editor changes. */
-export function projectTutorPendingBrief(brief: LearningContentBrief) {
-    const transport = JSON.parse(serializeLearningContentBrief(brief)) as {
-        tasks: unknown[];
-        sources: { id: string; text: string }[];
-    };
-
+/** Show a brief the resolver can return verbatim. Source passages remain in
+ * server memory and are restored by task ID after resolution. */
+export function projectTutorPendingBrief(brief: LearningContentBrief | null) {
     return {
-        tasks: transport.tasks,
-        sources: transport.sources.map(({ id, text }) => ({
-            id,
-            location: 'server-pending-registry',
-            characters: text.length,
-            utf8Bytes: Buffer.byteLength(text, 'utf8'),
-        })),
+        pendingBrief: brief && {
+            ...brief,
+            tasks: brief.tasks.map(
+                ({ sourceText: _sourceText, ...task }) => task,
+            ),
+        },
+        pendingSourceDescriptors:
+            brief?.tasks.flatMap(({ id, sourceText }) =>
+                sourceText === undefined
+                    ? []
+                    : [
+                          {
+                              taskId: id,
+                              characters: sourceText.length,
+                              utf8Bytes: Buffer.byteLength(sourceText, 'utf8'),
+                          },
+                      ],
+            ) ?? [],
     };
 }
 
@@ -84,6 +92,42 @@ export function buildTutorPlannerPrompt(
     history: PreparedTutorHistory = { messages: [] },
 ): string {
     const sources = frozenTutorTextSources(input);
+    const currentMessage = tutorMessageModelContent(input.message);
+    // Standalone topic requests can plan against the named topic. The worker
+    // keeps the original editor snapshot for subsequent source resolution.
+    const topicOnly =
+        sources.editor &&
+        !sources.selection &&
+        !input.message.attachments?.length &&
+        !input.message.editorTarget?.originalText &&
+        !input.message.editorTarget?.proposalMode &&
+        !currentMessage.exerciseRequest &&
+        !(
+            Array.isArray(currentMessage.blockReferences) &&
+            currentMessage.blockReferences.length
+        ) &&
+        !(
+            Array.isArray(currentMessage.promptMentions) &&
+            currentMessage.promptMentions.length
+        ) &&
+        requestsVocabularyList(input.message.content) &&
+        /\b(?:about|to discuss|context of|on the topic of)\s+\S/iu.test(
+            input.message.content,
+        ) &&
+        !/\b(?:this|that text|that list|these|those|above|previous|editor|document|passage|selection|source|note|here|below|from the|based on|from my|attached|following)\b/iu.test(
+            input.message.content,
+        );
+    const planningMessage =
+        topicOnly && Array.isArray(currentMessage.parts)
+            ? {
+                  ...currentMessage,
+                  parts: currentMessage.parts.filter(
+                      (part: { text?: string }, index: number) =>
+                          index === 0 ||
+                          !part.text?.startsWith(tutorEditorSnapshotPrefix),
+                  ),
+              }
+            : currentMessage;
 
     return JSON.stringify({
         hostExecutionPolicy: {
@@ -92,6 +136,13 @@ export function buildTutorPlannerPrompt(
                 'Plan requested material first. The host obtains any required recording authorization after planning.',
             listeningReadingSource:
                 'When a new recording should discuss a prior reading and no explicit passage or document block is present, set the audio source to {kind:"generated-reading"}. This host lookup also covers completed lessons outside priorProposals. Let the host offer the available titles. A standalone topic needs no prior-reading lookup.',
+            ...(state.pending &&
+                (state.pendingAllowanceRefusal ||
+                    state.pendingVocabularyCountOffer) && {
+                    spendingLimitRefusal: {
+                        offeredCount: state.pendingVocabularyCountOffer ?? null,
+                    },
+                }),
             retainedReplyLanguage: state.replyLanguage ?? null,
             clarificationLanguagePolicy:
                 'Retain the conversation reply language. An answer about content, translation or grammar language changes those content fields only. Set changesReplyLanguage only for an explicit instruction to change chat replies.',
@@ -105,7 +156,7 @@ export function buildTutorPlannerPrompt(
             pendingSources:
                 'Descriptors only; the host restores the exact retained source after planning.',
         },
-        currentMessage: tutorMessageModelContent(input.message),
+        currentMessage: planningMessage,
         source: input.sourceContext,
         preferences: input.preferences,
         approvedPortrait: input.portraitContext,
@@ -114,9 +165,7 @@ export function buildTutorPlannerPrompt(
             editor: sources.editor?.length ?? 0,
             selection: sources.selection?.length ?? 0,
         },
-        pendingBrief: state.pending
-            ? projectTutorPendingBrief(state.pending)
-            : null,
+        ...projectTutorPendingBrief(state.pending),
         priorProposals: state.proposals,
         observations: history.observations,
         recentMessages: history.messages.map((message) => ({

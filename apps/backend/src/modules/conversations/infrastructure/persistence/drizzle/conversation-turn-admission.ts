@@ -1,3 +1,4 @@
+import { isReadOnlyKnowledgeSource } from '../../../domain/conversation';
 import {
     lessonAdmissionOptions,
     persistListeningAllowance,
@@ -379,7 +380,7 @@ export async function conversationSubmit(
                       generation?.acknowledgedUncertainTurnId,
                   )
                 : undefined;
-            const { minimumInputBound, inputTokenBound } =
+            const admissionProjection =
                 generationProjection ??
                 (await chatAdmissionInput(tx, id, {
                     message: {
@@ -407,8 +408,14 @@ export async function conversationSubmit(
                 turnId,
                 conversationId: id,
                 requestId: input.requestId,
-                inputTokenBound,
-                minimumInputBound,
+                inputTokenBound: admissionProjection.inputTokenBound,
+                minimumInputBound: admissionProjection.minimumInputBound,
+                ...('vocabularyWallet' in admissionProjection &&
+                admissionProjection.vocabularyWallet === true &&
+                authority.sourceOwnerId === access.ownerId &&
+                !isReadOnlyKnowledgeSource(chat.source)
+                    ? { vocabularyWallet: true as const }
+                    : {}),
                 ...lessonAdmissionOptions(
                     chat.source,
                     snapshot,

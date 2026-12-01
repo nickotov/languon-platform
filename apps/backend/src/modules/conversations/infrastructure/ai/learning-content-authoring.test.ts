@@ -80,6 +80,72 @@ function sourceOptions(source: LearningBlock) {
 }
 
 describe('dedicated content authoring', () => {
+    it.each(['initial', 'fallback'] as const)(
+        'assigns identity to new vocabulary with missing or malformed IDs in the %s response',
+        async (strategy) => {
+            const valid = randomUUID();
+            const block = {
+                type: 'vocabulary',
+                language: 'en',
+                translationLanguage: 'fr',
+                entries: [
+                    { id: 'entry-1', term: 'apple', translation: 'pomme' },
+                    { id: 'entry-1', term: 'pear', translation: 'poire' },
+                    { id: valid, term: 'banana', translation: 'banane' },
+                ],
+            };
+            const generate = vi.fn(async (call: LearningContentModelCall) => {
+                if (strategy === 'initial') {
+                    return output([block]);
+                }
+
+                return call.prompt.includes(
+                    'Independent compact authoring strategy',
+                )
+                    ? { item: block }
+                    : { tasks: [] };
+            });
+            const result = await createLearningContentAuthoring({
+                run: { runId: randomUUID(), revision: 1 },
+                generate,
+            }).generate(
+                {
+                    tasks: [
+                        {
+                            ...vocabularyBrief().tasks[0]!,
+                            words: block.entries.map((entry) => entry.term),
+                        },
+                    ],
+                },
+                signal(),
+            );
+
+            if (result.status !== 'ready') {
+                throw new Error('Expected a complete proposal.');
+            }
+
+            const published = bodyBlocks(result.proposal.body)[0];
+            if (published?.type !== 'vocabulary') {
+                throw new Error('Expected vocabulary.');
+            }
+
+            const ids = [
+                published.id,
+                ...published.entries.map((entry) => entry.id),
+            ];
+
+            expect(ids.every((id) => z.uuid().safeParse(id).success)).toBe(
+                true,
+            );
+
+            expect(new Set(ids).size).toBe(4);
+            expect(published.entries[2]!.id).toBe(valid);
+            expect(generate).toHaveBeenCalledTimes(
+                strategy === 'initial' ? 1 : 3,
+            );
+        },
+    );
+
     it('repairs an incomplete producer before exposing it to a dependent activity', async () => {
         const producer = grammar();
         const good = {
@@ -290,6 +356,24 @@ describe('dedicated content authoring', () => {
             () => output([vocabulary(['apple', 'pear', 'plum'])]),
         ],
         ['reordered words', () => output([vocabulary(['pear', 'apple'])])],
+        [
+            'duplicate valid entry identity',
+            () => {
+                const id = randomUUID();
+
+                return output([
+                    {
+                        type: 'vocabulary',
+                        language: 'en',
+                        translationLanguage: 'fr',
+                        entries: [
+                            { id, term: 'apple', translation: 'pomme' },
+                            { id, term: 'pear', translation: 'poire' },
+                        ],
+                    },
+                ]);
+            },
+        ],
         ['wrong content kind', () => output([grammar()])],
         ['wrong task identity', () => output([vocabulary()], 'other')],
         ['Markdown substitution', () => 'apple | pomme'],

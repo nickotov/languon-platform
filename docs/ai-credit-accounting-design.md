@@ -50,6 +50,9 @@ authorized feature implementation on 2026-10-22; completion remains tracked in
    authorizes spending within it and available balance. Exceeding that maximum
    requires confirmation. Larger document jobs have explicit budget confirmation.
    Do not reserve the entire balance simply because it is available.
+   Standalone Knowledge vocabulary requests can use the learner’s available
+   balance across bounded stages. Each stage reserves only its own eligible
+   maximum. [ADR-0068](adr/0068-vocabulary-credit-balance.md)
 7. For learner-initiated stops, prefer provider-reported usage. Otherwise use a
    defensible conservative estimate of input/output actually processed, capped
    by the hold and marked estimated. Do not default to charging the entire
