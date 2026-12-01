@@ -22,7 +22,6 @@ const messages = {
         kept: 'Draft kept',
         editing: 'Keeping edits…',
         free: 'AI draft creation uses credits. Editing and saving are free.',
-        materials: 'Learning material the tutor read — not external citations.',
         intro: 'Ask about this material',
         suggestion: 'Explain this more simply.',
         suggestionTwo: 'Which expressions sound most formal?',
@@ -51,8 +50,6 @@ const messages = {
         kept: 'Черновик сохранён',
         editing: 'Сохраняем изменения…',
         free: 'Создание черновика ИИ расходует кредиты. Редактирование и сохранение бесплатны.',
-        materials:
-            'Учебный материал, прочитанный помощником, — не внешние источники.',
         intro: 'Спросите об этом материале',
         suggestion: 'Объясни это проще.',
         suggestionTwo: 'Какие выражения звучат более формально?',
@@ -81,8 +78,6 @@ const messages = {
         kept: 'Borrador guardado',
         editing: 'Guardando cambios…',
         free: 'Crear un borrador con IA consume créditos. Editarlo y guardarlo es gratis.',
-        materials:
-            'Material de aprendizaje leído por el tutor, no citas externas.',
         intro: 'Pregunta sobre este material',
         suggestion: 'Explícalo de forma más sencilla.',
         suggestionTwo: '¿Qué expresiones son más formales?',
@@ -111,8 +106,6 @@ const messages = {
         kept: 'Brouillon conservé',
         editing: 'Enregistrement…',
         free: 'Créer un brouillon avec l’IA utilise des crédits. Le modifier et l’enregistrer est gratuit.',
-        materials:
-            'Documents pédagogiques lus par le tuteur, pas des références externes.',
         intro: 'Posez une question sur ce contenu',
         suggestion: 'Explique cela plus simplement.',
         suggestionTwo: 'Quelles expressions sont les plus formelles ?',

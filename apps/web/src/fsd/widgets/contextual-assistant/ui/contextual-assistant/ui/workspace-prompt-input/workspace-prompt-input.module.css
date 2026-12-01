@@ -1,0 +1,18 @@
+.field {
+    position: relative;
+    min-width: 0;
+    padding: var(--space-4) var(--space-6) 0;
+    font-size: var(--size-16);
+    line-height: var(--size-24);
+}
+
+.placeholder {
+    position: absolute;
+    inset-block-start: var(--space-12);
+    inset-inline: var(--space-14);
+    pointer-events: none;
+    color: var(--text-tertiary);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}

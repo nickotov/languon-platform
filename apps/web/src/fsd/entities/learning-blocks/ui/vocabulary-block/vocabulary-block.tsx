@@ -1,5 +1,6 @@
 import { ChevronDown } from 'lucide-react';
 import type { LearningBlock } from '@languon/contracts';
+import { Button } from '@/fsd/shared/ui/button/button';
 import { IconButton } from '@/fsd/shared/ui/icon-button/icon-button';
 import type {
     LearningBlockLabels,
@@ -15,6 +16,7 @@ interface VocabularyProps {
     block: Vocabulary;
     labels: LearningBlockLabels;
     variant?: LearningBlockVariant | undefined;
+    hideHeading?: boolean | undefined;
     scope?: string | undefined;
     playback?: LearningBlockPlayback | undefined;
     expandAll?: { open: boolean; at: number } | undefined;
@@ -32,7 +34,9 @@ function VocabularyEntry({
     const disclosure = useBlockExpansion(expandAll);
     const compact = variant === 'compact';
     const review = variant === 'review';
-    const expanded = compact || review || disclosure.open;
+    const canReviewDetails = Boolean(
+        entry.definition || entry.pronunciation || entry.example,
+    );
     const detailsId = `${scope ?? block.id}-${entry.id}-details`;
     const termRequest = {
         id: `${scope ?? block.id}:${entry.id}`,
@@ -52,29 +56,61 @@ function VocabularyEntry({
     const chevronClass = disclosure.open ? styles.chevronOpen : styles.chevron;
     const rowClass = compact ? styles.compactRow : styles.row;
 
+    const term = (
+        <span className={styles.term} lang={block.language} dir='auto'>
+            {entry.term}
+        </span>
+    );
+    const translation = (
+        <span
+            className={styles.pairedTranslation}
+            lang={block.translationLanguage}
+            dir='auto'
+        >
+            {entry.translation}
+        </span>
+    );
+    const pair = (
+        <span className={styles.pair}>
+            {term} {translation}
+        </span>
+    );
+
     return (
-        <li className={rowClass}>
+        <li className={rowClass} data-review={review || undefined}>
             <div className={styles.termRow}>
                 <BlockPlayButton
                     request={termRequest}
                     playback={playback}
                     labels={labels}
                 />
-                <span className={styles.term} lang={block.language} dir='auto'>
-                    {entry.term}
-                </span>
-                {!compact && entry.pronunciation ? (
+                {review && canReviewDetails ? (
+                    <Button
+                        type='button'
+                        variant='ghost'
+                        className={styles.reveal}
+                        aria-expanded={disclosure.open}
+                        aria-controls={detailsId}
+                        onClick={disclosure.toggle}
+                        trailingIcon={
+                            <ChevronDown
+                                size={16}
+                                className={chevronClass}
+                                aria-hidden
+                            />
+                        }
+                    >
+                        {pair}
+                    </Button>
+                ) : review || compact ? (
+                    pair
+                ) : (
+                    term
+                )}
+                {!compact && !review && entry.pronunciation ? (
                     <span className={styles.ipa}>{entry.pronunciation}</span>
                 ) : null}
-                {compact || review ? (
-                    <span
-                        className={styles.pairedTranslation}
-                        lang={block.translationLanguage}
-                        dir='auto'
-                    >
-                        {entry.translation}
-                    </span>
-                ) : (
+                {!compact && !review ? (
                     <IconButton
                         variant='ghost'
                         size='small'
@@ -86,10 +122,15 @@ function VocabularyEntry({
                             <ChevronDown size={16} className={chevronClass} />
                         }
                     />
-                )}
+                ) : null}
             </div>
-            {!compact && expanded ? (
+            {!compact && disclosure.open && (!review || canReviewDetails) ? (
                 <div id={detailsId} className={styles.details}>
+                    {review && entry.pronunciation ? (
+                        <span className={styles.ipa}>
+                            {entry.pronunciation}
+                        </span>
+                    ) : null}
                     {!review ? (
                         <p
                             className={styles.translation}
@@ -139,10 +180,22 @@ export function VocabularyBlock(props: VocabularyProps) {
         ? props.block.entries.slice(0, 6)
         : props.block.entries;
     const more = props.block.entries.length - entries.length;
-    const columns = !compact && entries.length >= 11;
+    const review = props.variant === 'review';
+    const columns = !review && !compact && entries.length >= 11;
 
     return (
         <div className={styles.container}>
+            {review && props.hideHeading ? (
+                <div className={styles.meta}>
+                    <span>
+                        {props.labels.kinds.vocabulary} · {entries.length}
+                    </span>
+                    <bdi className={styles.languages}>
+                        {props.block.language} →{' '}
+                        {props.block.translationLanguage}
+                    </bdi>
+                </div>
+            ) : null}
             <ul className={styles.list} data-columns={columns || undefined}>
                 {entries.map((entry) => (
                     <VocabularyEntry key={entry.id} {...props} entry={entry} />

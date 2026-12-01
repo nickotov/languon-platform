@@ -8,15 +8,7 @@ import type {
 } from '@languon/contracts';
 import type { PromptValue } from '../../../../lib/prompt-document';
 import { WorkspacePromptInput } from '../workspace-prompt-input/workspace-prompt-input';
-import {
-    ArrowUp,
-    FileText,
-    ListChecks,
-    Plus,
-    Square,
-    TextSelect,
-    X,
-} from 'lucide-react';
+import { ArrowUp, ListChecks, Plus, Square, TextSelect, X } from 'lucide-react';
 import type {
     ChatPreferences,
     CopiedAttachment,
@@ -34,6 +26,7 @@ import { workspaceCopy } from '../../../../lib/workspace-copy';
 import type { WorkspacePendingPassage } from '../../../../hooks/use-workspace-passage';
 import { WorkspacePassagePreview } from '../workspace-passage-preview/workspace-passage-preview';
 import styles from '../../../styles/contextual-assistant-composer-common.module.css';
+import workspaceStyles from './conversation-composer.module.css';
 
 export function ConversationComposer({
     question,
@@ -169,7 +162,7 @@ export function ConversationComposer({
     const contextButton = (
         <button
             type='button'
-            className={styles.contextButton}
+            className={workspace ? workspaceStyles.tool : styles.contextButton}
             onClick={workspace ? undefined : onContext}
             aria-label={copy.addContext}
             aria-expanded={contextOpen}
@@ -224,16 +217,11 @@ export function ConversationComposer({
                     onRemove={onRemove}
                 />
             )}
-            <div className={styles.inputFrame}>
-                {workspace && (
-                    <span
-                        className={styles.documentChip}
-                        title={workspaceText.hint}
-                    >
-                        <FileText size={14} aria-hidden='true' />
-                        {workspaceText.document}
-                    </span>
-                )}
+            <div
+                className={
+                    workspace ? workspaceStyles.frame : styles.inputFrame
+                }
+            >
                 {workspacePassage && onRemoveWorkspacePassage && (
                     <WorkspacePassagePreview
                         passage={workspacePassage}
@@ -260,6 +248,7 @@ export function ConversationComposer({
                         mentions={promptMentions}
                         onChange={onPromptChange}
                         label={copy.question}
+                        placeholder={placeholder}
                         locale={locale}
                         canSend={canSend}
                         onSend={onSend}
@@ -290,12 +279,16 @@ export function ConversationComposer({
                         dir='auto'
                     />
                 )}
-                <div className={styles.inputActions}>
+                <div
+                    className={
+                        workspace
+                            ? workspaceStyles.actions
+                            : styles.inputActions
+                    }
+                >
                     <div className={styles.contextActions}>
                         <Tooltip
                             content={copy.addContext}
-                            desktopOnly
-                            disabled={!workspace}
                             triggerClassName={styles.iconTooltipTrigger}
                         >
                             {workspace ? (
@@ -316,35 +309,44 @@ export function ConversationComposer({
                             workspace={workspace}
                         />
                         {onGenerateExercises && (
-                            <button
-                                type='button'
-                                onClick={onGenerateExercises}
-                                className={styles.exerciseButton}
-                                disabled={busy || active}
-                            >
-                                <ListChecks size={16} aria-hidden='true' />
-                                {exerciseText.title}
-                            </button>
+                            <Tooltip content={exerciseText.title}>
+                                <button
+                                    type='button'
+                                    aria-label={exerciseText.title}
+                                    onClick={onGenerateExercises}
+                                    className={workspaceStyles.tool}
+                                    disabled={busy || active}
+                                >
+                                    <ListChecks size={17} aria-hidden />
+                                </button>
+                            </Tooltip>
                         )}
                         {onSelectFromPage && (
-                            <button
-                                type='button'
-                                onClick={onSelectFromPage}
-                                className={styles.selectButton}
+                            <Tooltip
+                                content={text.select}
+                                triggerClassName={
+                                    workspaceStyles.selectionTrigger
+                                }
                             >
-                                <TextSelect size={16} aria-hidden='true' />
-                                {text.select}
-                            </button>
+                                <button
+                                    type='button'
+                                    aria-label={text.select}
+                                    onClick={onSelectFromPage}
+                                    className={workspaceStyles.tool}
+                                >
+                                    <TextSelect size={17} aria-hidden />
+                                </button>
+                            </Tooltip>
                         )}
                     </div>
                     <span className={styles.actionSpacer} />
-                    {active ? (
-                        <Tooltip
-                            content={copy.stop}
-                            desktopOnly
-                            disabled={!workspace}
-                            triggerClassName={styles.iconTooltipTrigger}
-                        >
+                    <Tooltip
+                        key={active ? 'stop' : 'send'}
+                        content={active ? copy.stop : copy.send}
+                        disabled={active ? Boolean(stopDisabled) : !canSend}
+                        triggerClassName={styles.iconTooltipTrigger}
+                    >
+                        {active ? (
                             <button
                                 type='button'
                                 onClick={onStop}
@@ -355,27 +357,21 @@ export function ConversationComposer({
                                 <Square
                                     size={12}
                                     fill='currentColor'
-                                    aria-hidden='true'
+                                    aria-hidden
                                 />
                                 {!workspace && copy.stop}
                             </button>
-                        </Tooltip>
-                    ) : (
-                        <Tooltip
-                            content={copy.send}
-                            desktopOnly
-                            triggerClassName={styles.iconTooltipTrigger}
-                        >
+                        ) : (
                             <button
                                 type='submit'
                                 className={styles.send}
                                 aria-label={copy.send}
                                 disabled={!canSend}
                             >
-                                <ArrowUp size={16} aria-hidden='true' />
+                                <ArrowUp size={16} aria-hidden />
                             </button>
-                        </Tooltip>
-                    )}
+                        )}
+                    </Tooltip>
                 </div>
             </div>
             {active && (

@@ -203,8 +203,10 @@ access. Cancelling insertion/preview leaves the draft editable.
    shows the document alone; **Chat** gives the conversation up to 60% while
    preserving the document's minimum width. Layout preference is remembered.
    Below 768px, **Document / Tutor** tabs switch the full working area while
-   preserving editor and composer state. At tablet widths 768–1023px, or when
-   the available app area cannot fit a 480px document and 340px tutor, the tutor
+   preserving editor and composer state. In the Tutor tab, open **More options**
+   and select **New conversation** to start a separate chat. At tablet widths
+   768–1023px, or when the available app area cannot fit a 480px document and
+   340px tutor, the tutor
    uses a 380px overlay beside the document with no pane divider. **Chat**
    layout is unavailable there; a desktop Chat preference falls back to Split
    with an enabled keyboard-focusable layout control. Text/dictionary tutor placement
@@ -343,7 +345,7 @@ conversation's progress has been read. If that read fails, **Refresh** checks
 the saved state again without starting generation. Opening prepared content may read its separate
 preview endpoint; that read never starts generation.
 
-Your submitted message stays selectable in chat. The lesson card shows progress while generation runs. The final assistant response groups the completed plan and the action to review and insert its content, in that order. Internal continuation steps do not add messages or imply that you approved another action.
+Your submitted message stays selectable in chat. The lesson card shows progress while generation runs. A completed result shows the material title and **Review**. Select **Add** to place the remaining material at the end of the document. For a partially prepared vocabulary list, **View prepared content** shows the validated entries and **Insert 93 entries** adds the available portion. Internal continuation steps do not add messages or imply that you approved another action.
 
 Generation advances automatically within one approved budget. The configured credit and provider-cost ceilings cover the whole authorization; internal stages do not multiply them. The **Stop** button beside the chat input and the one on the lesson card stop the same lesson, including the wait between stages. Completed material stays available and eligible usage is charged. Returning to the page only reads progress and never starts duplicate work.
 
@@ -397,7 +399,7 @@ the service builds the prepared checking key from those same variants. The
 published exercise keeps its normal reference answer, answer checking and source
 rules; no duplicate answer-key wording is required from the model.
 
-Open **Review** in the AI panel. Each lesson part has its own document editor preview. A reading stays together across paragraphs and headings, and an exercise set stays together across activities. Open a hint or answer to reveal it. Place the cursor in the document, then choose **Insert at cursor** on the part you want, or use its end-of-document action. The lesson-wide actions insert the remaining parts in order. Required local source material accompanies its exercise. A part already present in the working draft shows **In document**. Removing the part makes it available again. Return to chat to resume the conversation. Use **Save** to publish your working draft. If another tab changes the draft, refresh and review the destination before trying again.
+Open **Review** in the AI panel. Each lesson part has its own document editor preview. A reading stays together across paragraphs and headings, and an exercise set stays together across activities. Open a hint or answer to reveal it. Place the cursor in the document, then choose **Insert at cursor** on the part you want, or use its end-of-document action. The review footer provides placement actions for the remaining material. Required local source material accompanies its exercise. In a partially inserted lesson, each present part shows **In document**. Once all parts are present, one **In document** badge replaces the placement actions. Removing a part makes it available again. Return to chat to resume the conversation. Use **Save** to publish your working draft. If another tab changes the draft, refresh and review the destination before trying again.
 
 ### Generate a listening set
 

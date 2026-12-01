@@ -7,7 +7,7 @@ import {
     type NodeViewProps,
 } from '@tiptap/react';
 import { ChevronsDownUp, ChevronsUpDown, GripVertical } from 'lucide-react';
-import { LearningBlockSchema } from '@languon/contracts';
+import { LearningBlockSchema, type LearningBlock } from '@languon/contracts';
 import { LearningBlockView } from '@/fsd/entities/learning-blocks';
 import { IconButton } from '@/fsd/shared/ui/icon-button/icon-button';
 import { namedExerciseLabels } from '@/fsd/entities/learning-blocks';
@@ -19,7 +19,6 @@ import { moveLearningBlock } from '../../../../lib/move-learning-block';
 import { exerciseGroupDragType } from '../../../../lib/exercise-group-drag';
 import { authoringBlockGroup } from '../../../../lib/authoring-block-group';
 import { blocks } from '../../../../lib/positioned-learning-blocks';
-import type { LearningBlock } from '@languon/contracts';
 import styles from '../../../styles/learning-block-authoring-learning-block-node-common.module.css';
 
 export function LearningBlockNodeView({
@@ -58,6 +57,7 @@ export function LearningBlockNodeView({
     const firstInGroup = !grouped || groupIndex === 0;
     const expansion = authoring?.expansions[block.id];
     const viewOptions = authoring?.blockViewOptions?.(block);
+    const { variant = 'learner', hideHeading } = viewOptions ?? {};
     const allExpanded = questions.length
         ? questions.every(({ block }) => authoring?.expansions[block.id]?.open)
         : Boolean(expansion?.open);
@@ -234,9 +234,9 @@ export function LearningBlockNodeView({
                 {...viewOptions}
                 block={block}
                 labels={documentLabels.view}
-                variant={editable ? 'author' : 'learner'}
+                variant={editable ? 'author' : variant}
                 accented={authoring?.blockAccents ?? true}
-                hideHeading={!firstInGroup}
+                hideHeading={!firstInGroup || (!editable && hideHeading)}
                 preserveFrame={grouped}
                 frameFamily={mediaGroup ? parent!.type : undefined}
                 headingTitle={

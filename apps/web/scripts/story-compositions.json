@@ -186,6 +186,9 @@
     "src/fsd/features/lesson-generation/ui/lesson-run-card/lesson-run-card.stories.tsx#RecordingConfirmation": [
         "src/fsd/features/lesson-generation/ui/recording-approval/recording-approval.tsx"
     ],
+    "src/fsd/features/lesson-generation/ui/lesson-run-card/lesson-run-card.stories.tsx#RecoverPartialTranslation": [
+        "src/fsd/features/lesson-generation/ui/lesson-run-card/ui/lesson-run-heading/lesson-run-heading.tsx"
+    ],
     "src/fsd/features/portrait-editor/ui/portrait-editor/portrait-editor.stories.tsx#LearningFrench": [
         "src/fsd/features/portrait-editor/ui/confirmed-notes-editor/confirmed-notes-editor.tsx",
         "src/fsd/features/portrait-editor/ui/editor-controls/choice-chip/choice-chip.tsx",
@@ -389,6 +392,12 @@
         "src/fsd/widgets/contextual-assistant/ui/contextual-assistant/ui/conversation-composer/conversation-composer.tsx",
         "src/fsd/widgets/contextual-assistant/ui/contextual-assistant/ui/prompt-mention/prompt-mention.tsx"
     ],
+    "src/fsd/widgets/contextual-assistant/ui/contextual-assistant/ui/assistant-panel/assistant-panel.stories.tsx#WorkspaceComposer": [
+        "src/fsd/widgets/contextual-assistant/ui/contextual-assistant/ui/composer-preferences/composer-preferences.tsx",
+        "src/fsd/widgets/contextual-assistant/ui/tutor-shell/tutor-shell.tsx",
+        "src/fsd/widgets/contextual-assistant/ui/tutor-shell/ui/tutor-header/tutor-header.tsx",
+        "src/fsd/widgets/contextual-assistant/ui/tutor-shell/ui/workspace-tutor-context/workspace-tutor-context.tsx"
+    ],
     "src/fsd/widgets/contextual-assistant/ui/contextual-assistant/ui/conversation-messages/conversation-messages.stories.tsx#Completed": [
         "src/fsd/widgets/contextual-assistant/ui/contextual-assistant/ui/chat-markdown/chat-markdown.tsx",
         "src/fsd/widgets/contextual-assistant/ui/contextual-assistant/ui/prompt-message/prompt-message.tsx",
@@ -403,6 +412,16 @@
     "src/fsd/widgets/contextual-assistant/ui/contextual-assistant/ui/prompt-picker/prompt-picker.stories.tsx#BrowseAndSearch": [
         "src/fsd/shared/ui/command-menu/ui/command-menu-item/command-menu-item.tsx",
         "src/fsd/widgets/contextual-assistant/ui/contextual-assistant/ui/prompt-picker/ui/block-row/block-row.tsx"
+    ],
+    "src/fsd/widgets/contextual-assistant/ui/contextual-assistant/ui/tutor-message/tutor-message.stories.tsx#ReplyWithSource": [
+        "src/fsd/widgets/contextual-assistant/ui/contextual-assistant/ui/discussed-materials/discussed-materials.tsx"
+    ],
+    "src/fsd/widgets/contextual-assistant/ui/contextual-assistant/ui/workspace-proposal/workspace-proposal.stories.tsx#CompareWording": [
+        "src/fsd/widgets/contextual-assistant/ui/contextual-assistant/ui/workspace-inline-proposal/workspace-inline-proposal.tsx",
+        "src/fsd/widgets/contextual-assistant/ui/contextual-assistant/ui/workspace-proposal-modes/workspace-proposal-modes.tsx",
+        "src/fsd/widgets/contextual-assistant/ui/contextual-assistant/ui/workspace-proposal-preview/workspace-proposal-preview.tsx",
+        "src/fsd/widgets/contextual-assistant/ui/contextual-assistant/ui/workspace-proposal-review/workspace-proposal-review.tsx",
+        "src/fsd/widgets/contextual-assistant/ui/contextual-assistant/ui/workspace-suggestion-card/workspace-suggestion-card.tsx"
     ],
     "src/fsd/widgets/dictionary-editor/ui/dictionary-editor/dictionary-editor.stories.tsx#DictionaryUnavailable": [
         "src/fsd/widgets/dictionary-editor/ui/editor-load-error/editor-load-error.tsx"

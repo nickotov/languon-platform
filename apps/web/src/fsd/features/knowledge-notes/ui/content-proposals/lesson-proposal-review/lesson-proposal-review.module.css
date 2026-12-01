@@ -1,3 +1,13 @@
+.part[data-vocabulary] [data-editor-preview] {
+    border: 0;
+}
+
+.part[data-vocabulary]
+    [data-listening-document]
+    :global(.tiptap[contenteditable='false']) {
+    padding: 0;
+}
+
 .part + .part {
     margin-top: var(--space-24);
     padding-top: var(--space-16);
@@ -9,25 +19,47 @@
 .present {
     display: flex;
     align-items: center;
-    flex-wrap: wrap;
-    gap: var(--space-8);
+    gap: var(--space-4);
 }
 
 .partHeader {
-    justify-content: space-between;
     margin-bottom: var(--space-8);
 }
 
 .partHeader h3 {
+    flex: 1;
     margin: 0;
     font-size: var(--size-16);
+    overflow-wrap: anywhere;
 }
 
 .actions {
-    margin-block: var(--space-8);
+    min-width: 0;
+    overflow-x: auto;
+    white-space: nowrap;
+    scrollbar-width: thin;
+    padding: var(--space-4);
 }
 
-.present,
+.actions > * {
+    flex-shrink: 0;
+}
+
+.present {
+    width: fit-content;
+    border-radius: var(--radius-full);
+    background: var(--success-subtle);
+    color: var(--success-default);
+    padding: var(--space-4) var(--space-8);
+    font-size: var(--size-12);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.actions .present {
+    margin-inline-end: auto;
+}
+
 .sourceNote,
 .basis summary {
     font-size: var(--size-14);

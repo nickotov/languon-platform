@@ -133,7 +133,17 @@ export const VocabularyCompact: Story = {
     args: { block: vocabulary, variant: 'compact', hideHeading: true },
 };
 export const VocabularyReview: Story = {
-    args: { block: vocabulary, variant: 'review' },
+    args: {
+        block: vocabulary,
+        variant: 'review',
+        hideHeading: true,
+        playback: { onPlay: fn() },
+    },
+    play: async ({ canvas, userEvent }) => {
+        await userEvent.click(
+            canvas.getByRole('button', { name: /travail работа/ }),
+        );
+    },
 };
 export const VocabularyStudy: Story = {
     args: { block: vocabulary, variant: 'learner' },

@@ -9,18 +9,20 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { usePanelOutlet } from '../panel-page-host/panel-page-host';
-import { Button } from '../button/button';
+import { IconButton } from '../icon-button/icon-button';
 import styles from './panel-page.module.css';
 
 export function PanelPage({
     title,
     backLabel,
+    regionLabel = title,
     onBack,
     children,
     footer,
 }: {
     title: string;
     backLabel: string;
+    regionLabel?: string;
     onBack(): void;
     children: ReactNode;
     footer?: ReactNode;
@@ -48,18 +50,19 @@ export function PanelPage({
         <section
             data-panel-overlay-root
             className={styles.page}
-            aria-label={title}
+            aria-label={regionLabel}
             onKeyDown={handleKey}
         >
             <header className={styles.header}>
-                <Button
+                <IconButton
                     variant='ghost'
                     size='compact'
                     onClick={back}
-                    leadingIcon={<ArrowLeft size={16} aria-hidden />}
+                    label={backLabel}
+                    tooltipPlacement='bottom'
                 >
-                    {backLabel}
-                </Button>
+                    <ArrowLeft size={17} aria-hidden />
+                </IconButton>
                 <h2 ref={heading} tabIndex={-1}>
                     {title}
                 </h2>

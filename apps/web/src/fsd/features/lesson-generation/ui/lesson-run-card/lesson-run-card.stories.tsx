@@ -388,6 +388,19 @@ export const Completed: Story = {
     },
 };
 
+export const InsertedPartialVocabulary: Story = {
+    ...RecoverPartialTranslation,
+    args: {
+        ...RecoverPartialTranslation.args,
+        preparedInserted: true,
+        onInsertPrepared: noAction,
+    },
+    globals: { locale: 'ru' },
+    play: async ({ canvas }) => {
+        await expect(canvas.getByText('В документе')).toBeVisible();
+    },
+};
+
 const recording = GenerationRunSummarySchema.parse({
     ...run,
     pauseReason: 'recording-confirmation',

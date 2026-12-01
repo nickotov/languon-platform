@@ -10,6 +10,7 @@ import type {
 export type PreparedLessonRenderer = (
     body: KnowledgeBody,
     dependencies?: LearningBlock[],
+    headingInPanel?: boolean,
 ) => ReactNode;
 
 export type CompletedLessonRenderer = (

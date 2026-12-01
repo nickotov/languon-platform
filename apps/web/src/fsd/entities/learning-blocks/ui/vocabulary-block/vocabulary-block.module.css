@@ -53,25 +53,12 @@
     font-size: var(--size-12);
 }
 
-.pairedTranslation {
-    color: var(--text-secondary);
-    flex: 1;
-    min-width: 0;
-    text-align: end;
-    overflow-wrap: anywhere;
-}
-
 .compactRow .term {
-    width: 40%;
     font-size: var(--size-14);
 }
 
 .compactRow .termRow {
     min-height: 0;
-}
-
-.compactRow .pairedTranslation {
-    font-size: var(--size-14);
 }
 
 .details {
@@ -143,5 +130,113 @@
     .chevron,
     .chevronOpen {
         transition: none;
+    }
+}
+
+.pair {
+    display: grid;
+    gap: var(--space-2);
+    min-width: 0;
+    text-align: start;
+}
+
+.pairedTranslation {
+    overflow-wrap: anywhere;
+    text-align: start;
+    color: var(--text-secondary);
+    font-size: var(--size-14);
+    line-height: 1.45;
+}
+
+.compactRow .pair {
+    flex: 1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-12);
+}
+
+.row:where([data-review]) {
+    padding-block: var(--space-6);
+}
+
+.row:where([data-review]) .term {
+    color: var(--text-primary);
+    line-height: 1.4;
+    font-weight: 600;
+}
+
+.row:where([data-review]) .termRow {
+    align-items: start;
+}
+
+.row:where([data-review]) .termRow > .pair {
+    padding: var(--space-4);
+}
+
+.termRow .reveal {
+    justify-content: space-between;
+    height: auto;
+    flex: 1;
+    min-width: 0;
+    min-height: var(--size-44);
+    white-space: normal;
+    padding: var(--space-4);
+    margin-inline-start: 0;
+}
+
+.reveal svg {
+    flex-shrink: 0;
+    color: var(--text-tertiary);
+}
+
+.row:where([data-review]) .details {
+    gap: var(--space-8);
+    margin-inline: var(--space-4);
+    padding-block: var(--space-4) var(--space-8);
+    overflow-wrap: anywhere;
+}
+
+.row:where([data-review]):has(.termRow > :nth-child(2)) .details {
+    margin-inline-start: calc(var(--size-28) + var(--space-12));
+}
+
+.row:where([data-review]) .exampleRow {
+    padding: var(--space-8) var(--space-12);
+    background: var(--background-subtle);
+    border-inline-start: var(--size-2) solid var(--primary-default);
+    border-radius: var(--radius-6);
+}
+
+.row:where([data-review]) .example {
+    border: 0;
+    padding: 0;
+}
+
+.row:where([data-review]) .secondary {
+    margin-top: var(--space-4);
+    color: var(--text-secondary);
+}
+
+.meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-8);
+    padding-block-end: var(--space-8);
+    color: var(--text-secondary);
+    font-size: var(--size-12);
+    font-weight: 600;
+}
+
+.languages {
+    border-radius: var(--radius-6);
+    padding: var(--space-2) var(--space-6);
+    background: var(--background-subtle);
+    text-transform: uppercase;
+}
+
+@media (pointer: coarse) {
+    .row:where([data-review]):has(.termRow > :nth-child(2)) .details {
+        margin-inline-start: calc(var(--size-44) + var(--space-12));
     }
 }

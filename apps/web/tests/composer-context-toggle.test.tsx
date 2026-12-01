@@ -44,6 +44,7 @@ it('the real Add context button opens then closes its popup without an outside-d
                     onDefaults={noop}
                     onSend={noop}
                     onStop={noop}
+                    onGenerateExercises={noop}
                     busy={false}
                     active={false}
                     hasDraft={false}
@@ -60,6 +61,13 @@ it('the real Add context button opens then closes its popup without an outside-d
             <Example />
         </QueryClientProvider>,
     );
+
+    for (const name of ['Response settings', 'Generate exercises']) {
+        const tool = screen.getByRole('button', { name });
+        fireEvent.focus(tool);
+        expect(await screen.findByRole('tooltip')).toHaveTextContent(name);
+        fireEvent.blur(tool);
+    }
 
     const toggle = screen.getByRole('button', { name: /^Add context/ });
     fireEvent.click(toggle);
@@ -88,4 +96,55 @@ it('the real Add context button opens then closes its popup without an outside-d
     await waitFor(() =>
         expect(toggle).toHaveAttribute('aria-expanded', 'false'),
     );
+});
+
+it('dismisses submit tooltips when sending disables or replaces their button', async () => {
+    const client = new QueryClient();
+    function composer(question: string, active = false) {
+        return (
+            <QueryClientProvider client={client}>
+                <I18nProvider locale='en' messages={en}>
+                    <ConversationComposer
+                        question={question}
+                        onQuestion={noop}
+                        attachments={[]}
+                        onRemove={noop}
+                        preferences={{}}
+                        onPreferences={noop}
+                        onDefaults={noop}
+                        onContext={noop}
+                        onSend={noop}
+                        onStop={noop}
+                        busy={false}
+                        active={active}
+                        hasDraft={false}
+                        useDraft={false}
+                        onUseDraft={noop}
+                        workspace
+                    />
+                </I18nProvider>
+            </QueryClientProvider>
+        );
+    }
+
+    const { rerender } = render(composer('My question'));
+    fireEvent.focus(screen.getByRole('button', { name: 'Send' }));
+    expect(await screen.findByRole('tooltip', { name: 'Send' })).toBeVisible();
+
+    rerender(composer('My question', true));
+    expect(screen.queryByRole('tooltip')).toBeNull();
+
+    fireEvent.mouseEnter(screen.getByRole('button', { name: 'Stop' }));
+    expect(await screen.findByRole('tooltip', { name: 'Stop' })).toBeVisible();
+
+    rerender(composer(''));
+    expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
+    expect(screen.queryByRole('tooltip')).toBeNull();
+
+    rerender(composer('Another question'));
+    fireEvent.focus(screen.getByRole('button', { name: 'Send' }));
+    expect(await screen.findByRole('tooltip', { name: 'Send' })).toBeVisible();
+
+    rerender(composer(''));
+    expect(screen.queryByRole('tooltip')).toBeNull();
 });

@@ -30,6 +30,7 @@ import {
 } from '../tutor-context/tutor-context';
 import { tutorShellCopy } from '../../shell-copy';
 import styles from '../../../styles/tutor-shell-common.module.css';
+import { WorkspaceTutorContext } from '../workspace-tutor-context/workspace-tutor-context';
 import { TutorMark } from '../tutor-mark/tutor-mark';
 
 export type TutorHeaderActions = {
@@ -47,6 +48,8 @@ export function TutorHeader({
     onPointerDown,
     workspace = false,
     embedded = false,
+    characters,
+    limit,
 }: {
     layout: ReturnType<typeof useTutorLayout>;
     context: TutorContextProps;
@@ -55,6 +58,8 @@ export function TutorHeader({
     onPointerDown: PointerEventHandler<HTMLDivElement>;
     workspace?: boolean;
     embedded?: boolean;
+    characters?: number | undefined;
+    limit?: number | undefined;
 }) {
     const { locale } = useI18n();
     const copy = tutorShellCopy(locale);
@@ -179,10 +184,18 @@ export function TutorHeader({
             )}
             <div className={styles.heading}>
                 <h2>{copy.title}</h2>
-                {!workspace && <TutorContext {...context} />}
+                {workspace ? (
+                    <WorkspaceTutorContext
+                        title={context.contextLabel}
+                        characters={characters}
+                        limit={limit}
+                    />
+                ) : (
+                    <TutorContext {...context} />
+                )}
             </div>
             <div className={styles.actions}>
-                {(!layout.mobile || workspace) && (
+                {!layout.mobile && (
                     <IconButton
                         variant='ghost'
                         size={buttonSize}

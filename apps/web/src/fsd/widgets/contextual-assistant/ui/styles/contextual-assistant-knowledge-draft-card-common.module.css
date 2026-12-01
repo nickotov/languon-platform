@@ -27,8 +27,10 @@
 .title {
     margin: var(--space-10) 0 var(--space-4);
     color: var(--text-primary);
-    font-size: var(--size-14);
-    font-weight: 600;
+    font-size: var(--size-16);
+    line-height: var(--size-24);
+    overflow-wrap: anywhere;
+    font-weight: 650;
 }
 .summary {
     margin: 0;

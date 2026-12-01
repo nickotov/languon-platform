@@ -1,0 +1,61 @@
+.frame {
+    min-width: 0;
+    background: var(--background-surface);
+    border: var(--size-1) solid var(--border-strong);
+    border-radius: var(--radius-16);
+    box-shadow: var(--elevation-sm);
+}
+
+.frame:focus-within {
+    border-color: var(--border-focus);
+    box-shadow: 0 0 0 var(--size-2) var(--primary-100);
+}
+
+.actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    padding: var(--space-4) var(--space-8) var(--space-8);
+}
+
+.tool {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--size-36);
+    height: var(--size-36);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-8);
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+
+.tool:hover {
+    background: var(--background-subtle);
+    color: var(--text-primary);
+}
+
+.tool:focus-visible {
+    outline: var(--size-2) solid var(--border-focus);
+    outline-offset: var(--size-1);
+}
+
+.tool:disabled {
+    color: var(--text-disabled);
+    cursor: not-allowed;
+}
+
+@media (min-width: 768px) {
+    span.selectionTrigger {
+        display: none;
+    }
+}
+
+@media (pointer: coarse), (max-width: 767px) {
+    .tool {
+        width: var(--size-44);
+        height: var(--size-44);
+    }
+}

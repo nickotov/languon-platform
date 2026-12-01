@@ -25,15 +25,10 @@
     min-width: 0;
 }
 
-.badge {
-    background: var(--background-subtle);
-    border-radius: var(--radius-full);
-    color: var(--text-secondary);
-    font-size: var(--size-12);
-    padding: var(--space-2) var(--space-8);
-}
-
 .applied {
+    border-radius: var(--radius-full);
+    background: var(--success-subtle);
+    padding: var(--space-4) var(--space-8);
     align-items: center;
     color: var(--success-default);
     display: inline-flex;

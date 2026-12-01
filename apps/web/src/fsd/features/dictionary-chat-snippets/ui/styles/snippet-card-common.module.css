@@ -1,8 +1,8 @@
 .snippet {
     min-width: 0;
     margin-block: var(--space-12);
-    border: var(--size-1) solid var(--border-strong);
-    border-radius: var(--radius-12);
+    border: var(--size-1) solid var(--border-default);
+    border-radius: var(--radius-16);
     background: var(--background-surface);
     color: var(--text-primary);
     overflow-wrap: anywhere;
@@ -21,7 +21,7 @@
     justify-content: flex-start;
     gap: var(--space-12);
     padding: var(--space-16);
-    border-radius: var(--radius-12);
+    border-radius: var(--radius-16);
     color: var(--text-primary);
     white-space: normal;
     text-align: start;
@@ -32,7 +32,7 @@
     flex-shrink: 0;
     width: var(--size-20);
     height: var(--size-20);
-    color: var(--text-secondary);
+    color: var(--primary-default);
 }
 
 .summaryCopy {
@@ -43,7 +43,7 @@
 }
 
 .title {
-    font-size: var(--size-14);
+    font-size: var(--size-16);
     font-weight: 650;
     line-height: 1.4;
 }
@@ -59,7 +59,7 @@
 
 .review {
     border-top: var(--size-1) solid var(--border-default);
-    border-radius: 0 0 var(--radius-12) var(--radius-12);
+    border-radius: 0 0 var(--radius-16) var(--radius-16);
     background: var(--background-surface);
 }
 

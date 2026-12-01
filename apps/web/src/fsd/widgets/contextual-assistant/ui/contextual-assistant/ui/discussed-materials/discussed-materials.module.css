@@ -1,0 +1,55 @@
+.sources {
+    display: grid;
+    gap: var(--space-4);
+    margin-block-start: var(--space-8);
+    min-width: 0;
+}
+.label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-6);
+    border-radius: var(--radius-8);
+    background: var(--background-subtle);
+    color: var(--text-secondary);
+    padding: var(--space-4) var(--space-8);
+    max-width: 100%;
+    width: fit-content;
+    font-size: var(--size-12);
+    line-height: var(--size-20);
+}
+.label :where(svg) {
+    flex-shrink: 0;
+}
+.source :where(summary) {
+    cursor: pointer;
+    list-style: none;
+}
+.source :where(summary)::-webkit-details-marker {
+    display: none;
+}
+.source :where(summary:focus-visible) {
+    outline: var(--size-2) solid var(--border-focus);
+}
+.source[open] .chevron {
+    transform: rotate(180deg);
+}
+.excerpts {
+    display: grid;
+    gap: var(--space-8);
+    margin-block: var(--space-8);
+}
+.passage {
+    border-inline-start: var(--size-2) solid var(--border-default);
+    padding-inline: var(--space-12);
+    margin: 0;
+}
+.passage p {
+    margin: 0;
+    white-space: pre-wrap;
+    font-size: var(--size-14);
+    line-height: var(--size-20);
+}
+.passage .translation {
+    color: var(--text-secondary);
+    margin-top: var(--space-4);
+}

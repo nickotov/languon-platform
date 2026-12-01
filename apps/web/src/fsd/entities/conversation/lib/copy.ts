@@ -11,9 +11,9 @@ const en = {
     chargedCredits: 'Charged credits',
 
     generationFailed:
-        'AI could not complete this response. Your message is saved. You can retry.',
+        'AI could not complete this response. Your message is saved.',
     generationInvalidOutput:
-        'The assistant produced a response we couldn’t use. Your message is saved. Try again or send a rephrased request.',
+        'The response could not be displayed. Your message is saved.',
     generationScopeChanged:
         'The assistant couldn’t complete the full request within the available limits. You can ask for one part at a time.',
     generationOutcomeUnknown:
@@ -38,11 +38,6 @@ const en = {
     exampleTranslation: 'Example translation',
     emptyField: 'Not provided',
 
-    reading: 'Reading source material',
-    preparingNote: 'Preparing Knowledge draft',
-    toolFailed: 'Could not finish',
-    toolDone: 'Complete',
-
     title: 'Language assistant',
     open: 'Ask about this',
     close: 'Close chat',
@@ -59,6 +54,7 @@ const en = {
     stop: 'Stop',
     retry: 'Retry response',
     incomplete: 'Incomplete response',
+    stopped: 'Response stopped',
     running: 'Preparing response…',
     failed: 'The response could not finish.',
     reconnecting:
@@ -122,10 +118,9 @@ const ru: Copy = {
     outputTokens: 'Выходные токены',
     chargedCredits: 'Списано кредитов',
 
-    generationFailed:
-        'ИИ не смог завершить ответ. Ваше сообщение сохранено. Можно повторить попытку.',
+    generationFailed: 'Ответ прервался. Ваше сообщение сохранено.',
     generationInvalidOutput:
-        'Ассистент подготовил ответ, который не удалось использовать. Ваше сообщение сохранено. Повторите попытку или отправьте запрос с другой формулировкой.',
+        'Не удалось показать ответ. Ваше сообщение сохранено.',
     generationScopeChanged:
         'Ассистент не смог выполнить весь запрос в пределах доступных лимитов. Можно попросить подготовить одну часть за раз.',
     generationOutcomeUnknown:
@@ -150,11 +145,6 @@ const ru: Copy = {
     exampleTranslation: 'Перевод примера',
     emptyField: 'Не заполнено',
 
-    reading: 'Чтение материала',
-    preparingNote: 'Подготовка черновика заметки',
-    toolFailed: 'Не удалось завершить',
-    toolDone: 'Готово',
-
     title: 'Языковой помощник',
     open: 'Обсудить',
     close: 'Закрыть чат',
@@ -171,6 +161,7 @@ const ru: Copy = {
     stop: 'Остановить',
     retry: 'Повторить ответ',
     incomplete: 'Незавершённый ответ',
+    stopped: 'Ответ остановлен',
     running: 'Подготовка ответа…',
     failed: 'Не удалось завершить ответ.',
     reconnecting:
@@ -231,10 +222,9 @@ const es: Copy = {
     outputTokens: 'Tokens de salida',
     chargedCredits: 'Créditos cobrados',
 
-    generationFailed:
-        'La IA no pudo completar esta respuesta. Tu mensaje está guardado. Puedes volver a intentarlo.',
+    generationFailed: 'La respuesta se interrumpió. Tu mensaje está guardado.',
     generationInvalidOutput:
-        'El asistente generó una respuesta que no pudimos usar. Tu mensaje está guardado. Vuelve a intentarlo o reformula la petición y envíala de nuevo.',
+        'No se pudo mostrar la respuesta. Tu mensaje está guardado.',
     generationScopeChanged:
         'El asistente no pudo completar toda la solicitud dentro de los límites disponibles. Puedes pedir una parte a la vez.',
     generationOutcomeUnknown:
@@ -260,11 +250,6 @@ const es: Copy = {
     exampleTranslation: 'Traducción del ejemplo',
     emptyField: 'Sin contenido',
 
-    reading: 'Leyendo el material',
-    preparingNote: 'Preparando el borrador de nota',
-    toolFailed: 'No se pudo completar',
-    toolDone: 'Completado',
-
     title: 'Asistente de idiomas',
     open: 'Consultar',
     close: 'Cerrar chat',
@@ -281,6 +266,7 @@ const es: Copy = {
     stop: 'Detener',
     retry: 'Reintentar respuesta',
     incomplete: 'Respuesta incompleta',
+    stopped: 'Respuesta detenida',
     running: 'Preparando respuesta…',
     failed: 'No se pudo completar la respuesta.',
     reconnecting:
@@ -343,9 +329,9 @@ const fr: Copy = {
     chargedCredits: 'Crédits facturés',
 
     generationFailed:
-        'L’IA n’a pas pu terminer cette réponse. Votre message est conservé. Vous pouvez réessayer.',
+        'La réponse a été interrompue. Votre message est conservé.',
     generationInvalidOutput:
-        'L’assistant a généré une réponse que nous n’avons pas pu utiliser. Votre message est conservé. Réessayez ou reformulez votre demande et envoyez-la à nouveau.',
+        'La réponse ne peut pas être affichée. Votre message est conservé.',
     generationScopeChanged:
         'L’assistant n’a pas pu traiter toute la demande dans les limites disponibles. Vous pouvez demander une partie à la fois.',
     generationOutcomeUnknown:
@@ -371,11 +357,6 @@ const fr: Copy = {
     exampleTranslation: 'Traduction de l’exemple',
     emptyField: 'Non renseigné',
 
-    reading: 'Lecture du contenu',
-    preparingNote: 'Préparation du brouillon de note',
-    toolFailed: 'Impossible de terminer',
-    toolDone: 'Terminé',
-
     title: 'Assistant linguistique',
     open: 'En discuter',
     close: 'Fermer le chat',
@@ -392,6 +373,7 @@ const fr: Copy = {
     stop: 'Arrêter',
     retry: 'Réessayer la réponse',
     incomplete: 'Réponse incomplète',
+    stopped: 'Réponse interrompue',
     running: 'Préparation de la réponse…',
     failed: 'La réponse n’a pas pu être terminée.',
     reconnecting:

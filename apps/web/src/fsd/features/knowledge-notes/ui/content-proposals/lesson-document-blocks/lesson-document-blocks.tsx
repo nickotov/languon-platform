@@ -15,9 +15,11 @@ export function LessonDocumentBlocks({
     body,
     dependencies,
     playback,
+    headingInPanel = false,
     audioUrls,
 }: {
     body: KnowledgeBody;
+    headingInPanel?: boolean;
     dependencies?: LearningBlock[] | undefined;
     audioUrls?: Record<string, string> | undefined;
     playback?: LearningBlockPlayback | undefined;
@@ -58,6 +60,9 @@ export function LessonDocumentBlocks({
         return {
             scope: `${scope}-${block.id}`,
             disclosureOnly: true,
+            variant:
+                block.type === 'vocabulary' ? ('review' as const) : undefined,
+            hideHeading: headingInPanel && block.type === 'vocabulary',
             playback,
             audioUrl: assetId ? audioUrls?.[assetId] : undefined,
             hintTranscript: source.transcript,

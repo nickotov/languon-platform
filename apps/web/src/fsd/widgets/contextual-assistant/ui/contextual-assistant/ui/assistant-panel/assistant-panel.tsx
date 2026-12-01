@@ -62,8 +62,10 @@ export function AssistantPanel(props: AssistantPanelProps) {
     const renderPreparedLesson: PreparedLessonRenderer = (
         body,
         dependencies,
+        headingInPanel = false,
     ) => (
         <PreparedLessonDocument
+            headingInPanel={headingInPanel}
             body={body}
             dependencies={dependencies}
             noteId={props.source.id}

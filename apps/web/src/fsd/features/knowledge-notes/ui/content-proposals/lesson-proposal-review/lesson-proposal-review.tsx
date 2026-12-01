@@ -1,47 +1,45 @@
 'use client';
 
 import { useMemo, type ReactNode } from 'react';
-import { Check, ListEnd, TextCursorInput } from 'lucide-react';
+import { Check, ListEnd, MousePointer2, TextCursorInput } from 'lucide-react';
 import type { KnowledgeContentProposal } from '@languon/contracts';
-import { Button, PanelPage, useCompanionLayout } from '@/fsd/shared/ui';
+import {
+    Button,
+    IconButton,
+    PanelPage,
+    useCompanionLayout,
+} from '@/fsd/shared/ui';
 import { ProposalMentionActions } from '../proposal-mention-actions/proposal-mention-actions';
 import type { GeneratedBlockReference } from '../../../lib/generated-block-references';
 import type { LearningBlockPlayback } from '@/fsd/entities/learning-blocks';
 import { useI18n } from '@/fsd/shared/i18n';
 import { contentProposalLabels } from '../../../lib/content-proposal-labels';
-import type { useInsertLessonCopy } from '../../../hooks/use-insert-lesson-copy';
+import type { LessonPlacementApplication } from './types';
 import { LessonDocumentBlocks } from '../lesson-document-blocks/lesson-document-blocks';
+import { LessonInsertNotice } from '../lesson-insert-notice/lesson-insert-notice';
 import {
-    LessonInsertNotice,
-    type LessonInsertFeedback,
-} from '../lesson-insert-notice/lesson-insert-notice';
+    buildSections,
+    lessonPartKindLabels,
+} from '../../../lib/lesson-review-sections';
 import styles from './lesson-proposal-review.module.css';
 
-type Application = LessonInsertFeedback &
-    Pick<
-        ReturnType<typeof useInsertLessonCopy>,
-        | 'canInsertLesson'
-        | 'canInsertLessonAtCursor'
-        | 'insertLesson'
-        | 'isPartPresent'
-    >;
-
-import { buildSections } from '../../../lib/lesson-review-sections';
 export function LessonProposalReview({
     proposal,
     application,
     sources = [],
     onMention,
     materialActions,
+    materialNotice,
     onClose,
     playback,
     audioUrls,
 }: {
     proposal: KnowledgeContentProposal;
-    application: Application;
+    application: LessonPlacementApplication;
     sources?: GeneratedBlockReference[];
     onMention?: ((source: GeneratedBlockReference) => void) | undefined;
     materialActions?: ReactNode;
+    materialNotice?: ReactNode;
     audioUrls?: Record<string, string> | undefined;
     playback?: LearningBlockPlayback | undefined;
     onClose(): void;
@@ -57,17 +55,23 @@ export function LessonProposalReview({
         () => buildSections(proposal),
         [proposal],
     );
-    const allPresent = sections.every((part) =>
-        application.isPartPresent(part.taskId),
-    );
-    const kindLabels = {
-        prose: labels.reading,
-        audio: labels.listening,
-        exercises: labels.exercises,
-        grammar: labels.grammar,
-        vocabulary: labels.vocabulary,
-        'bilingual-text': labels.bilingualText,
-    };
+    const singlePart = sections.length === 1;
+    const namedBlock =
+        singlePart &&
+        sourceBlocks.length === 1 &&
+        sourceBlocks[0]?.title?.trim();
+    const allPresent =
+        !application.wrongBranch &&
+        Boolean(sections.length) &&
+        sections.every((part) => application.isPartPresent(part.taskId));
+    const canChoosePosition =
+        obscured &&
+        !proposal.target &&
+        !allPresent &&
+        !application.busy &&
+        application.canInsertLesson &&
+        application.canInsertLessonAtCursor;
+    const kindLabels = lessonPartKindLabels(labels);
 
     function choosePosition() {
         if (!layout) {
@@ -104,74 +108,118 @@ export function LessonProposalReview({
             void application.insertLesson(taskId, 'end');
         }
 
+        const cursorLabel =
+            taskId || singlePart ? labels.insertHere : labels.remainingHere;
+        const endLabel =
+            taskId || singlePart ? labels.insertAtEnd : labels.remainingEnd;
+
         return (
-            <div className={styles.actions}>
-                <Button
+            <>
+                {taskId ? (
+                    <IconButton
+                        size='compact'
+                        variant='ghost'
+                        label={endLabel}
+                        disabled={disabled}
+                        onClick={appendToEnd}
+                    >
+                        <ListEnd size={16} aria-hidden />
+                    </IconButton>
+                ) : (
+                    <Button
+                        size='compact'
+                        disabled={disabled}
+                        onClick={appendToEnd}
+                        leadingIcon={<ListEnd size={16} aria-hidden />}
+                    >
+                        {endLabel}
+                    </Button>
+                )}
+                <IconButton
                     size='compact'
-                    variant='secondary'
-                    leadingIcon={<TextCursorInput size={14} aria-hidden />}
+                    variant='ghost'
+                    label={cursorLabel}
                     disabled={disabled || !application.canInsertLessonAtCursor}
                     onClick={insertAtCursor}
                 >
-                    {taskId ? labels.insertHere : labels.remainingHere}
-                </Button>
-                <Button
-                    size='compact'
-                    variant='secondary'
-                    leadingIcon={<ListEnd size={14} aria-hidden />}
-                    disabled={disabled}
-                    onClick={appendToEnd}
-                >
-                    {taskId ? labels.insertAtEnd : labels.remainingEnd}
-                </Button>
-            </div>
+                    <TextCursorInput size={16} aria-hidden />
+                </IconButton>
+            </>
         );
     }
 
+    const presentBadge = (
+        <span className={styles.present} role='status'>
+            <Check size={14} aria-hidden />
+            {labels.inDocument}
+        </span>
+    );
+
     return (
         <PanelPage
-            title={labels.reviewTitle}
+            title={namedBlock || labels.reviewTitle}
+            regionLabel={labels.reviewTitle}
             backLabel={labels.backToChat}
             onBack={onClose}
             footer={
                 <>
                     <LessonInsertNotice application={application} />
-                    {materialActions}
-                    {!proposal.target && placementActions()}
+                    {materialNotice}
+                    <div className={styles.actions}>
+                        {allPresent && presentBadge}
+                        {!proposal.target && !allPresent && placementActions()}
+                        {materialActions}
+                        {singlePart && (
+                            <ProposalMentionActions
+                                sources={sources}
+                                onMention={onMention}
+                            />
+                        )}
+                        {canChoosePosition && (
+                            <IconButton
+                                size='compact'
+                                variant='ghost'
+                                label={labels.choosePosition}
+                                onClick={choosePosition}
+                            >
+                                <MousePointer2 size={16} aria-hidden />
+                            </IconButton>
+                        )}
+                    </div>
                 </>
             }
         >
-            {obscured && (
-                <Button variant='ghost' size='compact' onClick={choosePosition}>
-                    {labels.choosePosition}
-                </Button>
-            )}
             {sections.map((part) => (
                 <section
                     className={styles.part}
+                    data-vocabulary={part.kind === 'vocabulary' || undefined}
                     key={part.taskId}
                     data-lesson-part={part.taskId}
                     aria-label={kindLabels[part.kind]}
                 >
-                    <header className={styles.partHeader}>
-                        <h3>{kindLabels[part.kind]}</h3>
-                        {application.isPartPresent(part.taskId) && (
-                            <span className={styles.present}>
-                                <Check size={14} aria-hidden />
-                                {labels.inDocument}
-                            </span>
-                        )}
-                        <ProposalMentionActions
-                            sources={sources.filter((source) =>
-                                part.body.document.content.some(
-                                    (node) =>
-                                        node.attrs?.block?.id === source.id,
-                                ),
-                            )}
-                            onMention={onMention}
-                        />
-                    </header>
+                    {!singlePart && (
+                        <header className={styles.partHeader}>
+                            <h3>{kindLabels[part.kind]}</h3>
+                            {!application.wrongBranch &&
+                                application.isPartPresent(part.taskId) &&
+                                !allPresent &&
+                                presentBadge}
+                            {!proposal.target &&
+                                !application.isPartPresent(part.taskId) &&
+                                placementActions(part.taskId)}
+                            <ProposalMentionActions
+                                sources={sources.filter((source) =>
+                                    part.body.document.content.some(
+                                        (node) =>
+                                            node.attrs?.block?.id === source.id,
+                                    ),
+                                )}
+                                onMention={onMention}
+                            />
+                        </header>
+                    )}
                     <LessonDocumentBlocks
+                        headingInPanel={Boolean(namedBlock)}
                         body={part.body}
                         dependencies={part.dependencies}
                         audioUrls={audioUrls}
@@ -182,8 +230,6 @@ export function LessonProposalReview({
                             {labels.includedSources}
                         </p>
                     )}
-
-                    {!proposal.target && placementActions(part.taskId)}
                 </section>
             ))}
             {proposal.dependencies?.length ? (

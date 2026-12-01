@@ -51,13 +51,14 @@ it('reconciles once after a rejected version and retries only with a fresh revis
         .fn()
         .mockRejectedValueOnce(new Error('offline'))
         .mockResolvedValueOnce(3);
+    const onInserted = vi.fn();
     const { result } = renderHook(() => {
         const [version, setVersion] = useState(2);
 
         return useInsertLessonCopy({
             proposal,
             disabled: false,
-            onApplied: vi.fn(),
+            onApplied: onInserted,
             context: {
                 branchId,
                 branchVersion: version,
@@ -86,10 +87,7 @@ it('reconciles once after a rejected version and retries only with a fresh revis
         apply.mock.calls[1]?.[6]?.requestId,
     );
 
-    expect(result.current.lessonInsertStatus).toEqual({
-        taskId: 'reading',
-        placement: 'end',
-    });
+    expect(onInserted).toHaveBeenCalledOnce();
 
     apply.mockRestore();
 });

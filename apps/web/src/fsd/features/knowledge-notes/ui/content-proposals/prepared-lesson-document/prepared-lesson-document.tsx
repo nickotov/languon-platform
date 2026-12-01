@@ -10,11 +10,13 @@ import { listeningSourceBlocks } from '../../../lib/listening-source-blocks';
 export function PreparedLessonDocument({
     body,
     dependencies,
+    headingInPanel = false,
     noteId,
     actorId,
     requestWithSession,
 }: {
     body: KnowledgeBody;
+    headingInPanel?: boolean;
     dependencies?: LearningBlock[] | undefined;
 } & Pick<
     KnowledgeAudioUrlsOptions,
@@ -41,6 +43,7 @@ export function PreparedLessonDocument({
         <LessonDocumentBlocks
             body={body}
             dependencies={dependencies}
+            headingInPanel={headingInPanel}
             audioUrls={urls}
         />
     );

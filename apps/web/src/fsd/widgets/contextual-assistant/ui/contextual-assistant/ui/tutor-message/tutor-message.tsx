@@ -2,7 +2,7 @@ import { memo } from 'react';
 import { canUseResponseInDocument } from '../../../../lib/response-document-use';
 import { MessageBlockReferences } from '../block-reference-controls';
 import type { TutorMessageProps } from './types';
-import { BookOpen, Check } from 'lucide-react';
+import { BookOpen } from 'lucide-react';
 import { KnowledgeContentProposalsForTurn } from '@/fsd/features/knowledge-notes';
 import { DictionarySnippetsForTurn } from '@/fsd/features/dictionary-chat-snippets';
 import { conversationCopy, CopiedMaterial } from '@/fsd/entities/conversation';
@@ -11,7 +11,8 @@ import { Button } from '@/fsd/shared/ui';
 import { ResponseLimitNotice } from '../response-limit-notice/response-limit-notice';
 import { ResponseActions } from '../response-actions/response-actions';
 import { promptCopy } from '../../../../lib/prompt-copy';
-import { messagesCopy } from '../../../../lib/messages-copy';
+import { lessonReadyReceipts } from '../../../../lib/lesson-receipt';
+import { DiscussedMaterials } from '../discussed-materials/discussed-materials';
 import { ConversationErrorNotice } from '../conversation-error-notice/conversation-error-notice';
 import { PromptMessage } from '../prompt-message/prompt-message';
 import { ChatMarkdown } from '../chat-markdown/chat-markdown';
@@ -49,7 +50,6 @@ export const TutorMessage = memo(function TutorMessage({
 }: TutorMessageProps) {
     const { locale } = useI18n();
     const copy = conversationCopy(locale);
-    const labels = messagesCopy(locale);
     const canonical = message.metadata;
     const streaming = Boolean(
         active &&
@@ -71,20 +71,15 @@ export const TutorMessage = memo(function TutorMessage({
     const materials = message.parts.filter(
         (part) => part.type === 'data-material',
     );
-    const tools = message.parts.filter(
-        (part) =>
-            part.type === 'tool-read_source_context' ||
-            part.type === 'tool-propose_knowledge_note' ||
-            part.type === 'tool-propose_learning_content' ||
-            part.type === 'tool-propose_dictionary_snippet' ||
-            part.type === 'tool-read_dictionary_snippet',
-    );
     const complete = !isUser && canonical.status === 'complete';
     const hasContentProposal = canonical.toolCalls.some(
         (tool) =>
             tool.name === 'propose_learning_content' &&
             tool.state === 'succeeded',
     );
+    const showAnswer =
+        Boolean(text) &&
+        !(lesson && hasContentProposal && lessonReadyReceipts.has(text));
     const generationRun = Boolean(turn?.generationRunId);
     const canUseInDocument =
         !generationRun && canUseResponseInDocument(canonical);
@@ -97,14 +92,20 @@ export const TutorMessage = memo(function TutorMessage({
         !generationRun &&
         (turn?.status === 'failed' || turn?.status === 'cancelled');
 
+    const failedActionOnly =
+        complete &&
+        !failed &&
+        !lesson &&
+        !text &&
+        canonical.toolCalls.some((tool) => tool.state === 'failed');
+
     if (
         !isUser &&
         !failed &&
         !lesson &&
         canonical.status === 'streaming' &&
         !text &&
-        !materials.length &&
-        !tools.length
+        !materials.length
     ) {
         return null;
     }
@@ -143,64 +144,16 @@ export const TutorMessage = memo(function TutorMessage({
                         attachments={copiedAttachments}
                     />
                 )}
-                {materials.length > 0 && !workspaceMaterials && (
+                {isUser && materials.length > 0 && !workspaceMaterials && (
                     <details className={styles.materials}>
                         <summary>
-                            {isUser ? copy.copied : copy.material} ·{' '}
-                            {materials.length}
+                            {copy.copied} · {materials.length}
                         </summary>
-                        {!isUser && (
-                            <p className={styles.notice}>{labels.materials}</p>
-                        )}
-                        {materials.map(({ data: item }) => (
-                            <CopiedMaterial
-                                key={item.id}
-                                attachment={item}
-                                caption={item.label}
-                            />
+                        {copiedAttachments.map((item) => (
+                            <CopiedMaterial key={item.id} attachment={item} />
                         ))}
                     </details>
                 )}
-                {!isUser &&
-                    tools.map((tool) => {
-                        const finished = tool.state === 'output-available';
-                        if (
-                            lesson &&
-                            finished &&
-                            tool.type === 'tool-propose_learning_content'
-                        ) {
-                            return null;
-                        }
-
-                        const error = tool.state === 'output-error';
-                        let name = copy.preparingNote;
-                        if (tool.type === 'tool-read_source_context') {
-                            name = copy.reading;
-                        }
-
-                        if (tool.type === 'tool-propose_learning_content') {
-                            name = labels.preparingBlocks;
-                        }
-
-                        if (tool.type === 'tool-propose_dictionary_snippet') {
-                            name = labels.preparingCards;
-                        }
-
-                        if (tool.type === 'tool-read_dictionary_snippet') {
-                            name = labels.readingSnippet;
-                        }
-
-                        const state = error ? copy.toolFailed : copy.running;
-
-                        return (
-                            <p key={tool.toolCallId} className={styles.notice}>
-                                {finished ? (
-                                    <Check size={14} aria-hidden='true' />
-                                ) : null}
-                                {name} · {finished ? copy.toolDone : state}
-                            </p>
-                        );
-                    })}
                 {isUser ? (
                     <p className={styles.user} dir='auto'>
                         <PromptMessage
@@ -209,11 +162,20 @@ export const TutorMessage = memo(function TutorMessage({
                             locale={locale}
                         />
                     </p>
-                ) : (
+                ) : showAnswer ? (
                     <ChatMarkdown
                         content={displayedText}
                         streaming={streaming}
                         workspace={Boolean(onAcceptWorkspaceProposal)}
+                    />
+                ) : null}
+                {failedActionOnly && (
+                    <p className={styles.notice}>{copy.failed}</p>
+                )}
+                {!isUser && materials.length > 0 && (
+                    <DiscussedMaterials
+                        attachments={copiedAttachments}
+                        blocks={blocks}
                     />
                 )}
                 {complete &&
@@ -274,29 +236,6 @@ export const TutorMessage = memo(function TutorMessage({
                 {!isUser && (
                     <DictionarySnippetsForTurn turnId={canonical.turnId} />
                 )}
-                {(incomplete || failedBeforeAnswer) && (
-                    <section
-                        aria-label={failureLabel}
-                        className={styles.incomplete}
-                    >
-                        <span className={styles.notice}>{copy.incomplete}</span>
-                        {turn.status === 'failed' ? (
-                            <ConversationErrorNotice
-                                failedTurnCode={turn.failureCode}
-                                onRetry={retry}
-                                disabled={active}
-                            />
-                        ) : (
-                            <Button
-                                variant='secondary'
-                                onClick={retry}
-                                disabled={active}
-                            >
-                                {copy.retry}
-                            </Button>
-                        )}
-                    </section>
-                )}
                 {complete &&
                     !generationRun &&
                     turn?.outputLimitReached &&
@@ -324,7 +263,7 @@ export const TutorMessage = memo(function TutorMessage({
                             onReviewingProposal={onReviewingProposal}
                         />
                     )}
-                {complete && (
+                {complete && showAnswer && (
                     <div className={styles.actions}>
                         <ResponseActions
                             text={text}
@@ -337,6 +276,32 @@ export const TutorMessage = memo(function TutorMessage({
                     </div>
                 )}
             </div>
+            {(incomplete || failedBeforeAnswer) && (
+                <section
+                    aria-label={failureLabel}
+                    className={styles.incomplete}
+                >
+                    {turn.status === 'cancelled' && (
+                        <span className={styles.notice}>{copy.stopped}</span>
+                    )}
+                    {turn.status === 'failed' ? (
+                        <ConversationErrorNotice
+                            failedTurnCode={turn.failureCode}
+                            onRetry={retry}
+                            disabled={active}
+                        />
+                    ) : (
+                        <Button
+                            variant='quiet'
+                            size='compact'
+                            onClick={retry}
+                            disabled={active}
+                        >
+                            {copy.retry}
+                        </Button>
+                    )}
+                </section>
+            )}
         </article>
     );
 });

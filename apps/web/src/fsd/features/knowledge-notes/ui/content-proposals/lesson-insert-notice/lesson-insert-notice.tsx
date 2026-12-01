@@ -2,7 +2,6 @@ import { Button, InlineAlert } from '@/fsd/shared/ui';
 import { useI18n } from '@/fsd/shared/i18n';
 import { contentProposalLabels } from '../../../lib/content-proposal-labels';
 import type { useInsertLessonCopy } from '../../../hooks/use-insert-lesson-copy';
-import styles from './lesson-insert-notice.module.css';
 
 export type LessonInsertFeedback = Pick<
     ReturnType<typeof useInsertLessonCopy>,
@@ -11,7 +10,6 @@ export type LessonInsertFeedback = Pick<
     | 'wrongBranch'
     | 'isStale'
     | 'cursorUnavailable'
-    | 'lessonInsertStatus'
     | 'canRefreshLessonDraft'
     | 'refreshLessonDraft'
 >;
@@ -62,9 +60,5 @@ export function LessonInsertNotice({
         return <InlineAlert tone='error'>{labels.error}</InlineAlert>;
     }
 
-    return application.lessonInsertStatus ? (
-        <p className={styles.feedback} role='status'>
-            {labels.applied}
-        </p>
-    ) : null;
+    return null;
 }

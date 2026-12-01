@@ -1,0 +1,39 @@
+.workspaceContextRow {
+    display: flex;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.workspaceContextRow > span {
+    min-width: 0;
+}
+
+.workspaceContext {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    margin: 0;
+    min-width: 0;
+    font-size: var(--size-12);
+    line-height: var(--size-16);
+    color: var(--text-secondary);
+    border-radius: var(--radius-4);
+}
+
+.workspaceContext svg {
+    flex-shrink: 0;
+}
+
+.workspaceContext span {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.workspaceContext:focus-visible {
+    outline: var(--size-2) solid var(--border-focus);
+}
+
+.workspaceContextRow:where([data-over-limit='true']) .workspaceContext {
+    color: var(--danger-default);
+}

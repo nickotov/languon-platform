@@ -1,5 +1,11 @@
-import { Maximize2, RotateCcw } from 'lucide-react';
-import { Button } from '@/fsd/shared/ui';
+import {
+    Copy,
+    ExternalLink,
+    RotateCcw,
+    TextCursorInput,
+    X,
+} from 'lucide-react';
+import { Button, IconButton } from '@/fsd/shared/ui';
 import { useI18n } from '@/fsd/shared/i18n';
 import type { useApplyContentProposal } from '../../../hooks/use-apply-content-proposal';
 import { contentProposalLabels } from '../../../lib/content-proposal-labels';
@@ -41,10 +47,14 @@ export function ContentProposalActions({
 
     return (
         <footer className={styles.footer}>
+            <Button size='compact' onClick={openReview}>
+                {labels.review}
+            </Button>
             {canApply && (
                 <Button
                     type='button'
                     size='compact'
+                    variant='secondary'
                     onClick={apply}
                     disabled={disabled}
                     loading={busy}
@@ -58,26 +68,26 @@ export function ContentProposalActions({
                 </Button>
             )}
             {canInsertAtCursor && (
-                <Button
-                    type='button'
+                <IconButton
+                    label={labels.addAtCursor}
                     size='compact'
-                    variant='secondary'
+                    variant='ghost'
                     onClick={addAtCursor}
                     disabled={disabled || busy}
                 >
-                    {labels.addAtCursor}
-                </Button>
+                    <TextCursorInput size={16} aria-hidden />
+                </IconButton>
             )}
             {!isApplied && (
-                <Button
-                    type='button'
+                <IconButton
+                    label={labels.dismiss}
                     size='compact'
                     variant='ghost'
                     onClick={dismiss}
                     disabled={disabled || busy}
                 >
-                    {labels.dismiss}
-                </Button>
+                    <X size={16} aria-hidden />
+                </IconButton>
             )}
             {isStale && !wrongBranch && (
                 <Button
@@ -103,37 +113,28 @@ export function ContentProposalActions({
                 </Button>
             )}
             {application.canCopyVersion && !isStale && (
-                <Button
-                    type='button'
+                <IconButton
+                    label={labels.copyVersion}
+                    showTooltipWhenDisabled
                     size='compact'
-                    variant='secondary'
+                    variant='ghost'
                     loading={busy}
                     disabled={disabled}
                     onClick={addSeparately}
                 >
-                    {labels.copyVersion}
-                </Button>
+                    <Copy size={16} aria-hidden />
+                </IconButton>
             )}
             {isApplied && (
-                <Button
-                    type='button'
+                <IconButton
+                    label={labels.showInSheet}
                     size='compact'
-                    variant='secondary'
+                    variant='ghost'
                     onClick={showInSheet}
                 >
-                    {labels.showInSheet}
-                </Button>
+                    <ExternalLink size={16} aria-hidden />
+                </IconButton>
             )}
-            <Button
-                type='button'
-                size='compact'
-                variant='ghost'
-                className={styles.reviewButton}
-                onClick={openReview}
-                leadingIcon={<Maximize2 size={14} aria-hidden='true' />}
-            >
-                {labels.review}
-            </Button>
         </footer>
     );
 }

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Check, Copy, NotebookPen } from 'lucide-react';
 import { conversationCopy } from '@/fsd/entities/conversation';
 import { useI18n } from '@/fsd/shared/i18n';
-import { Button } from '@/fsd/shared/ui';
+import { IconButton } from '@/fsd/shared/ui';
 import { messagesCopy } from '../../../../lib/messages-copy';
 import styles from '../../../styles/contextual-assistant-conversation-messages-common.module.css';
 
@@ -42,27 +42,22 @@ export function ResponseActions({
 
     return (
         <>
-            <Button
-                type='button'
-                variant='quiet'
+            <IconButton
+                variant='ghost'
                 size='compact'
-                desktopIconOnly
-                className={styles.quiet}
-                leadingIcon={copyIcon}
+                label={copyLabel}
+                icon={copyIcon}
                 onClick={copyAnswer}
-            >
-                {copyLabel}
-            </Button>
+            />
             {showPropose && (
-                <button
-                    type='button'
-                    className={styles.quiet}
+                <IconButton
+                    variant='ghost'
+                    size='compact'
+                    label={copy.propose}
+                    icon={<NotebookPen size={14} aria-hidden />}
                     onClick={onPropose}
                     disabled={disabled}
-                >
-                    <NotebookPen size={14} aria-hidden='true' />
-                    {copy.propose}
-                </button>
+                />
             )}
             {copyError && (
                 <p role='status' className={styles.notice}>

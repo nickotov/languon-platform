@@ -72,3 +72,56 @@ export const LearnerQuestion: Story = {
         },
     },
 };
+const blockId = 'c94a9088-485b-4ce0-83ec-573e2f10c963';
+const passageId = '1c64794c-ced7-4461-a773-985b70bf1d5e';
+const sourceTitle = 'La démocratie française aujourd’hui';
+const attachments = [
+    {
+        id: blockId,
+        label: `Learning block ${blockId} (bilingual-text)`,
+        content: JSON.stringify({
+            id: blockId,
+            type: 'bilingual-text',
+            title: sourceTitle,
+            language: 'fr',
+        }),
+    },
+    {
+        id: passageId,
+        label: `Block ${blockId}; segment ${passageId}`,
+        content: JSON.stringify({
+            blockId,
+            segment: { text: 'Les citoyens élisent leurs représentants.' },
+            translations: [
+                {
+                    language: 'ru',
+                    text: 'Граждане избирают своих представителей.',
+                },
+            ],
+        }),
+    },
+];
+
+export const ReplyWithSource: Story = {
+    args: {
+        message: {
+            ...meta.args.message,
+            metadata: {
+                ...meta.args.message.metadata,
+                content: 'Les citoyens participent aux élections.',
+                attachments,
+            },
+            parts: [
+                {
+                    type: 'text',
+                    text: 'Les citoyens participent aux élections.',
+                },
+                ...attachments.map((data) => ({
+                    type: 'data-material' as const,
+                    id: data.id,
+                    data,
+                })),
+            ],
+        },
+    },
+};

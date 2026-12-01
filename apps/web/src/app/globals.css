@@ -87,7 +87,7 @@
     --background-surface: #ffffff;
     --background-subtle: #f1f3f6;
     --background-elevated: #ffffff;
-    --background-assistant: #f0f2f8;
+    --background-assistant: var(--background-canvas);
     --background-canvas-dark: #121417;
     --background-surface-dark: #1b1e24;
     --background-subtle-dark: #171a20;

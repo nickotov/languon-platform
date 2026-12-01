@@ -1,14 +1,7 @@
-import {
-    BookOpen,
-    AudioLines,
-    CheckCircle2,
-    Square,
-    Pencil,
-    Play,
-    LoaderCircle,
-} from 'lucide-react';
+import { LessonRunHeading } from './ui/lesson-run-heading/lesson-run-heading';
+import { BookOpen, Square, Pencil, Play } from 'lucide-react';
 import type { LessonRunCardProps } from './types';
-import { Button } from '@/fsd/shared/ui';
+import { Badge, Button, IconButton } from '@/fsd/shared/ui';
 import { useI18n } from '@/fsd/shared/i18n';
 import {
     continueActionLabel,
@@ -65,13 +58,10 @@ export function LessonRunCard({
                 run.failure.admissionReason === 'recording-too-long')) ||
         (run.failure?.code === 'provider-rejected' &&
             run.failure.finishReason === 'content-filter');
-    const partial = run.tasks.find(
-        (task) =>
-            task.status !== 'completed' && (task.completedUnitCount ?? 0) > 0,
-    );
-    const prepared = run.completedTaskCount > 0 || Boolean(partial);
-    const automatic = run.automation?.enabled === true;
-    const autoWaiting = paused && automatic;
+    const prepared =
+        run.completedTaskCount > 0 ||
+        run.tasks.some((task) => (task.completedUnitCount ?? 0) > 0);
+    const autoWaiting = paused && run.automation?.enabled === true;
     const uncertain =
         Boolean(run.uncertainTurnId) ||
         run.failure?.code === 'provider-outcome-unknown';
@@ -82,9 +72,18 @@ export function LessonRunCard({
 
     const notice = lessonRunNotice(run, copy, stopping, reconnecting);
 
-    const progress = vocabulary
-        ? copy.entryProgress(vocabulary.ready, vocabulary.total)
-        : copy.progress(run.completedTaskCount, run.totalTaskCount);
+    if (completed && result) {
+        return (
+            <article
+                className={styles.card}
+                aria-label={title}
+                data-lesson-run={run.id}
+            >
+                <div className={styles.result}>{result}</div>
+                {children}
+            </article>
+        );
+    }
 
     return (
         <article
@@ -92,31 +91,11 @@ export function LessonRunCard({
             aria-label={title}
             data-lesson-run={run.id}
         >
-            <header className={styles.header}>
-                {running ? (
-                    <LoaderCircle
-                        className={styles.spinner}
-                        size={18}
-                        aria-hidden
-                    />
-                ) : awaitingRecording ? (
-                    <AudioLines
-                        className={styles.recordingIcon}
-                        size={18}
-                        aria-hidden
-                    />
-                ) : completed ? (
-                    <CheckCircle2 size={18} aria-hidden />
-                ) : (
-                    <BookOpen size={18} aria-hidden />
-                )}
-                <h3>{title}</h3>
-                {!awaitingRecording && (
-                    <span className={styles.progress} role='status'>
-                        {progress}
-                    </span>
-                )}
-            </header>
+            <LessonRunHeading
+                run={run}
+                title={title}
+                awaitingRecording={awaitingRecording}
+            />
             <div className={styles.body}>
                 {awaitingRecording && (
                     <RecordingApproval
@@ -126,13 +105,6 @@ export function LessonRunCard({
                         onDecision={onRecordingDecision}
                     />
                 )}
-                <LessonRunPlan
-                    key={running || autoWaiting ? 'active' : 'idle'}
-                    run={run}
-                    initiallyOpen={running || autoWaiting}
-                    onDiscard={paused && !autoWaiting ? onDiscard : undefined}
-                    disabled={disabled}
-                />
                 {notice && !awaitingRecording && (
                     <p className={styles.notice} role='status'>
                         {notice}
@@ -149,6 +121,44 @@ export function LessonRunCard({
                     <p className={styles.notice}>{copy.sourceNote}</p>
                 )}
                 <div className={styles.actions}>
+                    {vocabulary &&
+                        onInsertPrepared &&
+                        (preparedInserted ? (
+                            <Badge tone='success' size='sm' role='status'>
+                                {copy.preparedInserted}
+                            </Badge>
+                        ) : (
+                            <Button
+                                size='compact'
+                                variant='primary'
+                                onClick={onInsertPrepared}
+                                disabled={disabled || insertingPrepared}
+                            >
+                                {copy.insertEntries(vocabulary.ready)}
+                            </Button>
+                        ))}
+                    {prepared &&
+                        onPreview &&
+                        (vocabulary && onInsertPrepared ? (
+                            <IconButton
+                                label={copy.preview}
+                                size='compact'
+                                variant='outline'
+                                icon={<BookOpen size={16} aria-hidden />}
+                                onClick={onPreview}
+                            />
+                        ) : (
+                            <Button
+                                size='compact'
+                                variant='secondary'
+                                leadingIcon={
+                                    <BookOpen size={14} aria-hidden='true' />
+                                }
+                                onClick={onPreview}
+                            >
+                                {copy.preview}
+                            </Button>
+                        ))}
                     {(running || autoWaiting) && (
                         <Button
                             size='compact'
@@ -170,6 +180,11 @@ export function LessonRunCard({
                             run.canRetryRemainingTranslation) && (
                             <Button
                                 size='compact'
+                                variant={
+                                    vocabulary && onPreview
+                                        ? 'secondary'
+                                        : 'primary'
+                                }
                                 leadingIcon={
                                     <Play size={14} aria-hidden='true' />
                                 }
@@ -184,34 +199,6 @@ export function LessonRunCard({
                                 {continueActionLabel(run, copy, uncertain)}
                             </Button>
                         )}
-                    {vocabulary && onInsertPrepared && (
-                        <Button
-                            size='compact'
-                            variant='secondary'
-                            onClick={onInsertPrepared}
-                            disabled={
-                                disabled ||
-                                insertingPrepared ||
-                                preparedInserted
-                            }
-                        >
-                            {preparedInserted
-                                ? copy.preparedInserted
-                                : copy.insertEntries(vocabulary.ready)}
-                        </Button>
-                    )}
-                    {prepared && onPreview && (
-                        <Button
-                            size='compact'
-                            variant='secondary'
-                            leadingIcon={
-                                <BookOpen size={14} aria-hidden='true' />
-                            }
-                            onClick={onPreview}
-                        >
-                            {copy.preview}
-                        </Button>
-                    )}
                     {sourceChanged && (
                         <>
                             <Button
@@ -247,6 +234,13 @@ export function LessonRunCard({
                         </Button>
                     )}
                 </div>
+                <LessonRunPlan
+                    key={running || autoWaiting ? 'active' : 'idle'}
+                    run={run}
+                    initiallyOpen={running || autoWaiting}
+                    onDiscard={paused && !autoWaiting ? onDiscard : undefined}
+                    disabled={disabled}
+                />
                 {children}
             </div>
             {result && <div className={styles.result}>{result}</div>}

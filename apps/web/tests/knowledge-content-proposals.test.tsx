@@ -229,9 +229,7 @@ it('previews safe blocks and changes only the working branch after explicit Appl
         { expectedBranchVersion: 3 },
     );
 
-    expect(await screen.findByRole('status')).toHaveTextContent(
-        'Save the note to publish',
-    );
+    expect(await screen.findByRole('status')).toHaveTextContent('Applied');
 
     await waitFor(() =>
         expect(
@@ -299,13 +297,8 @@ it('renders a proposal at its originating assistant turn and opens a full review
         name: 'Review proposed content',
     });
 
-    expect(dialog).toHaveTextContent('Review prepared translations');
     expect(
-        within(dialog).getAllByText(/Review prepared translations/u),
-    ).toHaveLength(1);
-
-    expect(
-        within(dialog).getByText('Not published until you Save.'),
+        within(dialog).getByRole('button', { name: 'Close', exact: true }),
     ).toBeVisible();
 
     expect(dialog).toHaveTextContent('Grammar · 1');

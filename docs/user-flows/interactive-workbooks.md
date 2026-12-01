@@ -181,14 +181,12 @@ access. Cancelling insertion/preview leaves the draft editable.
    vocabulary and an exercise through the **Add block** menu below the document.
    Standard learning types are under **Learning blocks**; exercises and manual
    sets are under **Exercises**.
-   A chat-generated vocabulary proposal appears beside its originating tutor reply
-   as one compact bordered preview with a type/count header and action footer,
-   without nested oversized cards. **Review** opens the full prepared material
-   in a right-side panel on desktop or bottom sheet on mobile. It completes its
-   follow-up response and changes the draft only after
-   **Insert**. Its acknowledgement is not offered as a separate
-   plain-text document edit. The owned Knowledge chat distinguishes learning
-   material generation from conversation and explanations. Requests for several
+   A chat-generated vocabulary proposal shows the title and entry count in a
+   compact result card. **Review** opens the full prepared material in the tutor
+   panel. **Add** inserts it into the working document, and **Save** publishes
+   it. The result card carries the completion state and offers the relevant
+   actions. The owned Knowledge chat distinguishes learning material generation
+   from conversation and explanations. Requests for several
    new components produce one complete ordered proposal after material gaps are
    clarified; a Markdown list does not count as an interactive exercise result.
    Exact follow-ups may use an unapplied proposal in that same chat. The
@@ -196,8 +194,7 @@ access. Cancelling insertion/preview leaves the draft editable.
    owns that routing/clarification journey and its evidence, including continuing
    with a new request after applying a large vocabulary block. Generators share
    one validated publication operation: mixed requested content appears only
-   after every component is ready. The compact acknowledgement refers to the
-   exact stored proposal; it is not a replacement for its full Review content.
+   after every component is ready. **Review** opens the exact stored proposal.
    An empty note keeps audio prerequisites and unavailable copying out of the
    writing area. Library insertion stays a compact secondary action. Existing
    blocks have a drag handle for whole-block selection/reordering and a heading-right

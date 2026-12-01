@@ -1,8 +1,15 @@
 import { useState } from 'react';
-import { X } from 'lucide-react';
+import {
+    Check,
+    Copy,
+    Maximize2,
+    Minimize2,
+    TextCursorInput,
+    Trash2,
+} from 'lucide-react';
 import type { KnowledgeContentProposal } from '@languon/contracts';
 import type { LearningBlockPlayback } from '@/fsd/entities/learning-blocks';
-import { Button, Dialog, DialogActions, InlineAlert } from '@/fsd/shared/ui';
+import { Button, Dialog, IconButton, InlineAlert } from '@/fsd/shared/ui';
 import { useI18n } from '@/fsd/shared/i18n';
 import type { useApplyContentProposal } from '../../../hooks/use-apply-content-proposal';
 import { localizedBlockLabels } from '../../learning-block-authoring/block-locales';
@@ -64,11 +71,17 @@ export function ContentProposalReview({
         setFullHeight((value) => !value);
     }
 
+    function mentionFromReview(source: GeneratedBlockReference) {
+        onClose();
+        onMention?.(source);
+    }
+
     return (
         <Dialog
             open={open}
             onClose={onClose}
             title={labels.reviewTitle}
+            closeLabel={labels.close}
             description={summary}
             className={panelClass}
             bodyClassName={styles.reviewBody}
@@ -76,86 +89,76 @@ export function ContentProposalReview({
             footerClassName={styles.reviewFooter}
             footer={
                 <div className={styles.panelActions}>
-                    <p>
-                        {isApplied ? labels.applied : labels.publicationNotice}
-                    </p>
-                    <DialogActions className={styles.panelActionButtons}>
-                        <ProposalMentionActions
-                            sources={sources}
-                            onMention={
-                                onMention &&
-                                ((source) => {
-                                    onClose();
-                                    onMention(source);
-                                })
-                            }
-                        />
-                        {(application.canCopyVersion ||
-                            (isStale && !application.wrongBranch)) && (
-                            <Button
-                                size='compact'
-                                variant='secondary'
-                                disabled={disabled || busy}
-                                onClick={application.addSeparately}
-                            >
-                                {labels.copyVersion}
-                            </Button>
-                        )}
+                    {isApplied && (
+                        <span className={styles.receipt} role='status'>
+                            <Check size={14} aria-hidden />
+                            {labels.appliedShort}
+                        </span>
+                    )}
+                    {canApply && (
                         <Button
-                            type='button'
+                            size='compact'
+                            loading={busy}
+                            onClick={apply}
+                            disabled={disabled}
+                        >
+                            {applyLabel}
+                        </Button>
+                    )}
+                    {canInsertAtCursor && (
+                        <IconButton
                             size='compact'
                             variant='ghost'
-                            className={styles.heightButton}
-                            onClick={toggleHeight}
+                            label={labels.addAtCursor}
+                            onClick={addAtCursor}
+                            disabled={disabled || busy}
                         >
-                            {fullHeight ? labels.collapse : labels.expand}
-                        </Button>
-                        <Button
-                            type='button'
+                            <TextCursorInput size={16} aria-hidden />
+                        </IconButton>
+                    )}
+                    <ProposalMentionActions
+                        sources={sources}
+                        onMention={onMention && mentionFromReview}
+                    />
+                    {(application.canCopyVersion ||
+                        (isStale && !application.wrongBranch)) && (
+                        <IconButton
                             size='compact'
                             variant='ghost'
-                            onClick={onClose}
-                            desktopIconOnly
-                            leadingIcon={<X size={14} aria-hidden='true' />}
+                            label={labels.copyVersion}
+                            onClick={application.addSeparately}
+                            disabled={disabled || busy}
                         >
-                            {labels.close}
-                        </Button>
-                        {canInsertAtCursor && (
-                            <Button
-                                size='compact'
-                                variant='secondary'
-                                onClick={addAtCursor}
-                                disabled={disabled || busy}
-                            >
-                                {labels.addAtCursor}
-                            </Button>
+                            <Copy size={16} aria-hidden />
+                        </IconButton>
+                    )}
+                    {!isApplied && (
+                        <IconButton
+                            size='compact'
+                            variant='ghost'
+                            label={labels.dismiss}
+                            onClick={onDismiss}
+                            disabled={disabled || busy}
+                        >
+                            <Trash2 size={16} aria-hidden />
+                        </IconButton>
+                    )}
+                    <IconButton
+                        size='compact'
+                        variant='ghost'
+                        label={fullHeight ? labels.collapse : labels.expand}
+                        className={styles.heightButton}
+                        onClick={toggleHeight}
+                    >
+                        {fullHeight ? (
+                            <Minimize2 size={16} aria-hidden />
+                        ) : (
+                            <Maximize2 size={16} aria-hidden />
                         )}
-                        {!isApplied && (
-                            <Button
-                                size='compact'
-                                variant='ghost'
-                                onClick={onDismiss}
-                                disabled={disabled || busy}
-                            >
-                                {labels.dismiss}
-                            </Button>
-                        )}
-                        {canApply && (
-                            <Button
-                                type='button'
-                                size='compact'
-                                loading={busy}
-                                onClick={apply}
-                                disabled={disabled}
-                            >
-                                {applyLabel}
-                            </Button>
-                        )}
-                    </DialogActions>
+                    </IconButton>
                 </div>
             }
         >
-            <p className={styles.reviewNote}>{labels.reviewNote}</p>
             <ContentProposalPreview
                 proposal={proposal}
                 variant='review'

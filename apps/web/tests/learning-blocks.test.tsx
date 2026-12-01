@@ -454,6 +454,40 @@ describe('reusable learning blocks', () => {
         });
     });
 
+    it('keeps vocabulary pairs visible in review and discloses only entries with details', () => {
+        render(
+            <LearningBlockView
+                block={{
+                    id,
+                    type: 'vocabulary',
+                    language: 'fr',
+                    translationLanguage: 'ru',
+                    entries: [
+                        {
+                            id: first,
+                            term: 'Élection',
+                            translation: 'Выборы',
+                            example: 'Une élection libre.',
+                        },
+                        { id, term: 'Loi', translation: 'Закон' },
+                    ],
+                }}
+                labels={labels}
+                variant='review'
+            />,
+        );
+
+        const row = screen.getByRole('button', { name: 'Élection Выборы' });
+        expect(row).toHaveAttribute('aria-expanded', 'false');
+        expect(screen.getByText('Закон')).toBeVisible();
+        expect(screen.queryByRole('button', { name: 'Loi Закон' })).toBeNull();
+        fireEvent.click(row);
+        expect(screen.getByText('Une élection libre.')).toBeVisible();
+        fireEvent.click(row);
+        expect(screen.queryByText('Une élection libre.')).toBeNull();
+        expect(screen.getByText('Выборы')).toBeVisible();
+    });
+
     it('reviews prepared exercise answers without asking the author to solve them', () => {
         render(
             <LearningBlockView

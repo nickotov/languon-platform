@@ -279,7 +279,7 @@ admission. Reconfirm a newer reduced offer; it cannot silently shrink an already
 reviewed authorization. Response limit reached offers explicit Continue as a new
 action/budget. Disconnecting only unsubscribes: generation continues until it
 finishes or the learner selects Stop. Reconnect replays durable events.
-You can select and copy your own messages in either color theme. For a multi-stage Knowledge lesson, internal continuation commands and checkpoint notices stay out of the transcript. The lesson card reports progress, and the final response appears when the proposal is ready.
+You can select and copy your own messages in either color theme. For a multi-stage Knowledge lesson, internal continuation commands and checkpoint notices stay out of the transcript. The lesson card reports progress and shows the material title and review action when the proposal is ready. Expand a source disclosure beside the reply to read an excerpt used by the tutor.
 
 Normal admission and event delivery update the active chat without reloading an
 unchanged document workspace or repeatedly fetching proposal history on every

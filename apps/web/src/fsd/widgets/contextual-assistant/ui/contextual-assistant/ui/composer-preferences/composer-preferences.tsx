@@ -14,6 +14,7 @@ import {
     Popover,
     PopoverContent,
     PopoverTrigger,
+    Tooltip,
 } from '@/fsd/shared/ui';
 import { usePortraitState } from '@/fsd/entities/learner-portrait';
 import { TutorModeControl } from '../tutor-mode-control/tutor-mode-control';
@@ -76,15 +77,17 @@ export function ComposerPreferences({
 
     return (
         <Popover>
-            <PopoverTrigger asChild>
-                <button
-                    type='button'
-                    className={styles.trigger}
-                    aria-label={workspace.settings}
-                >
-                    <SlidersHorizontal size={16} aria-hidden='true' />
-                </button>
-            </PopoverTrigger>
+            <Tooltip content={workspace.settings}>
+                <PopoverTrigger asChild>
+                    <button
+                        type='button'
+                        className={styles.trigger}
+                        aria-label={workspace.settings}
+                    >
+                        <SlidersHorizontal size={16} aria-hidden='true' />
+                    </button>
+                </PopoverTrigger>
+            </Tooltip>
             <PopoverContent side='top' align='start' className={styles.panel}>
                 <section className={styles.section}>
                     <TutorModeControl

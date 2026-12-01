@@ -10,17 +10,14 @@ export const lessonRunFrench = {
     details: 'Plan et détails',
     continue: 'Continuer',
     partialVocabulary: 'Liste de vocabulaire partiellement prête',
-    translationIncomplete:
-        'Les traductions restantes nécessitent un nouvel essai. Les entrées validées sont enregistrées.',
+    translationIncomplete: 'Vous pouvez déjà utiliser les entrées prêtes.',
     finishEntries: (n: number) =>
         n === 1
             ? 'Terminer la dernière entrée'
             : `Terminer les ${n} entrées restantes`,
     insertEntries: (n: number) =>
         `Insérer ${n} ${n === 1 ? 'entrée' : 'entrées'}`,
-    preparedInserted: 'Ajouté au brouillon',
-    partialInsertNote:
-        'Insérez ces entrées dans le brouillon sous forme de liste distincte. Sélectionnez Enregistrer pour publier.',
+    preparedInserted: 'Dans le document',
     insertPreparedFailed:
         'Impossible d’insérer les entrées dans le brouillon. Réessayez.',
     invalidVocabularyAdjust:

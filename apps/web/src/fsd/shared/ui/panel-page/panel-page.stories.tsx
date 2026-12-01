@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { expect, waitFor } from 'storybook/test';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { Button } from '../button/button';
 import { PanelPage } from './panel-page';
@@ -22,7 +23,8 @@ function Example() {
             <Button onClick={() => setOpen(true)}>Review lesson</Button>
             {open && (
                 <PanelPage
-                    title='Review lesson'
+                    title='Les pronoms compléments'
+                    regionLabel='Review lesson'
                     backLabel='Back to chat'
                     onBack={() => setOpen(false)}
                 >
@@ -34,4 +36,16 @@ function Example() {
     );
 }
 
-export const ReturnToDraft: StoryObj = { render: Example };
+export const ReturnToDraft: StoryObj = {
+    render: Example,
+    play: async ({ canvas, userEvent }) => {
+        const opener = canvas.getByRole('button', { name: 'Review lesson' });
+        await userEvent.click(opener);
+        await expect(
+            canvas.getByRole('heading', { name: 'Les pronoms compléments' }),
+        ).toHaveFocus();
+
+        await userEvent.keyboard('{Escape}');
+        await waitFor(() => expect(opener).toHaveFocus());
+    },
+};

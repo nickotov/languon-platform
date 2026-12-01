@@ -4,6 +4,7 @@ import {
 } from '@/fsd/entities/conversation';
 import { useI18n } from '@/fsd/shared/i18n';
 import { Button, ButtonLink } from '@/fsd/shared/ui';
+import { CircleAlert, RotateCcw } from 'lucide-react';
 import styles from './contextual-assistant.module.css';
 
 /** Render only stable product guidance, never arbitrary backend/provider messages. */
@@ -30,7 +31,13 @@ export function ConversationErrorNotice({
         failedTurnCode !== undefined || failureCode?.startsWith('generation_');
     let message = generationFailed ? copy.generationFailed : copy.error;
     let action = (
-        <Button variant='secondary' onClick={onRetry} disabled={disabled}>
+        <Button
+            size='compact'
+            variant='quiet'
+            leadingIcon={<RotateCcw size={14} aria-hidden />}
+            onClick={onRetry}
+            disabled={disabled}
+        >
             {actionLabel}
         </Button>
     );
@@ -54,7 +61,11 @@ export function ConversationErrorNotice({
     if (failureCode === 'credits_exhausted') {
         message = copy.creditsExhausted;
         action = (
-            <ButtonLink variant='secondary' href={href('/profile?tab=credits')}>
+            <ButtonLink
+                size='compact'
+                variant='quiet'
+                href={href('/profile?tab=credits')}
+            >
                 {copy.viewCredits}
             </ButtonLink>
         );
@@ -81,7 +92,8 @@ export function ConversationErrorNotice({
     }
 
     return (
-        <div>
+        <div className={styles.feedback}>
+            <CircleAlert className={styles.symbol} size={16} aria-hidden />
             <p role='alert' className={styles.error}>
                 {message}
             </p>

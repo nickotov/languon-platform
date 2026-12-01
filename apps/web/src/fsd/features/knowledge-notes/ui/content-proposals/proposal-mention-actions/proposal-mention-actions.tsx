@@ -1,6 +1,6 @@
 import { AtSign } from 'lucide-react';
 import type { GeneratedBlockReference } from '../../../lib/generated-block-references';
-import { Button } from '@/fsd/shared/ui';
+import { IconButton, Menu } from '@/fsd/shared/ui';
 import { useI18n } from '@/fsd/shared/i18n';
 import { contentProposalLabels } from '../../../lib/content-proposal-labels';
 
@@ -25,38 +25,30 @@ export function ProposalMentionActions({
         }
 
         return (
-            <Button
-                type='button'
+            <IconButton
                 variant='ghost'
                 size='compact'
-                leadingIcon={<AtSign size={14} aria-hidden />}
+                label={label}
                 onClick={mentionSingle}
             >
-                {label}
-            </Button>
+                <AtSign size={16} aria-hidden />
+            </IconButton>
         );
     }
 
     return (
-        <details>
-            <summary>{label}</summary>
-            {sources.map((source) => {
-                function mentionSource() {
-                    onMention?.(source);
-                }
-
-                return (
-                    <Button
-                        key={source.id}
-                        type='button'
-                        variant='ghost'
-                        size='compact'
-                        onClick={mentionSource}
-                    >
-                        {source.title}
-                    </Button>
-                );
-            })}
-        </details>
+        <Menu
+            label={label}
+            heading={label}
+            trigger={<AtSign size={16} aria-hidden />}
+            iconOnly
+            showTooltip
+            items={sources.map((source) => ({
+                label: source.title,
+                onSelect() {
+                    onMention(source);
+                },
+            }))}
+        />
     );
 }

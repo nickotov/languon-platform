@@ -25,6 +25,7 @@ import { usePromptPickerOverlay } from '../../../../hooks/use-prompt-picker-over
 import { PromptPicker } from '../prompt-picker/prompt-picker';
 import styles from '../../../styles/contextual-assistant-prompt-common.module.css';
 
+import inputStyles from './workspace-prompt-input.module.css';
 import type { WorkspacePromptInputProps } from './types';
 export function WorkspacePromptInput(props: WorkspacePromptInputProps) {
     const [limit, setLimit] = useState(false);
@@ -212,7 +213,14 @@ export function WorkspacePromptInput(props: WorkspacePromptInputProps) {
             </PopoverContent>
 
             {limit && <p role='alert'>{copy.limit}</p>}
-            <EditorContent editor={editor} />
+            <div className={inputStyles.field}>
+                {!props.content && !props.mentions.length && (
+                    <span aria-hidden className={inputStyles.placeholder}>
+                        {props.placeholder}
+                    </span>
+                )}
+                <EditorContent editor={editor} />
+            </div>
             {overlay.preview && (
                 <ExerciseActivityPreview
                     activityId={overlay.preview}

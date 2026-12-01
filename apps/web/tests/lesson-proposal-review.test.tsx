@@ -6,6 +6,7 @@ import { fireEvent, screen, within } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { KnowledgeContentProposalSchema } from '@languon/contracts';
 import { LessonProposalReview } from '../src/fsd/features/knowledge-notes/ui/content-proposals/lesson-proposal-review/lesson-proposal-review';
+import { CompanionLayout } from '../src/fsd/shared/ui';
 import { render } from './render';
 
 const grammar = {
@@ -78,10 +79,88 @@ function ready() {
         cursorUnavailable: false,
         canRefreshLessonDraft: false,
         refreshLessonDraft: vi.fn().mockResolvedValue(undefined),
-        lessonInsertStatus: null,
         insertLesson: vi.fn().mockResolvedValue(undefined),
     };
 }
+
+it.each([
+    { scenario: 'missing content', available: true, overrides: {} },
+    {
+        scenario: 'already inserted',
+        available: false,
+        overrides: { isPartPresent: () => true },
+    },
+    {
+        scenario: 'insertion unavailable',
+        available: false,
+        overrides: { canInsertLesson: false },
+    },
+    {
+        scenario: 'cursor unavailable',
+        available: false,
+        overrides: { canInsertLessonAtCursor: false },
+    },
+    { scenario: 'inserting', available: false, overrides: { busy: true } },
+    { scenario: 'updating existing content', available: false, overrides: {} },
+])(
+    'offers position selection in an overlay only for insertable content ($scenario)',
+    ({ scenario, overrides, available }) => {
+        vi.stubGlobal(
+            'ResizeObserver',
+            class {
+                observe() {}
+                unobserve() {}
+                disconnect() {}
+            },
+        );
+
+        try {
+            const candidate =
+                scenario === 'updating existing content'
+                    ? {
+                          ...proposal,
+                          target: {
+                              blockId: grammar.id,
+                              blockHash: 'a'.repeat(64),
+                          },
+                      }
+                    : proposal;
+            const { container } = render(
+                <CompanionLayout
+                    variant='workspace'
+                    companion={
+                        <LessonProposalReview
+                            proposal={candidate}
+                            application={{ ...ready(), ...overrides }}
+                            onClose={vi.fn()}
+                        />
+                    }
+                >
+                    <p>Lesson document</p>
+                </CompanionLayout>,
+            );
+            const workspace = container.querySelector(
+                '[data-companion-layout]',
+            );
+
+            expect(workspace).toHaveAttribute('data-overlay', 'true');
+            const choose = screen.queryByRole('button', {
+                name: 'Choose a position in the document',
+            });
+
+            if (available) {
+                expect(choose).toBeEnabled();
+                fireEvent.click(choose!);
+                expect(workspace).toHaveAttribute('data-layout-mode', 'focus');
+            } else {
+                expect(choose).not.toBeInTheDocument();
+            }
+        } finally {
+            vi.unstubAllGlobals();
+            localStorage.removeItem('languon.knowledge.layout.v1');
+        }
+    },
+);
 
 it('keeps a multi-paragraph reading together and makes each insertion destination explicit', async () => {
     const application = ready();
@@ -144,13 +223,11 @@ it('marks surviving parts in the document and leaves other parts available', () 
 
     const reading = within(screen.getByRole('region', { name: 'Reading' }));
     expect(reading.getByText('In document')).toBeVisible();
-    expect(
-        reading.getByRole('button', { name: 'Insert at end' }),
-    ).toBeDisabled();
+    expect(reading.queryByRole('button', { name: 'Insert at end' })).toBeNull();
 
     expect(
-        reading.getByRole('button', { name: 'Insert at cursor' }),
-    ).toBeDisabled();
+        reading.queryByRole('button', { name: 'Insert at cursor' }),
+    ).toBeNull();
 
     const grammarPart = within(screen.getByRole('region', { name: 'Grammar' }));
     expect(

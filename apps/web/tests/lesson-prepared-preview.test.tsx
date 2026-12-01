@@ -328,9 +328,10 @@ it('finishes only the remaining translations or inserts the validated prefix of 
         locale: 'ru',
     });
 
+    expect(screen.getByText('В документе')).toBeVisible();
     expect(
-        screen.getByRole('button', { name: 'Вставлено в черновик' }),
-    ).toBeDisabled();
+        screen.queryByRole('button', { name: 'Вставить 93 записи' }),
+    ).toBeNull();
 
     expect(
         screen.getByRole('button', { name: 'Доделать 7 записей' }),
@@ -1267,6 +1268,26 @@ it.each([
         expect(screen.getByText(notice)).toBeVisible();
     },
 );
+
+it('makes the completed material the result without repeating its plan or progress', () => {
+    render(
+        <LessonRunCard
+            {...handlers}
+            busy={false}
+            stopping={false}
+            reconnecting={false}
+            run={{ ...lessonRun, state: 'completed', completedTaskCount: 2 }}
+            result={<h3>Lexique politique</h3>}
+        />,
+    );
+
+    expect(
+        screen.getByRole('heading', { name: 'Lexique politique' }),
+    ).toBeVisible();
+
+    expect(screen.queryByText('Plan and details')).toBeNull();
+    expect(screen.queryByText('2 of 2 parts ready')).toBeNull();
+});
 
 it('opens the final proposal directly from a completed run without fetching read-only checkpoints', () => {
     const fetch = vi.fn();

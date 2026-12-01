@@ -2,7 +2,7 @@ import { FileText } from 'lucide-react';
 import { useI18n } from '@/fsd/shared/i18n';
 import { Tooltip } from '@/fsd/shared/ui';
 import { workspaceCopy } from '../../../../lib/workspace-copy';
-import styles from '../../../styles/tutor-shell-common.module.css';
+import styles from './workspace-tutor-context.module.css';
 
 export function WorkspaceTutorContext({
     title,
@@ -20,13 +20,16 @@ export function WorkspaceTutorContext({
     const document = title?.trim() || copy.document;
     const label = over
         ? `${copy.limit}: ${count} / ${limit.toLocaleString(locale)}`
-        : `${copy.sees} ${document} · ${count}`;
+        : document;
 
     return (
         <div className={styles.workspaceContextRow} data-over-limit={over}>
-            <Tooltip content={copy.hint} placement='bottom'>
+            <Tooltip
+                content={`${document} · ${count}. ${copy.hint}`}
+                placement='bottom'
+            >
                 <p className={styles.workspaceContext} tabIndex={0}>
-                    <FileText size={14} aria-hidden='true' />
+                    <FileText size={12} aria-hidden='true' />
                     <span>{label}</span>
                 </p>
             </Tooltip>

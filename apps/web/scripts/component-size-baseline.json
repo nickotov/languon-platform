@@ -18,7 +18,6 @@
     "src/fsd/features/knowledge-notes/ui/library-copy/library-save-dialog/library-save-dialog.tsx": 266,
     "src/fsd/features/lesson-generation/hooks/use-lesson-run-actions.ts": 265,
     "src/fsd/features/lesson-generation/ui/lesson-run/lesson-run.tsx": 294,
-    "src/fsd/features/lesson-generation/ui/lesson-run-card/lesson-run-card.tsx": 284,
     "src/fsd/features/sentence-library/hooks/use-sentence-library.ts": 297,
     "src/fsd/features/sentence-library/ui/library-filters/library-filters.tsx": 281,
     "src/fsd/features/sentence-training/ui/sentence-hints/sentence-hints.tsx": 266,

@@ -1,0 +1,73 @@
+.header {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-12);
+    padding: var(--space-16) var(--space-16) var(--space-8);
+}
+
+.emblem {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: var(--size-36);
+    height: var(--size-36);
+    border-radius: var(--radius-12);
+    background: var(--primary-subtle);
+    color: var(--primary-default);
+}
+
+.headings {
+    min-width: 0;
+    align-self: center;
+    flex: 1;
+}
+
+.header h3 {
+    color: var(--text-primary);
+    font-size: var(--size-16);
+    line-height: 1.35;
+    font-weight: 600;
+    margin: 0;
+}
+
+.progress {
+    font-size: var(--size-13);
+    line-height: 1.5;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+.meter {
+    appearance: none;
+    display: block;
+    width: 100%;
+    height: var(--size-4);
+    margin-block-start: var(--space-8);
+    overflow: hidden;
+    border: 0;
+    border-radius: var(--radius-full);
+    background-color: var(--primary-subtle);
+}
+.meter::-webkit-progress-bar {
+    background-color: var(--primary-subtle);
+}
+.meter::-webkit-progress-value {
+    border-radius: var(--radius-full);
+    background-color: var(--primary-default);
+}
+.meter::-moz-progress-bar {
+    border-radius: var(--radius-full);
+    background-color: var(--primary-default);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .spinner {
+        animation: spin 1s linear infinite;
+    }
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(1turn);
+    }
+}

@@ -3,10 +3,11 @@
     flex-shrink: 0;
     align-items: center;
     justify-content: center;
-    width: var(--size-32);
-    height: var(--size-32);
+    width: var(--size-36);
+    height: var(--size-36);
     border-radius: var(--radius-8);
-    background: var(--background-surface);
+    border: 0;
+    background: transparent;
     color: var(--text-secondary);
     cursor: pointer;
 }
@@ -55,6 +56,13 @@
 }
 
 @media (max-width: 767px) {
+    .trigger {
+        width: var(--size-44);
+        height: var(--size-44);
+    }
+}
+
+@media (pointer: coarse), (max-width: 767px) {
     .trigger {
         width: var(--size-44);
         height: var(--size-44);

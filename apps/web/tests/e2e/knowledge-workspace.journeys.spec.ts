@@ -9,7 +9,7 @@ import type {
 
 import { verifyIdleLessonRecovery } from './lesson-reconnect-fixture';
 
-// @user-flow-revision knowledge-workspace sha256:2eaadb77ac206caa
+// @user-flow-revision knowledge-workspace sha256:1878d0ca5548cd53
 
 type Share = { locator: string; key: string };
 
@@ -1611,18 +1611,22 @@ test('the workspace switches between mobile document and tutor tabs and uses a t
         tutor.getByText(/A river bank is the land beside a river/u).first(),
     ).toBeVisible();
 
-    await expect(
-        tutor.getByRole('button', { name: 'New conversation', exact: true }),
-    ).toBeEnabled();
-
     expect(outlineAdmissions).toHaveLength(1);
     expect(outlineAdmissions[0]!.editorContext.content).toBe('');
     expect(outlineAdmissions[0]!.editorContext.selectedText).toBeUndefined();
     expect(outlineAdmissions[0]!.attachments).toEqual([]);
     await capture(page, info, 'workspace-mobile-outline-chat');
     await tutor
-        .getByRole('button', { name: 'New conversation', exact: true })
+        .getByRole('button', { name: 'More options', exact: true })
         .click();
+
+    const newConversation = page.getByRole('menuitem', {
+        name: 'New conversation',
+        exact: true,
+    });
+
+    await expect(newConversation).toBeEnabled();
+    await newConversation.click();
 
     await documentTab.click();
 
@@ -2081,7 +2085,7 @@ test('capability replies stay in chat and mixed content generates one reviewed i
         );
 
     await tutor.getByRole('button', { name: 'Send', exact: true }).click();
-    const proposal = tutor.getByRole('article', {
+    const proposal = tutor.getByRole('group', {
         name: 'Proposed content',
         exact: true,
     });
@@ -2089,27 +2093,36 @@ test('capability replies stay in chat and mixed content generates one reviewed i
     await expect(proposal).toHaveCount(1);
     await expect(
         proposal.getByRole('heading', {
-            name: 'French vocabulary',
+            name: 'Vocabulary · Grammar · Exercises',
             exact: true,
         }),
     ).toBeVisible();
 
+    await expect(page.locator('[data-learning-block-id]')).toHaveCount(0);
+    await capture(page, info, 'intent-mixed-proposal-desktop');
+
+    await proposal.getByRole('button', { name: 'Review', exact: true }).click();
+    const review = page.getByRole('region', {
+        name: 'Review proposed content',
+        exact: true,
+    });
+
     await expect(
-        proposal.getByRole('heading', {
+        review.getByRole('heading', {
             name: 'French noun grammar',
             exact: true,
         }),
     ).toBeVisible();
 
     await expect(
-        proposal.getByText('travail', { exact: true }).first(),
+        review.getByText('travail', { exact: true }).first(),
     ).toBeVisible();
 
-    await expect(page.locator('[data-learning-block-id]')).toHaveCount(0);
-    await capture(page, info, 'intent-mixed-proposal-desktop');
-    await proposal
-        .getByRole('button', { name: 'Insert all', exact: true })
+    await review
+        .getByRole('button', { name: 'Back to chat', exact: true })
         .click();
+
+    await proposal.getByRole('button', { name: 'Add', exact: true }).click();
 
     await expect(page.locator('[data-learning-block-id]')).toHaveCount(5);
     await page
@@ -2272,18 +2285,16 @@ test('a composable lesson previews saved parts, automatically completes after on
     });
 
     await expect(complete).toBeVisible();
-    await expect(
-        complete.getByText('3 of 3 parts ready', { exact: true }),
-    ).toBeVisible();
-
     const question = transcript.getByText('Composable lesson fixture', {
         exact: true,
     });
 
-    await expect(transcript.locator('[data-assistant-content]')).toHaveCount(1);
-    await expect(transcript.locator('article p[dir="auto"]')).toHaveText([
-        'Composable lesson fixture',
-    ]);
+    await expect(question).toBeVisible();
+    await expect(
+        transcript.getByText('Your learning material is ready to review.', {
+            exact: false,
+        }),
+    ).toHaveCount(0);
 
     await expect(
         transcript.getByText('Draft content', { exact: true }),
@@ -2346,56 +2357,57 @@ test('a composable lesson previews saved parts, automatically completes after on
         complete.getByRole('button', { name: 'View prepared content' }),
     ).toHaveCount(0);
 
-    const planBeforeResult = await complete.evaluate((card) => {
-        const plan = card.querySelector('details');
-        const result = card.querySelector(
-            '[role="group"][aria-label="Proposed content"]',
-        );
+    await expect(
+        proposedContent.getByRole('heading', {
+            name: 'Reading · Grammar · Exercises',
+            exact: true,
+        }),
+    ).toBeVisible();
 
-        return Boolean(
-            plan &&
-            result &&
-            plan.compareDocumentPosition(result) &
-                Node.DOCUMENT_POSITION_FOLLOWING,
-        );
-    });
+    await expect(
+        complete.getByText('3 of 3 parts ready', { exact: true }),
+    ).toHaveCount(0);
 
-    expect(planBeforeResult).toBe(true);
     await expect(
         tutor.getByText('Preparing learning blocks… · Complete', {
             exact: true,
         }),
     ).toHaveCount(0);
 
-    const disclosure = complete.locator('details');
-    for (const opening of [true, false]) {
-        const sizes = await disclosure.evaluate(
-            async (element: HTMLDetailsElement) => {
-                const before = element.offsetHeight;
-                element.querySelector('summary')!.click();
-                const samples: number[] = [];
-                const until = performance.now() + 350;
-                while (performance.now() < until) {
-                    await new Promise(requestAnimationFrame);
-                    samples.push(element.offsetHeight);
+    await capture(page, info, 'workspace-composable-lesson-complete');
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.getByRole('tab', { name: 'Tutor', exact: true }).click();
+    await expect(
+        proposedContent.getByRole('button', { name: 'Review' }),
+    ).toBeVisible();
+
+    await proposedContent.getByRole('heading').click();
+    await page.mouse.move(0, 0);
+    await expect
+        .poll(() =>
+            proposedContent.evaluate((card) => {
+                for (
+                    let node: Element | null = card;
+                    node;
+                    node = node.parentElement
+                ) {
+                    if (Number(getComputedStyle(node).opacity) < 1) {
+                        return false;
+                    }
                 }
 
-                return { before, after: element.offsetHeight, samples };
-            },
-        );
+                return true;
+            }),
+        )
+        .toBe(true);
 
-        expect(sizes.after > sizes.before).toBe(opening);
-        expect(
-            sizes.samples.some(
-                (height) =>
-                    height > Math.min(sizes.before, sizes.after) &&
-                    height < Math.max(sizes.before, sizes.after),
-            ),
-            JSON.stringify(sizes),
-        ).toBe(true);
-    }
+    await expect(page.getByRole('tooltip')).toHaveCount(0);
+    await expect(
+        page.getByRole('tab', { name: 'Tutor', exact: true }),
+    ).toHaveAttribute('aria-selected', 'true');
 
-    await capture(page, info, 'workspace-composable-lesson-complete');
+    await capture(page, info, 'workspace-composable-lesson-complete-mobile');
+    await page.setViewportSize({ width: 1440, height: 1000 });
     await proposedContent
         .getByRole('button', { name: 'Review', exact: true })
         .click();
@@ -2566,7 +2578,7 @@ test('a composable lesson previews saved parts, automatically completes after on
         grammar.getByText('In document', { exact: true }),
     ).toBeVisible();
 
-    await expect(insertGrammar).not.toBeEnabled();
+    await expect(insertGrammar).toHaveCount(0);
 
     await editor
         .getByRole('button', { name: 'Block settings: French noun grammar' })
@@ -2650,10 +2662,11 @@ test('a composable lesson previews saved parts, automatically completes after on
 
     await expect(
         reading.getByRole('button', { name: 'Insert at end', exact: true }),
-    ).toBeDisabled();
+    ).toHaveCount(0);
 
     await review
-        .getByRole('button', { name: 'Insert remaining at end', exact: true })
+        .locator('footer')
+        .getByRole('button', { name: /^Insert (remaining )?at end$/u })
         .click();
 
     await expect(blocks).toHaveCount(4);
@@ -2715,7 +2728,7 @@ test('a composable lesson previews saved parts, automatically completes after on
     ]);
 
     await expect(review.getByText('In document', { exact: true })).toHaveCount(
-        3,
+        1,
     );
 
     await expect(
@@ -2723,16 +2736,20 @@ test('a composable lesson previews saved parts, automatically completes after on
             name: 'Insert remaining at end',
             exact: true,
         }),
-    ).not.toBeEnabled();
+    ).toHaveCount(0);
 
     const mobilePanel = page.getByRole('tabpanel', { name: 'Tutor' });
     await expect(
         mobilePanel.getByRole('region', { name: 'Review proposed content' }),
     ).toBeVisible();
 
-    await review
-        .getByRole('button', { name: 'Choose a position in the document' })
-        .click();
+    await expect(
+        review.getByRole('button', {
+            name: 'Choose a position in the document',
+        }),
+    ).toHaveCount(0);
+
+    await page.getByRole('tab', { name: 'Document', exact: true }).click();
 
     await expect(editor).toBeVisible();
     await expect(review).not.toBeVisible();
@@ -2823,7 +2840,10 @@ test('a generated dialogue and its listening checks become one saved listening s
 
     await expect(complete).toBeVisible();
     await expect(
-        complete.getByText('2 of 2 parts ready', { exact: true }),
+        complete.getByRole('heading', {
+            name: 'Rendez-vous à la gare',
+            exact: true,
+        }),
     ).toBeVisible();
 
     const proposedContent = complete.getByRole('group', {
@@ -2846,13 +2866,14 @@ test('a generated dialogue and its listening checks become one saved listening s
         review.locator('audio[aria-label="Rendez-vous à la gare"]'),
     ).toHaveCount(1);
 
-    for (const format of [
-        'Listen for meaning',
-        'Catch the missing words',
-        'Short dictation',
-    ]) {
-        await expect(review).toContainText(format);
-    }
+    const choice = review.getByRole('region', { name: 'L01 fixture' });
+    await expect(choice.getByRole('radio')).toHaveCount(3);
+    const gaps = review.getByRole('region', { name: 'L04 fixture' });
+    await expect(gaps.getByRole('textbox', { name: 'Gap 1' })).toBeVisible();
+    const dictation = review.getByRole('region', { name: 'L02 fixture' });
+    await expect(
+        dictation.getByRole('textbox', { name: 'Your answer' }),
+    ).toBeVisible();
 
     const transcriptControl = review.getByRole('button', {
         name: 'Show transcript',
@@ -2881,7 +2902,8 @@ test('a generated dialogue and its listening checks become one saved listening s
     ).toHaveCount(1);
 
     await review
-        .getByRole('button', { name: 'Insert remaining at end', exact: true })
+        .locator('footer')
+        .getByRole('button', { name: /^Insert (remaining )?at end$/u })
         .click();
 
     const blocks = editor.locator('[data-learning-block-id]');
@@ -2946,7 +2968,7 @@ test('a typed dialogue request reuses an uninserted reading without enabling rec
 
     await expect(firstComplete).toBeVisible();
     await expect(
-        firstComplete.getByText('1 of 1 parts ready', { exact: true }),
+        firstComplete.getByRole('button', { name: 'Review', exact: true }),
     ).toBeVisible();
 
     await expect(editor.locator('[data-learning-block-id]')).toHaveCount(0);
@@ -2999,7 +3021,10 @@ test('a typed dialogue request reuses an uninserted reading without enabling rec
 
     await expect(complete).toBeVisible();
     await expect(
-        complete.getByText('2 of 2 parts ready', { exact: true }),
+        complete.getByRole('heading', {
+            name: 'Rendez-vous à la gare',
+            exact: true,
+        }),
     ).toBeVisible();
 
     expect(submittedPayloads).toHaveLength(1);
@@ -3021,7 +3046,10 @@ test('a typed dialogue request reuses an uninserted reading without enabling rec
         review.locator('audio[aria-label="Rendez-vous à la gare"]'),
     ).toHaveCount(1);
 
-    await expect(review).toContainText('Listen for meaning');
+    await expect(
+        review.getByRole('region', { name: 'L01 fixture' }).getByRole('radio'),
+    ).toHaveCount(3);
+
     const player = review.locator('audio[aria-label="Rendez-vous à la gare"]');
     await review
         .getByRole('button', {
@@ -3045,7 +3073,8 @@ test('a typed dialogue request reuses an uninserted reading without enabling rec
     ).toHaveCount(1);
 
     await review
-        .getByRole('button', { name: 'Insert remaining at end', exact: true })
+        .locator('footer')
+        .getByRole('button', { name: /^Insert (remaining )?at end$/u })
         .click();
 
     await expect(editor.locator('[data-learning-block-id]')).toHaveCount(2);
@@ -3195,7 +3224,8 @@ test('one hundred shopping words become one complete vocabulary proposal and sur
 
     await capture(page, info, 'shopping-hundred-vocabulary-review');
     await review
-        .getByRole('button', { name: 'Insert remaining at end', exact: true })
+        .locator('footer')
+        .getByRole('button', { name: /^Insert (remaining )?at end$/u })
         .click();
 
     await review
@@ -3312,11 +3342,9 @@ test('an uninserted vocabulary proposal can be translated and either version ins
         name: 'Proposed content',
         exact: true,
     });
-    const review = page.locator('[data-panel-overlay-root]').filter({
-        has: page.getByRole('heading', {
-            name: 'Review proposed content',
-            exact: true,
-        }),
+    const review = page.getByRole('region', {
+        name: 'Review proposed content',
+        exact: true,
     });
     const draftBlocks = page
         .getByRole('textbox', { name: 'Document', exact: true })
@@ -3415,15 +3443,17 @@ test('an uninserted vocabulary proposal can be translated and either version ins
     );
 
     const translatedFirst = review.getByRole('listitem').first();
-    await translatedFirst
-        .getByRole('button', { name: 'Expand', exact: true })
-        .click();
-
+    const translatedEntry = translated.entries[0]!;
     await expect(
-        translatedFirst.getByText(translated.entries[0]!.translation, {
-            exact: true,
-        }),
+        translatedFirst.getByText(translatedEntry.translation, { exact: true }),
     ).toBeVisible();
+
+    await translatedFirst
+        .getByRole('button', {
+            name: `${translatedEntry.term} ${translatedEntry.translation}`,
+            exact: true,
+        })
+        .click();
 
     await expect(
         translatedFirst.getByText(translated.entries[0]!.exampleTranslation!, {
@@ -3451,15 +3481,17 @@ test('an uninserted vocabulary proposal can be translated and either version ins
     );
 
     const originalFirst = review.getByRole('listitem').first();
-    await originalFirst
-        .getByRole('button', { name: 'Expand', exact: true })
-        .click();
-
+    const originalEntry = original.entries[0]!;
     await expect(
-        originalFirst.getByText(original.entries[0]!.translation, {
-            exact: true,
-        }),
+        originalFirst.getByText(originalEntry.translation, { exact: true }),
     ).toBeVisible();
+
+    await originalFirst
+        .getByRole('button', {
+            name: `${originalEntry.term} ${originalEntry.translation}`,
+            exact: true,
+        })
+        .click();
 
     await expect(
         originalFirst.getByText(original.entries[0]!.exampleTranslation!, {
@@ -3468,7 +3500,8 @@ test('an uninserted vocabulary proposal can be translated and either version ins
     ).toBeVisible();
 
     await review
-        .getByRole('button', { name: 'Insert remaining at end', exact: true })
+        .locator('footer')
+        .getByRole('button', { name: /^Insert (remaining )?at end$/u })
         .click();
 
     await review
@@ -3544,8 +3577,16 @@ test('an uninserted vocabulary proposal can be translated and either version ins
         .getByRole('button', { name: 'Review', exact: true })
         .click();
 
+    const exerciseReview = page.getByRole('dialog', {
+        name: 'Review proposed content',
+        exact: true,
+    });
+
     await expect(
-        review.getByText('V01 fixture', { exact: true }).first(),
+        exerciseReview.getByRole('heading', {
+            name: 'V01 fixture',
+            exact: true,
+        }),
     ).toBeVisible();
 
     const latest = await api<{ proposals: KnowledgeContentProposal[] }>(
@@ -3582,13 +3623,12 @@ test('an uninserted vocabulary proposal can be translated and either version ins
 
     expect(exercise?.question).toContain(translated.entries[0]!.translation);
     await expect(draftBlocks).toHaveCount(1);
-    await page
-        .getByRole('dialog', { name: 'Review proposed content', exact: true })
+    await exerciseReview
         .getByRole('button', { name: 'Close', exact: true })
         .click();
 
     await proposalFollowing(revisionQuestion)
-        .getByRole('button', { name: 'Insert remaining at end', exact: true })
+        .getByRole('button', { name: 'Add', exact: true })
         .click();
 
     await expect(draftBlocks).toHaveCount(2);
@@ -3698,10 +3738,15 @@ test('a paused vocabulary translation can insert 93 entries and finish the remai
         throw new Error('Expected the validated vocabulary preview.');
     }
 
-    const preview = page.getByRole('region', {
-        name: 'Prepared content',
-        exact: true,
-    });
+    const preview = page
+        .getByRole('region', { name: validated.title, exact: true })
+        .filter({
+            has: page.getByRole('heading', {
+                name: validated.title,
+                exact: true,
+                level: 2,
+            }),
+        });
     const names = validated.entries.map(({ term }) => term);
     await expect(preview.locator('li span[lang="en"]')).toHaveText(names);
     await capture(page, info, 'workspace-partial-vocabulary-recovery');
@@ -3718,11 +3763,17 @@ test('a paused vocabulary translation can insert 93 entries and finish the remai
     await expect(draftBlocks.locator('li span[lang="en"]')).toHaveText(names);
     await waitForRecovery(page);
 
-    if (await preview.isVisible()) {
-        await preview
-            .getByRole('button', { name: 'Back to chat', exact: true })
-            .click();
-    }
+    await expect(
+        preview.getByText('In document', { exact: true }),
+    ).toBeVisible();
+
+    await expect(
+        preview.getByRole('button', { name: 'Insert 93 entries', exact: true }),
+    ).toHaveCount(0);
+
+    await preview
+        .getByRole('button', { name: 'Back to chat', exact: true })
+        .click();
 
     const finishedRequest = page.waitForResponse(
         (response) =>

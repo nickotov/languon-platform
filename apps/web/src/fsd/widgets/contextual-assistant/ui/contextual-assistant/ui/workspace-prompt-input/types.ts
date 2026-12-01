@@ -12,6 +12,7 @@ export type WorkspacePromptInputProps = {
     mentions: ConversationPromptMention[];
     onChange(value: PromptValue): void;
     label: string;
+    placeholder?: string;
     locale: Locale;
     canSend: boolean;
     onSend(): void;

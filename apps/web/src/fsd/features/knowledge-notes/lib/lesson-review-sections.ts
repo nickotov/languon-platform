@@ -1,4 +1,19 @@
 import type { KnowledgeContentProposal } from '@languon/contracts';
+import type { contentProposalLabels } from './content-proposal-labels';
+
+export function lessonPartKindLabels(
+    labels: ReturnType<typeof contentProposalLabels>,
+) {
+    return {
+        prose: labels.reading,
+        audio: labels.listening,
+        exercises: labels.exercises,
+        grammar: labels.grammar,
+        vocabulary: labels.vocabulary,
+        'bilingual-text': labels.bilingualText,
+    };
+}
+
 export function buildSections(proposal: KnowledgeContentProposal) {
     const nodes = proposal.body.document.content ?? [];
     const sourceBlocks = nodes.flatMap((node) => node.attrs?.block ?? []);

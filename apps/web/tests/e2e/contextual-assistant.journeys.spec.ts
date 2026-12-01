@@ -122,17 +122,29 @@ test('editor and real tutor collapse the sidebar below 1280 and preserve explici
 async function signup(page: Page, info: TestInfo) {
     page.on('response', async (response) => {
         if (
-            response.status() === 200 &&
-            /\/auth\/(refresh|email-verification\/verify)$/u.test(
-                new URL(response.url()).pathname,
-            )
+            response.status() !== 200 ||
+            !new URL(response.url()).pathname.endsWith('/auth/refresh')
         ) {
+            return;
+        }
+
+        try {
             const payload = (await response.json()) as {
                 accessToken?: unknown;
             };
 
             if (typeof payload.accessToken === 'string') {
                 liveTokens.set(page, payload.accessToken);
+            }
+        } catch (error) {
+            // A navigation can drop an old page's refresh response from CDP.
+            if (
+                !(error instanceof Error) ||
+                !error.message.includes(
+                    'Response body is not available for a response that was navigated away from',
+                )
+            ) {
+                throw error;
             }
         }
     });
@@ -163,6 +175,10 @@ async function signup(page: Page, info: TestInfo) {
 
     const token = ((await (await verified).json()) as { accessToken: string })
         .accessToken;
+
+    if (!liveTokens.has(page)) {
+        liveTokens.set(page, token);
+    }
 
     await expect(page).toHaveURL(/\/texts$/);
 
@@ -2256,7 +2272,7 @@ test('closing reconnects without duplicating a turn, Stop retains partials, and 
 
     await expect(sheet.locator('[data-tutor-activity]')).toHaveCount(0);
     await expect(
-        page.getByText('Incomplete response', { exact: true }).first(),
+        sheet.getByText('Response stopped', { exact: true }),
     ).toBeVisible();
 
     await send(page, 'Explain river bank; fail once.');
@@ -2294,7 +2310,7 @@ test('closing reconnects without duplicating a turn, Stop retains partials, and 
     await expect(retry).toBeEnabled();
     const failedArticle = page.locator('article').filter({ has: retry });
     await expect(failedArticle).toContainText(
-        'AI could not complete this response. Your message is saved. You can retry.',
+        'AI could not complete this response. Your message is saved.',
     );
 
     await expect(failedArticle).not.toContainText(

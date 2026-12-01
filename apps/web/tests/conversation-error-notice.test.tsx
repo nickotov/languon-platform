@@ -40,22 +40,10 @@ it('offers a safe retry without revealing a model or sending learners to model s
 });
 
 it.each([
-    [
-        'en',
-        'AI could not complete this response. Your message is saved. You can retry.',
-    ],
-    [
-        'ru',
-        'ИИ не смог завершить ответ. Ваше сообщение сохранено. Можно повторить попытку.',
-    ],
-    [
-        'es',
-        'La IA no pudo completar esta respuesta. Tu mensaje está guardado. Puedes volver a intentarlo.',
-    ],
-    [
-        'fr',
-        'L’IA n’a pas pu terminer cette réponse. Votre message est conservé. Vous pouvez réessayer.',
-    ],
+    ['en', 'AI could not complete this response. Your message is saved.'],
+    ['ru', 'Ответ прервался. Ваше сообщение сохранено.'],
+    ['es', 'La respuesta se interrumpió. Tu mensaje está guardado.'],
+    ['fr', 'La réponse a été interrompue. Votre message est conservé.'],
 ] as const)(
     'explains a generation failure in %s without mislabeling it as a conversation loading error',
     (locale, message) => {
@@ -160,22 +148,10 @@ it.each([
 );
 
 it.each([
-    [
-        'en',
-        'The assistant produced a response we couldn’t use. Your message is saved. Try again or send a rephrased request.',
-    ],
-    [
-        'ru',
-        'Ассистент подготовил ответ, который не удалось использовать. Ваше сообщение сохранено. Повторите попытку или отправьте запрос с другой формулировкой.',
-    ],
-    [
-        'es',
-        'El asistente generó una respuesta que no pudimos usar. Tu mensaje está guardado. Vuelve a intentarlo o reformula la petición y envíala de nuevo.',
-    ],
-    [
-        'fr',
-        'L’assistant a généré une réponse que nous n’avons pas pu utiliser. Votre message est conservé. Réessayez ou reformulez votre demande et envoyez-la à nouveau.',
-    ],
+    ['en', 'The response could not be displayed. Your message is saved.'],
+    ['ru', 'Не удалось показать ответ. Ваше сообщение сохранено.'],
+    ['es', 'No se pudo mostrar la respuesta. Tu mensaje está guardado.'],
+    ['fr', 'La réponse ne peut pas être affichée. Votre message est conservé.'],
 ] as const)('explains an unusable saved response in %s', (locale, message) => {
     const retry = vi.fn();
     render(

@@ -71,8 +71,6 @@ export function KnowledgeDraftCard({
         onOpen?.(draft.id);
     }
 
-    const statusLabel = dirty ? labels.editing : labels.kept;
-
     return (
         <section className={expanded ? styles.editor : styles.draft}>
             {expanded ? (
@@ -87,10 +85,16 @@ export function KnowledgeDraftCard({
                 <>
                     <div className={styles.row}>
                         <span className={styles.badge}>{copy.draft}</span>
-                        <span className={styles.status}>{statusLabel}</span>
+                        {dirty && (
+                            <span className={styles.status}>
+                                {labels.editing}
+                            </span>
+                        )}
                     </div>
                     <h3 className={styles.title}>{content.title}</h3>
-                    <p className={styles.summary}>{content.summary}</p>
+                    {content.summary && (
+                        <p className={styles.summary}>{content.summary}</p>
+                    )}
                     <ul className={styles.categories}>
                         {content.categories.map((category) => (
                             <li key={category}>

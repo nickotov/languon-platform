@@ -13,11 +13,6 @@ import {
 } from '../lib/proposal-copy-intent';
 
 type LessonPlacement = 'cursor' | 'end';
-type LessonInsertStatus = {
-    taskId: LessonCopy['taskId'];
-    placement: LessonPlacement;
-};
-
 export function useInsertLessonCopy({
     proposal,
     context,
@@ -33,8 +28,6 @@ export function useInsertLessonCopy({
     const [failureReason, setFailureReason] = useState<
         'changed' | 'cursor' | 'failed' | null
     >(null);
-    const [lessonInsertStatus, setLessonInsertStatus] =
-        useState<LessonInsertStatus | null>(null);
     const [rejectedVersion, setRejectedVersion] = useState<number | null>(null);
     const lock = useRef(false);
     const wrongBranch = proposal.branchId !== context.branchId;
@@ -111,7 +104,6 @@ export function useInsertLessonCopy({
         const bookmark =
             placement === 'cursor' ? context.captureInsertion?.() : null;
 
-        setLessonInsertStatus(null);
         setFailureReason(null);
         const pending = pendingProposalCopy(key, taskId);
         if (placement === 'cursor' && !bookmark && !pending) {
@@ -167,7 +159,6 @@ export function useInsertLessonCopy({
             acknowledged = true;
             await context.onApplied(result.branch);
             rememberProposalCopy(key, null);
-            setLessonInsertStatus({ taskId, placement });
             onApplied();
         } catch (failure) {
             if (
@@ -216,7 +207,6 @@ export function useInsertLessonCopy({
         cursorUnavailable: failureReason === 'cursor',
         isStale: failureReason === 'changed',
         wrongBranch,
-        lessonInsertStatus,
         insertLesson,
         refreshLessonDraft,
         canRefreshLessonDraft:

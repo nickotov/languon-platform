@@ -2,11 +2,14 @@
     align-items: center;
     border-top: var(--size-1) solid var(--border-default);
     display: flex;
-    flex-wrap: wrap;
+    min-width: 0;
+    overflow-x: auto;
+    white-space: nowrap;
+    scrollbar-width: thin;
     gap: var(--space-4);
     padding: var(--space-6) var(--space-8);
 }
 
-.reviewButton {
-    margin-left: auto;
+.footer > * {
+    flex-shrink: 0;
 }

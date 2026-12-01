@@ -114,10 +114,6 @@ function LessonPanelExample({ scenario }: { scenario?: 'stale' | 'cursor' }) {
     const [cursorUnavailable, setCursorUnavailable] = useState(false);
     const [open, setOpen] = useState(true);
     const [present, setPresent] = useState<string[]>([]);
-    const [inserted, setInserted] = useState<{
-        taskId: string | undefined;
-        placement: 'end' | 'cursor';
-    } | null>(null);
 
     return open ? (
         <LessonProposalReview
@@ -133,13 +129,11 @@ function LessonPanelExample({ scenario }: { scenario?: 'stale' | 'cursor' }) {
                 canRefreshLessonDraft: needsRefresh,
                 cursorUnavailable,
                 refreshLessonDraft: async () => setNeedsRefresh(false),
-                lessonInsertStatus: inserted,
                 insertLesson: async (taskId, placement) => {
                     const unavailable =
                         scenario === 'cursor' && placement === 'cursor';
 
                     setCursorUnavailable(unavailable);
-                    setInserted(unavailable ? null : { taskId, placement });
                     if (!unavailable) {
                         setPresent((parts) =>
                             taskId

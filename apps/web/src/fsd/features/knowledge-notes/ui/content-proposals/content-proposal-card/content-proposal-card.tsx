@@ -126,15 +126,13 @@ export function ContentProposalCard({
     }
 
     const targetIdentity = proposal.target
-        ? context.getBlockLabel?.(proposal.target.blockId) ||
-          `${labels.blockIdentity} ${proposal.target.blockId}`
+        ? context.getBlockLabel?.(proposal.target.blockId)
         : undefined;
     let applyLabel = proposal.target ? labels.update : labels.apply;
     if (error) {
         applyLabel = labels.retry;
     }
 
-    const badge = isApplied ? labels.appliedShort : labels.notInSheet;
     const reviewDialog = (
         <ContentProposalReview
             proposal={proposal}
@@ -175,16 +173,23 @@ export function ContentProposalCard({
             <header className={styles.header}>
                 <Icon size={16} aria-hidden='true' />
                 <p className={styles.summary}>{summary}</p>
-                <span className={isApplied ? styles.applied : styles.badge}>
-                    {isApplied && <CheckCircle2 size={14} aria-hidden='true' />}
-                    {badge}
-                </span>
+                {isApplied && (
+                    <span className={styles.applied} role='status'>
+                        <CheckCircle2 size={14} aria-hidden />
+                        {labels.appliedShort}
+                    </span>
+                )}
             </header>
             <div className={styles.content}>
                 {proposal.target && (
                     <p className={styles.caption}>
-                        {labels.updates}:{' '}
-                        <strong dir='auto'>{targetIdentity}</strong>
+                        {labels.updates}
+                        {targetIdentity && (
+                            <>
+                                {' '}
+                                · <strong dir='auto'>{targetIdentity}</strong>
+                            </>
+                        )}
                     </p>
                 )}
                 {mixed ? (
@@ -214,7 +219,6 @@ export function ContentProposalCard({
                 {error && (
                     <InlineAlert tone='error'>{labels.error}</InlineAlert>
                 )}
-                {isApplied && <p role='status'>{labels.applied}</p>}
             </div>
             <ContentProposalActions
                 application={application}

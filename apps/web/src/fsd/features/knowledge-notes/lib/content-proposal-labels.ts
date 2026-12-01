@@ -1,5 +1,7 @@
 import type { Locale } from '@/fsd/shared/i18n';
 const values = {
+    add: { en: 'Add', ru: 'Добавить', fr: 'Ajouter', es: 'Añadir' },
+    lesson: { en: 'Lesson', ru: 'Урок', fr: 'Leçon', es: 'Lección' },
     useInMessage: {
         en: 'Use in message',
         ru: 'Добавить в сообщение',
@@ -134,7 +136,6 @@ const values = {
         es: 'Cargando el contenido…',
         fr: 'Chargement du contenu…',
     },
-    blockIdentity: { en: 'Block', ru: 'Блок', es: 'Bloque', fr: 'Bloc' },
     update: {
         en: 'Update',
         ru: 'Обновить',
@@ -192,12 +193,6 @@ const values = {
         es: 'Estas fuentes fundamentan las preguntas. Añadir una propuesta desactualizada por separado también copia estas fuentes.',
         fr: 'Ces sources fondent les questions. Ajouter séparément une proposition périmée copie également ces sources.',
     },
-    notInSheet: {
-        en: 'Not in sheet',
-        ru: 'Не в документе',
-        es: 'Fuera de la nota',
-        fr: 'Pas dans la note',
-    },
     appliedShort: {
         en: 'Applied',
         ru: 'Применено',
@@ -217,18 +212,6 @@ const values = {
         ru: 'Просмотр предложенного материала',
         es: 'Revisar contenido propuesto',
         fr: 'Vérifier le contenu proposé',
-    },
-    reviewNote: {
-        en: 'Review prepared translations, answers and explanations before applying.',
-        ru: 'Проверьте переводы, ответы и объяснения перед применением.',
-        es: 'Revisa las traducciones, respuestas y explicaciones antes de aplicar.',
-        fr: 'Vérifiez les traductions, réponses et explications avant d’appliquer.',
-    },
-    publicationNotice: {
-        en: 'Not published until you Save.',
-        ru: 'Публикуется после сохранения.',
-        es: 'No se publica hasta guardar.',
-        fr: 'Publié après enregistrement.',
     },
     addSeparately: {
         en: 'Add separately',
@@ -262,12 +245,6 @@ const values = {
         ru: 'Вставить всё',
         es: 'Insertar todo',
         fr: 'Tout insérer',
-    },
-    applied: {
-        en: 'Added to your draft. Save the note to publish.',
-        ru: 'Добавлено в черновик. Сохраните документ для публикации.',
-        es: 'Añadido al borrador. Guarda la nota para publicar.',
-        fr: 'Ajouté au brouillon. Enregistrez la note pour publier.',
     },
     stale: {
         en: 'The document changed. Ask for a new proposal before applying.',

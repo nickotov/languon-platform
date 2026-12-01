@@ -2,7 +2,13 @@ import type {
     GenerationRunPreview,
     GenerationRunSummary,
 } from '@languon/contracts';
-import { Button, PanelPage, InlineAlert, LoadingState } from '@/fsd/shared/ui';
+import {
+    Badge,
+    Button,
+    PanelPage,
+    InlineAlert,
+    LoadingState,
+} from '@/fsd/shared/ui';
 import { useI18n } from '@/fsd/shared/i18n';
 import { partialVocabularyProgress } from '../../lib/lesson-run-recovery-label';
 import { lessonRunCopy } from '../../lib/lesson-run-copy';
@@ -58,6 +64,14 @@ export function LessonRunPreview({
     const preparedPart = currentPreview?.parts.find(
         (part) => part.taskId === run.tasks[0]?.id,
     );
+    const blockNode =
+        vocabulary &&
+        preparedPart?.body.document.content?.find(
+            (node) =>
+                node.type === 'learningBlock' &&
+                node.attrs?.block?.type === 'vocabulary',
+        );
+    const materialTitle = blockNode && blockNode.attrs?.block?.title;
     const insertable =
         vocabulary &&
         onInsertPrepared &&
@@ -65,26 +79,24 @@ export function LessonRunPreview({
 
     return (
         <PanelPage
-            title={copy.previewTitle}
+            title={materialTitle || copy.previewTitle}
             backLabel={copy.backToChat}
             onBack={onClose}
             footer={
-                insertable && (
+                insertable &&
+                (preparedInserted ? (
+                    <Badge tone='success' size='sm' role='status'>
+                        {copy.preparedInserted}
+                    </Badge>
+                ) : (
                     <Button
                         size='compact'
                         onClick={onInsertPrepared}
-                        disabled={
-                            insertingPrepared ||
-                            preparedInserted ||
-                            loading ||
-                            failed
-                        }
+                        disabled={insertingPrepared || loading || failed}
                     >
-                        {preparedInserted
-                            ? copy.preparedInserted
-                            : copy.insertEntries(vocabulary.ready)}
+                        {copy.insertEntries(vocabulary.ready)}
                     </Button>
-                )
+                ))
             }
         >
             <p className={styles.note}>
@@ -92,11 +104,7 @@ export function LessonRunPreview({
                     ? copy.entryProgress(vocabulary.ready, vocabulary.total)
                     : copy.progress(run.completedTaskCount, run.totalTaskCount)}
             </p>
-            <p className={styles.note}>
-                {vocabulary && onInsertPrepared
-                    ? copy.partialInsertNote
-                    : copy.previewNote}
-            </p>
+            {!vocabulary && <p className={styles.note}>{copy.previewNote}</p>}
             {insertPreparedError && (
                 <InlineAlert tone='warning'>{insertPreparedError}</InlineAlert>
             )}
@@ -119,8 +127,13 @@ export function LessonRunPreview({
             )}
             {sections?.map(({ task, part, dependencies }) => (
                 <section className={styles.part} key={task.id}>
-                    <h2 dir='auto'>{task.label}</h2>
-                    {part && renderBody(part.body, dependencies)}
+                    {!materialTitle && <h2 dir='auto'>{task.label}</h2>}
+                    {part &&
+                        renderBody(
+                            part.body,
+                            dependencies,
+                            Boolean(materialTitle),
+                        )}
                     {!part?.complete && !insertable && (
                         <p className={styles.pending}>{copy.previewPending}</p>
                     )}

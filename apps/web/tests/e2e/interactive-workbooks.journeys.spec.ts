@@ -14,7 +14,7 @@ import type {
 } from '@languon/contracts';
 
 // @user-flow-revision knowledge-document-embeds sha256:f4f136686e5c530f
-// @user-flow-revision interactive-workbooks sha256:96b009fa4acf3092
+// @user-flow-revision interactive-workbooks sha256:49496d8028ab4716
 const origin = 'http://localhost:3336';
 const tokens = new WeakMap<Page, string>();
 async function signup(page: Page, info: TestInfo, suffix: string) {
@@ -626,37 +626,44 @@ test('author creates blocks and uploaded audio, publishes, reopens and saves pri
             .click();
     }
 
-    await expect(
-        tutor
-            .locator('[data-assistant-content]')
-            .getByText('Учебный материал готов к проверке.', { exact: false }),
-    ).toBeVisible();
-
-    await expect(
-        tutor.getByRole('button', { name: 'Use in document', exact: true }),
-    ).toHaveCount(0);
-
-    const proposal = tutor.getByRole('article', {
+    const proposal = tutor.getByRole('group', {
         name: 'Proposed content',
         exact: true,
     });
 
     await expect(
-        proposal.getByText('carrelage', { exact: true }),
+        proposal.getByRole('heading', {
+            name: 'Six French words',
+            exact: true,
+        }),
     ).toBeVisible();
 
-    const frame = await proposal.evaluate((element) => {
-        const style = getComputedStyle(element);
+    await expect(
+        tutor.getByText('Учебный материал готов к проверке.', { exact: false }),
+    ).toHaveCount(0);
 
-        return { border: style.borderTopWidth, padding: style.paddingTop };
-    });
+    await expect(
+        tutor.getByRole('button', { name: 'Use in document', exact: true }),
+    ).toHaveCount(0);
 
-    expect(frame).toEqual({ border: '1px', padding: '0px' });
     await expect(page.locator('[data-learning-block-id]')).toHaveCount(0);
     await capture(page, info, 'chat-vocabulary-proposal');
-    await proposal
-        .getByRole('button', { name: 'Insert all', exact: true })
+
+    await proposal.getByRole('button', { name: 'Review', exact: true }).click();
+    const vocabularyReview = page.getByRole('region', {
+        name: 'Review proposed content',
+        exact: true,
+    });
+
+    await expect(
+        vocabularyReview.getByText('carrelage', { exact: true }),
+    ).toBeVisible();
+
+    await vocabularyReview
+        .getByRole('button', { name: 'Back to chat', exact: true })
         .click();
+
+    await proposal.getByRole('button', { name: 'Add', exact: true }).click();
 
     await expect(page.locator('[data-learning-block-id]')).toHaveCount(1);
     const proseEditor = page.locator(
@@ -1002,7 +1009,19 @@ test('author creates blocks and uploaded audio, publishes, reopens and saves pri
     await page.keyboard.press('Escape');
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.getByRole('button', { name: 'Add block', exact: true }).click();
-    await page.getByRole('button', { name: 'Audio', exact: true }).click();
+    const blockPicker = page.getByRole('dialog', {
+        name: 'Insert block',
+        exact: true,
+    });
+
+    await blockPicker
+        .getByRole('button', { name: 'Learning blocks', exact: true })
+        .click();
+
+    await blockPicker
+        .getByRole('button', { name: 'Audio', exact: true })
+        .click();
+
     await page
         .getByLabel('Upload audio (WAV or MP3, up to 5 MiB)')
         .setInputFiles({
@@ -1279,9 +1298,12 @@ test('author creates blocks and uploaded audio, publishes, reopens and saves pri
         }),
     ).toBeVisible({ timeout: 30_000 });
 
+    await verbPractice
+        .getByRole('button', { name: 'More exercise actions', exact: true })
+        .click();
+
     await page
-        .getByRole('region', { name: 'Verb practice', exact: true })
-        .getByRole('button', { name: 'Show answer', exact: true })
+        .getByRole('menuitem', { name: 'Show answer', exact: true })
         .click();
 
     await expect(
@@ -3851,7 +3873,7 @@ test('reviews typed updates, accepts atomic field suggestions in side editors an
     );
 
     const grammarProposal = tutor
-        .getByRole('article', {
+        .getByRole('group', {
             name: 'Proposed content',
             exact: true,
         })
@@ -3863,14 +3885,26 @@ test('reviews typed updates, accepts atomic field suggestions in side editors an
         });
 
     await expect(grammarProposal).toBeVisible({ timeout: 30_000 });
+    await grammarProposal
+        .getByRole('button', { name: 'Review', exact: true })
+        .click();
+
+    const grammarReview = page.getByRole('region', {
+        name: 'Review proposed content',
+        exact: true,
+    });
+
     await expect(
-        grammarProposal.locator('strong', { hasText: 'le subjonctif' }),
+        grammarReview.locator('strong', { hasText: 'le subjonctif' }),
     ).toBeVisible();
 
-    await expect(grammarProposal.locator('ul > li')).toHaveCount(2);
-    await expect(grammarProposal.locator('table')).toBeVisible();
+    await expect(grammarReview.locator('table')).toBeVisible();
+    await grammarReview
+        .getByRole('button', { name: 'Back to chat', exact: true })
+        .click();
+
     await grammarProposal
-        .getByRole('button', { name: 'Insert all', exact: true })
+        .getByRole('button', { name: 'Add', exact: true })
         .click();
 
     const grammarSheet = page.locator('[data-learning-block-id]').filter({
@@ -4072,31 +4106,16 @@ test('reviews typed updates, accepts atomic field suggestions in side editors an
         review.getByText('работа / труд', { exact: true }),
     ).toBeVisible();
 
-    const revisionPublicationNotice = review.getByText(
-        'Not published until you Save.',
-        {
-            exact: true,
-        },
-    );
+    const updateInReview = review.getByRole('button', {
+        name: 'Update',
+        exact: true,
+    });
 
-    await expect
-        .poll(
-            async () => (await revisionPublicationNotice.boundingBox())?.height,
-        )
-        .toBeLessThan(60);
+    await expect(updateInReview).toBeInViewport();
 
     await capture(page, info, 'chat-target-update-review');
     await page.setViewportSize({ width: 390, height: 844 });
-    await expect(revisionPublicationNotice).toBeVisible();
-    await expect
-        .poll(
-            async () => (await revisionPublicationNotice.boundingBox())?.height,
-        )
-        .toBeLessThan(60);
-
-    await expect(
-        review.getByRole('button', { name: 'Update', exact: true }),
-    ).toBeInViewport();
+    await expect(updateInReview).toBeInViewport();
 
     await capture(page, info, 'chat-target-update-review-mobile');
     await page.setViewportSize({ width: 1440, height: 1000 });
@@ -4239,15 +4258,9 @@ test('reviews typed updates, accepts atomic field suggestions in side editors an
 
     const mobileReviewBounds = await audioReview.boundingBox();
     expect(mobileReviewBounds?.height).toBeCloseTo(844 * 0.82, 0);
-    const publicationNotice = audioReview.getByText(
-        'Not published until you Save.',
-        { exact: true },
-    );
-
-    await expect(publicationNotice).toBeVisible();
-    expect(
-        (await publicationNotice.boundingBox())?.width,
-    ).toBeGreaterThanOrEqual(300);
+    await expect(
+        audioReview.getByRole('button', { name: 'Insert all', exact: true }),
+    ).toBeInViewport();
 
     await capture(page, info, 'prepared-audio-chat-review-mobile');
     await audioReview

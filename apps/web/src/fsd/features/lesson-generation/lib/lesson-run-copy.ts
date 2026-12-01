@@ -13,17 +13,14 @@ const en = {
     details: 'Plan and details',
     continue: 'Continue',
     partialVocabulary: 'Vocabulary list partially ready',
-    translationIncomplete:
-        'The remaining translations need another attempt. Your validated entries are saved.',
+    translationIncomplete: 'You can use the finished entries now.',
     finishEntries: (n: number) =>
         n === 1
             ? 'Finish the remaining entry'
             : `Finish remaining ${n} entries`,
     insertEntries: (n: number) =>
         `Insert ${n} ${n === 1 ? 'entry' : 'entries'}`,
-    preparedInserted: 'Inserted into draft',
-    partialInsertNote:
-        'Insert these entries as a separate list in your draft. Select Save to publish.',
+    preparedInserted: 'In document',
     insertPreparedFailed:
         'Couldn’t insert the entries into your draft. Please try again.',
     invalidVocabularyAdjust:
@@ -205,13 +202,10 @@ function russianEntries(n: number) {
 
 const ru: typeof en = {
     partialVocabulary: 'Список готов частично',
-    translationIncomplete:
-        'Оставшиеся переводы нужно попробовать ещё раз. Проверенные записи сохранены.',
+    translationIncomplete: 'Готовыми записями уже можно пользоваться.',
     finishEntries: (n: number) => `Доделать ${russianEntries(n)}`,
     insertEntries: (n: number) => `Вставить ${russianEntries(n)}`,
-    preparedInserted: 'Вставлено в черновик',
-    partialInsertNote:
-        'Готовые записи можно вставить в черновик отдельным списком. Чтобы опубликовать его, нажмите «Сохранить».',
+    preparedInserted: 'В документе',
     insertPreparedFailed:
         'Не удалось вставить записи в черновик. Попробуйте ещё раз.',
 
@@ -262,8 +256,7 @@ const ru: typeof en = {
     automatic:
         'Продолжаем автоматически в рамках подтверждённого бюджета. Можно уйти со страницы и вернуться позже.',
     unitProgress: (done, total) => `Готово упражнений: ${done} из ${total}`,
-    entryProgress: (done, total) =>
-        `Готово словарных записей: ${done} из ${total}`,
+    entryProgress: (done, total) => `Готово ${done} из ${total} записей`,
     failureOutput:
         'Ответ достиг предельного объёма. Готовые материалы сохранены; неудачная попытка не оплачивается.',
     failureSchema:

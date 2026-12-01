@@ -1,111 +1,23 @@
-.panel {
-    position: fixed;
-    inset: 0 0 0 auto;
-    margin: 0;
-    width: min(100%, var(--size-640));
-    max-width: 100%;
-    height: 100dvh;
-    max-height: 100dvh;
-    border-radius: 0;
-}
-
-.body {
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-    overflow: auto;
-    gap: var(--space-16);
-}
-
-.toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: end;
-    gap: var(--space-8);
-}
-
-.history {
-    flex: 1;
-    min-width: var(--size-160);
-}
-
-.messages {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-16);
-}
-
-.message {
-    overflow-wrap: anywhere;
-    min-width: 0;
-}
-
-.user {
-    padding: var(--space-12);
-    border-radius: var(--radius-12);
-    background: var(--background-subtle);
-    white-space: pre-wrap;
-}
-
-.markdown {
-    line-height: 1.7;
-    overflow-wrap: anywhere;
-}
-
-.markdown :where(table) {
-    display: block;
-    max-width: 100%;
-    overflow-x: auto;
-    border-collapse: collapse;
-}
-
-.markdown :where(th, td) {
-    border: var(--size-1) solid var(--border-default);
-    padding: var(--space-8);
-}
-
-.markdown :where(pre) {
-    overflow-x: auto;
-}
-
-.composer {
+.feedback {
     display: grid;
-    gap: var(--space-12);
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--space-4) var(--space-8);
+    align-items: start;
+    justify-items: start;
+    border-inline-start: var(--size-2) solid var(--warning-default);
+    padding: var(--space-6) var(--space-12);
 }
-
-.notice {
-    font-size: var(--size-14);
-    color: var(--text-secondary);
+.symbol {
+    margin-block-start: var(--space-2);
+    color: var(--warning-default);
 }
-
 .error {
-    color: var(--danger-default);
-}
-
-.attachments {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-8);
-}
-
-.attachment {
-    border-inline-start: var(--size-4) solid var(--border-default);
-    padding: var(--space-8) var(--space-12);
-    background: var(--background-subtle);
-    white-space: pre-wrap;
+    margin: 0;
+    color: var(--text-primary);
+    font-size: var(--size-14);
+    line-height: var(--size-20);
     overflow-wrap: anywhere;
 }
-
-.draft {
-    display: grid;
-    gap: var(--space-12);
-    padding: var(--space-16);
-    border: var(--size-1) solid var(--border-default);
-    border-radius: var(--radius-12);
-}
-
-@media (max-width: 640px) {
-    .panel {
-        width: 100%;
-    }
+.feedback :where(button, a) {
+    grid-column: 2;
 }

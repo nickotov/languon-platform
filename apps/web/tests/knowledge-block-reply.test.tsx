@@ -77,7 +77,7 @@ it.each(['succeeded', 'failed', 'none'] as const)(
     },
 );
 
-it('labels a running block tool as block preparation without offering prose insertion', () => {
+it('leaves tool progress to the live activity and offers no prose insertion for a tool-only turn', () => {
     const metadata = ConversationMessageSchema.parse({
         id: '11111111-1111-4111-8111-111111111111',
         conversationId: '22222222-2222-4222-8222-222222222222',
@@ -123,7 +123,10 @@ it('labels a running block tool as block preparation without offering prose inse
         />,
     );
 
-    expect(screen.getByText(/Preparing learning blocks/u)).toBeVisible();
+    expect(
+        screen.queryByText(/Preparing learning blocks/u),
+    ).not.toBeInTheDocument();
+
     expect(
         screen.queryByRole('button', { name: 'Use in document' }),
     ).not.toBeInTheDocument();
@@ -271,3 +274,66 @@ it('opens the source picker from a generated block clarification without submitt
     fireEvent.click(screen.getByRole('button', { name: 'Choose a block' }));
     expect(choose).toHaveBeenCalledOnce();
 });
+
+const receipt =
+    'Le contenu est prêt à être relu. Appliquer la proposition modifie le brouillon ; enregistrer le publie.';
+
+it.each([
+    { content: receipt, grouped: true, visible: false },
+    { content: receipt, grouped: false, visible: true },
+    {
+        content: receipt + '\n\nLes exemples sont traduits en russe.',
+        grouped: true,
+        visible: true,
+    },
+])(
+    'suppresses only a standalone publication receipt represented by its lesson ($grouped, $visible)',
+    ({ content, grouped, visible }) => {
+        const metadata = ConversationMessageSchema.parse({
+            id: runId,
+            conversationId: runId,
+            turnId: runId,
+            role: 'assistant',
+            content,
+            attachments: [],
+            toolCalls: [
+                {
+                    id: 'publication',
+                    name: 'propose_learning_content',
+                    state: 'succeeded',
+                },
+            ],
+            status: 'complete',
+            sourceVersion: '1',
+            sourceProvenance: 'saved',
+            createdAt: '2026-11-16T00:00:00.000Z',
+        });
+        const { container } = render(
+            <TutorMessage
+                message={{
+                    id: metadata.id,
+                    role: 'assistant',
+                    metadata,
+                    parts: [{ type: 'text', text: content }],
+                }}
+                turn={lessonTurn}
+                changed={false}
+                active={false}
+                hasAssistant
+                question='Préparez un lexique.'
+                onRetry={vi.fn()}
+                lesson={grouped ? <div>Lexique politique</div> : null}
+            />,
+        );
+
+        expect(
+            Boolean(container.querySelector('[data-assistant-content]')),
+        ).toBe(visible);
+
+        expect(
+            Boolean(
+                screen.queryByRole('button', { name: 'Copy', exact: true }),
+            ),
+        ).toBe(visible);
+    },
+);

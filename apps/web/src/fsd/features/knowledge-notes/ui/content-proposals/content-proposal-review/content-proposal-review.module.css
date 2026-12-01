@@ -30,33 +30,37 @@
     padding: var(--space-12) var(--space-16);
 }
 
-.reviewNote {
-    color: var(--text-secondary);
-    font-size: var(--size-14);
-    line-height: var(--size-24);
-    margin: 0 0 var(--space-16);
-}
-
 .panelActions {
-    display: grid;
-    gap: var(--space-8);
-    width: 100%;
-}
-
-.panelActions p {
-    color: var(--text-tertiary);
-    font-size: var(--size-12);
-    margin: 0;
-    line-height: var(--size-20);
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
     min-width: 0;
+    width: 100%;
+    overflow-x: auto;
+    white-space: nowrap;
+    scrollbar-width: thin;
+    padding: var(--space-4);
 }
 
-.panelActionButtons {
-    gap: var(--space-8);
+.panelActions > * {
+    flex-shrink: 0;
+}
+
+.receipt {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-4);
+    background: var(--success-subtle);
+    border-radius: var(--radius-full);
+    color: var(--success-default);
+    padding: var(--space-4) var(--space-8);
+    margin-inline-end: auto;
+    font-size: var(--size-12);
+    font-weight: 600;
 }
 
 .heightButton {
-    display: none;
+    --icon-button-display: none;
 }
 
 @media (max-width: 767px) {
@@ -75,7 +79,7 @@
     }
 
     .heightButton {
-        display: inline-flex;
+        --icon-button-display: inline-flex;
     }
 
     .reviewFooter {

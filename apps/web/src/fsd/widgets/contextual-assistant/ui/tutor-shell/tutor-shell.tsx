@@ -17,7 +17,6 @@ import {
 } from './ui/tutor-header';
 import type { TutorContextProps } from './ui/tutor-context/tutor-context';
 import { tutorShellCopy } from './shell-copy';
-import { WorkspaceTutorContext } from './ui/workspace-tutor-context/workspace-tutor-context';
 import styles from '../styles/tutor-shell-common.module.css';
 export type TutorShellProps = TutorContextProps &
     TutorHeaderActions & {
@@ -188,19 +187,14 @@ export function TutorShell({
                         key={String(folded)}
                         layout={layout}
                         context={props}
+                        characters={editorCharacters}
+                        limit={editorLimit}
                         actions={props}
                         onFold={fold}
                         onPointerDown={layout.onHeaderPointerDown}
                         workspace={workspace}
                         embedded={embedded}
                     />
-                    {workspace && (
-                        <WorkspaceTutorContext
-                            title={props.contextLabel}
-                            characters={editorCharacters}
-                            limit={editorLimit}
-                        />
-                    )}
                     {children}
                 </PanelPageHost>
                 {!layout.mobile && !layout.attached && (
