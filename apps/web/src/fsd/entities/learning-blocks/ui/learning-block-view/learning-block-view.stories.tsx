@@ -148,6 +148,40 @@ export const VocabularyReview: Story = {
 export const VocabularyStudy: Story = {
     args: { block: vocabulary, variant: 'learner' },
 };
+export const VocabularyDocument: Story = {
+    args: {
+        variant: 'author',
+        playback: { onPlay: fn() },
+        block: {
+            ...vocabulary,
+            title: 'Lexique politique',
+            entries: [
+                ...vocabulary.entries,
+                ...[
+                    ['Gouvernement', 'Правительство'],
+                    ['Élection', 'Выборы'],
+                    ['Député européen', 'Депутат Европейского парламента'],
+                    ['Circonscription', 'Избирательный округ'],
+                    ['Scrutin', 'Голосование'],
+                    ['Majorité', 'Большинство'],
+                    ['Débat public', 'Общественная дискуссия'],
+                    ['Coalition', 'Коалиция'],
+                    ['Réforme', 'Реформа'],
+                ].map(([term, translation], i) => ({
+                    id: `11111111-0000-4000-8000-${String(i).padStart(12, '0')}`,
+                    term: term ?? '',
+                    translation: translation ?? '',
+                })),
+            ],
+        },
+    },
+    play: async ({ canvas, userEvent }) => {
+        await userEvent.click(
+            canvas.getAllByRole('button', { name: labels.showAnswer })[0]!,
+        );
+    },
+};
+
 export const BilingualStudy: Story = {
     args: {
         variant: 'learner',

@@ -1,5 +1,6 @@
 'use client';
 
+import { useMemo } from 'react';
 import {
     LearningBlockSchema,
     LearningTranscriptSchema,
@@ -21,25 +22,38 @@ import styles from '../styles/block-layout-common.module.css';
 /** Safe fixed renderers; presentation variants never change content or source authority. */
 export function LearningBlockView(props: LearningBlockViewProps) {
     const exerciseRevision = useExerciseRevision(props.exerciseRevision);
-    const block = LearningBlockSchema.parse(props.block);
-    const hintTranscript = props.hintTranscript
-        ? LearningTranscriptSchema.parse(props.hintTranscript)
-        : undefined;
+    const block = useMemo(
+        () => LearningBlockSchema.parse(props.block),
+        [props.block],
+    );
+    const hintTranscript = useMemo(
+        () =>
+            props.hintTranscript
+                ? LearningTranscriptSchema.parse(props.hintTranscript)
+                : undefined,
+        [props.hintTranscript],
+    );
     const title =
         props.headingTitle ?? block.title ?? props.labels.kinds[block.type];
-    let contentKey = JSON.stringify([
-        block,
-        props.audioUrl,
-        props.hintVideoSource,
-    ]);
-
-    if (block.type === 'exercise') {
-        contentKey = JSON.stringify([
-            exercisePracticeIdentity(block, exerciseRevision),
+    const contentKey = useMemo(
+        () =>
+            JSON.stringify(
+                block.type === 'exercise'
+                    ? [
+                          exercisePracticeIdentity(block, exerciseRevision),
+                          props.hintVideoSource,
+                          hintTranscript,
+                      ]
+                    : [block, props.audioUrl, props.hintVideoSource],
+            ),
+        [
+            block,
+            exerciseRevision,
+            props.audioUrl,
             props.hintVideoSource,
             hintTranscript,
-        ]);
-    }
+        ],
+    );
 
     const count = learningBlockCount(block);
     const metadata =

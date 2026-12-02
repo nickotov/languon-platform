@@ -42,6 +42,8 @@ UI work. When implementing a supplied design, use [design fidelity](../../.agent
 - Keep loading, empty, error, retry, and accessibility behavior explicit.
 - Avoid hydration-dependent behavior for essential content.
 
+For new or revised inline expand/collapse controls, use the shared `CollapsiblePanel` for the controlled region. Animate both directions, respect reduced motion, and connect the trigger with `aria-expanded` and `aria-controls`. Verify opening adjacent items, closing and reopening in the actual consuming layout. For large lists use realistic item counts and short and tall content.
+
 ## Storybook
 
 When adding or changing visible UI or an interaction, add or update colocated

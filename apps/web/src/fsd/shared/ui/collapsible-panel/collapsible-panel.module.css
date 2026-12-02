@@ -1,0 +1,12 @@
+.panel {
+    height: 0;
+    overflow: hidden;
+}
+
+.content {
+    display: flow-root;
+}
+
+.panel:where([data-open='true']:not([style])) {
+    height: auto;
+}

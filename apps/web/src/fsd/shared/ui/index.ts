@@ -227,3 +227,5 @@ export { CommandMenuItem } from './command-menu/ui/command-menu-item/command-men
 
 export { PanelPage } from './panel-page/panel-page';
 export { PanelPageHost } from './panel-page-host/panel-page-host';
+
+export { CollapsiblePanel } from './collapsible-panel/collapsible-panel';

@@ -1,13 +1,9 @@
 'use client';
 
-import type { DragEvent, KeyboardEvent } from 'react';
-import {
-    NodeViewWrapper,
-    useEditorState,
-    type NodeViewProps,
-} from '@tiptap/react';
+import { type DragEvent, type KeyboardEvent } from 'react';
+import { NodeViewWrapper, type NodeViewProps } from '@tiptap/react';
 import { ChevronsDownUp, ChevronsUpDown, GripVertical } from 'lucide-react';
-import { LearningBlockSchema, type LearningBlock } from '@languon/contracts';
+import { type LearningBlock } from '@languon/contracts';
 import { LearningBlockView } from '@/fsd/entities/learning-blocks';
 import { IconButton } from '@/fsd/shared/ui/icon-button/icon-button';
 import { namedExerciseLabels } from '@/fsd/entities/learning-blocks';
@@ -15,6 +11,7 @@ import type { BlockAuthoringLabels } from '../../block-labels';
 import { useBlockAuthoring } from '../block-authoring-context/block-authoring-context';
 import { blockAuthoringMenuActions } from '../block-authoring-menu-actions/block-authoring-menu-actions';
 import { BlockActions } from '../block-actions/block-actions';
+import { usePositionedBlock } from '../../../../hooks/use-positioned-block';
 import { moveLearningBlock } from '../../../../lib/move-learning-block';
 import { exerciseGroupDragType } from '../../../../lib/exercise-group-drag';
 import { authoringBlockGroup } from '../../../../lib/authoring-block-group';
@@ -28,21 +25,13 @@ export function LearningBlockNodeView({
     getPos,
     selected,
 }: NodeViewProps) {
-    // A moved atom may keep its node identity; refresh action availability from
-    // the current document rather than retaining its old neighbor positions.
-    useEditorState({
-        editor,
-        selector: ({ editor: current }) => current.state.doc,
-    });
-
-    const block = LearningBlockSchema.parse(node.attrs.block);
+    const { block, items } = usePositionedBlock(editor, node);
     const authoring = useBlockAuthoring();
     const labels =
         authoring?.labels ??
         (extension.options as { labels: BlockAuthoringLabels }).labels;
     const documentLabels = authoring?.documentLabels ?? labels;
     const editable = Boolean(authoring?.enabled && editor.isEditable);
-    const items = blocks(editor);
     const index = items.findIndex((item) => item.block.id === block.id);
     const item = items[index];
     const group = authoringBlockGroup(items, block.id);

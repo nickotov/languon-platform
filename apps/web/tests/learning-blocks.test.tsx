@@ -484,7 +484,10 @@ describe('reusable learning blocks', () => {
         fireEvent.click(row);
         expect(screen.getByText('Une élection libre.')).toBeVisible();
         fireEvent.click(row);
-        expect(screen.queryByText('Une élection libre.')).toBeNull();
+        expect(row).toHaveAttribute('aria-expanded', 'false');
+        expect(
+            screen.getByText('Une élection libre.').closest('[inert]'),
+        ).toHaveAttribute('aria-hidden', 'true');
         expect(screen.getByText('Выборы')).toBeVisible();
     });
 

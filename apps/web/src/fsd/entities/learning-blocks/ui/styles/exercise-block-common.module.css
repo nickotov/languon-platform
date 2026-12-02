@@ -38,25 +38,6 @@
     overflow-wrap: anywhere;
 }
 
-.panel {
-    display: grid;
-    grid-template-rows: 0fr;
-    opacity: 0;
-    transition:
-        grid-template-rows var(--duration-slow) var(--easing-standard),
-        opacity var(--duration-normal) var(--easing-decelerate);
-}
-
-.panel[data-open='true'] {
-    grid-template-rows: 1fr;
-    opacity: 1;
-}
-
-.panelInner {
-    min-height: 0;
-    overflow: hidden;
-}
-
 .index,
 .status {
     line-height: var(--size-24);
@@ -289,7 +270,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .panel,
     .chevron {
         transition: none;
     }

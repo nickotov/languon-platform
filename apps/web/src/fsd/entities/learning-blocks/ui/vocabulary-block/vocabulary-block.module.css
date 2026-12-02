@@ -36,6 +36,15 @@
     min-width: 0;
 }
 
+.termWithPronunciation {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: var(--space-6);
+    min-width: 0;
+    text-align: start;
+}
+
 .term {
     font-size: var(--size-16);
     font-weight: 500;
@@ -119,10 +128,59 @@
     transition: transform 150ms;
 }
 
+.list:where([data-document]) {
+    display: grid;
+    align-items: start;
+    gap: var(--space-10);
+}
+
+.list:where([data-document]) .row {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto var(--size-44);
+    min-width: 0;
+    padding: var(--space-10) var(--space-12);
+    border: var(--size-1) solid var(--border-default);
+    border-radius: var(--radius-12);
+    background: var(--background-surface);
+    height: fit-content;
+}
+
+.list:where([data-document]) .termRow {
+    flex-wrap: wrap;
+    row-gap: var(--space-2);
+}
+
+.list:where([data-document]) .term {
+    font-weight: 650;
+}
+
+.list:where([data-document]) .details {
+    margin-inline-start: 0;
+    padding: var(--space-10) var(--space-4) var(--space-4);
+    border-top: var(--size-1) solid var(--border-default);
+    overflow-wrap: anywhere;
+}
+
+.list:where([data-document]) .translation {
+    color: var(--primary-pressed);
+    font-weight: 600;
+}
+
+.list:where([data-document]) .exampleRow {
+    padding: var(--space-8) var(--space-10);
+    border-inline-start: var(--size-2) solid var(--primary-default);
+    border-radius: var(--radius-6);
+    background: var(--background-subtle);
+}
+
+.list:where([data-document]) .example {
+    border: 0;
+    padding: 0;
+}
+
 @container (min-width: 560px) {
     .list:where([data-columns]) {
-        columns: 2;
-        column-gap: var(--space-32);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 

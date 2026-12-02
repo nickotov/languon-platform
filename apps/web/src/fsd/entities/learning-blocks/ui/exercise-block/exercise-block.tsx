@@ -1,3 +1,4 @@
+import { CollapsiblePanel } from '@/fsd/shared/ui/collapsible-panel/collapsible-panel';
 import { useId, useRef, type FormEvent } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { getExerciseActivity } from '@languon/contracts';
@@ -207,97 +208,84 @@ export function ExerciseBlock(
                     aria-hidden='true'
                 />
             </button>
-            <div
-                id={panelId}
-                className={styles.panel}
-                data-open={expansion.open}
-                inert={!expansion.open}
-                aria-hidden={!expansion.open}
-            >
-                <div className={styles.panelInner}>
-                    <form
-                        ref={form}
-                        className={styles.form}
-                        onSubmit={handleSubmit}
-                    >
-                        {!props.disclosureOnly &&
-                            props.checkingLabelOverride && (
-                                <p className={styles.secondary}>
-                                    {props.checkingLabelOverride}
-                                </p>
-                            )}
-                        {listening && (
-                            <ListeningReplay
-                                block={block}
-                                labels={labels}
-                                transcript={props.hintTranscript}
-                                checked={checked}
-                                available={
-                                    Boolean(props.audioUrl) &&
-                                    !props.interactionsDisabled
-                                }
-                            />
-                        )}
-                        <ExerciseAnswerFields
+            <CollapsiblePanel id={panelId} open={expansion.open}>
+                <form
+                    ref={form}
+                    className={styles.form}
+                    onSubmit={handleSubmit}
+                >
+                    {!props.disclosureOnly && props.checkingLabelOverride && (
+                        <p className={styles.secondary}>
+                            {props.checkingLabelOverride}
+                        </p>
+                    )}
+                    {listening && (
+                        <ListeningReplay
                             block={block}
                             labels={labels}
-                            answer={answer}
-                            gaps={gaps}
-                            disabled={readOnly}
-                            onAnswer={practice.handleAnswer}
-                            onGap={practice.handleGap}
+                            transcript={props.hintTranscript}
+                            checked={checked}
+                            available={
+                                Boolean(props.audioUrl) &&
+                                !props.interactionsDisabled
+                            }
                         />
-                        <ExerciseActions
-                            options={props}
-                            canSubmit={canSubmit && !readOnly}
-                            canRetry={canRetry}
-                            submitLabel={submitLabel}
-                            hasResponse={hasResponse}
-                            hasHint={Boolean(
-                                props.hintTranscript || block.hint,
-                            )}
-                            revealed={revealed}
-                            hintVisible={hintVisible}
-                            onEvaluate={handleEvaluate}
-                            onHint={handleHint}
-                            onReveal={handleReveal}
-                            onRetry={handleRetry}
-                        />
-                        <ExerciseResults
+                    )}
+                    <ExerciseAnswerFields
+                        block={block}
+                        labels={labels}
+                        answer={answer}
+                        gaps={gaps}
+                        disabled={readOnly}
+                        onAnswer={practice.handleAnswer}
+                        onGap={practice.handleGap}
+                    />
+                    <ExerciseActions
+                        options={props}
+                        canSubmit={canSubmit && !readOnly}
+                        canRetry={canRetry}
+                        submitLabel={submitLabel}
+                        hasResponse={hasResponse}
+                        hasHint={Boolean(props.hintTranscript || block.hint)}
+                        revealed={revealed}
+                        hintVisible={hintVisible}
+                        onEvaluate={handleEvaluate}
+                        onHint={handleHint}
+                        onReveal={handleReveal}
+                        onRetry={handleRetry}
+                    />
+                    <ExerciseResults
+                        block={block}
+                        labels={labels}
+                        selectedChoice={
+                            listening && block.format === 'multiple-choice'
+                                ? answer
+                                : undefined
+                        }
+                        preparedResult={preparedResult}
+                        visibleFeedback={visibleFeedback}
+                        feedbackKind={props.feedbackKind}
+                        hintVisible={hintVisible}
+                        revealed={revealed}
+                        disclosureOnly={props.disclosureOnly}
+                        hintOptions={
+                            listening
+                                ? { ...props, audioUrl: undefined }
+                                : props
+                        }
+                        error={props.error}
+                        evaluation={matchesSaved ? props.evaluation : undefined}
+                        preparedUnchecked={preparedUnchecked}
+                    />
+                    {listening && checked && (
+                        <ListeningResponse
                             block={block}
+                            response={response}
                             labels={labels}
-                            selectedChoice={
-                                listening && block.format === 'multiple-choice'
-                                    ? answer
-                                    : undefined
-                            }
-                            preparedResult={preparedResult}
-                            visibleFeedback={visibleFeedback}
-                            feedbackKind={props.feedbackKind}
-                            hintVisible={hintVisible}
-                            revealed={revealed}
-                            disclosureOnly={props.disclosureOnly}
-                            hintOptions={
-                                listening
-                                    ? { ...props, audioUrl: undefined }
-                                    : props
-                            }
-                            error={props.error}
-                            evaluation={
-                                matchesSaved ? props.evaluation : undefined
-                            }
-                            preparedUnchecked={preparedUnchecked}
                         />
-                        {listening && checked && (
-                            <ListeningResponse
-                                block={block}
-                                response={response}
-                                labels={labels}
-                            />
-                        )}
-                    </form>
-                </div>
-            </div>
+                    )}
+                </form>
+            </CollapsiblePanel>
         </div>
     );
 }

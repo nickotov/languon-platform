@@ -1,7 +1,7 @@
 import { ChevronDown } from 'lucide-react';
 import type { LearningBlock } from '@languon/contracts';
 import { Button } from '@/fsd/shared/ui/button/button';
-import { IconButton } from '@/fsd/shared/ui/icon-button/icon-button';
+import { CollapsiblePanel } from '@/fsd/shared/ui/collapsible-panel/collapsible-panel';
 import type {
     LearningBlockLabels,
     LearningBlockPlayback,
@@ -84,11 +84,12 @@ function VocabularyEntry({
                     playback={playback}
                     labels={labels}
                 />
-                {review && canReviewDetails ? (
+                {!compact && (!review || canReviewDetails) ? (
                     <Button
                         type='button'
                         variant='ghost'
                         className={styles.reveal}
+                        aria-label={review ? undefined : disclosureLabel}
                         aria-expanded={disclosure.open}
                         aria-controls={detailsId}
                         onClick={disclosure.toggle}
@@ -100,75 +101,70 @@ function VocabularyEntry({
                             />
                         }
                     >
-                        {pair}
+                        {review ? (
+                            pair
+                        ) : (
+                            <span className={styles.termWithPronunciation}>
+                                {term}
+                                {entry.pronunciation && (
+                                    <span className={styles.ipa}>
+                                        {entry.pronunciation}
+                                    </span>
+                                )}
+                            </span>
+                        )}
                     </Button>
-                ) : review || compact ? (
-                    pair
                 ) : (
-                    term
+                    pair
                 )}
-                {!compact && !review && entry.pronunciation ? (
-                    <span className={styles.ipa}>{entry.pronunciation}</span>
-                ) : null}
-                {!compact && !review ? (
-                    <IconButton
-                        variant='ghost'
-                        size='small'
-                        label={disclosureLabel}
-                        aria-expanded={disclosure.open}
-                        aria-controls={detailsId}
-                        onClick={disclosure.toggle}
-                        icon={
-                            <ChevronDown size={16} className={chevronClass} />
-                        }
-                    />
-                ) : null}
             </div>
-            {!compact && disclosure.open && (!review || canReviewDetails) ? (
-                <div id={detailsId} className={styles.details}>
-                    {review && entry.pronunciation ? (
-                        <span className={styles.ipa}>
-                            {entry.pronunciation}
-                        </span>
-                    ) : null}
-                    {!review ? (
-                        <p
-                            className={styles.translation}
-                            lang={block.translationLanguage}
-                            dir='auto'
-                        >
-                            {entry.translation}
-                        </p>
-                    ) : null}
-                    {entry.definition ? (
-                        <p className={styles.definition} dir='auto'>
-                            {entry.definition}
-                        </p>
-                    ) : null}
-                    {entry.example ? (
-                        <div className={styles.exampleRow}>
-                            <div className={styles.example}>
-                                <p lang={block.language} dir='auto'>
-                                    {entry.example}
-                                </p>
-                                {entry.exampleTranslation ? (
-                                    <p
-                                        className={styles.secondary}
-                                        lang={block.translationLanguage}
-                                        dir='auto'
-                                    >
-                                        {entry.exampleTranslation}
+            {!compact && (!review || canReviewDetails) ? (
+                <CollapsiblePanel id={detailsId} open={disclosure.open} lazy>
+                    <div className={styles.details}>
+                        {review && entry.pronunciation ? (
+                            <span className={styles.ipa}>
+                                {entry.pronunciation}
+                            </span>
+                        ) : null}
+                        {!review ? (
+                            <p
+                                className={styles.translation}
+                                lang={block.translationLanguage}
+                                dir='auto'
+                            >
+                                {entry.translation}
+                            </p>
+                        ) : null}
+                        {entry.definition ? (
+                            <p className={styles.definition} dir='auto'>
+                                {entry.definition}
+                            </p>
+                        ) : null}
+                        {entry.example ? (
+                            <div className={styles.exampleRow}>
+                                <div className={styles.example}>
+                                    <p lang={block.language} dir='auto'>
+                                        {entry.example}
                                     </p>
-                                ) : null}
+                                    {entry.exampleTranslation ? (
+                                        <p
+                                            className={styles.secondary}
+                                            lang={block.translationLanguage}
+                                            dir='auto'
+                                        >
+                                            {entry.exampleTranslation}
+                                        </p>
+                                    ) : null}
+                                </div>
+                                <BlockPlayButton
+                                    request={exampleRequest}
+                                    playback={playback}
+                                    labels={labels}
+                                />
                             </div>
-                            <BlockPlayButton
-                                request={exampleRequest}
-                                playback={playback}
-                                labels={labels}
-                            />
-                        </div>
-                    ) : null}
-                </div>
+                        ) : null}
+                    </div>
+                </CollapsiblePanel>
             ) : null}
         </li>
     );
@@ -181,7 +177,8 @@ export function VocabularyBlock(props: VocabularyProps) {
         : props.block.entries;
     const more = props.block.entries.length - entries.length;
     const review = props.variant === 'review';
-    const columns = !review && !compact && entries.length >= 11;
+    const documentList = !review && !compact;
+    const columns = documentList && entries.length >= 11;
 
     return (
         <div className={styles.container}>
@@ -196,7 +193,11 @@ export function VocabularyBlock(props: VocabularyProps) {
                     </bdi>
                 </div>
             ) : null}
-            <ul className={styles.list} data-columns={columns || undefined}>
+            <ul
+                className={styles.list}
+                data-document={documentList || undefined}
+                data-columns={columns || undefined}
+            >
                 {entries.map((entry) => (
                     <VocabularyEntry key={entry.id} {...props} entry={entry} />
                 ))}
