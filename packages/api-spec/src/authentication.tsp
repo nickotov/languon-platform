@@ -72,6 +72,10 @@ model AuthErrorResponse {
     error: AuthErrorDetail;
 }
 
+@doc("Must contain 15 to 128 Unicode code points.")
+@maxLength(256)
+scalar NewPassword extends string;
+
 alias AuthFlowFailure = JsonResponse<
     400 | 401 | 403 | 409 | 413 | 429 | 500 | 503,
     AuthErrorResponse

@@ -102,7 +102,8 @@ describe('auth API boundary', () => {
             password: 'a very secure password',
         });
 
-        expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/auth/sign-up');
+        const request = fetchMock.mock.calls[0]![0] as Request;
+        expect(new URL(request.url).pathname).toBe('/api/auth/sign-up');
     });
 
     it('renders safe retry metadata for throttled operations', () => {
@@ -219,16 +220,11 @@ describe('auth API boundary', () => {
         );
 
         await expect(operation()).rejects.toBeInstanceOf(AuthApiError);
-        expect(fetchMock).toHaveBeenCalledWith(
-            expect.any(String),
-            expect.objectContaining({
-                body: '{}',
-                headers: expect.objectContaining({
-                    'Content-Type': 'application/json',
-                }),
-                method: 'POST',
-            }),
-        );
+        const request = fetchMock.mock.calls[0]![0] as Request;
+        expect(request.method).toBe('POST');
+        expect(request.headers.get('content-type')).toBe('application/json');
+        expect(request.credentials).toBe('include');
+        expect(await request.json()).toEqual({});
     });
 });
 
@@ -318,4 +314,54 @@ it('submits generated verification and recovery requests with browser credential
         code: '1234',
         newPassword: 'new-example-password',
     });
+});
+
+it('uses generated passkey management operations with the existing bearer session', async () => {
+    const id = '0198a941-7824-7de6-8200-e54baa45a926';
+    const passkey = {
+        id,
+        name: 'Laptop',
+        createdAt: '2026-10-25T01:00:00Z',
+        lastUsedAt: null,
+    };
+    const fetchMock = vi
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValueOnce(Response.json({ passkeys: [passkey] }))
+        .mockResolvedValueOnce(Response.json({ passkey }))
+        .mockResolvedValueOnce(Response.json({ status: 'passkey_revoked' }));
+
+    await expect(authApi.listPasskeys('token')).resolves.toEqual({
+        passkeys: [passkey],
+    });
+
+    await expect(
+        authApi.renamePasskey(id, { name: 'Laptop' }, 'token'),
+    ).resolves.toEqual({ passkey });
+
+    await expect(authApi.revokePasskey(id, 'token')).resolves.toEqual({
+        status: 'passkey_revoked',
+    });
+
+    const requests = fetchMock.mock.calls.map(
+        ([request]) => request as Request,
+    );
+
+    expect(requests.map((request) => request.method)).toEqual([
+        'GET',
+        'PATCH',
+        'DELETE',
+    ]);
+
+    expect(requests.map((request) => new URL(request.url).pathname)).toEqual([
+        '/api/auth/passkeys',
+        `/api/auth/passkeys/${id}`,
+        `/api/auth/passkeys/${id}`,
+    ]);
+
+    for (const request of requests) {
+        expect(request.headers.get('authorization')).toBe('Bearer token');
+    }
+
+    expect(await requests[1]!.json()).toEqual({ name: 'Laptop' });
+    expect(requests[2]!.body).toBeNull();
 });

@@ -19,6 +19,9 @@
     },
     {
       "name": "AI credits"
+    },
+    {
+      "name": "Operations"
     }
   ],
   "paths": {
@@ -461,6 +464,1416 @@
         }
       }
     },
+    "/auth/login/password": {
+      "post": {
+        "operationId": "passwordLogin",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.PasswordAuth.PasswordLoginResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The server could not understand the request due to invalid syntax.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Access is unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access is forbidden.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with the current state of the server.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Client error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Client error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Authentication"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Languon.PasswordAuth.PasswordLoginRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "operationId": "signOut",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.PasswordAuth.SignedOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The server could not understand the request due to invalid syntax.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Access is unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access is forbidden.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with the current state of the server.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Client error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Client error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Authentication"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Languon.Wire.EmptyJsonObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/logout-all": {
+      "post": {
+        "operationId": "signOutAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.PasswordAuth.AllSessionsRevoked"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The server could not understand the request due to invalid syntax.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Access is unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access is forbidden.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with the current state of the server.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Client error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Client error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Authentication"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Languon.Wire.EmptyJsonObject"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/auth/passkeys": {
+      "get": {
+        "operationId": "listPasskeys",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Passkeys.PasskeyList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The server could not understand the request due to invalid syntax.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Access is unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access is forbidden.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The server cannot find the requested resource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with the current state of the server.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Client error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Client error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Authentication"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/auth/passkeys/authentication/options": {
+      "post": {
+        "operationId": "getPasskeyAuthenticationOptions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "flowId",
+                    "expiresAt",
+                    "options"
+                  ],
+                  "properties": {
+                    "flowId": {
+                      "$ref": "#/components/schemas/Languon.Wire.Identifier"
+                    },
+                    "expiresAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "options": {
+                      "$ref": "#/components/schemas/Languon.PasskeyCeremonies.AuthenticationOptions"
+                    }
+                  },
+                  "unevaluatedProperties": {
+                    "not": {}
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The server could not understand the request due to invalid syntax.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Access is unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access is forbidden.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The server cannot find the requested resource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with the current state of the server.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Client error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Client error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Authentication"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Languon.Wire.EmptyJsonObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/passkeys/authentication/verify": {
+      "post": {
+        "operationId": "verifyPasskeyAuthentication",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.AccountRecovery.Authenticated"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The server could not understand the request due to invalid syntax.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Access is unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access is forbidden.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The server cannot find the requested resource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with the current state of the server.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Client error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Client error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Authentication"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "flowId",
+                  "credential"
+                ],
+                "properties": {
+                  "flowId": {
+                    "$ref": "#/components/schemas/Languon.Wire.Identifier"
+                  },
+                  "credential": {
+                    "type": "object",
+                    "required": [
+                      "id",
+                      "rawId",
+                      "response",
+                      "type",
+                      "clientExtensionResults"
+                    ],
+                    "properties": {
+                      "id": {
+                        "$ref": "#/components/schemas/Languon.PasskeyCeremonies.CredentialId"
+                      },
+                      "rawId": {
+                        "$ref": "#/components/schemas/Languon.PasskeyCeremonies.CredentialId"
+                      },
+                      "response": {
+                        "$ref": "#/components/schemas/Languon.PasskeyCeremonies.AssertionResponse"
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "public-key"
+                        ]
+                      },
+                      "authenticatorAttachment": {
+                        "$ref": "#/components/schemas/Languon.PasskeyCeremonies.Attachment"
+                      },
+                      "clientExtensionResults": {
+                        "$ref": "#/components/schemas/Languon.PasskeyCeremonies.CredentialExtensions"
+                      }
+                    },
+                    "unevaluatedProperties": {
+                      "not": {}
+                    }
+                  }
+                },
+                "unevaluatedProperties": {
+                  "not": {}
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/passkeys/registration/options": {
+      "post": {
+        "operationId": "getPasskeyRegistrationOptions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "flowId",
+                    "expiresAt",
+                    "options"
+                  ],
+                  "properties": {
+                    "flowId": {
+                      "$ref": "#/components/schemas/Languon.Wire.Identifier"
+                    },
+                    "expiresAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "options": {
+                      "$ref": "#/components/schemas/Languon.PasskeyCeremonies.RegistrationOptions"
+                    }
+                  },
+                  "unevaluatedProperties": {
+                    "not": {}
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The server could not understand the request due to invalid syntax.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Access is unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access is forbidden.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The server cannot find the requested resource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with the current state of the server.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Client error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Client error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Authentication"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Languon.Wire.EmptyJsonObject"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/auth/passkeys/registration/verify": {
+      "post": {
+        "operationId": "verifyPasskeyRegistration",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.PasskeyCeremonies.PasskeyRegistered"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The server could not understand the request due to invalid syntax.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Access is unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access is forbidden.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The server cannot find the requested resource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with the current state of the server.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Client error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Client error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Authentication"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Languon.PasskeyCeremonies.VerifyRegistration"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/auth/passkeys/{passkeyId}": {
+      "patch": {
+        "operationId": "renamePasskey",
+        "parameters": [
+          {
+            "name": "passkeyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Languon.Wire.Identifier"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Passkeys.PasskeyResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The server could not understand the request due to invalid syntax.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Access is unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access is forbidden.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The server cannot find the requested resource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with the current state of the server.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Client error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Client error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Authentication"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Languon.Passkeys.RenamePasskeyRequest"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "revokePasskey",
+        "parameters": [
+          {
+            "name": "passkeyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Languon.Wire.Identifier"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Passkeys.PasskeyRevoked"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The server could not understand the request due to invalid syntax.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Access is unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access is forbidden.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The server cannot find the requested resource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with the current state of the server.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Client error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Client error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Authentication"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/auth/password/change": {
+      "post": {
+        "operationId": "changePassword",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.AccountRecovery.Authenticated"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The server could not understand the request due to invalid syntax.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Access is unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access is forbidden.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with the current state of the server.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Client error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Client error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Authentication"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Languon.PasswordAuth.ChangePasswordRequest"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/auth/password/forgot": {
       "post": {
         "operationId": "forgotPassword",
@@ -681,6 +2094,249 @@
             }
           }
         }
+      }
+    },
+    "/auth/refresh": {
+      "post": {
+        "operationId": "refreshSession",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.AccountRecovery.Authenticated"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The server could not understand the request due to invalid syntax.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Access is unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access is forbidden.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with the current state of the server.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Client error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Client error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Authentication"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Languon.Wire.EmptyJsonObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/sign-up": {
+      "post": {
+        "operationId": "signUp",
+        "parameters": [],
+        "responses": {
+          "202": {
+            "description": "The request has been accepted for processing, but processing has not yet completed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.AccountRecovery.VerificationPending"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The server could not understand the request due to invalid syntax.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Access is unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access is forbidden.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with the current state of the server.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Client error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Client error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Authentication"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Languon.PasswordAuth.SignUpRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/livez": {
+      "get": {
+        "operationId": "getBackendLiveness",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Health.Liveness"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Operations"
+        ]
       }
     },
     "/navigation/recent": {
@@ -1191,6 +2847,37 @@
           {
             "bearerAuth": []
           }
+        ]
+      }
+    },
+    "/readyz": {
+      "get": {
+        "operationId": "getBackendReadiness",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Health.Readiness"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Health.Readiness"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Operations"
         ]
       }
     },
@@ -1746,7 +3433,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Languon.UserProfile.AccountDeletionRequest"
+                "$ref": "#/components/schemas/Languon.Wire.EmptyJsonObject"
               }
             }
           }
@@ -2006,8 +3693,7 @@
             "$ref": "#/components/schemas/Languon.AccountRecovery.VerificationCode"
           },
           "newPassword": {
-            "type": "string",
-            "maxLength": 256
+            "$ref": "#/components/schemas/Languon.Authentication.NewPassword"
           }
         },
         "unevaluatedProperties": {
@@ -2316,6 +4002,11 @@
         "minLength": 1,
         "maxLength": 64
       },
+      "Languon.Authentication.NewPassword": {
+        "type": "string",
+        "maxLength": 256,
+        "description": "Must contain 15 to 128 Unicode code points."
+      },
       "Languon.Authentication.PasskeyCapabilities": {
         "type": "object",
         "required": [
@@ -2332,6 +4023,79 @@
         },
         "unevaluatedProperties": {
           "not": {}
+        }
+      },
+      "Languon.Health.Availability": {
+        "type": "string",
+        "enum": [
+          "ok",
+          "unavailable"
+        ]
+      },
+      "Languon.Health.DependencyState": {
+        "type": "object",
+        "required": [
+          "postgres",
+          "redis"
+        ],
+        "properties": {
+          "postgres": {
+            "$ref": "#/components/schemas/Languon.Health.Availability"
+          },
+          "redis": {
+            "$ref": "#/components/schemas/Languon.Health.Availability"
+          }
+        }
+      },
+      "Languon.Health.Liveness": {
+        "type": "object",
+        "required": [
+          "release",
+          "service",
+          "status"
+        ],
+        "properties": {
+          "release": {
+            "type": "string"
+          },
+          "service": {
+            "type": "string",
+            "enum": [
+              "backend"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok"
+            ]
+          }
+        }
+      },
+      "Languon.Health.Readiness": {
+        "type": "object",
+        "required": [
+          "dependencies",
+          "release",
+          "service",
+          "status"
+        ],
+        "properties": {
+          "dependencies": {
+            "$ref": "#/components/schemas/Languon.Health.DependencyState"
+          },
+          "release": {
+            "type": "string"
+          },
+          "service": {
+            "type": "string",
+            "enum": [
+              "backend"
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/Languon.Health.Availability"
+          }
         }
       },
       "Languon.LearnerCredits.Balance": {
@@ -2522,6 +4286,678 @@
             "type": "integer",
             "minimum": 0
           }
+        }
+      },
+      "Languon.PasskeyCeremonies.Algorithm": {
+        "type": "integer",
+        "minimum": -65536,
+        "maximum": 65536
+      },
+      "Languon.PasskeyCeremonies.AlgorithmOption": {
+        "type": "object",
+        "required": [
+          "alg",
+          "type"
+        ],
+        "properties": {
+          "alg": {
+            "$ref": "#/components/schemas/Languon.PasskeyCeremonies.Algorithm"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "public-key"
+            ]
+          }
+        },
+        "unevaluatedProperties": {
+          "not": {}
+        }
+      },
+      "Languon.PasskeyCeremonies.AssertionResponse": {
+        "type": "object",
+        "required": [
+          "clientDataJSON",
+          "authenticatorData",
+          "signature",
+          "userHandle"
+        ],
+        "properties": {
+          "clientDataJSON": {
+            "$ref": "#/components/schemas/Languon.PasskeyCeremonies.CredentialData"
+          },
+          "authenticatorData": {
+            "$ref": "#/components/schemas/Languon.PasskeyCeremonies.CredentialData"
+          },
+          "signature": {
+            "$ref": "#/components/schemas/Languon.PasskeyCeremonies.CredentialData"
+          },
+          "userHandle": {
+            "$ref": "#/components/schemas/Languon.PasskeyCeremonies.CredentialId"
+          }
+        },
+        "unevaluatedProperties": {
+          "not": {}
+        }
+      },
+      "Languon.PasskeyCeremonies.Attachment": {
+        "type": "string",
+        "enum": [
+          "cross-platform",
+          "platform"
+        ]
+      },
+      "Languon.PasskeyCeremonies.AttestationObject": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9_-]+$",
+        "maxLength": 200000
+      },
+      "Languon.PasskeyCeremonies.AttestationResponse": {
+        "type": "object",
+        "required": [
+          "clientDataJSON",
+          "attestationObject"
+        ],
+        "properties": {
+          "clientDataJSON": {
+            "$ref": "#/components/schemas/Languon.PasskeyCeremonies.CredentialData"
+          },
+          "attestationObject": {
+            "$ref": "#/components/schemas/Languon.PasskeyCeremonies.AttestationObject"
+          },
+          "transports": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Languon.PasskeyCeremonies.Transport"
+            },
+            "maxItems": 7
+          },
+          "publicKeyAlgorithm": {
+            "$ref": "#/components/schemas/Languon.PasskeyCeremonies.Algorithm"
+          },
+          "publicKey": {
+            "$ref": "#/components/schemas/Languon.PasskeyCeremonies.CredentialData"
+          },
+          "authenticatorData": {
+            "$ref": "#/components/schemas/Languon.PasskeyCeremonies.CredentialData"
+          }
+        },
+        "unevaluatedProperties": {
+          "not": {}
+        }
+      },
+      "Languon.PasskeyCeremonies.AuthenticationOptions": {
+        "type": "object",
+        "required": [
+          "challenge",
+          "timeout",
+          "rpId",
+          "userVerification"
+        ],
+        "properties": {
+          "challenge": {
+            "$ref": "#/components/schemas/Languon.PasskeyCeremonies.Challenge"
+          },
+          "timeout": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 600000
+          },
+          "hints": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Languon.PasskeyCeremonies.Hint"
+            },
+            "maxItems": 3
+          },
+          "rpId": {
+            "$ref": "#/components/schemas/Languon.PasskeyCeremonies.RelyingPartyId"
+          },
+          "userVerification": {
+            "type": "string",
+            "enum": [
+              "required"
+            ]
+          }
+        },
+        "unevaluatedProperties": {
+          "not": {}
+        }
+      },
+      "Languon.PasskeyCeremonies.AuthenticatorSelection": {
+        "type": "object",
+        "required": [
+          "residentKey",
+          "userVerification"
+        ],
+        "properties": {
+          "authenticatorAttachment": {
+            "$ref": "#/components/schemas/Languon.PasskeyCeremonies.Attachment"
+          },
+          "residentKey": {
+            "type": "string",
+            "enum": [
+              "required"
+            ]
+          },
+          "requireResidentKey": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "userVerification": {
+            "type": "string",
+            "enum": [
+              "required"
+            ]
+          }
+        },
+        "unevaluatedProperties": {
+          "not": {}
+        }
+      },
+      "Languon.PasskeyCeremonies.Challenge": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9_-]+$",
+        "maxLength": 512
+      },
+      "Languon.PasskeyCeremonies.CredentialData": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9_-]+$",
+        "maxLength": 32768
+      },
+      "Languon.PasskeyCeremonies.CredentialDescriptor": {
+        "type": "object",
+        "required": [
+          "id",
+          "type"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Languon.PasskeyCeremonies.CredentialId"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "public-key"
+            ]
+          },
+          "transports": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Languon.PasskeyCeremonies.Transport"
+            },
+            "maxItems": 7
+          }
+        },
+        "unevaluatedProperties": {
+          "not": {}
+        }
+      },
+      "Languon.PasskeyCeremonies.CredentialExtensions": {
+        "type": "object",
+        "properties": {
+          "credProps": {
+            "$ref": "#/components/schemas/Languon.PasskeyCeremonies.CredentialProperties"
+          }
+        },
+        "unevaluatedProperties": {
+          "not": {}
+        }
+      },
+      "Languon.PasskeyCeremonies.CredentialId": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9_-]+$",
+        "maxLength": 2048
+      },
+      "Languon.PasskeyCeremonies.CredentialProperties": {
+        "type": "object",
+        "properties": {
+          "rk": {
+            "type": "boolean"
+          }
+        },
+        "unevaluatedProperties": {
+          "not": {}
+        }
+      },
+      "Languon.PasskeyCeremonies.Hint": {
+        "type": "string",
+        "enum": [
+          "client-device",
+          "hybrid",
+          "security-key"
+        ]
+      },
+      "Languon.PasskeyCeremonies.PasskeyRegistered": {
+        "type": "object",
+        "required": [
+          "passkey",
+          "status"
+        ],
+        "properties": {
+          "passkey": {
+            "$ref": "#/components/schemas/Languon.Passkeys.Passkey"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "passkey_registered"
+            ]
+          }
+        },
+        "unevaluatedProperties": {
+          "not": {}
+        }
+      },
+      "Languon.PasskeyCeremonies.RegistrationOptions": {
+        "type": "object",
+        "required": [
+          "challenge",
+          "timeout",
+          "rp",
+          "user",
+          "pubKeyCredParams",
+          "attestation",
+          "authenticatorSelection"
+        ],
+        "properties": {
+          "challenge": {
+            "$ref": "#/components/schemas/Languon.PasskeyCeremonies.Challenge"
+          },
+          "timeout": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 600000
+          },
+          "hints": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Languon.PasskeyCeremonies.Hint"
+            },
+            "maxItems": 3
+          },
+          "rp": {
+            "$ref": "#/components/schemas/Languon.PasskeyCeremonies.RelyingParty"
+          },
+          "user": {
+            "$ref": "#/components/schemas/Languon.PasskeyCeremonies.RegistrationUser"
+          },
+          "pubKeyCredParams": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Languon.PasskeyCeremonies.AlgorithmOption"
+            },
+            "minItems": 1,
+            "maxItems": 16
+          },
+          "attestation": {
+            "type": "string",
+            "enum": [
+              "none"
+            ]
+          },
+          "excludeCredentials": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Languon.PasskeyCeremonies.CredentialDescriptor"
+            },
+            "maxItems": 64
+          },
+          "authenticatorSelection": {
+            "$ref": "#/components/schemas/Languon.PasskeyCeremonies.AuthenticatorSelection"
+          }
+        },
+        "unevaluatedProperties": {
+          "not": {}
+        }
+      },
+      "Languon.PasskeyCeremonies.RegistrationUser": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "displayName"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Languon.PasskeyCeremonies.Challenge"
+          },
+          "name": {
+            "$ref": "#/components/schemas/Languon.Wire.AccountEmail"
+          },
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 254
+          }
+        },
+        "unevaluatedProperties": {
+          "not": {}
+        }
+      },
+      "Languon.PasskeyCeremonies.RelyingParty": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Languon.PasskeyCeremonies.RelyingPartyId"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "unevaluatedProperties": {
+          "not": {}
+        }
+      },
+      "Languon.PasskeyCeremonies.RelyingPartyId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 253
+      },
+      "Languon.PasskeyCeremonies.Transport": {
+        "type": "string",
+        "enum": [
+          "ble",
+          "cable",
+          "hybrid",
+          "internal",
+          "nfc",
+          "smart-card",
+          "usb"
+        ]
+      },
+      "Languon.PasskeyCeremonies.VerifyRegistration": {
+        "type": "object",
+        "required": [
+          "flowId",
+          "credential",
+          "name"
+        ],
+        "properties": {
+          "flowId": {
+            "$ref": "#/components/schemas/Languon.Wire.Identifier"
+          },
+          "credential": {
+            "type": "object",
+            "required": [
+              "id",
+              "rawId",
+              "response",
+              "type",
+              "clientExtensionResults"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/components/schemas/Languon.PasskeyCeremonies.CredentialId"
+              },
+              "rawId": {
+                "$ref": "#/components/schemas/Languon.PasskeyCeremonies.CredentialId"
+              },
+              "response": {
+                "$ref": "#/components/schemas/Languon.PasskeyCeremonies.AttestationResponse"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "public-key"
+                ]
+              },
+              "authenticatorAttachment": {
+                "$ref": "#/components/schemas/Languon.PasskeyCeremonies.Attachment"
+              },
+              "clientExtensionResults": {
+                "$ref": "#/components/schemas/Languon.PasskeyCeremonies.CredentialExtensions"
+              }
+            },
+            "unevaluatedProperties": {
+              "not": {}
+            }
+          },
+          "name": {
+            "$ref": "#/components/schemas/Languon.Passkeys.PasskeyName"
+          }
+        },
+        "unevaluatedProperties": {
+          "not": {}
+        }
+      },
+      "Languon.Passkeys.Passkey": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "createdAt",
+          "lastUsedAt"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Languon.Wire.Identifier"
+          },
+          "name": {
+            "$ref": "#/components/schemas/Languon.Passkeys.PasskeyName"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastUsedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "unevaluatedProperties": {
+          "not": {}
+        }
+      },
+      "Languon.Passkeys.PasskeyList": {
+        "type": "object",
+        "required": [
+          "passkeys"
+        ],
+        "properties": {
+          "passkeys": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Languon.Passkeys.Passkey"
+            },
+            "maxItems": 50
+          }
+        },
+        "unevaluatedProperties": {
+          "not": {}
+        }
+      },
+      "Languon.Passkeys.PasskeyName": {
+        "type": "string",
+        "maxLength": 160,
+        "description": "Trimmed by the API. The trimmed name must contain 1 to 80 Unicode code points."
+      },
+      "Languon.Passkeys.PasskeyResponse": {
+        "type": "object",
+        "required": [
+          "passkey"
+        ],
+        "properties": {
+          "passkey": {
+            "$ref": "#/components/schemas/Languon.Passkeys.Passkey"
+          }
+        },
+        "unevaluatedProperties": {
+          "not": {}
+        }
+      },
+      "Languon.Passkeys.PasskeyRevoked": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "passkey_revoked"
+            ]
+          }
+        },
+        "unevaluatedProperties": {
+          "not": {}
+        }
+      },
+      "Languon.Passkeys.RenamePasskeyRequest": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/Languon.Passkeys.PasskeyName"
+          }
+        },
+        "unevaluatedProperties": {
+          "not": {}
+        }
+      },
+      "Languon.PasswordAuth.AllSessionsRevoked": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "all_sessions_revoked"
+            ]
+          }
+        },
+        "unevaluatedProperties": {
+          "not": {}
+        }
+      },
+      "Languon.PasswordAuth.ChangePasswordRequest": {
+        "type": "object",
+        "required": [
+          "currentPassword",
+          "newPassword"
+        ],
+        "properties": {
+          "currentPassword": {
+            "$ref": "#/components/schemas/Languon.PasswordAuth.CurrentPassword"
+          },
+          "newPassword": {
+            "$ref": "#/components/schemas/Languon.Authentication.NewPassword"
+          }
+        },
+        "unevaluatedProperties": {
+          "not": {}
+        }
+      },
+      "Languon.PasswordAuth.CurrentPassword": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "Languon.PasswordAuth.PasswordLoginRequest": {
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "properties": {
+          "email": {
+            "$ref": "#/components/schemas/Languon.Wire.AccountEmail"
+          },
+          "password": {
+            "$ref": "#/components/schemas/Languon.PasswordAuth.CurrentPassword"
+          }
+        },
+        "unevaluatedProperties": {
+          "not": {}
+        }
+      },
+      "Languon.PasswordAuth.PasswordLoginResponse": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/Languon.AccountRecovery.Authenticated"
+          },
+          {
+            "$ref": "#/components/schemas/Languon.PasswordAuth.VerificationRequired"
+          }
+        ]
+      },
+      "Languon.PasswordAuth.SignUpRequest": {
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "properties": {
+          "email": {
+            "$ref": "#/components/schemas/Languon.Wire.AccountEmail"
+          },
+          "password": {
+            "$ref": "#/components/schemas/Languon.Authentication.NewPassword"
+          }
+        },
+        "unevaluatedProperties": {
+          "not": {}
+        }
+      },
+      "Languon.PasswordAuth.SignedOut": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "signed_out"
+            ]
+          }
+        },
+        "unevaluatedProperties": {
+          "not": {}
+        }
+      },
+      "Languon.PasswordAuth.VerificationRequired": {
+        "type": "object",
+        "required": [
+          "status",
+          "verification"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "email_verification_required"
+            ]
+          },
+          "verification": {
+            "$ref": "#/components/schemas/Languon.AccountRecovery.CodeFlow"
+          }
+        },
+        "unevaluatedProperties": {
+          "not": {}
         }
       },
       "Languon.TextAi.AutoPreferenceUpdate": {
@@ -2835,12 +5271,6 @@
         "type": "string",
         "maxLength": 300
       },
-      "Languon.UserProfile.AccountDeletionRequest": {
-        "type": "object",
-        "unevaluatedProperties": {
-          "not": {}
-        }
-      },
       "Languon.UserProfile.CurrentSession": {
         "type": "object",
         "required": [
@@ -3003,6 +5433,12 @@
         "type": "string",
         "minLength": 1,
         "maxLength": 128
+      },
+      "Languon.Wire.EmptyJsonObject": {
+        "type": "object",
+        "unevaluatedProperties": {
+          "not": {}
+        }
       },
       "Languon.Wire.Identifier": {
         "type": "string",

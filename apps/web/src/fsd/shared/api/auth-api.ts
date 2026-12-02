@@ -1,4 +1,17 @@
 import {
+    getPasskeyRegistrationOptions,
+    verifyPasskeyRegistration,
+    getPasskeyAuthenticationOptions,
+    verifyPasskeyAuthentication,
+    listPasskeys,
+    renamePasskey,
+    revokePasskey,
+    signUp,
+    passwordLogin,
+    refreshSession,
+    signOut,
+    signOutAll,
+    changePassword,
     forgotPassword,
     resendEmailVerification,
     resetPassword,
@@ -50,31 +63,18 @@ import {
     type AccountDeletionScheduleResponse,
     type AuthError,
     type ChangePasswordRequest,
-    type ChangePasswordResponse,
     type CurrentUserResponse,
     type EmailVerificationResendRequest,
     type EmailVerificationVerifyRequest,
-    type EmailVerificationVerifyResponse,
     type ForgotPasswordRequest,
-    type LogoutAllResponse,
-    type LogoutResponse,
     type PasswordLoginRequest,
-    type PasswordLoginResponse,
-    type PasskeyAuthenticationOptionsResponse,
     type PasskeyAuthenticationVerifyRequest,
-    type PasskeyAuthenticationVerifyResponse,
-    type PasskeyListResponse,
-    type PasskeyRegistrationOptionsResponse,
     type PasskeyRegistrationVerifyRequest,
-    type PasskeyRegistrationVerifyResponse,
     type RenamePasskeyRequest,
-    type RenamePasskeyResponse,
     type ResetPasswordRequest,
     type UpdateHandleRequest,
     type UpdateHandleResponse,
-    type RevokePasskeyResponse,
     type SignUpRequest,
-    type SignUpResponse,
 } from '@languon/contracts';
 
 export { resolveApiUrl } from './api-url';
@@ -84,7 +84,7 @@ export class AuthApiError extends BrowserApiError<AuthError> {
     public override readonly name = 'AuthApiError';
 }
 
-const { request, requestGenerated } = createWebApiClient<AuthError>({
+const { requestGenerated } = createWebApiClient<AuthError>({
     createError: (status, detail) => new AuthApiError(status, detail),
     errorResponseSchema: AuthErrorResponseSchema,
     invalidErrorResponseMessage:
@@ -95,7 +95,7 @@ const { request, requestGenerated } = createWebApiClient<AuthError>({
         'Authentication is temporarily unavailable. Please try again.',
 });
 
-async function sendAccountCodeRequest<TBody, TResponse>(
+async function sendAuthRequest<TBody, TResponse>(
     body: TBody,
     requestSchema: { parse(value: unknown): TBody },
     operation: (
@@ -106,6 +106,7 @@ async function sendAccountCodeRequest<TBody, TResponse>(
     ) => ReturnType<Parameters<typeof requestGenerated>[0]>,
     responseSchema: { parse(value: unknown): TResponse },
     signal?: AbortSignal,
+    accessToken?: string,
 ): Promise<TResponse> {
     const input = requestSchema.parse(body);
 
@@ -113,7 +114,7 @@ async function sendAccountCodeRequest<TBody, TResponse>(
         (options) =>
             operation({ ...options, client: generatedWebApi, body: input }),
         responseSchema,
-        undefined,
+        accessToken,
         signal,
     );
 }
@@ -128,18 +129,18 @@ export const authApi = {
             signal,
         ),
     signUp: (body: SignUpRequest, signal?: AbortSignal) =>
-        request('/auth/sign-up', {
+        sendAuthRequest(
             body,
-            bodySchema: SignUpRequestSchema,
-            method: 'POST',
-            responseSchema: SignUpResponseSchema,
+            SignUpRequestSchema,
+            signUp,
+            SignUpResponseSchema,
             signal,
-        }) as Promise<SignUpResponse>,
+        ),
     resendVerification: (
         body: EmailVerificationResendRequest,
         signal?: AbortSignal,
     ) =>
-        sendAccountCodeRequest(
+        sendAuthRequest(
             body,
             EmailVerificationResendRequestSchema,
             resendEmailVerification,
@@ -147,7 +148,7 @@ export const authApi = {
             signal,
         ),
     verifyEmail: (body: EmailVerificationVerifyRequest, signal?: AbortSignal) =>
-        sendAccountCodeRequest(
+        sendAuthRequest(
             body,
             EmailVerificationVerifyRequestSchema,
             verifyEmail,
@@ -155,41 +156,41 @@ export const authApi = {
             signal,
         ),
     passwordLogin: (body: PasswordLoginRequest, signal?: AbortSignal) =>
-        request('/auth/login/password', {
+        sendAuthRequest(
             body,
-            bodySchema: PasswordLoginRequestSchema,
-            method: 'POST',
-            responseSchema: PasswordLoginResponseSchema,
+            PasswordLoginRequestSchema,
+            passwordLogin,
+            PasswordLoginResponseSchema,
             signal,
-        }) as Promise<PasswordLoginResponse>,
+        ),
     refresh: (signal?: AbortSignal) =>
-        request('/auth/refresh', {
-            body: {},
-            bodySchema: RefreshRequestSchema,
-            method: 'POST',
-            responseSchema: EmailVerificationVerifyResponseSchema,
+        sendAuthRequest(
+            {},
+            RefreshRequestSchema,
+            refreshSession,
+            EmailVerificationVerifyResponseSchema,
             signal,
-        }) as Promise<EmailVerificationVerifyResponse>,
+        ),
     logout: (accessToken?: string, signal?: AbortSignal) =>
-        request('/auth/logout', {
-            accessToken,
-            body: {},
-            bodySchema: LogoutRequestSchema,
-            method: 'POST',
-            responseSchema: LogoutResponseSchema,
+        sendAuthRequest(
+            {},
+            LogoutRequestSchema,
+            signOut,
+            LogoutResponseSchema,
             signal,
-        }) as Promise<LogoutResponse>,
+            accessToken,
+        ),
     logoutAll: (accessToken: string, signal?: AbortSignal) =>
-        request('/auth/logout-all', {
-            accessToken,
-            body: {},
-            bodySchema: LogoutAllRequestSchema,
-            method: 'POST',
-            responseSchema: LogoutAllResponseSchema,
+        sendAuthRequest(
+            {},
+            LogoutAllRequestSchema,
+            signOutAll,
+            LogoutAllResponseSchema,
             signal,
-        }) as Promise<LogoutAllResponse>,
+            accessToken,
+        ),
     forgotPassword: (body: ForgotPasswordRequest, signal?: AbortSignal) =>
-        sendAccountCodeRequest(
+        sendAuthRequest(
             body,
             ForgotPasswordRequestSchema,
             forgotPassword,
@@ -197,7 +198,7 @@ export const authApi = {
             signal,
         ),
     resetPassword: (body: ResetPasswordRequest, signal?: AbortSignal) =>
-        sendAccountCodeRequest(
+        sendAuthRequest(
             body,
             ResetPasswordRequestSchema,
             resetPassword,
@@ -209,14 +210,14 @@ export const authApi = {
         accessToken: string,
         signal?: AbortSignal,
     ) =>
-        request('/auth/password/change', {
-            accessToken,
+        sendAuthRequest(
             body,
-            bodySchema: ChangePasswordRequestSchema,
-            method: 'POST',
-            responseSchema: ChangePasswordResponseSchema,
+            ChangePasswordRequestSchema,
+            changePassword,
+            ChangePasswordResponseSchema,
             signal,
-        }) as Promise<ChangePasswordResponse>,
+            accessToken,
+        ),
     currentUser: (accessToken: string, signal?: AbortSignal) =>
         requestGenerated(
             (options) =>
@@ -257,77 +258,97 @@ export const authApi = {
             signal,
         ) as Promise<AccountDeletionScheduleResponse>,
     passkeyAuthenticationOptions: (signal?: AbortSignal) =>
-        request('/auth/passkeys/authentication/options', {
-            body: {},
-            bodySchema: PasskeyAuthenticationOptionsRequestSchema,
-            method: 'POST',
-            responseSchema: PasskeyAuthenticationOptionsResponseSchema,
+        sendAuthRequest(
+            {},
+            PasskeyAuthenticationOptionsRequestSchema,
+            getPasskeyAuthenticationOptions,
+            PasskeyAuthenticationOptionsResponseSchema,
             signal,
-        }) as Promise<PasskeyAuthenticationOptionsResponse>,
+        ),
     verifyPasskeyAuthentication: (
         body: PasskeyAuthenticationVerifyRequest,
         signal?: AbortSignal,
     ) =>
-        request('/auth/passkeys/authentication/verify', {
+        sendAuthRequest(
             body,
-            bodySchema: PasskeyAuthenticationVerifyRequestSchema,
-            method: 'POST',
-            responseSchema: PasskeyAuthenticationVerifyResponseSchema,
+            PasskeyAuthenticationVerifyRequestSchema,
+            // The request schema validates the payload. JSON omits optional undefined fields.
+            (options) =>
+                verifyPasskeyAuthentication({
+                    ...options,
+                    body: options.body as Parameters<
+                        typeof verifyPasskeyAuthentication
+                    >[0]['body'],
+                }),
+            PasskeyAuthenticationVerifyResponseSchema,
             signal,
-        }) as Promise<PasskeyAuthenticationVerifyResponse>,
+        ),
     passkeyRegistrationOptions: (accessToken: string, signal?: AbortSignal) =>
-        request('/auth/passkeys/registration/options', {
-            accessToken,
-            body: {},
-            bodySchema: PasskeyRegistrationOptionsRequestSchema,
-            method: 'POST',
-            responseSchema: PasskeyRegistrationOptionsResponseSchema,
+        sendAuthRequest(
+            {},
+            PasskeyRegistrationOptionsRequestSchema,
+            getPasskeyRegistrationOptions,
+            PasskeyRegistrationOptionsResponseSchema,
             signal,
-        }) as Promise<PasskeyRegistrationOptionsResponse>,
+            accessToken,
+        ),
     verifyPasskeyRegistration: (
         body: PasskeyRegistrationVerifyRequest,
         accessToken: string,
         signal?: AbortSignal,
     ) =>
-        request('/auth/passkeys/registration/verify', {
-            accessToken,
+        sendAuthRequest(
             body,
-            bodySchema: PasskeyRegistrationVerifyRequestSchema,
-            method: 'POST',
-            responseSchema: PasskeyRegistrationVerifyResponseSchema,
+            PasskeyRegistrationVerifyRequestSchema,
+            // The request schema validates the payload. JSON omits optional undefined fields.
+            (options) =>
+                verifyPasskeyRegistration({
+                    ...options,
+                    body: options.body as Parameters<
+                        typeof verifyPasskeyRegistration
+                    >[0]['body'],
+                }),
+            PasskeyRegistrationVerifyResponseSchema,
             signal,
-        }) as Promise<PasskeyRegistrationVerifyResponse>,
-    listPasskeys: (accessToken: string, signal?: AbortSignal) =>
-        request('/auth/passkeys', {
             accessToken,
-            responseSchema: PasskeyListResponseSchema,
+        ),
+    listPasskeys: (accessToken: string, signal?: AbortSignal) =>
+        requestGenerated(
+            (options) => listPasskeys({ ...options, client: generatedWebApi }),
+            PasskeyListResponseSchema,
+            accessToken,
             signal,
-        }) as Promise<PasskeyListResponse>,
+        ),
     renamePasskey: (
         passkeyId: string,
         body: RenamePasskeyRequest,
         accessToken: string,
         signal?: AbortSignal,
     ) =>
-        request(`/auth/passkeys/${encodeURIComponent(passkeyId)}`, {
-            accessToken,
+        sendAuthRequest(
             body,
-            bodySchema: RenamePasskeyRequestSchema,
-            method: 'PATCH',
-            responseSchema: RenamePasskeyResponseSchema,
+            RenamePasskeyRequestSchema,
+            (options) => renamePasskey({ ...options, path: { passkeyId } }),
+            RenamePasskeyResponseSchema,
             signal,
-        }) as Promise<RenamePasskeyResponse>,
+            accessToken,
+        ),
     revokePasskey: (
         passkeyId: string,
         accessToken: string,
         signal?: AbortSignal,
     ) =>
-        request(`/auth/passkeys/${encodeURIComponent(passkeyId)}`, {
+        requestGenerated(
+            (options) =>
+                revokePasskey({
+                    ...options,
+                    client: generatedWebApi,
+                    path: { passkeyId },
+                }),
+            RevokePasskeyResponseSchema,
             accessToken,
-            method: 'DELETE',
-            responseSchema: RevokePasskeyResponseSchema,
             signal,
-        }) as Promise<RevokePasskeyResponse>,
+        ),
 };
 
 export function authErrorMessage(error: unknown): string {

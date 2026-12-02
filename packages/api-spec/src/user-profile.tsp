@@ -55,10 +55,6 @@ op updateUserHandle(@body body: UserHandle):
           Authentication.AuthErrorResponse
       >;
 
-model AccountDeletionRequest {
-    ...Record<never>;
-}
-
 model ScheduledAccountDeletion {
     ...Record<never>;
     purgeAt: utcDateTime;
@@ -70,7 +66,7 @@ model ScheduledAccountDeletion {
 @useAuth(bearerAuth)
 @post
 @route("/users/me/deletion")
-op scheduleAccountDeletion(@body body: AccountDeletionRequest):
+op scheduleAccountDeletion(@body body: EmptyJsonObject):
     | JsonResponse<202, ScheduledAccountDeletion>
     | JsonResponse<
           400 | 401 | 403 | 409 | 503,

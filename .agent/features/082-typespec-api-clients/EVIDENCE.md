@@ -50,3 +50,8 @@ Global lint reported existing spacing errors in the learning-block and workbook-
 ## Shared contract definitions
 
 - E-16. Consolidated the account-email scalar, shared auth-flow failure responses, and common AI preference update fields. Compared all 17 generated operations with the previous backend OpenAPI snapshot before refreshing it. Resolved request and response schemas, statuses, and authorization matched. The SDK guide now describes where to put shared contract definitions.
+
+## Learner authentication and backend health rollout
+
+- E-17. Migrated six password and session operations, seven passkey operations and two server-only health probes. Compared all 32 generated operations with the previous backend OpenAPI snapshot. Empty request bodies retain closed-object semantics and omit the redundant empty properties map. Added descriptions for password code-point limits and passkey name trimming while keeping runtime validation in the existing Zod schemas.
+- E-18. Backend authentication and health suites passed 24 cases, the composed snapshot passed one, web authentication and refresh suites passed 26, and the spec package passed 15. The generated web SDK build, focused lint, and web and backend typechecks passed. The full contract contains 329 operations and 297 remain.

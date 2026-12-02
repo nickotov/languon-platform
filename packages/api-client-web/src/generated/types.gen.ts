@@ -39,7 +39,7 @@ export type LanguonAccountRecoveryResendRequest = {
 export type LanguonAccountRecoveryResetPasswordRequest = {
     flowId: LanguonWireIdentifier;
     code: LanguonAccountRecoveryVerificationCode;
-    newPassword: string;
+    newPassword: LanguonAuthenticationNewPassword;
 };
 
 export type LanguonAccountRecoveryVerificationCode = string;
@@ -88,6 +88,11 @@ export type LanguonAuthenticationEmailCapabilities = {
 };
 
 export type LanguonAuthenticationIssuePathSegment = string;
+
+/**
+ * Must contain 15 to 128 Unicode code points.
+ */
+export type LanguonAuthenticationNewPassword = string;
 
 export type LanguonAuthenticationPasskeyCapabilities = {
     authentication: boolean;
@@ -142,6 +147,175 @@ export type LanguonNavigationNavigationResourceResponse = {
 export type LanguonNavigationNavigationResourcesResponse = {
     resources: Array<LanguonNavigationNavigationResource>;
     total?: number;
+};
+
+export type LanguonPasskeyCeremoniesAlgorithm = number;
+
+export type LanguonPasskeyCeremoniesAlgorithmOption = {
+    alg: LanguonPasskeyCeremoniesAlgorithm;
+    type: 'public-key';
+};
+
+export type LanguonPasskeyCeremoniesAssertionResponse = {
+    clientDataJSON: LanguonPasskeyCeremoniesCredentialData;
+    authenticatorData: LanguonPasskeyCeremoniesCredentialData;
+    signature: LanguonPasskeyCeremoniesCredentialData;
+    userHandle: LanguonPasskeyCeremoniesCredentialId;
+};
+
+export type LanguonPasskeyCeremoniesAttachment = 'cross-platform' | 'platform';
+
+export type LanguonPasskeyCeremoniesAttestationObject = string;
+
+export type LanguonPasskeyCeremoniesAttestationResponse = {
+    clientDataJSON: LanguonPasskeyCeremoniesCredentialData;
+    attestationObject: LanguonPasskeyCeremoniesAttestationObject;
+    transports?: Array<LanguonPasskeyCeremoniesTransport>;
+    publicKeyAlgorithm?: LanguonPasskeyCeremoniesAlgorithm;
+    publicKey?: LanguonPasskeyCeremoniesCredentialData;
+    authenticatorData?: LanguonPasskeyCeremoniesCredentialData;
+};
+
+export type LanguonPasskeyCeremoniesAuthenticationOptions = {
+    challenge: LanguonPasskeyCeremoniesChallenge;
+    timeout: number;
+    hints?: Array<LanguonPasskeyCeremoniesHint>;
+    rpId: LanguonPasskeyCeremoniesRelyingPartyId;
+    userVerification: 'required';
+};
+
+export type LanguonPasskeyCeremoniesAuthenticatorSelection = {
+    authenticatorAttachment?: LanguonPasskeyCeremoniesAttachment;
+    residentKey: 'required';
+    requireResidentKey?: true;
+    userVerification: 'required';
+};
+
+export type LanguonPasskeyCeremoniesChallenge = string;
+
+export type LanguonPasskeyCeremoniesCredentialData = string;
+
+export type LanguonPasskeyCeremoniesCredentialDescriptor = {
+    id: LanguonPasskeyCeremoniesCredentialId;
+    type: 'public-key';
+    transports?: Array<LanguonPasskeyCeremoniesTransport>;
+};
+
+export type LanguonPasskeyCeremoniesCredentialExtensions = {
+    credProps?: LanguonPasskeyCeremoniesCredentialProperties;
+};
+
+export type LanguonPasskeyCeremoniesCredentialId = string;
+
+export type LanguonPasskeyCeremoniesCredentialProperties = {
+    rk?: boolean;
+};
+
+export type LanguonPasskeyCeremoniesHint = 'client-device' | 'hybrid' | 'security-key';
+
+export type LanguonPasskeyCeremoniesPasskeyRegistered = {
+    passkey: LanguonPasskeysPasskey;
+    status: 'passkey_registered';
+};
+
+export type LanguonPasskeyCeremoniesRegistrationOptions = {
+    challenge: LanguonPasskeyCeremoniesChallenge;
+    timeout: number;
+    hints?: Array<LanguonPasskeyCeremoniesHint>;
+    rp: LanguonPasskeyCeremoniesRelyingParty;
+    user: LanguonPasskeyCeremoniesRegistrationUser;
+    pubKeyCredParams: Array<LanguonPasskeyCeremoniesAlgorithmOption>;
+    attestation: 'none';
+    excludeCredentials?: Array<LanguonPasskeyCeremoniesCredentialDescriptor>;
+    authenticatorSelection: LanguonPasskeyCeremoniesAuthenticatorSelection;
+};
+
+export type LanguonPasskeyCeremoniesRegistrationUser = {
+    id: LanguonPasskeyCeremoniesChallenge;
+    name: LanguonWireAccountEmail;
+    displayName: string;
+};
+
+export type LanguonPasskeyCeremoniesRelyingParty = {
+    id: LanguonPasskeyCeremoniesRelyingPartyId;
+    name: string;
+};
+
+export type LanguonPasskeyCeremoniesRelyingPartyId = string;
+
+export type LanguonPasskeyCeremoniesTransport = 'ble' | 'cable' | 'hybrid' | 'internal' | 'nfc' | 'smart-card' | 'usb';
+
+export type LanguonPasskeyCeremoniesVerifyRegistration = {
+    flowId: LanguonWireIdentifier;
+    credential: {
+        id: LanguonPasskeyCeremoniesCredentialId;
+        rawId: LanguonPasskeyCeremoniesCredentialId;
+        response: LanguonPasskeyCeremoniesAttestationResponse;
+        type: 'public-key';
+        authenticatorAttachment?: LanguonPasskeyCeremoniesAttachment;
+        clientExtensionResults: LanguonPasskeyCeremoniesCredentialExtensions;
+    };
+    name: LanguonPasskeysPasskeyName;
+};
+
+export type LanguonPasskeysPasskey = {
+    id: LanguonWireIdentifier;
+    name: LanguonPasskeysPasskeyName;
+    createdAt: string;
+    lastUsedAt: string | null;
+};
+
+export type LanguonPasskeysPasskeyList = {
+    passkeys: Array<LanguonPasskeysPasskey>;
+};
+
+/**
+ * Trimmed by the API. The trimmed name must contain 1 to 80 Unicode code points.
+ */
+export type LanguonPasskeysPasskeyName = string;
+
+export type LanguonPasskeysPasskeyResponse = {
+    passkey: LanguonPasskeysPasskey;
+};
+
+export type LanguonPasskeysPasskeyRevoked = {
+    status: 'passkey_revoked';
+};
+
+export type LanguonPasskeysRenamePasskeyRequest = {
+    name: LanguonPasskeysPasskeyName;
+};
+
+export type LanguonPasswordAuthAllSessionsRevoked = {
+    status: 'all_sessions_revoked';
+};
+
+export type LanguonPasswordAuthChangePasswordRequest = {
+    currentPassword: LanguonPasswordAuthCurrentPassword;
+    newPassword: LanguonAuthenticationNewPassword;
+};
+
+export type LanguonPasswordAuthCurrentPassword = string;
+
+export type LanguonPasswordAuthPasswordLoginRequest = {
+    email: LanguonWireAccountEmail;
+    password: LanguonPasswordAuthCurrentPassword;
+};
+
+export type LanguonPasswordAuthPasswordLoginResponse = LanguonAccountRecoveryAuthenticated | LanguonPasswordAuthVerificationRequired;
+
+export type LanguonPasswordAuthSignUpRequest = {
+    email: LanguonWireAccountEmail;
+    password: LanguonAuthenticationNewPassword;
+};
+
+export type LanguonPasswordAuthSignedOut = {
+    status: 'signed_out';
+};
+
+export type LanguonPasswordAuthVerificationRequired = {
+    status: 'email_verification_required';
+    verification: LanguonAccountRecoveryCodeFlow;
 };
 
 export type LanguonTextAiAutoPreferenceUpdate = {
@@ -214,10 +388,6 @@ export type LanguonTextAiTextAiModel = {
 
 export type LanguonTextAiUnavailableReason = string;
 
-export type LanguonUserProfileAccountDeletionRequest = {
-    [key: string]: unknown;
-};
-
 export type LanguonUserProfileCurrentSession = {
     id: LanguonWireIdentifier;
     createdAt: string;
@@ -255,6 +425,10 @@ export type LanguonUserProfileUserHandle = {
 export type LanguonWireAccountEmail = string;
 
 export type LanguonWireCorrelationId = string;
+
+export type LanguonWireEmptyJsonObject = {
+    [key: string]: unknown;
+};
 
 export type LanguonWireIdentifier = string;
 
@@ -417,6 +591,639 @@ export type VerifyEmailResponses = {
 
 export type VerifyEmailResponse = VerifyEmailResponses[keyof VerifyEmailResponses];
 
+export type PasswordLoginData = {
+    body: LanguonPasswordAuthPasswordLoginRequest;
+    path?: never;
+    query?: never;
+    url: '/auth/login/password';
+};
+
+export type PasswordLoginErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonAuthenticationAuthErrorResponse;
+};
+
+export type PasswordLoginError = PasswordLoginErrors[keyof PasswordLoginErrors];
+
+export type PasswordLoginResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonPasswordAuthPasswordLoginResponse;
+};
+
+export type PasswordLoginResponse = PasswordLoginResponses[keyof PasswordLoginResponses];
+
+export type SignOutData = {
+    body: LanguonWireEmptyJsonObject;
+    path?: never;
+    query?: never;
+    url: '/auth/logout';
+};
+
+export type SignOutErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonAuthenticationAuthErrorResponse;
+};
+
+export type SignOutError = SignOutErrors[keyof SignOutErrors];
+
+export type SignOutResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonPasswordAuthSignedOut;
+};
+
+export type SignOutResponse = SignOutResponses[keyof SignOutResponses];
+
+export type SignOutAllData = {
+    body: LanguonWireEmptyJsonObject;
+    path?: never;
+    query?: never;
+    url: '/auth/logout-all';
+};
+
+export type SignOutAllErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonAuthenticationAuthErrorResponse;
+};
+
+export type SignOutAllError = SignOutAllErrors[keyof SignOutAllErrors];
+
+export type SignOutAllResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonPasswordAuthAllSessionsRevoked;
+};
+
+export type SignOutAllResponse = SignOutAllResponses[keyof SignOutAllResponses];
+
+export type ListPasskeysData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/auth/passkeys';
+};
+
+export type ListPasskeysErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonAuthenticationAuthErrorResponse;
+};
+
+export type ListPasskeysError = ListPasskeysErrors[keyof ListPasskeysErrors];
+
+export type ListPasskeysResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonPasskeysPasskeyList;
+};
+
+export type ListPasskeysResponse = ListPasskeysResponses[keyof ListPasskeysResponses];
+
+export type GetPasskeyAuthenticationOptionsData = {
+    body: LanguonWireEmptyJsonObject;
+    path?: never;
+    query?: never;
+    url: '/auth/passkeys/authentication/options';
+};
+
+export type GetPasskeyAuthenticationOptionsErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonAuthenticationAuthErrorResponse;
+};
+
+export type GetPasskeyAuthenticationOptionsError = GetPasskeyAuthenticationOptionsErrors[keyof GetPasskeyAuthenticationOptionsErrors];
+
+export type GetPasskeyAuthenticationOptionsResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: {
+        flowId: LanguonWireIdentifier;
+        expiresAt: string;
+        options: LanguonPasskeyCeremoniesAuthenticationOptions;
+    };
+};
+
+export type GetPasskeyAuthenticationOptionsResponse = GetPasskeyAuthenticationOptionsResponses[keyof GetPasskeyAuthenticationOptionsResponses];
+
+export type VerifyPasskeyAuthenticationData = {
+    body: {
+        flowId: LanguonWireIdentifier;
+        credential: {
+            id: LanguonPasskeyCeremoniesCredentialId;
+            rawId: LanguonPasskeyCeremoniesCredentialId;
+            response: LanguonPasskeyCeremoniesAssertionResponse;
+            type: 'public-key';
+            authenticatorAttachment?: LanguonPasskeyCeremoniesAttachment;
+            clientExtensionResults: LanguonPasskeyCeremoniesCredentialExtensions;
+        };
+    };
+    path?: never;
+    query?: never;
+    url: '/auth/passkeys/authentication/verify';
+};
+
+export type VerifyPasskeyAuthenticationErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonAuthenticationAuthErrorResponse;
+};
+
+export type VerifyPasskeyAuthenticationError = VerifyPasskeyAuthenticationErrors[keyof VerifyPasskeyAuthenticationErrors];
+
+export type VerifyPasskeyAuthenticationResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonAccountRecoveryAuthenticated;
+};
+
+export type VerifyPasskeyAuthenticationResponse = VerifyPasskeyAuthenticationResponses[keyof VerifyPasskeyAuthenticationResponses];
+
+export type GetPasskeyRegistrationOptionsData = {
+    body: LanguonWireEmptyJsonObject;
+    path?: never;
+    query?: never;
+    url: '/auth/passkeys/registration/options';
+};
+
+export type GetPasskeyRegistrationOptionsErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonAuthenticationAuthErrorResponse;
+};
+
+export type GetPasskeyRegistrationOptionsError = GetPasskeyRegistrationOptionsErrors[keyof GetPasskeyRegistrationOptionsErrors];
+
+export type GetPasskeyRegistrationOptionsResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: {
+        flowId: LanguonWireIdentifier;
+        expiresAt: string;
+        options: LanguonPasskeyCeremoniesRegistrationOptions;
+    };
+};
+
+export type GetPasskeyRegistrationOptionsResponse = GetPasskeyRegistrationOptionsResponses[keyof GetPasskeyRegistrationOptionsResponses];
+
+export type VerifyPasskeyRegistrationData = {
+    body: LanguonPasskeyCeremoniesVerifyRegistration;
+    path?: never;
+    query?: never;
+    url: '/auth/passkeys/registration/verify';
+};
+
+export type VerifyPasskeyRegistrationErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonAuthenticationAuthErrorResponse;
+};
+
+export type VerifyPasskeyRegistrationError = VerifyPasskeyRegistrationErrors[keyof VerifyPasskeyRegistrationErrors];
+
+export type VerifyPasskeyRegistrationResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonPasskeyCeremoniesPasskeyRegistered;
+};
+
+export type VerifyPasskeyRegistrationResponse = VerifyPasskeyRegistrationResponses[keyof VerifyPasskeyRegistrationResponses];
+
+export type RevokePasskeyData = {
+    body?: never;
+    path: {
+        passkeyId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/auth/passkeys/{passkeyId}';
+};
+
+export type RevokePasskeyErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonAuthenticationAuthErrorResponse;
+};
+
+export type RevokePasskeyError = RevokePasskeyErrors[keyof RevokePasskeyErrors];
+
+export type RevokePasskeyResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonPasskeysPasskeyRevoked;
+};
+
+export type RevokePasskeyResponse = RevokePasskeyResponses[keyof RevokePasskeyResponses];
+
+export type RenamePasskeyData = {
+    body: LanguonPasskeysRenamePasskeyRequest;
+    path: {
+        passkeyId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/auth/passkeys/{passkeyId}';
+};
+
+export type RenamePasskeyErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonAuthenticationAuthErrorResponse;
+};
+
+export type RenamePasskeyError = RenamePasskeyErrors[keyof RenamePasskeyErrors];
+
+export type RenamePasskeyResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonPasskeysPasskeyResponse;
+};
+
+export type RenamePasskeyResponse = RenamePasskeyResponses[keyof RenamePasskeyResponses];
+
+export type ChangePasswordData = {
+    body: LanguonPasswordAuthChangePasswordRequest;
+    path?: never;
+    query?: never;
+    url: '/auth/password/change';
+};
+
+export type ChangePasswordErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonAuthenticationAuthErrorResponse;
+};
+
+export type ChangePasswordError = ChangePasswordErrors[keyof ChangePasswordErrors];
+
+export type ChangePasswordResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonAccountRecoveryAuthenticated;
+};
+
+export type ChangePasswordResponse = ChangePasswordResponses[keyof ChangePasswordResponses];
+
 export type ForgotPasswordData = {
     body: LanguonAccountRecoveryForgotPasswordRequest;
     path?: never;
@@ -522,6 +1329,112 @@ export type ResetPasswordResponses = {
 };
 
 export type ResetPasswordResponse = ResetPasswordResponses[keyof ResetPasswordResponses];
+
+export type RefreshSessionData = {
+    body: LanguonWireEmptyJsonObject;
+    path?: never;
+    query?: never;
+    url: '/auth/refresh';
+};
+
+export type RefreshSessionErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonAuthenticationAuthErrorResponse;
+};
+
+export type RefreshSessionError = RefreshSessionErrors[keyof RefreshSessionErrors];
+
+export type RefreshSessionResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonAccountRecoveryAuthenticated;
+};
+
+export type RefreshSessionResponse = RefreshSessionResponses[keyof RefreshSessionResponses];
+
+export type SignUpData = {
+    body: LanguonPasswordAuthSignUpRequest;
+    path?: never;
+    query?: never;
+    url: '/auth/sign-up';
+};
+
+export type SignUpErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonAuthenticationAuthErrorResponse;
+};
+
+export type SignUpError = SignUpErrors[keyof SignUpErrors];
+
+export type SignUpResponses = {
+    /**
+     * The request has been accepted for processing, but processing has not yet completed.
+     */
+    202: LanguonAccountRecoveryVerificationPending;
+};
+
+export type SignUpResponse = SignUpResponses[keyof SignUpResponses];
 
 export type GetRecentNavigationResourcesData = {
     body?: never;
@@ -990,7 +1903,7 @@ export type UpdateTextAiPreferenceResponses = {
 export type UpdateTextAiPreferenceResponse = UpdateTextAiPreferenceResponses[keyof UpdateTextAiPreferenceResponses];
 
 export type ScheduleAccountDeletionData = {
-    body: LanguonUserProfileAccountDeletionRequest;
+    body: LanguonWireEmptyJsonObject;
     path?: never;
     query?: never;
     url: '/users/me/deletion';

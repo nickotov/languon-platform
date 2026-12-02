@@ -4,6 +4,33 @@ import { gunzipSync } from 'node:zlib';
 import { checkAudiencePackages } from './check-audience-packages.mjs';
 
 export const inventory = {
+    'post /auth/passkeys/registration/options': [
+        'getPasskeyRegistrationOptions',
+        'web',
+    ],
+    'post /auth/passkeys/registration/verify': [
+        'verifyPasskeyRegistration',
+        'web',
+    ],
+    'post /auth/passkeys/authentication/options': [
+        'getPasskeyAuthenticationOptions',
+        'web',
+    ],
+    'post /auth/passkeys/authentication/verify': [
+        'verifyPasskeyAuthentication',
+        'web',
+    ],
+    'get /auth/passkeys': ['listPasskeys', 'web'],
+    'patch /auth/passkeys/{passkeyId}': ['renamePasskey', 'web'],
+    'delete /auth/passkeys/{passkeyId}': ['revokePasskey', 'web'],
+    'get /livez': ['getBackendLiveness', 'backend'],
+    'get /readyz': ['getBackendReadiness', 'backend'],
+    'post /auth/sign-up': ['signUp', 'web'],
+    'post /auth/login/password': ['passwordLogin', 'web'],
+    'post /auth/refresh': ['refreshSession', 'web'],
+    'post /auth/logout': ['signOut', 'web'],
+    'post /auth/logout-all': ['signOutAll', 'web'],
+    'post /auth/password/change': ['changePassword', 'web'],
     'post /auth/email-verification/resend': ['resendEmailVerification', 'web'],
     'post /auth/email-verification/verify': ['verifyEmail', 'web'],
     'post /auth/password/forgot': ['forgotPassword', 'web'],

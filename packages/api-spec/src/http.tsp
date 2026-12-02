@@ -22,3 +22,7 @@ model JsonResponse<Status, Payload> {
     @statusCode status: Status;
     @body body: Payload;
 }
+
+model EmptyJsonObject {
+    ...Record<never>;
+}

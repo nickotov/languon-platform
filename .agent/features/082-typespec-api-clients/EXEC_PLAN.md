@@ -41,3 +41,7 @@ Migrate the learner balance read and account deletion scheduling. Compare genera
 ## Account verification and recovery rollout
 
 Migrate email verification resend and verify, plus password recovery start and reset. Verify emitted contracts against the previous backend snapshot, then run the composed snapshot, authentication route and web adapter tests. Preserve origin checks, validation, status codes, and refresh cookie behavior.
+
+## Remaining API rollout
+
+Migrate the remaining operations in module batches. Check each emitted operation against its previous composed OpenAPI with explicit review of emitter representation differences. Move all current production callers in the same batch, retain transport-specific parsing where needed, and run generation, audience, backend and caller checks. For the password and session batch, cover empty JSON payloads, origin admission, refresh cookie behavior, and session refresh coordination.

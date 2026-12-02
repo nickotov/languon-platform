@@ -1,24 +1,17 @@
 import { typeSpecRoute } from '../../../../interface/http/typespec-route';
 import { createModuleApp } from '../../../../interface/http/module-app';
 import type { OpenAPIHono } from '@hono/zod-openapi';
-import { createRoute } from '@hono/zod-openapi';
 import {
-    AuthErrorResponseSchema,
-    AuthenticationSuccessResponseSchema,
     ChangePasswordRequestSchema,
     EmailVerificationResendRequestSchema,
     EmailVerificationVerifyRequestSchema,
     ForgotPasswordRequestSchema,
     LogoutAllRequestSchema,
-    LogoutAllResponseSchema,
     LogoutRequestSchema,
-    LogoutResponseSchema,
     PasswordLoginRequestSchema,
-    PasswordLoginResponseSchema,
     RefreshRequestSchema,
     ResetPasswordRequestSchema,
     SignUpRequestSchema,
-    SignUpResponseSchema,
 } from '@languon/contracts';
 import type { z } from 'zod';
 import { authHttpBodyLimit, safeCorrelationId } from './auth-http-body-limit';
@@ -31,31 +24,11 @@ import {
 import { requestMetadata } from '../../../../interface/http/request-metadata';
 import type { AuthenticationHttpOperations } from './authentication-http-operations';
 
-const errorResponse = {
-    content: { 'application/json': { schema: AuthErrorResponseSchema } },
-    description: 'Authentication request failed.',
-} as const;
-const errors = {
-    400: errorResponse,
-    401: errorResponse,
-    403: errorResponse,
-    409: errorResponse,
-    413: errorResponse,
-    429: errorResponse,
-    500: errorResponse,
-    503: errorResponse,
-} as const;
-const bearerSecurity = [{ bearerAuth: [] as string[] }];
-
 function requestBody(schema: z.ZodType) {
     return {
         content: { 'application/json': { schema } },
         required: true,
     };
-}
-
-function jsonResponse(schema: z.ZodType, description: string) {
-    return { content: { 'application/json': { schema } }, description };
 }
 
 function getCookie(header: string | undefined, name: string): string | null {
@@ -184,18 +157,8 @@ export function createPasswordAuthRoutes(input: {
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/auth/sign-up',
-            request: { body: requestBody(SignUpRequestSchema) },
-            responses: {
-                202: jsonResponse(
-                    SignUpResponseSchema,
-                    'Verification is pending.',
-                ),
-                ...errors,
-            },
-            tags: ['Authentication'],
+        typeSpecRoute(app, 'signUp', {
+            body: requestBody(SignUpRequestSchema),
         }),
         async (context) => {
             assertOrigin(context.req.header('Origin'));
@@ -251,15 +214,8 @@ export function createPasswordAuthRoutes(input: {
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/auth/login/password',
-            request: { body: requestBody(PasswordLoginRequestSchema) },
-            responses: {
-                200: jsonResponse(PasswordLoginResponseSchema, 'Login result.'),
-                ...errors,
-            },
-            tags: ['Authentication'],
+        typeSpecRoute(app, 'passwordLogin', {
+            body: requestBody(PasswordLoginRequestSchema),
         }),
         async (context) => {
             assertOrigin(context.req.header('Origin'));
@@ -311,18 +267,8 @@ function registerSessionRoutes(input: SessionRouteDependencies): void {
         input;
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/auth/refresh',
-            request: { body: requestBody(RefreshRequestSchema) },
-            responses: {
-                200: jsonResponse(
-                    AuthenticationSuccessResponseSchema,
-                    'Session refreshed.',
-                ),
-                ...errors,
-            },
-            tags: ['Authentication'],
+        typeSpecRoute(app, 'refreshSession', {
+            body: requestBody(RefreshRequestSchema),
         }),
         async (context) => {
             assertOrigin(context.req.header('Origin'));
@@ -344,15 +290,8 @@ function registerSessionRoutes(input: SessionRouteDependencies): void {
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/auth/logout',
-            request: { body: requestBody(LogoutRequestSchema) },
-            responses: {
-                200: jsonResponse(LogoutResponseSchema, 'Signed out.'),
-                ...errors,
-            },
-            tags: ['Authentication'],
+        typeSpecRoute(app, 'signOut', {
+            body: requestBody(LogoutRequestSchema),
         }),
         async (context) => {
             assertOrigin(context.req.header('Origin'));
@@ -371,19 +310,8 @@ function registerSessionRoutes(input: SessionRouteDependencies): void {
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/auth/logout-all',
-            request: { body: requestBody(LogoutAllRequestSchema) },
-            responses: {
-                200: jsonResponse(
-                    LogoutAllResponseSchema,
-                    'All sessions revoked.',
-                ),
-                ...errors,
-            },
-            security: bearerSecurity,
-            tags: ['Authentication'],
+        typeSpecRoute(app, 'signOutAll', {
+            body: requestBody(LogoutAllRequestSchema),
         }),
         async (context) => {
             assertOrigin(context.req.header('Origin'));
@@ -445,19 +373,8 @@ function registerPasswordManagementRoutes(
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/auth/password/change',
-            request: { body: requestBody(ChangePasswordRequestSchema) },
-            responses: {
-                200: jsonResponse(
-                    AuthenticationSuccessResponseSchema,
-                    'Password changed.',
-                ),
-                ...errors,
-            },
-            security: bearerSecurity,
-            tags: ['Authentication'],
+        typeSpecRoute(app, 'changePassword', {
+            body: requestBody(ChangePasswordRequestSchema),
         }),
         async (context) => {
             assertOrigin(context.req.header('Origin'));

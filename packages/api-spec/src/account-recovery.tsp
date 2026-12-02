@@ -60,9 +60,7 @@ model RecoveryPending {
 
 model ResetPasswordRequest {
     ...VerifyRequest;
-
-    @maxLength(256)
-    newPassword: string;
+    newPassword: Authentication.NewPassword;
 }
 
 model PasswordReset {
