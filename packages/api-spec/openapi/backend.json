@@ -16,6 +16,9 @@
     },
     {
       "name": "Text AI"
+    },
+    {
+      "name": "AI credits"
     }
   ],
   "paths": {
@@ -949,6 +952,82 @@
         ]
       }
     },
+    "/users/me/ai-credits": {
+      "get": {
+        "operationId": "getLearnerCreditBalance",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.LearnerCredits.Balance"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The server could not understand the request due to invalid syntax.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Access is unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access is forbidden.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "AI credits"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/users/me/ai-model-preference": {
       "get": {
         "operationId": "getTextAiPreference",
@@ -1138,6 +1217,92 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/Languon.TextAi.PreferenceUpdate"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/users/me/deletion": {
+      "post": {
+        "operationId": "scheduleAccountDeletion",
+        "parameters": [],
+        "responses": {
+          "202": {
+            "description": "The request has been accepted for processing, but processing has not yet completed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.UserProfile.ScheduledAccountDeletion"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The server could not understand the request due to invalid syntax.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Access is unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access is forbidden.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with the current state of the server.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Users"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Languon.UserProfile.AccountDeletionRequest"
               }
             }
           }
@@ -1522,6 +1687,58 @@
           },
           "registration": {
             "type": "boolean"
+          }
+        },
+        "unevaluatedProperties": {
+          "not": {}
+        }
+      },
+      "Languon.LearnerCredits.Balance": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/Languon.LearnerCredits.LimitedBalance"
+          },
+          {
+            "$ref": "#/components/schemas/Languon.LearnerCredits.UnlimitedBalance"
+          }
+        ]
+      },
+      "Languon.LearnerCredits.LimitedBalance": {
+        "type": "object",
+        "required": [
+          "mode",
+          "availableCredits"
+        ],
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "limited"
+            ]
+          },
+          "availableCredits": {
+            "type": "string"
+          }
+        },
+        "unevaluatedProperties": {
+          "not": {}
+        }
+      },
+      "Languon.LearnerCredits.UnlimitedBalance": {
+        "type": "object",
+        "required": [
+          "mode",
+          "availableCredits"
+        ],
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "unlimited"
+            ]
+          },
+          "availableCredits": {
+            "type": "null"
           }
         },
         "unevaluatedProperties": {
@@ -1977,6 +2194,12 @@
         "type": "string",
         "maxLength": 300
       },
+      "Languon.UserProfile.AccountDeletionRequest": {
+        "type": "object",
+        "unevaluatedProperties": {
+          "not": {}
+        }
+      },
       "Languon.UserProfile.CurrentSession": {
         "type": "object",
         "required": [
@@ -2090,6 +2313,33 @@
       "Languon.UserProfile.Handle": {
         "type": "string",
         "pattern": "^[a-z0-9_]{3,30}$"
+      },
+      "Languon.UserProfile.ScheduledAccountDeletion": {
+        "type": "object",
+        "required": [
+          "purgeAt",
+          "scheduledAt",
+          "status"
+        ],
+        "properties": {
+          "purgeAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "scheduledAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "deletion_scheduled"
+            ]
+          }
+        },
+        "unevaluatedProperties": {
+          "not": {}
+        }
       },
       "Languon.UserProfile.UserHandle": {
         "type": "object",

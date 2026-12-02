@@ -3,12 +3,8 @@ import {
     bearerToken,
 } from '../../../../interface/http/module-app';
 import type { OpenAPIHono } from '@hono/zod-openapi';
-import { createRoute } from '@hono/zod-openapi';
+import { typeSpecRoute } from '../../../../interface/http/typespec-route';
 import { z } from 'zod';
-import {
-    AuthErrorResponseSchema,
-    LearnerAiCreditBalanceSchema,
-} from '@languon/contracts';
 import type { AuthenticationService } from '../../../authentication';
 import type { AccessTokenSigner } from '../../../authentication';
 import { AuthHttpError } from '../../../authentication/interface/http/auth-http-error';
@@ -85,34 +81,9 @@ export function createLearnerAiCreditBalanceRoutes(
         );
     });
 
-    const error = (description: string) => ({
-        description,
-        content: { 'application/json': { schema: AuthErrorResponseSchema } },
-    });
-
     app.openapi(
-        createRoute({
-            method: 'get',
-            path,
-            tags: ['AI credits'],
-            security: [{ bearerAuth: [] }],
-            request: { query: z.object({}).strict() },
-            responses: {
-                200: {
-                    description:
-                        'Current learner available balance; unlimited access has no numeric balance.',
-                    content: {
-                        'application/json': {
-                            schema: LearnerAiCreditBalanceSchema,
-                        },
-                    },
-                },
-                400: error('Invalid request.'),
-                401: error('Authentication required.'),
-                403: error('Request forbidden.'),
-                500: error('Balance could not be read.'),
-                503: error('Service unavailable.'),
-            },
+        typeSpecRoute(app, 'getLearnerCreditBalance', {
+            query: z.object({}).strict(),
         }),
         async (context) => {
             const token = bearerToken(context, dependencies.policy);

@@ -36,3 +36,8 @@ Global lint reported existing spacing errors in the learning-block and workbook-
 
 - E-10. Migrated the model catalog and both preference operations. Compared all 11 generated operations against the previous backend OpenAPI snapshot. Only the two target paths changed in the composed document. Generation drift, contract parity and audience isolation checks passed.
 - E-11. The backend suites passed 8 cases, the web preference and conversation suites passed 18 cases, and the spec package passed 15 cases. Web coverage confirmed the generated update body, typed authentication errors and conversation caller cancellation.
+
+## Profile account controls rollout
+
+- E-12. Migrated the learner balance read and account deletion scheduling. Compared all 13 operations against the previous backend OpenAPI snapshot. Only the two target paths changed. TypeSpec explicitly emits null for the unlimited balance, matching the runtime schema, and omits the redundant empty properties map on the closed deletion request. Generation drift, contract parity and audience isolation checks passed.
+- E-13. The focused backend suites passed 20 tests across the profile and balance routes and composed snapshot. The web suites passed 20 tests covering balance rendering, authenticated generated requests, and an empty deletion body. The API spec suite passed 15 tests. The generated web SDK build and focused lint passed.

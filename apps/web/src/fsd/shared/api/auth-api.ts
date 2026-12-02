@@ -1,11 +1,11 @@
 import {
     getAuthCapabilities,
     getCurrentUser,
+    scheduleAccountDeletion,
     updateUserHandle,
 } from '@languon/api-client-web';
 import { BrowserApiError } from '@languon/browser-auth';
 import {
-    AccountDeletionScheduleRequestSchema,
     AccountDeletionScheduleResponseSchema,
     AuthCapabilitiesResponseSchema,
     AuthErrorResponseSchema,
@@ -221,14 +221,17 @@ export const authApi = {
         );
     },
     scheduleAccountDeletion: (accessToken: string, signal?: AbortSignal) =>
-        request('/users/me/deletion', {
+        requestGenerated(
+            (options) =>
+                scheduleAccountDeletion({
+                    ...options,
+                    client: generatedWebApi,
+                    body: {},
+                }),
+            AccountDeletionScheduleResponseSchema,
             accessToken,
-            body: {},
-            bodySchema: AccountDeletionScheduleRequestSchema,
-            method: 'POST',
-            responseSchema: AccountDeletionScheduleResponseSchema,
             signal,
-        }) as Promise<AccountDeletionScheduleResponse>,
+        ) as Promise<AccountDeletionScheduleResponse>,
     passkeyAuthenticationOptions: (signal?: AbortSignal) =>
         request('/auth/passkeys/authentication/options', {
             body: {},

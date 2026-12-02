@@ -4,6 +4,8 @@ import { gunzipSync } from 'node:zlib';
 import { checkAudiencePackages } from './check-audience-packages.mjs';
 
 export const inventory = {
+    'get /users/me/ai-credits': ['getLearnerCreditBalance', 'web'],
+    'post /users/me/deletion': ['scheduleAccountDeletion', 'web'],
     'get /text-ai/models': ['getTextAiModels', 'web'],
     'get /users/me/ai-model-preference': ['getTextAiPreference', 'web'],
     'put /users/me/ai-model-preference': ['updateTextAiPreference', 'web'],

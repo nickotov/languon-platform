@@ -4,11 +4,8 @@ import {
     bearerToken,
 } from '../../../../interface/http/module-app';
 import type { OpenAPIHono } from '@hono/zod-openapi';
-import { createRoute } from '@hono/zod-openapi';
 import {
     AccountDeletionScheduleRequestSchema,
-    AccountDeletionScheduleResponseSchema,
-    AuthErrorResponseSchema,
     UpdateHandleRequestSchema,
 } from '@languon/contracts';
 import { bodyLimit } from 'hono/body-limit';
@@ -146,73 +143,15 @@ export function createUserProfileRoutes(
     if (dependencies.deletions) {
         const deletions = dependencies.deletions;
         app.openapi(
-            createRoute({
-                method: 'post',
-                path: '/users/me/deletion',
-                request: {
-                    body: {
-                        content: {
-                            'application/json': {
-                                schema: AccountDeletionScheduleRequestSchema,
-                            },
+            typeSpecRoute(app, 'scheduleAccountDeletion', {
+                body: {
+                    content: {
+                        'application/json': {
+                            schema: AccountDeletionScheduleRequestSchema,
                         },
-                        required: true,
                     },
+                    required: true,
                 },
-                responses: {
-                    202: {
-                        content: {
-                            'application/json': {
-                                schema: AccountDeletionScheduleResponseSchema,
-                            },
-                        },
-                        description:
-                            'Account removal scheduled; sessions revoked.',
-                    },
-                    400: {
-                        content: {
-                            'application/json': {
-                                schema: AuthErrorResponseSchema,
-                            },
-                        },
-                        description: 'Invalid request.',
-                    },
-                    401: {
-                        content: {
-                            'application/json': {
-                                schema: AuthErrorResponseSchema,
-                            },
-                        },
-                        description: 'Authentication required.',
-                    },
-                    403: {
-                        content: {
-                            'application/json': {
-                                schema: AuthErrorResponseSchema,
-                            },
-                        },
-                        description: 'Recent authentication required.',
-                    },
-                    409: {
-                        content: {
-                            'application/json': {
-                                schema: AuthErrorResponseSchema,
-                            },
-                        },
-                        description:
-                            'Owner transfer required or account state conflict.',
-                    },
-                    503: {
-                        content: {
-                            'application/json': {
-                                schema: AuthErrorResponseSchema,
-                            },
-                        },
-                        description: 'Recovery journal unavailable.',
-                    },
-                },
-                security: [{ bearerAuth: [] }],
-                tags: ['Users'],
             }),
             async (context) => {
                 const token = bearerToken(context, dependencies.policy);

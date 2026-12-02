@@ -44,6 +44,18 @@ export type LanguonAuthenticationPasskeyCapabilities = {
     registration: boolean;
 };
 
+export type LanguonLearnerCreditsBalance = LanguonLearnerCreditsLimitedBalance | LanguonLearnerCreditsUnlimitedBalance;
+
+export type LanguonLearnerCreditsLimitedBalance = {
+    mode: 'limited';
+    availableCredits: string;
+};
+
+export type LanguonLearnerCreditsUnlimitedBalance = {
+    mode: 'unlimited';
+    availableCredits: null;
+};
+
 export type LanguonNavigationNavigationErrorCode = 'invalid_request' | 'authentication_required' | 'invalid_origin' | 'resource_not_found' | 'rate_limited' | 'service_unavailable' | 'internal_error';
 
 export type LanguonNavigationNavigationErrorDetail = {
@@ -152,6 +164,10 @@ export type LanguonTextAiTextAiModel = {
 
 export type LanguonTextAiUnavailableReason = string;
 
+export type LanguonUserProfileAccountDeletionRequest = {
+    [key: string]: unknown;
+};
+
 export type LanguonUserProfileCurrentSession = {
     id: LanguonWireIdentifier;
     createdAt: string;
@@ -175,6 +191,12 @@ export type LanguonUserProfileCurrentUserResponse = {
 };
 
 export type LanguonUserProfileHandle = string;
+
+export type LanguonUserProfileScheduledAccountDeletion = {
+    purgeAt: string;
+    scheduledAt: string;
+    status: 'deletion_scheduled';
+};
 
 export type LanguonUserProfileUserHandle = {
     handle: LanguonUserProfileHandle;
@@ -564,6 +586,47 @@ export type GetCurrentUserResponses = {
 
 export type GetCurrentUserResponse = GetCurrentUserResponses[keyof GetCurrentUserResponses];
 
+export type GetLearnerCreditBalanceData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/users/me/ai-credits';
+};
+
+export type GetLearnerCreditBalanceErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonAuthenticationAuthErrorResponse;
+};
+
+export type GetLearnerCreditBalanceError = GetLearnerCreditBalanceErrors[keyof GetLearnerCreditBalanceErrors];
+
+export type GetLearnerCreditBalanceResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearnerCreditsBalance;
+};
+
+export type GetLearnerCreditBalanceResponse = GetLearnerCreditBalanceResponses[keyof GetLearnerCreditBalanceResponses];
+
 export type GetTextAiPreferenceData = {
     body?: never;
     path?: never;
@@ -661,6 +724,47 @@ export type UpdateTextAiPreferenceResponses = {
 };
 
 export type UpdateTextAiPreferenceResponse = UpdateTextAiPreferenceResponses[keyof UpdateTextAiPreferenceResponses];
+
+export type ScheduleAccountDeletionData = {
+    body: LanguonUserProfileAccountDeletionRequest;
+    path?: never;
+    query?: never;
+    url: '/users/me/deletion';
+};
+
+export type ScheduleAccountDeletionErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonAuthenticationAuthErrorResponse;
+};
+
+export type ScheduleAccountDeletionError = ScheduleAccountDeletionErrors[keyof ScheduleAccountDeletionErrors];
+
+export type ScheduleAccountDeletionResponses = {
+    /**
+     * The request has been accepted for processing, but processing has not yet completed.
+     */
+    202: LanguonUserProfileScheduledAccountDeletion;
+};
+
+export type ScheduleAccountDeletionResponse = ScheduleAccountDeletionResponses[keyof ScheduleAccountDeletionResponses];
 
 export type UpdateUserHandleData = {
     body: LanguonUserProfileUserHandle;

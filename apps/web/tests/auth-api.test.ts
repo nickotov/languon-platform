@@ -187,17 +187,15 @@ describe('auth API boundary', () => {
         expect(update.method).toBe('PATCH');
         expect(update.headers.get('authorization')).toBe('Bearer aaa.bbb.ccc');
         expect(await update.json()).toEqual({ handle: 'learner_42' });
-        expect(fetchMock).toHaveBeenNthCalledWith(
-            2,
-            '/api/users/me/deletion',
-            expect.objectContaining({
-                body: '{}',
-                method: 'POST',
-                headers: expect.objectContaining({
-                    Authorization: 'Bearer aaa.bbb.ccc',
-                }),
-            }),
+        const deletion = fetchMock.mock.calls[1]![0] as Request;
+        expect(new URL(deletion.url).pathname).toBe('/api/users/me/deletion');
+        expect(new URL(deletion.url).search).toBe('');
+        expect(deletion.method).toBe('POST');
+        expect(deletion.headers.get('authorization')).toBe(
+            'Bearer aaa.bbb.ccc',
         );
+
+        expect(await deletion.json()).toEqual({});
     });
 
     it.each([

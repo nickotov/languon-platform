@@ -2,6 +2,7 @@ import "./administration.tsp";
 import "./authentication.tsp";
 import "./navigation.tsp";
 import "./user-profile.tsp";
+import "./learner-credits.tsp";
 import "./text-ai.tsp";
 
 @service(#{ title: "Languon backend API" })
@@ -18,3 +19,5 @@ op updateUserHandle is UserProfile.updateUserHandle;
 op getTextAiModels is TextAi.getTextAiModels;
 op getTextAiPreference is TextAi.getTextAiPreference;
 op updateTextAiPreference is TextAi.updateTextAiPreference;
+op scheduleAccountDeletion is UserProfile.scheduleAccountDeletion;
+op getLearnerCreditBalance is LearnerCredits.getLearnerCreditBalance;
