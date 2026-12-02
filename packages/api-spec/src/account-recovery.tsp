@@ -49,11 +49,7 @@ model Authenticated {
 
 model ForgotPasswordRequest {
     ...Record<never>;
-
-    @maxLength(254)
-    @format("email")
-    @pattern("^[\\x21-\\x7e]+$")
-    email: string;
+    email: AccountEmail;
 }
 
 model RecoveryPending {
@@ -74,31 +70,30 @@ model PasswordReset {
     status: "password_reset";
 }
 
-alias Failure = JsonResponse<
-    400 | 401 | 403 | 409 | 413 | 429 | 500 | 503,
-    Authentication.AuthErrorResponse
->;
-
 @tag("Authentication")
 @post
 @route("/auth/email-verification/resend")
 op resendEmailVerification(@body body: ResendRequest):
     | JsonResponse<202, VerificationPending>
-    | Failure;
+    | Authentication.AuthFlowFailure;
 
 @tag("Authentication")
 @post
 @route("/auth/email-verification/verify")
-op verifyEmail(@body body: VerifyRequest): Authenticated | Failure;
+op verifyEmail(@body body: VerifyRequest):
+    | Authenticated
+    | Authentication.AuthFlowFailure;
 
 @tag("Authentication")
 @post
 @route("/auth/password/forgot")
 op forgotPassword(@body body: ForgotPasswordRequest):
     | JsonResponse<202, RecoveryPending>
-    | Failure;
+    | Authentication.AuthFlowFailure;
 
 @tag("Authentication")
 @post
 @route("/auth/password/reset")
-op resetPassword(@body body: ResetPasswordRequest): PasswordReset | Failure;
+op resetPassword(@body body: ResetPasswordRequest):
+    | PasswordReset
+    | Authentication.AuthFlowFailure;

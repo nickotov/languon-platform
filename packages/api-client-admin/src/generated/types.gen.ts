@@ -6,7 +6,7 @@ export type ClientOptions = {
 
 export type LanguonAdministrationAdminActor = {
     id: LanguonWireIdentifier;
-    primaryEmail: string;
+    primaryEmail: LanguonWireAccountEmail;
     role: 'owner';
 };
 
@@ -25,6 +25,8 @@ export type LanguonAdministrationAdminErrorResponse = {
 export type LanguonAdministrationCurrentAdminResponse = {
     actor: LanguonAdministrationAdminActor;
 };
+
+export type LanguonWireAccountEmail = string;
 
 export type LanguonWireCorrelationId = string;
 

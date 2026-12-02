@@ -46,3 +46,7 @@ Global lint reported existing spacing errors in the learning-block and workbook-
 
 - E-14. Compared all 17 TypeSpec operations against the previous backend OpenAPI snapshot. Only the four verification and recovery paths changed in the composed document. The full contract contains 329 operations, with 312 still to migrate.
 - E-15. The backend authentication and snapshot suites passed 14 tests. The web auth adapter suite passed 14 tests, including the generated POST bodies, browser credentials and typed verification error. The API spec suite passed 15 tests, including generation drift and audience checks.
+
+## Shared contract definitions
+
+- E-16. Consolidated the account-email scalar, shared auth-flow failure responses, and common AI preference update fields. Compared all 17 generated operations with the previous backend OpenAPI snapshot before refreshing it. Resolved request and response schemas, statuses, and authorization matched. The SDK guide now describes where to put shared contract definitions.

@@ -1813,10 +1813,7 @@
         ],
         "properties": {
           "email": {
-            "type": "string",
-            "maxLength": 254,
-            "pattern": "^[\\x21-\\x7e]+$",
-            "format": "email"
+            "$ref": "#/components/schemas/Languon.Wire.AccountEmail"
           }
         },
         "unevaluatedProperties": {
@@ -2297,16 +2294,10 @@
       "Languon.TextAi.AutoPreferenceUpdate": {
         "type": "object",
         "required": [
-          "mode",
-          "expectedVersion"
+          "expectedVersion",
+          "mode"
         ],
         "properties": {
-          "mode": {
-            "type": "string",
-            "enum": [
-              "auto"
-            ]
-          },
           "expectedVersion": {
             "type": "integer",
             "minimum": 0,
@@ -2314,6 +2305,12 @@
           },
           "maxCreditsPerAction": {
             "$ref": "#/components/schemas/Languon.TextAi.CreditLimit"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "auto"
+            ]
           }
         },
         "unevaluatedProperties": {
@@ -2379,11 +2376,19 @@
       "Languon.TextAi.ExplicitPreferenceUpdate": {
         "type": "object",
         "required": [
+          "expectedVersion",
           "mode",
-          "modelId",
-          "expectedVersion"
+          "modelId"
         ],
         "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483646
+          },
+          "maxCreditsPerAction": {
+            "$ref": "#/components/schemas/Languon.TextAi.CreditLimit"
+          },
           "mode": {
             "type": "string",
             "enum": [
@@ -2392,14 +2397,6 @@
           },
           "modelId": {
             "$ref": "#/components/schemas/Languon.TextAi.ModelId"
-          },
-          "expectedVersion": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 2147483646
-          },
-          "maxCreditsPerAction": {
-            "$ref": "#/components/schemas/Languon.TextAi.CreditLimit"
           }
         },
         "unevaluatedProperties": {
@@ -2677,10 +2674,7 @@
             ]
           },
           "primaryEmail": {
-            "type": "string",
-            "maxLength": 254,
-            "pattern": "^[\\x21-\\x7e]+$",
-            "format": "email"
+            "$ref": "#/components/schemas/Languon.Wire.AccountEmail"
           },
           "status": {
             "type": "string",
@@ -2765,6 +2759,12 @@
         "unevaluatedProperties": {
           "not": {}
         }
+      },
+      "Languon.Wire.AccountEmail": {
+        "type": "string",
+        "maxLength": 254,
+        "pattern": "^[\\x21-\\x7e]+$",
+        "format": "email"
       },
       "Languon.Wire.CorrelationId": {
         "type": "string",

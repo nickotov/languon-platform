@@ -20,7 +20,7 @@ export type LanguonAccountRecoveryCodeFlow = {
 };
 
 export type LanguonAccountRecoveryForgotPasswordRequest = {
-    email: string;
+    email: LanguonWireAccountEmail;
 };
 
 export type LanguonAccountRecoveryPasswordReset = {
@@ -145,9 +145,9 @@ export type LanguonNavigationNavigationResourcesResponse = {
 };
 
 export type LanguonTextAiAutoPreferenceUpdate = {
-    mode: 'auto';
     expectedVersion: number;
     maxCreditsPerAction?: LanguonTextAiCreditLimit;
+    mode: 'auto';
 };
 
 export type LanguonTextAiCapability = string;
@@ -167,10 +167,10 @@ export type LanguonTextAiErrorResponse = {
 };
 
 export type LanguonTextAiExplicitPreferenceUpdate = {
-    mode: 'explicit';
-    modelId: LanguonTextAiModelId;
     expectedVersion: number;
     maxCreditsPerAction?: LanguonTextAiCreditLimit;
+    mode: 'explicit';
+    modelId: LanguonTextAiModelId;
 };
 
 export type LanguonTextAiModelAvailability = 'available' | 'disabled' | 'unavailable' | 'incompatible';
@@ -229,7 +229,7 @@ export type LanguonUserProfileCurrentSession = {
 export type LanguonUserProfileCurrentUser = {
     id: LanguonWireIdentifier;
     handle: LanguonUserProfileHandle | null;
-    primaryEmail: string;
+    primaryEmail: LanguonWireAccountEmail;
     status: 'active';
     emailVerified: true;
     createdAt: string;
@@ -251,6 +251,8 @@ export type LanguonUserProfileScheduledAccountDeletion = {
 export type LanguonUserProfileUserHandle = {
     handle: LanguonUserProfileHandle;
 };
+
+export type LanguonWireAccountEmail = string;
 
 export type LanguonWireCorrelationId = string;
 

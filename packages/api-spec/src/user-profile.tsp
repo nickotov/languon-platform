@@ -12,12 +12,7 @@ model CurrentUser {
     ...Record<never>;
     id: Identifier;
     handle: Handle | null;
-
-    @maxLength(254)
-    @format("email")
-    @pattern("^[\\x21-\\x7e]+$")
-    primaryEmail: string;
-
+    primaryEmail: AccountEmail;
     status: "active";
     emailVerified: true;
     createdAt: utcDateTime;
@@ -47,12 +42,7 @@ model UserHandle {
 @useAuth(bearerAuth)
 @get
 @route("/users/me")
-op getCurrentUser():
-    | CurrentUserResponse
-    | JsonResponse<
-          400 | 401 | 403 | 409 | 413 | 429 | 500 | 503,
-          Authentication.AuthErrorResponse
-      >;
+op getCurrentUser(): CurrentUserResponse | Authentication.AuthFlowFailure;
 
 @tag("Users")
 @useAuth(bearerAuth)

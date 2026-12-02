@@ -7,6 +7,11 @@ namespace Languon.Wire;
 @format("uuid")
 scalar Identifier extends string;
 
+@maxLength(254)
+@format("email")
+@pattern("^[\\x21-\\x7e]+$")
+scalar AccountEmail extends string;
+
 @minLength(1)
 @maxLength(128)
 scalar CorrelationId extends string;

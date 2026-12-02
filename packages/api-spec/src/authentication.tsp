@@ -72,12 +72,12 @@ model AuthErrorResponse {
     error: AuthErrorDetail;
 }
 
+alias AuthFlowFailure = JsonResponse<
+    400 | 401 | 403 | 409 | 413 | 429 | 500 | 503,
+    AuthErrorResponse
+>;
+
 @tag("Authentication")
 @get
 @route("/auth/capabilities")
-op getAuthCapabilities():
-    | AuthCapabilitiesResponse
-    | JsonResponse<
-          400 | 401 | 403 | 409 | 413 | 429 | 500 | 503,
-          AuthErrorResponse
-      >;
+op getAuthCapabilities(): AuthCapabilitiesResponse | AuthFlowFailure;

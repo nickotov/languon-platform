@@ -70,19 +70,25 @@ model Preference {
     maxCreditsPerAction: CreditLimit | null;
 }
 
-model AutoPreferenceUpdate {
-    ...Record<never>;
-    mode: "auto";
-    @minValue(0) @maxValue(2147483646) expectedVersion: integer;
+model PreferenceUpdateFields {
+    @minValue(0)
+    @maxValue(2147483646)
+    expectedVersion: integer;
+
     maxCreditsPerAction?: CreditLimit;
 }
 
+model AutoPreferenceUpdate {
+    ...PreferenceUpdateFields;
+    ...Record<never>;
+    mode: "auto";
+}
+
 model ExplicitPreferenceUpdate {
+    ...PreferenceUpdateFields;
     ...Record<never>;
     mode: "explicit";
     modelId: ModelId;
-    @minValue(0) @maxValue(2147483646) expectedVersion: integer;
-    maxCreditsPerAction?: CreditLimit;
 }
 
 @oneOf

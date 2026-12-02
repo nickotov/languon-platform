@@ -8,12 +8,7 @@ namespace Languon.Administration;
 model AdminActor {
     ...Record<never>;
     id: Identifier;
-
-    @maxLength(254)
-    @format("email")
-    @pattern("^[\\x21-\\x7e]+$")
-    primaryEmail: string;
-
+    primaryEmail: AccountEmail;
     role: "owner";
 }
 

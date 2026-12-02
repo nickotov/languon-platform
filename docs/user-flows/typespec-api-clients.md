@@ -28,6 +28,10 @@ A developer can reproduce the web, admin and mobile SDKs from the versioned Type
 
 Use Node.js 24 and the workspace pnpm version. Run `pnpm install --frozen-lockfile` from the repository root. Generation uses installed tools and local contract sources. It requires no API server, database, app environment variables or provider credentials.
 
+## Reuse contract definitions
+
+Define shared wire shapes once in TypeSpec. Put cross-module scalars and HTTP wrappers in `http.tsp`, and import domain models from the TypeSpec module that owns them. Reuse a response alias when the error payload and status set match. Keep each operation's audience assignment explicit so sharing a type does not publish an operation to another client.
+
 ## CLI verification
 
 1. Open `packages/api-spec/src/backend.tsp`. It selects all TypeSpec-owned operations, including server-only operations. Then compare `web.tsp`, `admin.tsp` and `mobile.tsp`. For example, both web and mobile import the same authentication capabilities definition. Only admin imports the current-administrator read.

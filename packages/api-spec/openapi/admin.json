@@ -141,10 +141,7 @@
             "$ref": "#/components/schemas/Languon.Wire.Identifier"
           },
           "primaryEmail": {
-            "type": "string",
-            "maxLength": 254,
-            "pattern": "^[\\x21-\\x7e]+$",
-            "format": "email"
+            "$ref": "#/components/schemas/Languon.Wire.AccountEmail"
           },
           "role": {
             "type": "string",
@@ -245,6 +242,12 @@
         "unevaluatedProperties": {
           "not": {}
         }
+      },
+      "Languon.Wire.AccountEmail": {
+        "type": "string",
+        "maxLength": 254,
+        "pattern": "^[\\x21-\\x7e]+$",
+        "format": "email"
       },
       "Languon.Wire.CorrelationId": {
         "type": "string",
