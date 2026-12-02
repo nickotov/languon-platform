@@ -139,6 +139,61 @@ export type GetAuthCapabilitiesResponses = {
 
 export type GetAuthCapabilitiesResponse = GetAuthCapabilitiesResponses[keyof GetAuthCapabilitiesResponses];
 
+export type GetRecentNavigationResourcesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        limit?: number;
+    };
+    url: '/navigation/recent';
+};
+
+export type GetRecentNavigationResourcesErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonNavigationNavigationErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonNavigationNavigationErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonNavigationNavigationErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonNavigationNavigationErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonNavigationNavigationErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonNavigationNavigationErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonNavigationNavigationErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonNavigationNavigationErrorResponse;
+};
+
+export type GetRecentNavigationResourcesError = GetRecentNavigationResourcesErrors[keyof GetRecentNavigationResourcesErrors];
+
+export type GetRecentNavigationResourcesResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonNavigationNavigationResourcesResponse;
+};
+
+export type GetRecentNavigationResourcesResponse = GetRecentNavigationResourcesResponses[keyof GetRecentNavigationResourcesResponses];
+
 export type GetNavigationResourcesData = {
     body?: never;
     path?: never;
@@ -196,6 +251,62 @@ export type GetNavigationResourcesResponses = {
 };
 
 export type GetNavigationResourcesResponse = GetNavigationResourcesResponses[keyof GetNavigationResourcesResponses];
+
+export type MarkNavigationResourceOpenedData = {
+    body?: never;
+    path: {
+        kind: LanguonNavigationNavigationResourceKind;
+        id: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/navigation/resources/{kind}/{id}/opened';
+};
+
+export type MarkNavigationResourceOpenedErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonNavigationNavigationErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonNavigationNavigationErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonNavigationNavigationErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonNavigationNavigationErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonNavigationNavigationErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonNavigationNavigationErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonNavigationNavigationErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonNavigationNavigationErrorResponse;
+};
+
+export type MarkNavigationResourceOpenedError = MarkNavigationResourceOpenedErrors[keyof MarkNavigationResourceOpenedErrors];
+
+export type MarkNavigationResourceOpenedResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonNavigationNavigationResourceResponse;
+};
+
+export type MarkNavigationResourceOpenedResponse = MarkNavigationResourceOpenedResponses[keyof MarkNavigationResourceOpenedResponses];
 
 export type SetNavigationResourcePinData = {
     body: LanguonNavigationNavigationPinRequest;

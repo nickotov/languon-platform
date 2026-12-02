@@ -21,3 +21,8 @@ State: integrated pilot on `feature/typespec-api-clients`, based on `3573b9c7`. 
 ## Known baseline failures
 
 Global lint reported existing spacing errors in the learning-block and workbook-learning tests. Global formatting reported two existing Knowledge chat presentation files. The records gate reported the existing vocabulary/grammar improvement completion-evidence error. These are separate from the verified pilot. See the [review](./REVIEW.md) for its approval boundary.
+
+## Navigation rollout
+
+- E-6. Migrated recent-resource reads and opened-resource writes. Compared all six TypeSpec operations against the pre-rollout HTTP snapshot before regenerating it. Only the two migrated paths changed in the composed document. Generation drift and audience isolation checks passed.
+- E-7. The composed OpenAPI and navigation HTTP suites passed 9 tests. The web navigation adapter suite passed 6 tests, covering the generated recent query and bodyless opened request. The API spec suite passed 15 tests. Web and backend typechecks and focused ESLint passed.

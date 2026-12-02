@@ -4,18 +4,17 @@ import {
     bearerToken,
 } from '../../../../interface/http/module-app';
 import { randomUUID } from 'node:crypto';
-import { createRoute, z } from '@hono/zod-openapi';
+import { z } from '@hono/zod-openapi';
 import { bodyLimit } from 'hono/body-limit';
 import { HTTPException } from 'hono/http-exception';
 import { RateLimitUnavailableError } from '../../../authentication/application/ports/rate-limiter';
+import type {
+    NavigationErrorResponseSchema} from '@languon/contracts';
 import {
     NavigationQuerySchema,
     NavigationRecentQuerySchema,
     NavigationResourceParamsSchema,
-    NavigationPinRequestSchema,
-    NavigationResourcesResponseSchema,
-    NavigationResourceResponseSchema,
-    NavigationErrorResponseSchema,
+    NavigationPinRequestSchema
 } from '@languon/contracts';
 import type {
     NavigationActor,
@@ -29,22 +28,6 @@ import {
 } from '../../../../interface/http/auth-http-policy';
 import { requestMetadata } from '../../../../interface/http/request-metadata';
 import { mapDictionaryHttpError } from '../../../dictionaries/interface/http/dictionary-http-error-mapping';
-const json = (schema: z.ZodType, description = 'Success') => ({
-    content: { 'application/json': { schema } },
-    description,
-});
-const failure = json(NavigationErrorResponseSchema, 'Request failed');
-const errors = {
-    400: failure,
-    401: failure,
-    403: failure,
-    404: failure,
-    413: failure,
-    429: failure,
-    500: failure,
-    503: failure,
-};
-const security = [{ bearerAuth: [] as string[] }];
 const envelope = (
     code: z.infer<typeof NavigationErrorResponseSchema>['error']['code'],
     message: string,
@@ -209,15 +192,8 @@ export function createNavigationRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/navigation/recent',
-            security,
-            request: { query: NavigationRecentQuerySchema },
-            responses: {
-                200: json(NavigationResourcesResponseSchema),
-                ...errors,
-            },
+        typeSpecRoute(app, 'getRecentNavigationResources', {
+            query: NavigationRecentQuerySchema,
         }),
         async (c) =>
             c.json(
@@ -231,15 +207,8 @@ export function createNavigationRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/navigation/resources/{kind}/{id}/opened',
-            security,
-            request: { params: NavigationResourceParamsSchema },
-            responses: {
-                200: json(NavigationResourceResponseSchema),
-                ...errors,
-            },
+        typeSpecRoute(app, 'markNavigationResourceOpened', {
+            params: NavigationResourceParamsSchema,
         }),
         async (c) => {
             const { kind, id } = c.req.valid('param');

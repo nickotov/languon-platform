@@ -1,5 +1,7 @@
 import {
     getNavigationResources,
+    getRecentNavigationResources,
+    markNavigationResourceOpened,
     setNavigationResourcePin,
 } from '@languon/api-client-web';
 import { BrowserApiError } from '@languon/browser-auth';
@@ -27,14 +29,13 @@ const fallback = {
     correlationId: 'navigation-client',
 };
 
-const { request, requestGenerated } = createWebApiClient({
+const { requestGenerated } = createWebApiClient({
     errorResponseSchema: NavigationErrorResponseSchema,
     fallbackDetail: fallback,
     createError: (status, detail) => new NavigationApiError(status, detail),
     invalidResponseMessage: fallback.message,
     networkErrorMessage: fallback.message,
     acceptUnlabelledJson: true,
-    readResponseBody: (response) => response.json(),
 });
 
 export const navigationApi = {
@@ -61,21 +62,29 @@ export const navigationApi = {
         );
     },
     recent(token: string, signal?: AbortSignal) {
-        return request('/navigation/recent?limit=5', {
-            accessToken: token,
-            responseSchema: NavigationResourcesResponseSchema,
-            signal: signal ?? apiDeadline(),
-        });
+        return requestGenerated(
+            (options) =>
+                getRecentNavigationResources({
+                    ...options,
+                    client: generatedWebApi,
+                    query: { limit: 5 },
+                }),
+            NavigationResourcesResponseSchema,
+            token,
+            signal ?? apiDeadline(),
+        );
     },
     opened(token: string, kind: NavigationResourceKind, id: string) {
-        return request(
-            `/navigation/resources/${kind}/${encodeURIComponent(id)}/opened`,
-            {
-                accessToken: token,
-                responseSchema: NavigationResourceResponseSchema,
-                method: 'POST',
-                signal: apiDeadline(),
-            },
+        return requestGenerated(
+            (options) =>
+                markNavigationResourceOpened({
+                    ...options,
+                    client: generatedWebApi,
+                    path: { kind, id },
+                }),
+            NavigationResourceResponseSchema,
+            token,
+            apiDeadline(),
         );
     },
     pin(

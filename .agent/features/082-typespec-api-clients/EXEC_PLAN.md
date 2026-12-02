@@ -21,3 +21,7 @@ Next batch candidate: the two remaining navigation endpoints (recent reads and o
 ## Final state
 
 M1, M2 and M3 passed for the pilot. The SDKs, handlers and app adapters were exercised with generated contracts, production builds and a real iOS simulator request. Android has build qualification only. The pilot stays on its own feature branch. The broader rollout and ADR are proposed. [Verification results](./EVIDENCE.md) and [independent review](./REVIEW.md).
+
+## Navigation rollout
+
+Migrate recent-resource reads and opened-resource writes in the existing feature branch. Before updating the composed snapshot, compare both emitted operations to the pre-rollout snapshot. Run generation drift and audience checks, the composed snapshot test, and focused navigation route and web adapter tests. No persistence or user-flow changes.

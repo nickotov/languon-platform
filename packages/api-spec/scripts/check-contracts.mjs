@@ -7,6 +7,11 @@ export const inventory = {
     'get /auth/capabilities': ['getAuthCapabilities', 'web', 'mobile'],
     'get /admin/me': ['getCurrentAdmin', 'admin'],
     'get /navigation/resources': ['getNavigationResources', 'web'],
+    'get /navigation/recent': ['getRecentNavigationResources', 'web'],
+    'post /navigation/resources/{kind}/{id}/opened': [
+        'markNavigationResourceOpened',
+        'web',
+    ],
     'put /navigation/resources/{kind}/{id}/pin': [
         'setNavigationResourcePin',
         'web',

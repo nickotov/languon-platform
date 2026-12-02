@@ -87,3 +87,18 @@ op setNavigationResourcePin(
     @path id: Identifier,
     @body body: NavigationPinRequest,
 ): NavigationResourceResponse | NavigationFailure;
+
+@useAuth(bearerAuth)
+@get
+@route("/navigation/recent")
+op getRecentNavigationResources(
+  @query @minValue(1) @maxValue(50) limit?: integer = 5,
+): JsonResponse<200, NavigationResourcesResponse> | NavigationFailure;
+
+@useAuth(bearerAuth)
+@post
+@route("/navigation/resources/{kind}/{id}/opened")
+op markNavigationResourceOpened(
+  @path kind: NavigationResourceKind,
+  @path id: Identifier,
+): JsonResponse<200, NavigationResourceResponse> | NavigationFailure;

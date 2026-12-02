@@ -53,6 +53,38 @@ it('serializes navigation filters and pin updates through the generated client',
     expect(await pin.json()).toEqual({ pinned: true });
 });
 
+it('uses generated recent and opened operations with the existing request shape', async () => {
+    const fetcher = vi
+        .fn<typeof fetch>()
+        .mockResolvedValueOnce(Response.json({ resources: [resource] }))
+        .mockResolvedValueOnce(Response.json({ resource }));
+
+    vi.stubGlobal('fetch', fetcher);
+
+    await expect(navigationApi.recent('token')).resolves.toEqual({
+        resources: [resource],
+    });
+
+    await expect(navigationApi.opened('token', 'text', id)).resolves.toEqual({
+        resource,
+    });
+
+    const recent = fetcher.mock.calls[0]![0] as Request;
+    expect(new URL(recent.url).pathname).toBe('/api/navigation/recent');
+    expect(new URL(recent.url).search).toBe('?limit=5');
+    expect(recent.method).toBe('GET');
+    expect(recent.headers.get('authorization')).toBe('Bearer token');
+
+    const opened = fetcher.mock.calls[1]![0] as Request;
+    expect(new URL(opened.url).pathname).toBe(
+        `/api/navigation/resources/text/${id}/opened`,
+    );
+
+    expect(opened.method).toBe('POST');
+    expect(opened.body).toBeNull();
+    expect(opened.headers.get('authorization')).toBe('Bearer token');
+});
+
 it('propagates cancellation through the generated request', async () => {
     const controller = new AbortController();
     const fetcher = vi.fn<typeof fetch>(async (request) => {
