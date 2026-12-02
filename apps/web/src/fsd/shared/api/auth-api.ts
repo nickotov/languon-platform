@@ -1,4 +1,8 @@
-import { getAuthCapabilities } from '@languon/api-client-web';
+import {
+    getAuthCapabilities,
+    getCurrentUser,
+    updateUserHandle,
+} from '@languon/api-client-web';
 import { BrowserApiError } from '@languon/browser-auth';
 import {
     AccountDeletionScheduleRequestSchema,
@@ -190,24 +194,32 @@ export const authApi = {
             signal,
         }) as Promise<ChangePasswordResponse>,
     currentUser: (accessToken: string, signal?: AbortSignal) =>
-        request('/users/me', {
+        requestGenerated(
+            (options) =>
+                getCurrentUser({ ...options, client: generatedWebApi }),
+            CurrentUserResponseSchema,
             accessToken,
-            responseSchema: CurrentUserResponseSchema,
             signal,
-        }) as Promise<CurrentUserResponse>,
-    updateHandle: (
+        ) as Promise<CurrentUserResponse>,
+    updateHandle: async (
         body: UpdateHandleRequest,
         accessToken: string,
         signal?: AbortSignal,
-    ) =>
-        request('/users/me/handle', {
+    ): Promise<UpdateHandleResponse> => {
+        const input = UpdateHandleRequestSchema.parse(body);
+
+        return requestGenerated(
+            (options) =>
+                updateUserHandle({
+                    ...options,
+                    client: generatedWebApi,
+                    body: input,
+                }),
+            UpdateHandleResponseSchema,
             accessToken,
-            body,
-            bodySchema: UpdateHandleRequestSchema,
-            method: 'PATCH',
-            responseSchema: UpdateHandleResponseSchema,
             signal,
-        }) as Promise<UpdateHandleResponse>,
+        );
+    },
     scheduleAccountDeletion: (accessToken: string, signal?: AbortSignal) =>
         request('/users/me/deletion', {
             accessToken,

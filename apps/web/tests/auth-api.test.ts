@@ -118,6 +118,38 @@ describe('auth API boundary', () => {
         );
     });
 
+    it('preserves current-user authentication errors through the generated client', async () => {
+        const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+            Response.json(
+                {
+                    error: {
+                        code: 'authentication_required',
+                        message: 'Session expired.',
+                        correlationId: 'stale-session',
+                    },
+                },
+                { status: 401 },
+            ),
+        );
+
+        await expect(
+            authApi.currentUser('expired-token'),
+        ).rejects.toMatchObject({
+            status: 401,
+            detail: { code: 'authentication_required' },
+        });
+
+        const request = fetchMock.mock.calls[0]![0] as Request;
+        expect(new URL(request.url).pathname).toBe('/api/users/me');
+        expect(request.method).toBe('GET');
+        expect(request.headers.get('authorization')).toBe(
+            'Bearer expired-token',
+        );
+
+        expect(request.credentials).toBe('include');
+        expect(request.cache).toBe('no-store');
+    });
+
     it('uses authenticated handle PATCH and empty deletion POST without leaking tokens in URLs', async () => {
         const fetchMock = vi
             .spyOn(globalThis, 'fetch')
@@ -149,18 +181,12 @@ describe('auth API boundary', () => {
             authApi.scheduleAccountDeletion('aaa.bbb.ccc'),
         ).resolves.toMatchObject({ status: 'deletion_scheduled' });
 
-        expect(fetchMock).toHaveBeenNthCalledWith(
-            1,
-            '/api/users/me/handle',
-            expect.objectContaining({
-                body: '{"handle":"learner_42"}',
-                method: 'PATCH',
-                headers: expect.objectContaining({
-                    Authorization: 'Bearer aaa.bbb.ccc',
-                }),
-            }),
-        );
-
+        const update = fetchMock.mock.calls[0]![0] as Request;
+        expect(new URL(update.url).pathname).toBe('/api/users/me/handle');
+        expect(new URL(update.url).search).toBe('');
+        expect(update.method).toBe('PATCH');
+        expect(update.headers.get('authorization')).toBe('Bearer aaa.bbb.ccc');
+        expect(await update.json()).toEqual({ handle: 'learner_42' });
         expect(fetchMock).toHaveBeenNthCalledWith(
             2,
             '/api/users/me/deletion',

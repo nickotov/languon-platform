@@ -25,3 +25,7 @@ M1, M2 and M3 passed for the pilot. The SDKs, handlers and app adapters were exe
 ## Navigation rollout
 
 Migrate recent-resource reads and opened-resource writes in the existing feature branch. Before updating the composed snapshot, compare both emitted operations to the pre-rollout snapshot. Run generation drift and audience checks, the composed snapshot test, and focused navigation route and web adapter tests. No persistence or user-flow changes.
+
+## Current user and handle rollout
+
+Migrate the authenticated current-user read and handle update together. Check both emitted operations against the previous snapshot before recording the composed output. Run the existing authentication and profile handler tests, the web auth adapter suite, generation drift and audience checks, and affected typechecks. Existing session and Zod validation remain in their current layers.

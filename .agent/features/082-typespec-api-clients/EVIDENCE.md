@@ -26,3 +26,8 @@ Global lint reported existing spacing errors in the learning-block and workbook-
 
 - E-6. Migrated recent-resource reads and opened-resource writes. Compared all six TypeSpec operations against the pre-rollout HTTP snapshot before regenerating it. Only the two migrated paths changed in the composed document. Generation drift and audience isolation checks passed.
 - E-7. The composed OpenAPI and navigation HTTP suites passed 9 tests. The web navigation adapter suite passed 6 tests, covering the generated recent query and bodyless opened request. The API spec suite passed 15 tests. Web and backend typechecks and focused ESLint passed.
+
+## Current user and handle rollout
+
+- E-8. Migrated `GET /users/me` and `PATCH /users/me/handle`. Compared all eight generated operations to the previous composed OpenAPI snapshot. Every other path in the regenerated snapshot was identical. Contract, audience and generation drift checks passed.
+- E-9. The focused backend suites passed 24 cases, the web auth and navigation suites passed 19 cases, and the spec package passed 15 cases. Web coverage confirmed expired-session error handling and handle update serialization through the generated SDK. The web SDK build and focused lint passed.

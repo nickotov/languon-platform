@@ -5,6 +5,8 @@ import { checkAudiencePackages } from './check-audience-packages.mjs';
 
 export const inventory = {
     'get /auth/capabilities': ['getAuthCapabilities', 'web', 'mobile'],
+    'get /users/me': ['getCurrentUser', 'web'],
+    'patch /users/me/handle': ['updateUserHandle', 'web'],
     'get /admin/me': ['getCurrentAdmin', 'admin'],
     'get /navigation/resources': ['getNavigationResources', 'web'],
     'get /navigation/recent': ['getRecentNavigationResources', 'web'],

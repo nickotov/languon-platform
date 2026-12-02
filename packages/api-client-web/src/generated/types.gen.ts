@@ -82,6 +82,34 @@ export type LanguonNavigationNavigationResourcesResponse = {
     total?: number;
 };
 
+export type LanguonUserProfileCurrentSession = {
+    id: LanguonWireIdentifier;
+    createdAt: string;
+    authenticatedAt: string;
+    expiresAt: string;
+    recentAuthenticationExpiresAt: string | null;
+};
+
+export type LanguonUserProfileCurrentUser = {
+    id: LanguonWireIdentifier;
+    handle: LanguonUserProfileHandle | null;
+    primaryEmail: string;
+    status: 'active';
+    emailVerified: true;
+    createdAt: string;
+};
+
+export type LanguonUserProfileCurrentUserResponse = {
+    user: LanguonUserProfileCurrentUser;
+    session: LanguonUserProfileCurrentSession;
+};
+
+export type LanguonUserProfileHandle = string;
+
+export type LanguonUserProfileUserHandle = {
+    handle: LanguonUserProfileHandle;
+};
+
 export type LanguonWireCorrelationId = string;
 
 export type LanguonWireIdentifier = string;
@@ -363,3 +391,101 @@ export type SetNavigationResourcePinResponses = {
 };
 
 export type SetNavigationResourcePinResponse = SetNavigationResourcePinResponses[keyof SetNavigationResourcePinResponses];
+
+export type GetCurrentUserData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/users/me';
+};
+
+export type GetCurrentUserErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonAuthenticationAuthErrorResponse;
+};
+
+export type GetCurrentUserError = GetCurrentUserErrors[keyof GetCurrentUserErrors];
+
+export type GetCurrentUserResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonUserProfileCurrentUserResponse;
+};
+
+export type GetCurrentUserResponse = GetCurrentUserResponses[keyof GetCurrentUserResponses];
+
+export type UpdateUserHandleData = {
+    body: LanguonUserProfileUserHandle;
+    path?: never;
+    query?: never;
+    url: '/users/me/handle';
+};
+
+export type UpdateUserHandleErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonAuthenticationAuthErrorResponse;
+};
+
+export type UpdateUserHandleError = UpdateUserHandleErrors[keyof UpdateUserHandleErrors];
+
+export type UpdateUserHandleResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonUserProfileUserHandle;
+};
+
+export type UpdateUserHandleResponse = UpdateUserHandleResponses[keyof UpdateUserHandleResponses];

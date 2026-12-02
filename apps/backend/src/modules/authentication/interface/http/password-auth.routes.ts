@@ -6,7 +6,6 @@ import {
     AuthErrorResponseSchema,
     AuthenticationSuccessResponseSchema,
     ChangePasswordRequestSchema,
-    CurrentUserResponseSchema,
     EmailVerificationResendRequestSchema,
     EmailVerificationResendResponseSchema,
     EmailVerificationVerifyRequestSchema,
@@ -527,24 +526,13 @@ function registerPasswordManagementRoutes(
         },
     );
 
-    app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/users/me',
-            responses: {
-                200: jsonResponse(CurrentUserResponseSchema, 'Current user.'),
-                ...errors,
-            },
-            security: bearerSecurity,
-            tags: ['Users'],
-        }),
-        async (context) =>
-            context.json(
-                await operations.currentUser(
-                    bearer(context.req.header('Authorization')),
-                    requestMetadata(context, policy),
-                ),
-                200,
+    app.openapi(typeSpecRoute(app, 'getCurrentUser', {}), async (context) =>
+        context.json(
+            await operations.currentUser(
+                bearer(context.req.header('Authorization')),
+                requestMetadata(context, policy),
             ),
+            200,
+        ),
     );
 }
