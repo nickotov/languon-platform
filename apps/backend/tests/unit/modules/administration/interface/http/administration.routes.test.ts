@@ -133,6 +133,30 @@ function setup(options: { denyMembership?: boolean } = {}) {
 }
 
 describe('administration routes', () => {
+    it('returns the authenticated administrator and rejects a missing bearer token', async () => {
+        const { app, administration } = setup();
+        const unauthenticated = await app.request('/admin/me');
+        expect(unauthenticated.status).toBe(401);
+        expect(administration.currentActor).not.toHaveBeenCalled();
+
+        const result = await app.request('/admin/me', {
+            headers: { Authorization: 'Bearer header.payload.signature' },
+        });
+
+        expect(result.status).toBe(200);
+        expect(await result.json()).toEqual({
+            actor: {
+                id: userId,
+                primaryEmail: 'owner@example.com',
+                role: 'owner',
+            },
+        });
+
+        expect(administration.currentActor).toHaveBeenCalledWith(
+            'header.payload.signature',
+        );
+    });
+
     it('does not apply the admin origin policy to unrelated application routes', async () => {
         const { app } = setup();
 

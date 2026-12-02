@@ -24,6 +24,7 @@ export default tseslint.config(
             '**/.turbo/**',
             '**/coverage/**',
             '**/dist/**',
+            'packages/api-client-*/src/generated/**',
             '**/node_modules/**',
             '**/storybook-static/**',
             // Imported design snapshots are immutable reference artifacts, not runtime source.

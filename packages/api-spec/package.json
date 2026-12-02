@@ -1,0 +1,24 @@
+{
+    "name": "@languon/api-spec",
+    "version": "0.0.0",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "generate": "node scripts/generate.mjs",
+        "check:contracts": "node scripts/check-contracts.mjs",
+        "test": "node --test tests/*.test.mjs"
+    },
+    "devDependencies": {
+        "@typespec/compiler": "1.18.0",
+        "@typespec/http": "1.18.0",
+        "@typespec/openapi": "1.18.0",
+        "@typespec/openapi3": "1.18.0",
+        "@hey-api/openapi-ts": "0.99.0"
+    },
+    "exports": {
+        "./openapi/backend.json": "./openapi/backend.json"
+    },
+    "files": [
+        "openapi"
+    ]
+}

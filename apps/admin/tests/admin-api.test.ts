@@ -62,6 +62,58 @@ describe('admin API boundary', () => {
         });
     });
 
+    it('refreshes an expired admin session before replaying the generated actor request', async () => {
+        const session = authenticationResponse();
+        adminRefreshCoordinator.publishAuthenticated(session);
+        const actor = {
+            id: session.user.id,
+            primaryEmail: session.user.primaryEmail,
+            role: 'owner',
+        };
+        const fetcher = vi
+            .fn<typeof fetch>()
+            .mockResolvedValueOnce(
+                jsonResponse(
+                    {
+                        error: {
+                            code: 'authentication_required',
+                            correlationId: 'expired',
+                            message: 'Expired session.',
+                        },
+                    },
+                    401,
+                ),
+            )
+            .mockResolvedValueOnce(
+                jsonResponse({
+                    ...session,
+                    accessToken: 'replacement.bbb.ccc',
+                }),
+            )
+            .mockResolvedValueOnce(jsonResponse({ actor }));
+
+        vi.stubGlobal('fetch', fetcher);
+
+        await expect(adminApi.me()).resolves.toEqual({ actor });
+        const [first, refresh, replay] = fetcher.mock.calls;
+        expect(first?.[0]).toBeInstanceOf(Request);
+        expect((first?.[0] as Request).headers.get('Authorization')).toBe(
+            'Bearer aaa.bbb.ccc',
+        );
+
+        expect(refresh?.[0]).toBe('/api/admin/auth/refresh');
+        const request = replay?.[0] as Request;
+        expect(request.url).toBe(
+            new URL('/api/admin/me', window.location.origin).href,
+        );
+
+        expect(request.headers.get('Authorization')).toBe(
+            'Bearer replacement.bbb.ccc',
+        );
+
+        expect(request.credentials).toBe('include');
+    });
+
     it('discards a delayed /me and leaves the replacement session usable', async () => {
         const session = authenticationResponse();
         adminRefreshCoordinator.publishAuthenticated(session);
@@ -77,6 +129,7 @@ describe('admin API boundary', () => {
         );
 
         const check = adminAuthProvider.check();
+        await vi.waitFor(() => expect(fetch).toHaveBeenCalledOnce());
         adminRefreshCoordinator.publishAuthenticated(otherOwnerSession());
         finish(
             jsonResponse({

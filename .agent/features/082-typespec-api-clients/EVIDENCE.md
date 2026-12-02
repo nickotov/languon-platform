@@ -1,0 +1,23 @@
+# Verification evidence — TypeSpec API clients
+
+State: integrated pilot on `feature/typespec-api-clients`, based on `3573b9c7`. Generated backend, admin, mobile and web OpenAPI documents (sorted filename and bytes) have aggregate SHA-256 `5801e621915b146d02d62d6434dbc1a55abb33c9d3420ac62b1c5e49e0993bdb`.
+
+| Acceptance | Evidence      | Result                                                                                                                 |
+| ---------- | ------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| AC-1       | E-1, E-3      | Deterministic generated artifacts; original four wire contracts and 325 legacy operations preserved.                   |
+| AC-2       | E-1, E-3, E-4 | Audience allowlists, package boundaries, served-document conformance and representative web/admin asset checks passed. |
+| AC-3       | E-4, E-5      | Web/admin configured client calls and mobile configurable host verified.                                               |
+| AC-4       | E-3–E-5       | Focused handler, app and mobile runtime paths passed.                                                                  |
+| AC-5       | E-1, E-2      | Developer command journey and guide mapping passed; independent reviewers approved.                                    |
+
+## Check records
+
+- E-1. `pnpm api:generate --check`, `pnpm api:check` and `pnpm --filter @languon/api-spec test` passed. The 15 tests include the CLI generation journey, audience isolation and onboarding a fifth operation without changing the historical pilot baseline.
+- E-2. `pnpm user-flow:e2e -- check typespec-api-clients` and `pnpm docs:user-flows:check` passed. The workflow is documented in the [CLI guide](../../../docs/user-flows/typespec-api-clients.md).
+- E-3. The focused backend test selection passed 42 cases across five files. The composed OpenAPI comparison retained all 325 legacy operations. `pnpm test:backend-architecture` passed 16 tests. The production backend build and `pnpm --filter @languon/backend verify:built-api` exercised the compiled server and retrieved its generated OpenAPI operation.
+- E-4. `pnpm packages:check` and the package, Next.js and Vite production builds passed. Focused web and admin suites passed 23 and 26 tests respectively. The production web `.next/static` scan found zero matching files for `/admin/me`; the admin distribution had one matching file. The broader audience inventory and dependency checks run in E-1.
+- E-5. The mobile loopback test passed. Expo Go 57.0.9 on an iPhone 16e simulator running iOS 26.2 executed the application adapter against the configured HTTP host with an `/api` prefix and received its capability response. Metro also exported Android successfully. No Android device was attached for a live request.
+
+## Known baseline failures
+
+Global lint reported existing spacing errors in the learning-block and workbook-learning tests. Global formatting reported two existing Knowledge chat presentation files. The records gate reported the existing vocabulary/grammar improvement completion-evidence error. These are separate from the verified pilot. See the [review](./REVIEW.md) for its approval boundary.

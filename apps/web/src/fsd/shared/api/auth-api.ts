@@ -1,3 +1,4 @@
+import { getAuthCapabilities } from '@languon/api-client-web';
 import { BrowserApiError } from '@languon/browser-auth';
 import {
     AccountDeletionScheduleRequestSchema,
@@ -38,7 +39,6 @@ import {
     SignUpRequestSchema,
     SignUpResponseSchema,
     RefreshRequestSchema,
-    type AuthCapabilitiesResponse,
     type AccountDeletionScheduleResponse,
     type AuthError,
     type ChangePasswordRequest,
@@ -73,13 +73,13 @@ import {
 } from '@languon/contracts';
 
 export { resolveApiUrl } from './api-url';
-import { createWebApiClient } from './transport';
+import { createWebApiClient, generatedWebApi } from './transport';
 
 export class AuthApiError extends BrowserApiError<AuthError> {
     public override readonly name = 'AuthApiError';
 }
 
-const request = createWebApiClient<AuthError>({
+const { request, requestGenerated } = createWebApiClient<AuthError>({
     createError: (status, detail) => new AuthApiError(status, detail),
     errorResponseSchema: AuthErrorResponseSchema,
     invalidErrorResponseMessage:
@@ -88,14 +88,17 @@ const request = createWebApiClient<AuthError>({
         'The authentication service returned an invalid response.',
     networkErrorMessage:
         'Authentication is temporarily unavailable. Please try again.',
-}).request;
+});
 
 export const authApi = {
     capabilities: (signal?: AbortSignal) =>
-        request('/auth/capabilities', {
-            responseSchema: AuthCapabilitiesResponseSchema,
+        requestGenerated(
+            (options) =>
+                getAuthCapabilities({ ...options, client: generatedWebApi }),
+            AuthCapabilitiesResponseSchema,
+            undefined,
             signal,
-        }) as Promise<AuthCapabilitiesResponse>,
+        ),
     signUp: (body: SignUpRequest, signal?: AbortSignal) =>
         request('/auth/sign-up', {
             body,

@@ -325,6 +325,8 @@ For a deliberate HTTP contract change, run `pnpm --filter @languon/backend opena
 - `apps/admin/` — Vite/Refine operations SPA with React Router and Ant Design;
   follows `app -> pages -> widgets -> shared` boundaries.
 - `apps/mobile/` — Expo/React Native mobile client.
+- `packages/api-spec/` — TypeSpec sources, audience OpenAPI documents and [API generation workflow](docs/user-flows/typespec-api-clients.md).
+- `packages/api-client-web/`, `packages/api-client-admin/`, `packages/api-client-mobile/` — generated Fetch SDKs scoped to their respective applications.
 - `packages/browser-auth/` — browser HTTP transport, passkeys and refresh coordination.
 - `packages/languages/` — supported language tags and interface locales.
 - `packages/contracts/` — shared Zod schemas and API types.

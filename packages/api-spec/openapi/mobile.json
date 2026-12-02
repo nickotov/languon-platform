@@ -1,0 +1,287 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Languon mobile API",
+    "version": "0.0.0"
+  },
+  "tags": [
+    {
+      "name": "Authentication"
+    }
+  ],
+  "paths": {
+    "/auth/capabilities": {
+      "get": {
+        "operationId": "getAuthCapabilities",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthCapabilitiesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The server could not understand the request due to invalid syntax.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Access is unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access is forbidden.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with the current state of the server.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Client error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Client error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Authentication.AuthErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Authentication"
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Languon.Authentication.AuthCapabilitiesResponse": {
+        "type": "object",
+        "required": [
+          "email",
+          "passwordAuthentication",
+          "passkeys"
+        ],
+        "properties": {
+          "email": {
+            "$ref": "#/components/schemas/Languon.Authentication.EmailCapabilities"
+          },
+          "passwordAuthentication": {
+            "type": "boolean"
+          },
+          "passkeys": {
+            "$ref": "#/components/schemas/Languon.Authentication.PasskeyCapabilities"
+          }
+        },
+        "unevaluatedProperties": {
+          "not": {}
+        }
+      },
+      "Languon.Authentication.AuthErrorCode": {
+        "type": "string",
+        "enum": [
+          "invalid_request",
+          "invalid_credentials",
+          "email_verification_required",
+          "verification_failed",
+          "password_policy_failed",
+          "authentication_required",
+          "forbidden",
+          "recent_authentication_required",
+          "not_found",
+          "conflict",
+          "owner_transfer_required",
+          "rate_limited",
+          "capability_unavailable",
+          "service_unavailable",
+          "passkey_verification_failed",
+          "internal_error"
+        ]
+      },
+      "Languon.Authentication.AuthErrorDetail": {
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "correlationId"
+        ],
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/Languon.Authentication.AuthErrorCode"
+          },
+          "message": {
+            "$ref": "#/components/schemas/Languon.Authentication.AuthErrorMessage"
+          },
+          "correlationId": {
+            "$ref": "#/components/schemas/Languon.Wire.CorrelationId"
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Languon.Authentication.AuthIssue"
+            },
+            "maxItems": 20
+          },
+          "retryAfterSeconds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 86400
+          }
+        },
+        "unevaluatedProperties": {
+          "not": {}
+        }
+      },
+      "Languon.Authentication.AuthErrorMessage": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "Languon.Authentication.AuthErrorResponse": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/Languon.Authentication.AuthErrorDetail"
+          }
+        },
+        "unevaluatedProperties": {
+          "not": {}
+        }
+      },
+      "Languon.Authentication.AuthIssue": {
+        "type": "object",
+        "required": [
+          "path",
+          "message"
+        ],
+        "properties": {
+          "path": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Languon.Authentication.IssuePathSegment"
+            },
+            "maxItems": 8
+          },
+          "message": {
+            "$ref": "#/components/schemas/Languon.Authentication.AuthErrorMessage"
+          }
+        },
+        "unevaluatedProperties": {
+          "not": {}
+        }
+      },
+      "Languon.Authentication.EmailCapabilities": {
+        "type": "object",
+        "required": [
+          "signUp",
+          "verification",
+          "passwordRecovery"
+        ],
+        "properties": {
+          "signUp": {
+            "type": "boolean"
+          },
+          "verification": {
+            "type": "boolean"
+          },
+          "passwordRecovery": {
+            "type": "boolean"
+          }
+        },
+        "unevaluatedProperties": {
+          "not": {}
+        }
+      },
+      "Languon.Authentication.IssuePathSegment": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "Languon.Authentication.PasskeyCapabilities": {
+        "type": "object",
+        "required": [
+          "authentication",
+          "registration"
+        ],
+        "properties": {
+          "authentication": {
+            "type": "boolean"
+          },
+          "registration": {
+            "type": "boolean"
+          }
+        },
+        "unevaluatedProperties": {
+          "not": {}
+        }
+      },
+      "Languon.Wire.CorrelationId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128
+      }
+    }
+  }
+}

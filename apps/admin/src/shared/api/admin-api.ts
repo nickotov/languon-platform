@@ -1,5 +1,7 @@
+import { createApiClient, getCurrentAdmin } from '@languon/api-client-admin';
 import {
     BrowserApiError,
+    browserSdkBaseUrl,
     createBrowserApiClient,
     isAuthenticationRequiredError,
 } from '@languon/browser-auth';
@@ -107,6 +109,10 @@ const apiUrl = resolveAdminApiUrl(
     import.meta.env.PROD,
     import.meta.env.VITE_API_URL,
 );
+
+const generatedAdminApi = createApiClient({
+    baseUrl: browserSdkBaseUrl(apiUrl),
+});
 
 export function resolveAdminAccessTokenHeader(production: boolean) {
     return production ? 'X-Languon-Admin-Authorization' : 'Authorization';
@@ -267,7 +273,21 @@ export const adminApi = {
             signal,
         }),
     me: (signal?: AbortSignal) =>
-        authorized('/admin/me', AdminMeResponseSchema, signal),
+        requestForCurrentAdmin(
+            (token) =>
+                client.requestGenerated(
+                    (options) =>
+                        getCurrentAdmin({
+                            ...options,
+                            client: generatedAdminApi,
+                        }),
+                    AdminMeResponseSchema,
+                    token,
+                    signal,
+                ),
+            signal,
+            true,
+        ),
     dashboard: (signal?: AbortSignal) =>
         authorized('/admin/dashboard', AdminDashboardResponseSchema, signal),
     users: (query: AdminUsersQuery, signal?: AbortSignal) =>

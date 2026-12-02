@@ -1,3 +1,4 @@
+import { typeSpecRoute } from '../../../../interface/http/typespec-route';
 import { createModuleApp } from '../../../../interface/http/module-app';
 import type { TextAiProbeService } from '../../../text-ai';
 import type { AdminMutationPrincipal } from '../../application/admin-mutation-principal';
@@ -19,7 +20,6 @@ import {
     AdminAuditEventsResponseSchema,
     AdminDashboardResponseSchema,
     AdminErrorResponseSchema,
-    AdminMeResponseSchema,
     AdminSentenceDictionaryQuerySchema,
     AdminSentenceDictionaryResponseSchema,
     AdminSentenceLibraryQuerySchema,
@@ -113,11 +113,13 @@ export function createAdministrationRoutes(
         ),
     );
 
-    app.openAPIRegistry.registerComponent('securitySchemes', 'AdminJWT', {
-        bearerFormat: 'JWT',
-        scheme: 'bearer',
-        type: 'http',
-    });
+    for (const scheme of ['AdminJWT', 'bearerAuth']) {
+        app.openAPIRegistry.registerComponent('securitySchemes', scheme, {
+            bearerFormat: 'JWT',
+            scheme: 'bearer',
+            type: 'http',
+        });
+    }
 
     app.use('/admin/*', authHttpBodyLimit);
     app.use('/admin/*', async (context, next) => {
@@ -580,29 +582,15 @@ function registerResourceRoutes(
         },
     );
 
-    app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/admin/me',
-            responses: {
-                200: jsonResponse(
-                    AdminMeResponseSchema,
-                    'Current administrator.',
+    app.openapi(typeSpecRoute(app, 'getCurrentAdmin', {}), async (context) =>
+        context.json(
+            {
+                actor: await dependencies.administration.currentActor(
+                    bearer(context.req.header('Authorization')),
                 ),
-                ...errors,
             },
-            security: bearerSecurity,
-            tags: ['Administration'],
-        }),
-        async (context) =>
-            context.json(
-                {
-                    actor: await dependencies.administration.currentActor(
-                        bearer(context.req.header('Authorization')),
-                    ),
-                },
-                200,
-            ),
+            200,
+        ),
     );
 
     app.openapi(

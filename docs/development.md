@@ -5,6 +5,10 @@ title: Development guide
 
 # Development
 
+## Generate API clients
+
+For a pilot HTTP operation, edit the domain TypeSpec source in `packages/api-spec/src`, select it in `backend.tsp` and each approved client entrypoint and run `pnpm api:generate` and `pnpm api:check`. Commit the spec, generated files, handler and consuming call together. The backend scaffolder creates the module and use-case skeleton. Apply the [API client workflow](./user-flows/typespec-api-clients.md) when the operation moves into an audience SDK.
+
 ## Environment
 
 Use Node.js 24 and the Corepack-managed pnpm version declared in

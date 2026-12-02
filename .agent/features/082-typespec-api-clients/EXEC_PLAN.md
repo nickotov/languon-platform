@@ -1,0 +1,23 @@
+# Execution plan — TypeSpec API contracts and audience-specific clients
+
+Updated: 2026-12-02
+
+## Milestones
+
+1. **HTTP contract and package boundary (AC-1, AC-2).** Compile the four pilot operations through three audience entrypoints. Compare against the composed Hono snapshot by method/path, request and response shape, status, media type and security. Check audience operation IDs, package dependencies and referenced schemas.
+2. **App integration (AC-3, AC-4).** Send representative requests through the same adapters as production. Exercise a query, path serialization, a mutation body, errors, 401 handling, cancellation and app-selected hosts. Compile/bundle all consumers. Record the runtime used for mobile evidence.
+3. **Developer flow and review (AC-5).** Regenerate, detect drift, run the focused contract and caller suites and review the final diff. Check the user-flow mapping and package boundary rules. Record any blocking integration or device gaps before broader rollout.
+
+## Verification
+
+Run the documented root generation and parity commands, affected workspace typechecks and builds, backend composed OpenAPI regression, focused web/admin/mobile adapter tests, and CLI guide mapping. Local command checks and SDK builds take seconds to a few minutes on an installed checkout. Native-device and browser verification require their local runtimes. Capture exact outcomes in [EVIDENCE.md](./EVIDENCE.md). No database migration or provider setup is needed for code generation.
+
+## Decisions and rollout
+
+The feature branch is `feature/typespec-api-clients`. Contract sources are shared through imports. Each independently compiled audience entrypoint exports its approved operations. The SDK has an explicit per-app client instance. Existing Zod schemas continue to enforce runtime semantics, including refinements that OpenAPI does not express.
+
+Next batch candidate: the two remaining navigation endpoints (recent reads and opened-resource writes). Verify their current callers, auth, request/response semantics and error cases, then migrate them together with their focused tests. Re-run the same audience/contract/consumer gates after each batch. Migrate streams, media, passkeys and session mutation only with transport-specific coverage. Review the existing public OpenAPI audience and deployed consumers before changing documentation visibility or retiring legacy generation.
+
+## Final state
+
+M1, M2 and M3 passed for the pilot. The SDKs, handlers and app adapters were exercised with generated contracts, production builds and a real iOS simulator request. Android has build qualification only. The pilot stays on its own feature branch. The broader rollout and ADR are proposed. [Verification results](./EVIDENCE.md) and [independent review](./REVIEW.md).

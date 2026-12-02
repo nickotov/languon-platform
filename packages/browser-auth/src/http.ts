@@ -37,6 +37,8 @@ export interface BrowserApiClientOptions<
     createError?: ((status: number, detail: TDetail) => Error) | undefined;
     errorResponseSchema: SafeRuntimeSchema<BrowserErrorResponse<TDetail>>;
     fallbackDetail?: TDetail;
+    /** Some APIs return valid JSON through proxies that omit or change its content type. */
+    acceptUnlabelledJson?: boolean;
     readResponseBody?: (response: Response) => Promise<unknown>;
     invalidErrorResponseMessage?: string | undefined;
     invalidResponseMessage: string;
@@ -88,6 +90,27 @@ export function createBrowserTransport(baseUrl: string) {
     };
 }
 
+interface BrowserOperationOptions {
+    cache: 'no-store';
+    credentials: 'include';
+    headers: Record<string, string>;
+    parseAs: 'json';
+    signal?: AbortSignal;
+}
+
+interface BrowserOperationResult {
+    data?: unknown;
+    error?: unknown;
+    response?: Response | undefined;
+}
+
+/** Resolve same-origin prefixes for SDKs that construct an absolute Request. */
+export function browserSdkBaseUrl(baseUrl: string) {
+    return typeof window === 'undefined'
+        ? baseUrl
+        : new URL(baseUrl || '/', window.location.href).href.replace(/\/$/, '');
+}
+
 export function createBrowserApiClient<TDetail extends BrowserApiErrorDetail>(
     options: BrowserApiClientOptions<TDetail>,
 ) {
@@ -97,7 +120,105 @@ export function createBrowserApiClient<TDetail extends BrowserApiErrorDetail>(
         options.createError?.(status, detail) ??
         new BrowserApiError(status, detail);
 
+    function networkError(cause: unknown): Error {
+        if (cause instanceof Error && cause.name === 'AbortError') {
+            return cause;
+        }
+
+        return createError(
+            0,
+            options.fallbackDetail ??
+                ({
+                    code: 'service_unavailable',
+                    correlationId: 'client-network-error',
+                    message: options.networkErrorMessage,
+                } as TDetail),
+        );
+    }
+
+    function decode<TResponse>(
+        response: Response,
+        payload: unknown,
+        schema: RuntimeSchema<TResponse>,
+    ): TResponse {
+        if (!response.ok) {
+            const parsed = options.errorResponseSchema.safeParse(payload);
+
+            throw createError(
+                response.status,
+                parsed.success
+                    ? parsed.data.error
+                    : (options.fallbackDetail ??
+                          ({
+                              code: 'service_unavailable',
+                              correlationId:
+                                  response.headers.get('x-correlation-id') ??
+                                  'invalid-api-response',
+                              message:
+                                  options.invalidErrorResponseMessage ??
+                                  options.invalidResponseMessage,
+                          } as TDetail)),
+            );
+        }
+
+        try {
+            return schema.parse(payload);
+        } catch {
+            throw createError(
+                502,
+                options.fallbackDetail ??
+                    ({
+                        code: 'service_unavailable',
+                        correlationId: 'invalid-api-response',
+                        message: options.invalidResponseMessage,
+                    } as TDetail),
+            );
+        }
+    }
+
     return {
+        async requestGenerated<TResponse>(
+            operation: (
+                options: BrowserOperationOptions,
+            ) => Promise<BrowserOperationResult>,
+            responseSchema: RuntimeSchema<TResponse>,
+            accessToken?: string,
+            signal?: AbortSignal,
+        ): Promise<TResponse> {
+            const result = await operation({
+                credentials: 'include',
+                cache: 'no-store',
+                headers: {
+                    Accept: 'application/json',
+                    ...(accessToken
+                        ? { [accessTokenHeader]: `Bearer ${accessToken}` }
+                        : {}),
+                },
+                parseAs: 'json',
+                ...(signal ? { signal } : {}),
+            });
+
+            if (
+                result.error instanceof Error &&
+                result.error.name === 'AbortError'
+            ) {
+                throw result.error;
+            }
+
+            if (!result.response) {
+                throw networkError(result.error);
+            }
+
+            const payload = result.response.ok ? result.data : result.error;
+
+            return decode(
+                result.response,
+                options.acceptUnlabelledJson || isJson(result.response)
+                    ? payload
+                    : undefined,
+                responseSchema,
+            );
+        },
         request: async <TBody, TResponse>(
             path: string,
             requestOptions: BrowserRequestOptions<TBody, TResponse>,
@@ -129,72 +250,37 @@ export function createBrowserApiClient<TDetail extends BrowserApiErrorDetail>(
                         : {}),
                 });
             } catch (cause) {
-                if (cause instanceof Error && cause.name === 'AbortError') {
-                    throw cause;
-                }
-
-                throw createError(
-                    0,
-                    options.fallbackDetail ??
-                        ({
-                            code: 'service_unavailable',
-                            correlationId: 'client-network-error',
-                            message: options.networkErrorMessage,
-                        } as TDetail),
-                );
+                throw networkError(cause);
             }
 
-            const payload = await (options.readResponseBody ?? readJson)(
-                response,
-            );
+            const payload = options.readResponseBody
+                ? await options.readResponseBody(response)
+                : await readJson(response, options.acceptUnlabelledJson);
 
-            if (!response.ok) {
-                const parsed = options.errorResponseSchema.safeParse(payload);
-
-                throw createError(
-                    response.status,
-                    parsed.success
-                        ? parsed.data.error
-                        : (options.fallbackDetail ??
-                              ({
-                                  code: 'service_unavailable',
-                                  correlationId:
-                                      response.headers.get(
-                                          'x-correlation-id',
-                                      ) ?? 'invalid-api-response',
-                                  message:
-                                      options.invalidErrorResponseMessage ??
-                                      options.invalidResponseMessage,
-                              } as TDetail)),
-                );
-            }
-
-            try {
-                return requestOptions.responseSchema.parse(payload);
-            } catch {
-                throw createError(
-                    502,
-                    options.fallbackDetail ??
-                        ({
-                            code: 'service_unavailable',
-                            correlationId: 'invalid-api-response',
-                            message: options.invalidResponseMessage,
-                        } as TDetail),
-                );
-            }
+            return decode(response, payload, requestOptions.responseSchema);
         },
     };
 }
 
-async function readJson(response: Response): Promise<unknown> {
-    const contentType = response.headers.get('content-type') ?? '';
-    if (!contentType.includes('application/json')) {
+function isJson(response: Response) {
+    return response.headers.get('content-type')?.includes('application/json');
+}
+
+async function readJson(
+    response: Response,
+    acceptUnlabelledJson = false,
+): Promise<unknown> {
+    if (!acceptUnlabelledJson && !isJson(response)) {
         return undefined;
     }
 
     try {
         return await response.json();
-    } catch {
+    } catch (error) {
+        if (error instanceof Error && error.name === 'AbortError') {
+            throw error;
+        }
+
         return undefined;
     }
 }

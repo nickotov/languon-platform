@@ -1,3 +1,4 @@
+import { typeSpecRoute } from '../../../../interface/http/typespec-route';
 import {
     createModuleApp,
     bearerToken,
@@ -197,15 +198,8 @@ export function createNavigationRoutes({
     };
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/navigation/resources',
-            security,
-            request: { query: NavigationQuerySchema },
-            responses: {
-                200: json(NavigationResourcesResponseSchema),
-                ...errors,
-            },
+        typeSpecRoute(app, 'getNavigationResources', {
+            query: NavigationQuerySchema,
         }),
         async (c) =>
             c.json(
@@ -260,24 +254,15 @@ export function createNavigationRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'put',
-            path: '/navigation/resources/{kind}/{id}/pin',
-            security,
-            request: {
-                params: NavigationResourceParamsSchema,
-                body: {
-                    content: {
-                        'application/json': {
-                            schema: NavigationPinRequestSchema,
-                        },
+        typeSpecRoute(app, 'setNavigationResourcePin', {
+            params: NavigationResourceParamsSchema,
+            body: {
+                content: {
+                    'application/json': {
+                        schema: NavigationPinRequestSchema,
                     },
-                    required: true,
                 },
-            },
-            responses: {
-                200: json(NavigationResourceResponseSchema),
-                ...errors,
+                required: true,
             },
         }),
         async (c) => {

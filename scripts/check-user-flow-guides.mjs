@@ -13,6 +13,10 @@ export const e2eCommands = new Map([
         'model-price-actualization',
         'pnpm test:e2e:critical -- --flow ai-execution-contracts',
     ],
+    [
+        'typespec-api-cli',
+        'node --test packages/api-spec/tests/generate.journeys.test.mjs',
+    ],
     ['engineering-scaffold-cli', 'pnpm test:e2e:audit-tooling'],
     ['architecture-diagrams-playwright', 'pnpm test:e2e:diagrams'],
     ['ai-accounting', 'node scripts/run-ai-accounting-e2e.mjs'],

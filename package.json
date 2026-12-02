@@ -104,7 +104,9 @@
         "backend:scaffold": "node scripts/scaffold-backend.mjs",
         "web:data:check": "node --test scripts/check-web-data-boundaries.test.mjs && node scripts/check-web-data-boundaries.mjs",
         "packages:check": "node --test scripts/eslint-workspace-packages.test.mjs scripts/workspace-tasks.test.mjs && node scripts/check-workspace-packages.mjs",
-        "test:e2e:audit-tooling": "node --test scripts/work-records.journeys.test.mjs scripts/scaffold-backend.test.mjs apps/web/tests/scaffold.test.mjs"
+        "test:e2e:audit-tooling": "node --test scripts/work-records.journeys.test.mjs scripts/scaffold-backend.test.mjs apps/web/tests/scaffold.test.mjs",
+        "api:generate": "pnpm --filter @languon/api-spec generate",
+        "api:check": "pnpm --filter @languon/api-spec check:contracts"
     },
     "devDependencies": {
         "@arethetypeswrong/cli": "0.18.5",

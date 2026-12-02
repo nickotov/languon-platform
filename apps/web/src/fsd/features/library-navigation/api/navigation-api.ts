@@ -1,3 +1,7 @@
+import {
+    getNavigationResources,
+    setNavigationResourcePin,
+} from '@languon/api-client-web';
 import { BrowserApiError } from '@languon/browser-auth';
 import {
     NavigationResourcesResponseSchema,
@@ -5,7 +9,11 @@ import {
     NavigationErrorResponseSchema,
     type NavigationResourceKind,
 } from '@languon/contracts';
-import { requestApiResponse, apiDeadline } from '@/fsd/shared/api/transport';
+import {
+    createWebApiClient,
+    generatedWebApi,
+    apiDeadline,
+} from '@/fsd/shared/api/transport';
 
 export class NavigationApiError extends BrowserApiError<{
     code: string;
@@ -13,57 +21,21 @@ export class NavigationApiError extends BrowserApiError<{
     correlationId: string;
 }> {}
 
-async function request<T>(
-    token: string,
-    path: string,
-    schema: { parse(value: unknown): T },
-    options: {
-        method?: string;
-        body?: unknown;
-        signal?: AbortSignal | undefined;
-    } = {},
-) {
-    const fallback = {
-        code: 'internal_error',
-        message: 'Navigation unavailable',
-        correlationId: 'navigation-client',
-    };
-    let response: Response;
-    try {
-        response = await requestApiResponse(`/navigation/${path}`, {
-            method: options.method ?? 'GET',
-            headers: {
-                Authorization: `Bearer ${token}`,
-                Accept: 'application/json',
-                ...(options.body === undefined
-                    ? {}
-                    : { 'Content-Type': 'application/json' }),
-            },
-            signal: options.signal ?? apiDeadline(),
-            ...(options.body === undefined
-                ? {}
-                : { body: JSON.stringify(options.body) }),
-        });
-    } catch (error) {
-        if (error instanceof Error && error.name === 'AbortError') {
-            throw error;
-        }
+const fallback = {
+    code: 'internal_error' as const,
+    message: 'Navigation unavailable',
+    correlationId: 'navigation-client',
+};
 
-        throw new NavigationApiError(0, fallback);
-    }
-
-    const payload: unknown = await response.json();
-    if (!response.ok) {
-        const parsed = NavigationErrorResponseSchema.safeParse(payload);
-
-        throw new NavigationApiError(
-            response.status,
-            parsed.success ? parsed.data.error : fallback,
-        );
-    }
-
-    return schema.parse(payload);
-}
+const { request, requestGenerated } = createWebApiClient({
+    errorResponseSchema: NavigationErrorResponseSchema,
+    fallbackDetail: fallback,
+    createError: (status, detail) => new NavigationApiError(status, detail),
+    invalidResponseMessage: fallback.message,
+    networkErrorMessage: fallback.message,
+    acceptUnlabelledJson: true,
+    readResponseBody: (response) => response.json(),
+});
 
 export const navigationApi = {
     resources(
@@ -76,34 +48,34 @@ export const navigationApi = {
         },
         signal?: AbortSignal,
     ) {
-        const query = new URLSearchParams();
-        for (const [key, value] of Object.entries(input)) {
-            if (value !== undefined) {
-                query.set(key, String(value));
-            }
-        }
-
-        return request(
-            token,
-            `resources?${query}`,
+        return requestGenerated(
+            (options) =>
+                getNavigationResources({
+                    ...options,
+                    client: generatedWebApi,
+                    query: input,
+                }),
             NavigationResourcesResponseSchema,
-            { signal },
+            token,
+            signal ?? apiDeadline(),
         );
     },
     recent(token: string, signal?: AbortSignal) {
-        return request(
-            token,
-            'recent?limit=5',
-            NavigationResourcesResponseSchema,
-            { signal },
-        );
+        return request('/navigation/recent?limit=5', {
+            accessToken: token,
+            responseSchema: NavigationResourcesResponseSchema,
+            signal: signal ?? apiDeadline(),
+        });
     },
     opened(token: string, kind: NavigationResourceKind, id: string) {
         return request(
-            token,
-            `resources/${kind}/${encodeURIComponent(id)}/opened`,
-            NavigationResourceResponseSchema,
-            { method: 'POST' },
+            `/navigation/resources/${kind}/${encodeURIComponent(id)}/opened`,
+            {
+                accessToken: token,
+                responseSchema: NavigationResourceResponseSchema,
+                method: 'POST',
+                signal: apiDeadline(),
+            },
         );
     },
     pin(
@@ -112,11 +84,17 @@ export const navigationApi = {
         id: string,
         pinned: boolean,
     ) {
-        return request(
-            token,
-            `resources/${kind}/${encodeURIComponent(id)}/pin`,
+        return requestGenerated(
+            (options) =>
+                setNavigationResourcePin({
+                    ...options,
+                    client: generatedWebApi,
+                    path: { kind, id },
+                    body: { pinned },
+                }),
             NavigationResourceResponseSchema,
-            { method: 'PUT', body: { pinned } },
+            token,
+            apiDeadline(),
         );
     },
 };

@@ -51,6 +51,10 @@ jobs:
                   cache: pnpm
             - name: Install frozen dependencies
               run: pnpm install --frozen-lockfile
+            - name: Verify generated API clients
+              run: |
+                  pnpm api:generate --check
+                  pnpm api:check
             - name: Check formatting
               run: pnpm format:check
             - name: Check agent and user-flow contracts

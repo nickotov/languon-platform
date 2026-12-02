@@ -1,4 +1,6 @@
+import { createApiClient } from '@languon/api-client-web';
 import {
+    browserSdkBaseUrl,
     createBrowserApiClient,
     createBrowserTransport,
     type BrowserApiClientOptions,
@@ -10,6 +12,10 @@ const baseUrl = resolveApiUrl(
     process.env.NODE_ENV,
     process.env.NEXT_PUBLIC_API_URL,
 );
+
+export const generatedWebApi = createApiClient({
+    baseUrl: browserSdkBaseUrl(baseUrl),
+});
 
 /** Raw responses are needed for streaming, binary media and bounded response parsers. */
 export function webApiTransport(configuredBase = baseUrl) {
@@ -58,16 +64,6 @@ export function createWebJsonClient<T extends BrowserApiErrorDetail>(
         fallbackDetail,
         networkErrorMessage: fallbackDetail.message,
         invalidResponseMessage: fallbackDetail.message,
-        readResponseBody: async (response) => {
-            try {
-                return await response.json();
-            } catch (cause) {
-                if (cause instanceof Error && cause.name === 'AbortError') {
-                    throw cause;
-                }
-
-                return undefined;
-            }
-        },
+        acceptUnlabelledJson: true,
     }).request;
 }

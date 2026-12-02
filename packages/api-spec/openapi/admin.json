@@ -1,0 +1,266 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Languon admin API",
+    "version": "0.0.0"
+  },
+  "tags": [
+    {
+      "name": "Administration"
+    }
+  ],
+  "paths": {
+    "/admin/me": {
+      "get": {
+        "operationId": "getCurrentAdmin",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Administration.CurrentAdminResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The server could not understand the request due to invalid syntax.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Administration.AdminErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Access is unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Administration.AdminErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access is forbidden.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Administration.AdminErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The server cannot find the requested resource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Administration.AdminErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with the current state of the server.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Administration.AdminErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Client error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Administration.AdminErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Client error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Administration.AdminErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Administration.AdminErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Languon.Administration.AdminErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Administration"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Languon.Administration.AdminActor": {
+        "type": "object",
+        "required": [
+          "id",
+          "primaryEmail",
+          "role"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Languon.Wire.Identifier"
+          },
+          "primaryEmail": {
+            "type": "string",
+            "maxLength": 254,
+            "pattern": "^[\\x21-\\x7e]+$",
+            "format": "email"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "owner"
+            ]
+          }
+        },
+        "unevaluatedProperties": {
+          "not": {}
+        }
+      },
+      "Languon.Administration.AdminErrorCode": {
+        "type": "string",
+        "enum": [
+          "authentication_required",
+          "admin_access_denied",
+          "recent_authentication_required",
+          "invalid_credentials",
+          "verification_failed",
+          "rate_limited",
+          "capability_unavailable",
+          "passkey_verification_failed",
+          "user_not_found",
+          "ai_catalog_entry_not_found",
+          "user_state_conflict",
+          "ai_settings_conflict",
+          "ai_credit_account_conflict",
+          "ai_credit_adjustment_exceeds_available",
+          "ai_credit_target_unavailable",
+          "sentence_library_conflict",
+          "sentence_library_deletion_busy",
+          "sentence_library_unavailable",
+          "deletion_cancellation_unavailable",
+          "self_disable_forbidden",
+          "last_owner_forbidden",
+          "probe_limit_reached",
+          "probe_budget_insufficient",
+          "probe_limit_changed",
+          "probe_recovery_required",
+          "probe_busy",
+          "probe_cooldown",
+          "probe_prices_missing",
+          "probe_route_unavailable",
+          "invalid_request",
+          "service_unavailable",
+          "internal_error"
+        ]
+      },
+      "Languon.Administration.AdminErrorDetail": {
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "correlationId"
+        ],
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/Languon.Administration.AdminErrorCode"
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "correlationId": {
+            "$ref": "#/components/schemas/Languon.Wire.CorrelationId"
+          }
+        },
+        "unevaluatedProperties": {
+          "not": {}
+        }
+      },
+      "Languon.Administration.AdminErrorResponse": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/Languon.Administration.AdminErrorDetail"
+          }
+        },
+        "unevaluatedProperties": {
+          "not": {}
+        }
+      },
+      "Languon.Administration.CurrentAdminResponse": {
+        "type": "object",
+        "required": [
+          "actor"
+        ],
+        "properties": {
+          "actor": {
+            "$ref": "#/components/schemas/Languon.Administration.AdminActor"
+          }
+        },
+        "unevaluatedProperties": {
+          "not": {}
+        }
+      },
+      "Languon.Wire.CorrelationId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128
+      },
+      "Languon.Wire.Identifier": {
+        "type": "string",
+        "format": "uuid"
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "Bearer"
+      }
+    }
+  }
+}

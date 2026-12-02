@@ -77,10 +77,18 @@ it('routes every web API client through /api while preserving authentication tra
         await expect(operation()).rejects.toBeDefined();
         expect(fetcher).toHaveBeenCalledOnce();
         const [url, init] = vi.mocked(fetch).mock.calls[0]!;
-        expect(String(url)).toMatch(
+        const target = new URL(
+            url instanceof Request ? url.url : String(url),
+            window.location.origin,
+        );
+
+        expect(target.origin).toBe(window.location.origin);
+        expect(target.pathname + target.search).toMatch(
             new RegExp(`^${path.replace(/[?]/g, '\\?')}`),
         );
 
-        expect(init?.credentials).toBe('include');
+        expect(
+            url instanceof Request ? url.credentials : init?.credentials,
+        ).toBe('include');
     }
 });

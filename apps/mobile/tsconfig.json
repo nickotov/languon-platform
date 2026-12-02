@@ -5,7 +5,8 @@
         "paths": {
             "@/*": ["./src/*"]
         },
-        "strict": true
+        "strict": true,
+        "types": ["expo/types"]
     },
     "include": ["App.tsx", "src/**/*.ts", "src/**/*.tsx"]
 }

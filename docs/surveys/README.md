@@ -19,6 +19,7 @@ accepted architecture decisions or proof of provider quality.
 | [Product UI design skills and review workflow](./product-ui-design-skills.md)                         | 2026-11-11    | Design-skill comparison, project-native UI designer proposal, and compact dictionary-chat snippet review.                          |
 | [Homepage, onboarding and learning motivation](./homepage-onboarding-and-learning-motivation.md)      | 2026-11-12    | Public and signed-in home strategy, onboarding, motivation evidence, truthful progress, and future lesson/teacher UX.              |
 | [Language-learning exercise catalog and answer verification](./language-learning-exercise-catalog.md) | 2026-11-12    | Learning evidence, 34 named activities, learner preferences, generation inputs/outputs, checking policies and automatic selection. |
+| [TypeSpec and generated API clients](./typespec-api-migration.md)                                     | 2026-12-02    | HTTP contract ownership, audience-specific SDK generation and incremental web, admin and Expo migration.                           |
 
 Use the repository [`$survey` skill](../../.agents/skills/survey/SKILL.md) with a
 short description, for example:

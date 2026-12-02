@@ -1,8 +1,8 @@
+import { typeSpecRoute } from '../../../../interface/http/typespec-route';
 import { createModuleApp } from '../../../../interface/http/module-app';
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import { createRoute } from '@hono/zod-openapi';
 import {
-    AuthCapabilitiesResponseSchema,
     AuthErrorResponseSchema,
     AuthenticationSuccessResponseSchema,
     ChangePasswordRequestSchema,
@@ -183,18 +183,7 @@ export function createPasswordAuthRoutes(input: {
     });
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/auth/capabilities',
-            responses: {
-                200: jsonResponse(
-                    AuthCapabilitiesResponseSchema,
-                    'Auth capabilities.',
-                ),
-                ...errors,
-            },
-            tags: ['Authentication'],
-        }),
+        typeSpecRoute(app, 'getAuthCapabilities', {}),
         async (context) => context.json(await operations.capabilities(), 200),
     );
 

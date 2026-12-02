@@ -69,12 +69,14 @@ describe('auth API boundary', () => {
         );
 
         await authApi.capabilities();
-        expect(fetchMock).toHaveBeenCalledWith(
-            '/api/auth/capabilities',
-            expect.objectContaining({ credentials: 'include' }),
-        );
-
-        expect(String(fetchMock.mock.calls[0]?.[0])).not.toContain('token');
+        expect(fetchMock).toHaveBeenCalledOnce();
+        const [request] = fetchMock.mock.calls[0]!;
+        expect(request).toBeInstanceOf(Request);
+        expect(request).toMatchObject({
+            url: new URL('/api/auth/capabilities', window.location.origin).href,
+            credentials: 'include',
+            cache: 'no-store',
+        });
     });
 
     it("uses the backend's canonical sign-up route", async () => {
