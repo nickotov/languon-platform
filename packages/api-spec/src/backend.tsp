@@ -2,6 +2,7 @@ import "./administration.tsp";
 import "./authentication.tsp";
 import "./navigation.tsp";
 import "./user-profile.tsp";
+import "./account-recovery.tsp";
 import "./learner-credits.tsp";
 import "./text-ai.tsp";
 
@@ -21,3 +22,7 @@ op getTextAiPreference is TextAi.getTextAiPreference;
 op updateTextAiPreference is TextAi.updateTextAiPreference;
 op scheduleAccountDeletion is UserProfile.scheduleAccountDeletion;
 op getLearnerCreditBalance is LearnerCredits.getLearnerCreditBalance;
+op resendEmailVerification is AccountRecovery.resendEmailVerification;
+op verifyEmail is AccountRecovery.verifyEmail;
+op forgotPassword is AccountRecovery.forgotPassword;
+op resetPassword is AccountRecovery.resetPassword;

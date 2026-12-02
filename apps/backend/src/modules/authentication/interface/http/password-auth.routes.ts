@@ -7,10 +7,8 @@ import {
     AuthenticationSuccessResponseSchema,
     ChangePasswordRequestSchema,
     EmailVerificationResendRequestSchema,
-    EmailVerificationResendResponseSchema,
     EmailVerificationVerifyRequestSchema,
     ForgotPasswordRequestSchema,
-    ForgotPasswordResponseSchema,
     LogoutAllRequestSchema,
     LogoutAllResponseSchema,
     LogoutRequestSchema,
@@ -19,7 +17,6 @@ import {
     PasswordLoginResponseSchema,
     RefreshRequestSchema,
     ResetPasswordRequestSchema,
-    ResetPasswordResponseSchema,
     SignUpRequestSchema,
     SignUpResponseSchema,
 } from '@languon/contracts';
@@ -214,20 +211,8 @@ export function createPasswordAuthRoutes(input: {
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/auth/email-verification/resend',
-            request: {
-                body: requestBody(EmailVerificationResendRequestSchema),
-            },
-            responses: {
-                202: jsonResponse(
-                    EmailVerificationResendResponseSchema,
-                    'Verification was accepted.',
-                ),
-                ...errors,
-            },
-            tags: ['Authentication'],
+        typeSpecRoute(app, 'resendEmailVerification', {
+            body: requestBody(EmailVerificationResendRequestSchema),
         }),
         async (context) => {
             assertOrigin(context.req.header('Origin'));
@@ -243,20 +228,8 @@ export function createPasswordAuthRoutes(input: {
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/auth/email-verification/verify',
-            request: {
-                body: requestBody(EmailVerificationVerifyRequestSchema),
-            },
-            responses: {
-                200: jsonResponse(
-                    AuthenticationSuccessResponseSchema,
-                    'Authenticated.',
-                ),
-                ...errors,
-            },
-            tags: ['Authentication'],
+        typeSpecRoute(app, 'verifyEmail', {
+            body: requestBody(EmailVerificationVerifyRequestSchema),
         }),
         async (context) => {
             assertOrigin(context.req.header('Origin'));
@@ -438,18 +411,8 @@ function registerPasswordManagementRoutes(
     const { app, assertOrigin, bearer, operations, policy } = input;
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/auth/password/forgot',
-            request: { body: requestBody(ForgotPasswordRequestSchema) },
-            responses: {
-                202: jsonResponse(
-                    ForgotPasswordResponseSchema,
-                    'Recovery accepted.',
-                ),
-                ...errors,
-            },
-            tags: ['Authentication'],
+        typeSpecRoute(app, 'forgotPassword', {
+            body: requestBody(ForgotPasswordRequestSchema),
         }),
         async (context) => {
             assertOrigin(context.req.header('Origin'));
@@ -465,18 +428,8 @@ function registerPasswordManagementRoutes(
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/auth/password/reset',
-            request: { body: requestBody(ResetPasswordRequestSchema) },
-            responses: {
-                200: jsonResponse(
-                    ResetPasswordResponseSchema,
-                    'Password reset.',
-                ),
-                ...errors,
-            },
-            tags: ['Authentication'],
+        typeSpecRoute(app, 'resetPassword', {
+            body: requestBody(ResetPasswordRequestSchema),
         }),
         async (context) => {
             assertOrigin(context.req.header('Origin'));

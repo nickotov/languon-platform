@@ -37,3 +37,7 @@ Migrate the model catalog and preference read and update. Check generated HTTP c
 ## Profile account controls rollout
 
 Migrate the learner balance read and account deletion scheduling. Compare generated HTTP definitions to the previous snapshot, including the unlimited balance null and the deletion response status. Verify runtime Zod validation, authorization, deletion cookie clearing, generated requests, and audience boundaries with focused backend and web suites.
+
+## Account verification and recovery rollout
+
+Migrate email verification resend and verify, plus password recovery start and reset. Verify emitted contracts against the previous backend snapshot, then run the composed snapshot, authentication route and web adapter tests. Preserve origin checks, validation, status codes, and refresh cookie behavior.

@@ -231,3 +231,91 @@ describe('auth API boundary', () => {
         );
     });
 });
+
+it('submits generated verification and recovery requests with browser credentials', async () => {
+    const flowId = '0198a941-7824-7de6-8200-e54baa45a926';
+    const flow = {
+        flowId,
+        expiresAt: '2026-10-25T01:00:00Z',
+        resendAvailableAt: '2026-10-25T00:01:00Z',
+    };
+    const fetchMock = vi
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValueOnce(
+            Response.json(
+                { status: 'verification_pending', verification: flow },
+                { status: 202 },
+            ),
+        )
+        .mockResolvedValueOnce(
+            Response.json(
+                { status: 'recovery_pending', recovery: flow },
+                { status: 202 },
+            ),
+        )
+        .mockResolvedValueOnce(Response.json({ status: 'password_reset' }))
+        .mockResolvedValueOnce(
+            Response.json(
+                {
+                    error: {
+                        code: 'verification_failed',
+                        message: 'Invalid code.',
+                        correlationId: 'test-verification',
+                    },
+                },
+                { status: 400 },
+            ),
+        );
+
+    await expect(authApi.resendVerification({ flowId })).resolves.toMatchObject(
+        {
+            verification: { flowId },
+        },
+    );
+
+    await expect(
+        authApi.forgotPassword({ email: 'learner@example.test' }),
+    ).resolves.toMatchObject({
+        recovery: { flowId },
+    });
+
+    await expect(
+        authApi.resetPassword({
+            flowId,
+            code: '1234',
+            newPassword: 'new-example-password',
+        }),
+    ).resolves.toEqual({
+        status: 'password_reset',
+    });
+
+    await expect(
+        authApi.verifyEmail({ flowId, code: '1234' }),
+    ).rejects.toMatchObject({
+        status: 400,
+        detail: { code: 'verification_failed' },
+    });
+
+    const requests = fetchMock.mock.calls.map(
+        ([request]) => request as Request,
+    );
+
+    expect(requests.map((request) => new URL(request.url).pathname)).toEqual([
+        '/api/auth/email-verification/resend',
+        '/api/auth/password/forgot',
+        '/api/auth/password/reset',
+        '/api/auth/email-verification/verify',
+    ]);
+
+    for (const request of requests) {
+        expect(request.method).toBe('POST');
+        expect(request.credentials).toBe('include');
+        expect(request.headers.get('authorization')).toBeNull();
+    }
+
+    expect(await requests[2]!.json()).toEqual({
+        flowId,
+        code: '1234',
+        newPassword: 'new-example-password',
+    });
+});

@@ -1,4 +1,8 @@
 import {
+    forgotPassword,
+    resendEmailVerification,
+    resetPassword,
+    verifyEmail,
     getAuthCapabilities,
     getCurrentUser,
     scheduleAccountDeletion,
@@ -49,11 +53,9 @@ import {
     type ChangePasswordResponse,
     type CurrentUserResponse,
     type EmailVerificationResendRequest,
-    type EmailVerificationResendResponse,
     type EmailVerificationVerifyRequest,
     type EmailVerificationVerifyResponse,
     type ForgotPasswordRequest,
-    type ForgotPasswordResponse,
     type LogoutAllResponse,
     type LogoutResponse,
     type PasswordLoginRequest,
@@ -68,7 +70,6 @@ import {
     type RenamePasskeyRequest,
     type RenamePasskeyResponse,
     type ResetPasswordRequest,
-    type ResetPasswordResponse,
     type UpdateHandleRequest,
     type UpdateHandleResponse,
     type RevokePasskeyResponse,
@@ -94,6 +95,29 @@ const { request, requestGenerated } = createWebApiClient<AuthError>({
         'Authentication is temporarily unavailable. Please try again.',
 });
 
+async function sendAccountCodeRequest<TBody, TResponse>(
+    body: TBody,
+    requestSchema: { parse(value: unknown): TBody },
+    operation: (
+        options: Parameters<Parameters<typeof requestGenerated>[0]>[0] & {
+            client: typeof generatedWebApi;
+            body: TBody;
+        },
+    ) => ReturnType<Parameters<typeof requestGenerated>[0]>,
+    responseSchema: { parse(value: unknown): TResponse },
+    signal?: AbortSignal,
+): Promise<TResponse> {
+    const input = requestSchema.parse(body);
+
+    return requestGenerated(
+        (options) =>
+            operation({ ...options, client: generatedWebApi, body: input }),
+        responseSchema,
+        undefined,
+        signal,
+    );
+}
+
 export const authApi = {
     capabilities: (signal?: AbortSignal) =>
         requestGenerated(
@@ -115,21 +139,21 @@ export const authApi = {
         body: EmailVerificationResendRequest,
         signal?: AbortSignal,
     ) =>
-        request('/auth/email-verification/resend', {
+        sendAccountCodeRequest(
             body,
-            bodySchema: EmailVerificationResendRequestSchema,
-            method: 'POST',
-            responseSchema: EmailVerificationResendResponseSchema,
+            EmailVerificationResendRequestSchema,
+            resendEmailVerification,
+            EmailVerificationResendResponseSchema,
             signal,
-        }) as Promise<EmailVerificationResendResponse>,
+        ),
     verifyEmail: (body: EmailVerificationVerifyRequest, signal?: AbortSignal) =>
-        request('/auth/email-verification/verify', {
+        sendAccountCodeRequest(
             body,
-            bodySchema: EmailVerificationVerifyRequestSchema,
-            method: 'POST',
-            responseSchema: EmailVerificationVerifyResponseSchema,
+            EmailVerificationVerifyRequestSchema,
+            verifyEmail,
+            EmailVerificationVerifyResponseSchema,
             signal,
-        }) as Promise<EmailVerificationVerifyResponse>,
+        ),
     passwordLogin: (body: PasswordLoginRequest, signal?: AbortSignal) =>
         request('/auth/login/password', {
             body,
@@ -165,21 +189,21 @@ export const authApi = {
             signal,
         }) as Promise<LogoutAllResponse>,
     forgotPassword: (body: ForgotPasswordRequest, signal?: AbortSignal) =>
-        request('/auth/password/forgot', {
+        sendAccountCodeRequest(
             body,
-            bodySchema: ForgotPasswordRequestSchema,
-            method: 'POST',
-            responseSchema: ForgotPasswordResponseSchema,
+            ForgotPasswordRequestSchema,
+            forgotPassword,
+            ForgotPasswordResponseSchema,
             signal,
-        }) as Promise<ForgotPasswordResponse>,
+        ),
     resetPassword: (body: ResetPasswordRequest, signal?: AbortSignal) =>
-        request('/auth/password/reset', {
+        sendAccountCodeRequest(
             body,
-            bodySchema: ResetPasswordRequestSchema,
-            method: 'POST',
-            responseSchema: ResetPasswordResponseSchema,
+            ResetPasswordRequestSchema,
+            resetPassword,
+            ResetPasswordResponseSchema,
             signal,
-        }) as Promise<ResetPasswordResponse>,
+        ),
     changePassword: (
         body: ChangePasswordRequest,
         accessToken: string,

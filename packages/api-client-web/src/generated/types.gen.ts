@@ -4,6 +4,56 @@ export type ClientOptions = {
     baseUrl: `${string}://${string}` | (string & {});
 };
 
+export type LanguonAccountRecoveryAuthenticated = {
+    status: 'authenticated';
+    accessToken: string;
+    accessTokenExpiresAt: string;
+    tokenType: 'Bearer';
+    user: LanguonUserProfileCurrentUser;
+    session: LanguonUserProfileCurrentSession;
+};
+
+export type LanguonAccountRecoveryCodeFlow = {
+    flowId: LanguonWireIdentifier;
+    expiresAt: string;
+    resendAvailableAt: string;
+};
+
+export type LanguonAccountRecoveryForgotPasswordRequest = {
+    email: string;
+};
+
+export type LanguonAccountRecoveryPasswordReset = {
+    status: 'password_reset';
+};
+
+export type LanguonAccountRecoveryRecoveryPending = {
+    status: 'recovery_pending';
+    recovery: LanguonAccountRecoveryCodeFlow;
+};
+
+export type LanguonAccountRecoveryResendRequest = {
+    flowId: LanguonWireIdentifier;
+};
+
+export type LanguonAccountRecoveryResetPasswordRequest = {
+    flowId: LanguonWireIdentifier;
+    code: LanguonAccountRecoveryVerificationCode;
+    newPassword: string;
+};
+
+export type LanguonAccountRecoveryVerificationCode = string;
+
+export type LanguonAccountRecoveryVerificationPending = {
+    status: 'verification_pending';
+    verification: LanguonAccountRecoveryCodeFlow;
+};
+
+export type LanguonAccountRecoveryVerifyRequest = {
+    flowId: LanguonWireIdentifier;
+    code: LanguonAccountRecoveryVerificationCode;
+};
+
 export type LanguonAuthenticationAuthCapabilitiesResponse = {
     email: LanguonAuthenticationEmailCapabilities;
     passwordAuthentication: boolean;
@@ -258,6 +308,218 @@ export type GetAuthCapabilitiesResponses = {
 };
 
 export type GetAuthCapabilitiesResponse = GetAuthCapabilitiesResponses[keyof GetAuthCapabilitiesResponses];
+
+export type ResendEmailVerificationData = {
+    body: LanguonAccountRecoveryResendRequest;
+    path?: never;
+    query?: never;
+    url: '/auth/email-verification/resend';
+};
+
+export type ResendEmailVerificationErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonAuthenticationAuthErrorResponse;
+};
+
+export type ResendEmailVerificationError = ResendEmailVerificationErrors[keyof ResendEmailVerificationErrors];
+
+export type ResendEmailVerificationResponses = {
+    /**
+     * The request has been accepted for processing, but processing has not yet completed.
+     */
+    202: LanguonAccountRecoveryVerificationPending;
+};
+
+export type ResendEmailVerificationResponse = ResendEmailVerificationResponses[keyof ResendEmailVerificationResponses];
+
+export type VerifyEmailData = {
+    body: LanguonAccountRecoveryVerifyRequest;
+    path?: never;
+    query?: never;
+    url: '/auth/email-verification/verify';
+};
+
+export type VerifyEmailErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonAuthenticationAuthErrorResponse;
+};
+
+export type VerifyEmailError = VerifyEmailErrors[keyof VerifyEmailErrors];
+
+export type VerifyEmailResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonAccountRecoveryAuthenticated;
+};
+
+export type VerifyEmailResponse = VerifyEmailResponses[keyof VerifyEmailResponses];
+
+export type ForgotPasswordData = {
+    body: LanguonAccountRecoveryForgotPasswordRequest;
+    path?: never;
+    query?: never;
+    url: '/auth/password/forgot';
+};
+
+export type ForgotPasswordErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonAuthenticationAuthErrorResponse;
+};
+
+export type ForgotPasswordError = ForgotPasswordErrors[keyof ForgotPasswordErrors];
+
+export type ForgotPasswordResponses = {
+    /**
+     * The request has been accepted for processing, but processing has not yet completed.
+     */
+    202: LanguonAccountRecoveryRecoveryPending;
+};
+
+export type ForgotPasswordResponse = ForgotPasswordResponses[keyof ForgotPasswordResponses];
+
+export type ResetPasswordData = {
+    body: LanguonAccountRecoveryResetPasswordRequest;
+    path?: never;
+    query?: never;
+    url: '/auth/password/reset';
+};
+
+export type ResetPasswordErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonAuthenticationAuthErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonAuthenticationAuthErrorResponse;
+};
+
+export type ResetPasswordError = ResetPasswordErrors[keyof ResetPasswordErrors];
+
+export type ResetPasswordResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonAccountRecoveryPasswordReset;
+};
+
+export type ResetPasswordResponse = ResetPasswordResponses[keyof ResetPasswordResponses];
 
 export type GetRecentNavigationResourcesData = {
     body?: never;

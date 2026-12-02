@@ -4,6 +4,10 @@ import { gunzipSync } from 'node:zlib';
 import { checkAudiencePackages } from './check-audience-packages.mjs';
 
 export const inventory = {
+    'post /auth/email-verification/resend': ['resendEmailVerification', 'web'],
+    'post /auth/email-verification/verify': ['verifyEmail', 'web'],
+    'post /auth/password/forgot': ['forgotPassword', 'web'],
+    'post /auth/password/reset': ['resetPassword', 'web'],
     'get /users/me/ai-credits': ['getLearnerCreditBalance', 'web'],
     'post /users/me/deletion': ['scheduleAccountDeletion', 'web'],
     'get /text-ai/models': ['getTextAiModels', 'web'],
