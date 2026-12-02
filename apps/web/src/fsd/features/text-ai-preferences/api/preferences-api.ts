@@ -1,4 +1,9 @@
-import { requestApiResponse, apiDeadline } from '@/fsd/shared/api/transport';
+import {
+    getTextAiModels,
+    getTextAiPreference,
+    updateTextAiPreference,
+} from '@languon/api-client-web';
+import { generatedWebApi, apiDeadline } from '@/fsd/shared/api/transport';
 import { BrowserApiError } from '@languon/browser-auth';
 import {
     TextAiErrorResponseSchema,
@@ -25,28 +30,30 @@ export class PreferenceApiError extends BrowserApiError {
 }
 async function request<T>(
     token: string,
-    path: string,
+    operation: (
+        options: Parameters<typeof getTextAiModels>[0],
+    ) => Promise<{
+        response?: Response | undefined;
+        data?: unknown;
+        error?: unknown;
+    }>,
     schema: { parse(value: unknown): T },
-    body?: UpdateTextAiPreferenceRequest,
 ): Promise<T> {
-    const response = await requestApiResponse(path, {
-        method: body ? 'PUT' : 'GET',
-        headers: {
-            Authorization: `Bearer ${token}`,
-            ...(body ? { 'Content-Type': 'application/json' } : {}),
-        },
+    const { response, data, error } = await operation({
+        client: generatedWebApi,
+        headers: { Authorization: `Bearer ${token}` },
         signal: apiDeadline(),
-        ...(body
-            ? {
-                  body: JSON.stringify(
-                      UpdateTextAiPreferenceRequestSchema.parse(body),
-                  ),
-              }
-            : {}),
+        credentials: 'include',
+        cache: 'no-store',
+        parseAs: 'json',
     });
-    const data: unknown = await response.json().catch(() => undefined);
+
+    if (!response) {
+        throw error;
+    }
+
     if (!response.ok) {
-        const parsed = TextAiErrorResponseSchema.safeParse(data);
+        const parsed = TextAiErrorResponseSchema.safeParse(error);
 
         throw new PreferenceApiError(
             parsed.success ? parsed.data.error.code : 'internal_error',
@@ -59,18 +66,26 @@ async function request<T>(
 
 export const preferencesApi = {
     catalog: (token: string) =>
-        request(token, '/text-ai/models', TextAiModelsResponseSchema),
+        request(token, getTextAiModels, TextAiModelsResponseSchema),
     read: (token: string) =>
-        request(
+        request(token, getTextAiPreference, TextAiPreferenceResponseSchema),
+    async save(token: string, body: UpdateTextAiPreferenceRequest) {
+        const { maxCreditsPerAction, ...preference } =
+            UpdateTextAiPreferenceRequestSchema.parse(body);
+
+        return request(
             token,
-            '/users/me/ai-model-preference',
+            (options) =>
+                updateTextAiPreference({
+                    ...options,
+                    body: {
+                        ...preference,
+                        ...(maxCreditsPerAction === undefined
+                            ? {}
+                            : { maxCreditsPerAction }),
+                    },
+                }),
             TextAiPreferenceResponseSchema,
-        ),
-    save: (token: string, body: UpdateTextAiPreferenceRequest) =>
-        request(
-            token,
-            '/users/me/ai-model-preference',
-            TextAiPreferenceResponseSchema,
-            body,
-        ),
+        );
+    },
 };

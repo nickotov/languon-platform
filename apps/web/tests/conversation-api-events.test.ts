@@ -426,3 +426,32 @@ it('keeps one gap across empty 200s, backs off and acknowledges a replacement he
         vi.useRealTimers();
     }
 });
+
+it('reads the model preference through the generated client with the caller signal', async () => {
+    const preference = {
+        mode: 'auto',
+        modelId: null,
+        version: 1,
+        selectedModel: null,
+        maxCreditsPerAction: null,
+    };
+    const controller = new AbortController();
+    const fetchMock = vi.fn(async (request: Request) => {
+        expect(new URL(request.url).pathname).toBe(
+            '/api/users/me/ai-model-preference',
+        );
+
+        expect(request.headers.get('authorization')).toBe('Bearer local-token');
+
+        return Response.json(preference);
+    });
+
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(
+        conversationApi.readModelPreference('local-token', controller.signal),
+    ).resolves.toEqual(preference);
+
+    controller.abort();
+    expect(fetchMock.mock.calls[0]![0].signal.aborted).toBe(true);
+});

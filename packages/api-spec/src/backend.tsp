@@ -2,6 +2,7 @@ import "./administration.tsp";
 import "./authentication.tsp";
 import "./navigation.tsp";
 import "./user-profile.tsp";
+import "./text-ai.tsp";
 
 @service(#{ title: "Languon backend API" })
 namespace Languon.Backend;
@@ -14,3 +15,6 @@ op getRecentNavigationResources is Navigation.getRecentNavigationResources;
 op markNavigationResourceOpened is Navigation.markNavigationResourceOpened;
 op getCurrentUser is UserProfile.getCurrentUser;
 op updateUserHandle is UserProfile.updateUserHandle;
+op getTextAiModels is TextAi.getTextAiModels;
+op getTextAiPreference is TextAi.getTextAiPreference;
+op updateTextAiPreference is TextAi.updateTextAiPreference;

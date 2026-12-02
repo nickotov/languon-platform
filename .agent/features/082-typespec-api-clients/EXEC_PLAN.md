@@ -29,3 +29,7 @@ Migrate recent-resource reads and opened-resource writes in the existing feature
 ## Current user and handle rollout
 
 Migrate the authenticated current-user read and handle update together. Check both emitted operations against the previous snapshot before recording the composed output. Run the existing authentication and profile handler tests, the web auth adapter suite, generation drift and audience checks, and affected typechecks. Existing session and Zod validation remain in their current layers.
+
+## Text AI preferences rollout
+
+Migrate the model catalog and preference read and update. Check generated HTTP contracts against the pre-rollout snapshot, including the exclusive update union and numeric ranges. Verify both web callers, the backend route suite, audience isolation and reproducibility. Keep AI execution and accounting behavior outside this transport migration.

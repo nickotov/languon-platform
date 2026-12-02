@@ -4,6 +4,9 @@ import { gunzipSync } from 'node:zlib';
 import { checkAudiencePackages } from './check-audience-packages.mjs';
 
 export const inventory = {
+    'get /text-ai/models': ['getTextAiModels', 'web'],
+    'get /users/me/ai-model-preference': ['getTextAiPreference', 'web'],
+    'put /users/me/ai-model-preference': ['updateTextAiPreference', 'web'],
     'get /auth/capabilities': ['getAuthCapabilities', 'web', 'mobile'],
     'get /users/me': ['getCurrentUser', 'web'],
     'patch /users/me/handle': ['updateUserHandle', 'web'],

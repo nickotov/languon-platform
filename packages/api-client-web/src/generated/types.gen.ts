@@ -82,6 +82,76 @@ export type LanguonNavigationNavigationResourcesResponse = {
     total?: number;
 };
 
+export type LanguonTextAiAutoPreferenceUpdate = {
+    mode: 'auto';
+    expectedVersion: number;
+    maxCreditsPerAction?: LanguonTextAiCreditLimit;
+};
+
+export type LanguonTextAiCapability = string;
+
+export type LanguonTextAiCreditLimit = string;
+
+export type LanguonTextAiCreditRate = number;
+
+export type LanguonTextAiCreditRates = {
+    inputCreditsPerMillionTokens: LanguonTextAiCreditRate;
+    outputCreditsPerMillionTokens: LanguonTextAiCreditRate;
+    cachedInputCreditsPerMillionTokens?: LanguonTextAiCreditRate | null;
+};
+
+export type LanguonTextAiErrorResponse = {
+    error: LanguonTextAiTextAiError;
+};
+
+export type LanguonTextAiExplicitPreferenceUpdate = {
+    mode: 'explicit';
+    modelId: LanguonTextAiModelId;
+    expectedVersion: number;
+    maxCreditsPerAction?: LanguonTextAiCreditLimit;
+};
+
+export type LanguonTextAiModelAvailability = 'available' | 'disabled' | 'unavailable' | 'incompatible';
+
+export type LanguonTextAiModelCatalog = {
+    defaultModelId: LanguonTextAiModelId | null;
+    models: Array<LanguonTextAiTextAiModel>;
+};
+
+export type LanguonTextAiModelId = string;
+
+export type LanguonTextAiPreference = {
+    mode: LanguonTextAiPreferenceMode;
+    modelId: LanguonTextAiModelId | null;
+    version: number;
+    selectedModel: LanguonTextAiTextAiModel | null;
+    maxCreditsPerAction: LanguonTextAiCreditLimit | null;
+};
+
+export type LanguonTextAiPreferenceMode = 'auto' | 'explicit';
+
+export type LanguonTextAiPreferenceUpdate = LanguonTextAiAutoPreferenceUpdate | LanguonTextAiExplicitPreferenceUpdate;
+
+export type LanguonTextAiTextAiError = {
+    code: LanguonTextAiTextAiErrorCode;
+    message: string;
+    correlationId: string;
+};
+
+export type LanguonTextAiTextAiErrorCode = 'invalid_request' | 'authentication_required' | 'forbidden' | 'conflict' | 'model_unavailable' | 'service_unavailable' | 'internal_error';
+
+export type LanguonTextAiTextAiModel = {
+    id: LanguonTextAiModelId;
+    label: string;
+    enabled: boolean;
+    capabilities: Array<LanguonTextAiCapability>;
+    availability: LanguonTextAiModelAvailability;
+    unavailableReason: LanguonTextAiUnavailableReason | null;
+    creditRates: LanguonTextAiCreditRates;
+};
+
+export type LanguonTextAiUnavailableReason = string;
+
 export type LanguonUserProfileCurrentSession = {
     id: LanguonWireIdentifier;
     createdAt: string;
@@ -392,6 +462,55 @@ export type SetNavigationResourcePinResponses = {
 
 export type SetNavigationResourcePinResponse = SetNavigationResourcePinResponses[keyof SetNavigationResourcePinResponses];
 
+export type GetTextAiModelsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/text-ai/models';
+};
+
+export type GetTextAiModelsErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonTextAiErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonTextAiErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonTextAiErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonTextAiErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonTextAiErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonTextAiErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonTextAiErrorResponse;
+};
+
+export type GetTextAiModelsError = GetTextAiModelsErrors[keyof GetTextAiModelsErrors];
+
+export type GetTextAiModelsResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonTextAiModelCatalog;
+};
+
+export type GetTextAiModelsResponse = GetTextAiModelsResponses[keyof GetTextAiModelsResponses];
+
 export type GetCurrentUserData = {
     body?: never;
     path?: never;
@@ -444,6 +563,104 @@ export type GetCurrentUserResponses = {
 };
 
 export type GetCurrentUserResponse = GetCurrentUserResponses[keyof GetCurrentUserResponses];
+
+export type GetTextAiPreferenceData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/users/me/ai-model-preference';
+};
+
+export type GetTextAiPreferenceErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonTextAiErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonTextAiErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonTextAiErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonTextAiErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonTextAiErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonTextAiErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonTextAiErrorResponse;
+};
+
+export type GetTextAiPreferenceError = GetTextAiPreferenceErrors[keyof GetTextAiPreferenceErrors];
+
+export type GetTextAiPreferenceResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonTextAiPreference;
+};
+
+export type GetTextAiPreferenceResponse = GetTextAiPreferenceResponses[keyof GetTextAiPreferenceResponses];
+
+export type UpdateTextAiPreferenceData = {
+    body: LanguonTextAiPreferenceUpdate;
+    path?: never;
+    query?: never;
+    url: '/users/me/ai-model-preference';
+};
+
+export type UpdateTextAiPreferenceErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonTextAiErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonTextAiErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonTextAiErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonTextAiErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonTextAiErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonTextAiErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonTextAiErrorResponse;
+};
+
+export type UpdateTextAiPreferenceError = UpdateTextAiPreferenceErrors[keyof UpdateTextAiPreferenceErrors];
+
+export type UpdateTextAiPreferenceResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonTextAiPreference;
+};
+
+export type UpdateTextAiPreferenceResponse = UpdateTextAiPreferenceResponses[keyof UpdateTextAiPreferenceResponses];
 
 export type UpdateUserHandleData = {
     body: LanguonUserProfileUserHandle;

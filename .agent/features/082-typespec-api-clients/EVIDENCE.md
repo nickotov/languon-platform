@@ -31,3 +31,8 @@ Global lint reported existing spacing errors in the learning-block and workbook-
 
 - E-8. Migrated `GET /users/me` and `PATCH /users/me/handle`. Compared all eight generated operations to the previous composed OpenAPI snapshot. Every other path in the regenerated snapshot was identical. Contract, audience and generation drift checks passed.
 - E-9. The focused backend suites passed 24 cases, the web auth and navigation suites passed 19 cases, and the spec package passed 15 cases. Web coverage confirmed expired-session error handling and handle update serialization through the generated SDK. The web SDK build and focused lint passed.
+
+## Text AI preferences rollout
+
+- E-10. Migrated the model catalog and both preference operations. Compared all 11 generated operations against the previous backend OpenAPI snapshot. Only the two target paths changed in the composed document. Generation drift, contract parity and audience isolation checks passed.
+- E-11. The backend suites passed 8 cases, the web preference and conversation suites passed 18 cases, and the spec package passed 15 cases. Web coverage confirmed the generated update body, typed authentication errors and conversation caller cancellation.

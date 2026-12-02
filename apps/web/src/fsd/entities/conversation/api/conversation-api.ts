@@ -1,4 +1,5 @@
-import { shareKeyHeaders } from '@/fsd/shared/api/transport';
+import { getTextAiPreference } from '@languon/api-client-web';
+import { generatedWebApi, shareKeyHeaders } from '@/fsd/shared/api/transport';
 import { BrowserApiError } from '@languon/browser-auth';
 import {
     ChatPreferencesResponseSchema,
@@ -54,7 +55,10 @@ async function assertResponse(response: Response) {
         return;
     }
 
-    const body: unknown = await response.json().catch(() => null);
+    throwConversationError(response, await response.json().catch(() => null));
+}
+
+function throwConversationError(response: Response, body: unknown): never {
     const parsed = ConversationErrorResponseSchema.safeParse(body);
     const error: ConversationErrorDetail = parsed.success
         ? parsed.data.error
@@ -105,13 +109,26 @@ async function request<T>(
 }
 
 export const conversationApi = {
-    readModelPreference: (token: string, signal?: AbortSignal) =>
-        request(
-            token,
-            '/users/me/ai-model-preference',
-            TextAiPreferenceResponseSchema,
-            { signal },
-        ),
+    async readModelPreference(token: string, signal?: AbortSignal) {
+        const { response, data, error } = await getTextAiPreference({
+            client: generatedWebApi,
+            headers: { ...headers(token), Accept: 'application/json' },
+            credentials: 'include',
+            cache: 'no-store',
+            signal: signal ?? apiDeadline(),
+            parseAs: 'json',
+        });
+
+        if (!response || (response.ok && error)) {
+            throw error;
+        }
+
+        if (!response.ok) {
+            throwConversationError(response, error);
+        }
+
+        return TextAiPreferenceResponseSchema.parse(data);
+    },
     list(
         token: string,
         source: ConversationSource,
