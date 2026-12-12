@@ -71,6 +71,26 @@ test('record creation refuses a symlinked destination before writing outside the
     });
 });
 
+test('lightweight records require a distinct results section and count only its evidence', () => {
+    const draft = 'Status: In progress\n## Acceptance and evidence\nAC-1 one\n';
+    assert.deepEqual(inspectRecord(draft).issues, ['evidence-section']);
+
+    const complete = draft.replace('In progress', 'Complete');
+    for (const heading of [
+        'Results',
+        'Evidence',
+        'Evidence and review',
+        'Verification results',
+    ]) {
+        const record = complete + '## ' + heading + '\n';
+        assert.deepEqual(inspectRecord(record + 'AC-1 passed.').issues, []);
+        assert.deepEqual(
+            inspectRecord(record + 'Pending\n## Notes\nAC-1 planned').issues,
+            ['completion-evidence'],
+        );
+    }
+});
+
 test('completion requires evidence mapped to every criterion, including decimal prefixes', () => {
     const text =
         'Status: Complete\n## Plan\nAC-1 one\nAC-10 ten\n## Results\nAC-10 passed.\n';

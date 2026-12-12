@@ -82,20 +82,19 @@ export function inspectRecord(content, evidence, isFeature = false) {
         issues.push('acceptance-ids');
     }
 
-    if (
-        !isFeature &&
-        !/^## .*?(?:results|evidence|verification|checks)/im.test(text)
-    ) {
+    const results = isFeature
+        ? evidence
+        : text
+              .split(
+                  /^## (?:Results|Evidence|Evidence and review|Verification results)[ \t]*$/im,
+              )[1]
+              ?.split(/^##[ \t]+/m, 1)[0];
+
+    if (!isFeature && results === undefined) {
         issues.push('evidence-section');
     }
 
     if (complete) {
-        const results = isFeature
-            ? evidence
-            : text.split(
-                  /^## (?:Results|Evidence|Verification results)[ \t]*$/im,
-              )[1];
-
         if (
             results === undefined ||
             !results.trim() ||

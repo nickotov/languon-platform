@@ -7,7 +7,12 @@ Created: 2026-12-01
 
 Extend the existing learning block design with clearer card boundaries, typography and spacing. Disclosure and audio keep their established controls. The grammar layout uses the structure already supported by saved Markdown and handles saved prose. The generation prompt was outside this visual change.
 
-## Acceptance and evidence
+## Acceptance and plan
+
+- AC-1 — Verify the vocabulary layout and reveal behavior on wide and narrow blocks.
+- AC-2 — Verify grammar formatting for saved prose and wrapped formulas.
+
+## Results
 
 - AC-1 — Vocabulary uses row-aligned cards on wide blocks and one column on narrow blocks. Translation and examples have separate visual emphasis after reveal. Verified with the 12-entry document variant in Chromium. [Wide view](evidence/document-vocabulary-grammar-polish/vocabulary-wide.png) · [375px view](evidence/document-vocabulary-grammar-polish/vocabulary-mobile.png)
 - AC-2 — Grammar distinguishes formation, examples and corrections. Markdown paragraphs and a line-wrapped formula render without oversized blank gaps. Verified in the existing Grammar story. [375px view](evidence/document-vocabulary-grammar-polish/grammar-mobile.png)
