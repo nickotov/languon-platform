@@ -5,7 +5,8 @@ import {
 } from '../../../../interface/http/module-app';
 import type { MiddlewareHandler } from 'hono';
 import { randomUUID } from 'node:crypto';
-import { createRoute, z } from '@hono/zod-openapi';
+import { z } from '@hono/zod-openapi';
+import { typeSpecRoute } from '../../../../interface/http/typespec-route';
 import { bodyLimit } from 'hono/body-limit';
 import {
     CreateTextFolderRequestSchema,
@@ -14,21 +15,12 @@ import {
     CreateTextRequestSchema,
     SaveTextRequestSchema,
     MoveTextRequestSchema,
-    TextAiJobSchema,
     ListTextFoldersQuerySchema,
     ListTextsQuerySchema,
-    TextFolderResponseSchema,
-    TextResponseSchema,
-    ListTextFoldersResponseSchema,
-    ListTextsResponseSchema,
     TextIdParamsSchema,
     TextFolderIdParamsSchema,
-    TextErrorResponseSchema,
     TextShareParamsSchema,
     TextShareKeyHeadersSchema,
-    TextShareResponseSchema,
-    TextFolderSchema,
-    TextSchema,
     CopySharedTextRequestSchema,
     CopySharedTextFolderRequestSchema,
 } from '@languon/contracts';
@@ -42,27 +34,11 @@ import {
 } from '../../../../interface/http/auth-http-policy';
 import { requestMetadata } from '../../../../interface/http/request-metadata';
 import { mapDictionaryHttpError } from '../../../dictionaries/interface/http/dictionary-http-error-mapping';
-const json = (schema: z.ZodType, description = 'Success') => ({
-    content: { 'application/json': { schema } },
-    description,
-});
 const body = (schema: z.ZodType) => ({
     content: { 'application/json': { schema } },
     required: true,
 });
-const error = json(TextErrorResponseSchema, 'Request failed');
-const errors = {
-    400: error,
-    401: error,
-    403: error,
-    404: error,
-    409: error,
-    413: error,
-    429: error,
-    500: error,
-    503: error,
-};
-const security = [{ bearerAuth: [] as string[] }];
+
 export function createTextContentRoutes({
     service,
     authenticate,
@@ -216,12 +192,8 @@ export function createTextContentRoutes({
     };
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/text-folders',
-            security,
-            request: { query: ListTextFoldersQuerySchema },
-            responses: { 200: json(ListTextFoldersResponseSchema), ...errors },
+        typeSpecRoute(app, 'listTextFolders', {
+            query: ListTextFoldersQuerySchema,
         }),
         async (c) => {
             const r = await service.listFolders(
@@ -235,12 +207,8 @@ export function createTextContentRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/texts',
-            security,
-            request: { query: ListTextsQuerySchema },
-            responses: { 200: json(ListTextsResponseSchema), ...errors },
+        typeSpecRoute(app, 'listIndependentTexts', {
+            query: ListTextsQuerySchema,
         }),
         async (c) => {
             const result = await service.listTexts(
@@ -258,17 +226,8 @@ export function createTextContentRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/texts/{textId}/pending-job',
-            security,
-            request: { params: TextIdParamsSchema },
-            responses: {
-                200: json(
-                    z.object({ job: TextAiJobSchema.nullable() }).strict(),
-                ),
-                ...errors,
-            },
+        typeSpecRoute(app, 'getPendingTextAiJob', {
+            params: TextIdParamsSchema,
         }),
         async (c) =>
             c.json(
@@ -284,15 +243,9 @@ export function createTextContentRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'patch',
-            path: '/texts/{textId}/folder',
-            security,
-            request: {
-                params: TextIdParamsSchema,
-                body: body(MoveTextRequestSchema),
-            },
-            responses: { 200: json(TextResponseSchema), ...errors },
+        typeSpecRoute(app, 'moveText', {
+            params: TextIdParamsSchema,
+            body: body(MoveTextRequestSchema),
         }),
         async (c) =>
             c.json(
@@ -309,12 +262,8 @@ export function createTextContentRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/text-folders',
-            security,
-            request: { body: body(CreateTextFolderRequestSchema) },
-            responses: { 201: json(TextFolderResponseSchema), ...errors },
+        typeSpecRoute(app, 'createTextFolder', {
+            body: body(CreateTextFolderRequestSchema),
         }),
         async (c) =>
             c.json(
@@ -332,15 +281,9 @@ export function createTextContentRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'patch',
-            path: '/text-folders/{folderId}',
-            security,
-            request: {
-                params: TextFolderIdParamsSchema,
-                body: body(UpdateTextFolderRequestSchema),
-            },
-            responses: { 200: json(TextFolderResponseSchema), ...errors },
+        typeSpecRoute(app, 'updateTextFolder', {
+            params: TextFolderIdParamsSchema,
+            body: body(UpdateTextFolderRequestSchema),
         }),
         async (c) =>
             c.json(
@@ -359,18 +302,17 @@ export function createTextContentRoutes({
     );
 
     for (const lifecycle of ['archived', 'active'] as const) {
-        const operation = lifecycle === 'archived' ? 'archive' : 'restore';
+        const archived = lifecycle === 'archived';
+
         app.openapi(
-            createRoute({
-                method: 'post',
-                path: `/text-folders/{folderId}/${operation}`,
-                security,
-                request: {
+            typeSpecRoute(
+                app,
+                archived ? 'archiveTextFolder' : 'restoreTextFolder',
+                {
                     params: TextFolderIdParamsSchema,
                     body: body(TextVersionRequestSchema),
                 },
-                responses: { 200: json(TextFolderResponseSchema), ...errors },
-            }),
+            ),
             async (c) =>
                 c.json(
                     {
@@ -388,15 +330,9 @@ export function createTextContentRoutes({
         );
 
         app.openapi(
-            createRoute({
-                method: 'post',
-                path: `/texts/{textId}/${operation}`,
-                security,
-                request: {
-                    params: TextIdParamsSchema,
-                    body: body(TextVersionRequestSchema),
-                },
-                responses: { 200: json(TextResponseSchema), ...errors },
+            typeSpecRoute(app, archived ? 'archiveText' : 'restoreText', {
+                params: TextIdParamsSchema,
+                body: body(TextVersionRequestSchema),
             }),
             async (c) =>
                 c.json(
@@ -416,15 +352,9 @@ export function createTextContentRoutes({
     }
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/text-folders/{folderId}/texts',
-            security,
-            request: {
-                params: TextFolderIdParamsSchema,
-                query: ListTextsQuerySchema,
-            },
-            responses: { 200: json(ListTextsResponseSchema), ...errors },
+        typeSpecRoute(app, 'listTextFolderTexts', {
+            params: TextFolderIdParamsSchema,
+            query: ListTextsQuerySchema,
         }),
         async (c) => {
             const r = await service.listTexts(
@@ -439,12 +369,8 @@ export function createTextContentRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/texts',
-            security,
-            request: { body: body(CreateTextRequestSchema) },
-            responses: { 201: json(TextResponseSchema), ...errors },
+        typeSpecRoute(app, 'createText', {
+            body: body(CreateTextRequestSchema),
         }),
         async (c) =>
             c.json(
@@ -460,13 +386,7 @@ export function createTextContentRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/texts/{textId}',
-            security,
-            request: { params: TextIdParamsSchema },
-            responses: { 200: json(TextResponseSchema), ...errors },
-        }),
+        typeSpecRoute(app, 'getText', { params: TextIdParamsSchema }),
         async (c) =>
             c.json(
                 {
@@ -481,15 +401,9 @@ export function createTextContentRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'put',
-            path: '/texts/{textId}',
-            security,
-            request: {
-                params: TextIdParamsSchema,
-                body: body(SaveTextRequestSchema),
-            },
-            responses: { 200: json(TextResponseSchema), ...errors },
+        typeSpecRoute(app, 'saveText', {
+            params: TextIdParamsSchema,
+            body: body(SaveTextRequestSchema),
         }),
         async (c) =>
             c.json(
@@ -506,17 +420,18 @@ export function createTextContentRoutes({
     );
 
     for (const kind of ['text', 'folder'] as const) {
-        const path =
-            kind === 'text' ? '/texts/{id}/share' : '/text-folders/{id}/share';
+        const isText = kind === 'text';
         const params = z.object({ id: z.uuid() });
+
         app.openapi(
-            createRoute({
-                method: 'post',
-                path,
-                security,
-                request: { params, body: body(TextVersionRequestSchema) },
-                responses: { 200: json(TextShareResponseSchema), ...errors },
-            }),
+            typeSpecRoute(
+                app,
+                isText ? 'issueTextShare' : 'issueTextFolderShare',
+                {
+                    params,
+                    body: body(TextVersionRequestSchema),
+                },
+            ),
             async (c) => {
                 const share = await service.issueShare(
                     await resolveActor(c),
@@ -535,16 +450,14 @@ export function createTextContentRoutes({
         );
 
         app.openapi(
-            createRoute({
-                method: 'delete',
-                path,
-                security,
-                request: { params, body: body(TextVersionRequestSchema) },
-                responses: {
-                    204: { description: 'Sharing revoked' },
-                    ...errors,
+            typeSpecRoute(
+                app,
+                isText ? 'revokeTextShare' : 'revokeTextFolderShare',
+                {
+                    params,
+                    body: body(TextVersionRequestSchema),
                 },
-            }),
+            ),
             async (c) => {
                 await service.revokeShare(
                     await resolveActor(c),
@@ -559,31 +472,16 @@ export function createTextContentRoutes({
             },
         );
 
-        const publicPath =
-            kind === 'text'
-                ? '/shared-texts/{shareId}'
-                : '/shared-text-folders/{shareId}';
-
         app.openapi(
-            createRoute({
-                method: 'get',
-                path: publicPath,
-                request: {
+            typeSpecRoute(
+                app,
+                isText ? 'readSharedText' : 'readSharedTextFolder',
+                {
                     params: TextShareParamsSchema,
                     headers: TextShareKeyHeadersSchema,
                     query: ListTextsQuerySchema,
                 },
-                responses: {
-                    200: json(
-                        z.object({
-                            folder: TextFolderSchema.nullable(),
-                            texts: z.array(TextSchema),
-                            nextCursor: z.string().nullable(),
-                        }),
-                    ),
-                    ...errors,
-                },
-            }),
+            ),
             async (c) => {
                 const result = await service.readShared(
                     context(c),
@@ -600,21 +498,19 @@ export function createTextContentRoutes({
         );
 
         app.openapi(
-            createRoute({
-                method: 'post',
-                path: `${publicPath}/copy`,
-                security,
-                request: {
+            typeSpecRoute(
+                app,
+                isText ? 'copySharedText' : 'copySharedTextFolder',
+                {
                     params: TextShareParamsSchema,
                     headers: TextShareKeyHeadersSchema,
                     body: body(
-                        kind === 'text'
+                        isText
                             ? CopySharedTextRequestSchema
                             : CopySharedTextFolderRequestSchema,
                     ),
                 },
-                responses: { 201: json(z.object({ id: z.uuid() })), ...errors },
-            }),
+            ),
             async (c) => {
                 const request =
                     kind === 'text'
@@ -670,16 +566,10 @@ export function createTextContentRoutes({
     }
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/shared-text-folders/{shareId}/texts/{textId}/copy',
-            security,
-            request: {
-                params: TextShareParamsSchema.extend({ textId: z.uuid() }),
-                headers: TextShareKeyHeadersSchema,
-                body: body(CopySharedTextRequestSchema),
-            },
-            responses: { 201: json(z.object({ id: z.uuid() })), ...errors },
+        typeSpecRoute(app, 'copySharedFolderText', {
+            params: TextShareParamsSchema.extend({ textId: z.uuid() }),
+            headers: TextShareKeyHeadersSchema,
+            body: body(CopySharedTextRequestSchema),
         }),
         async (c) => {
             const request = CopySharedTextRequestSchema.parse(

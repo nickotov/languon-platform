@@ -1,4 +1,5 @@
-import { practiceRoute, practiceBody } from './practice-route';
+import { typeSpecRoute } from '../../../../interface/http/typespec-route';
+import { practiceBody } from './practice-route';
 import { workbookShareAccess } from './workbook-share-access';
 import {
     knowledgeActorGuard,
@@ -14,7 +15,6 @@ import type { Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import {
     KnowledgeVocabularyPracticeParamsSchema,
-    LearningErrorResponseSchema,
     LearningErrorCodeSchema,
     LearningCapabilitiesResponseSchema,
     LearningEntriesQuerySchema,
@@ -42,22 +42,7 @@ import {
 } from '../../../learning';
 import type { AuthHttpPolicy } from '../../../../interface/http/auth-http-policy';
 import { mapDictionaryHttpError } from '../../../dictionaries/interface/http/dictionary-http-error-mapping';
-const json = (schema: z.ZodType) => ({
-    content: { 'application/json': { schema } },
-    description: 'Result',
-});
-const errorResponse = json(LearningErrorResponseSchema);
-const errors = {
-    400: errorResponse,
-    401: errorResponse,
-    403: errorResponse,
-    404: errorResponse,
-    409: errorResponse,
-    413: errorResponse,
-    429: errorResponse,
-    500: errorResponse,
-    503: errorResponse,
-};
+
 const headers = z.object({
     'x-languon-share-kind': z.enum(['note', 'workbook']).optional(),
     'x-languon-share-locator': z
@@ -230,7 +215,6 @@ export function createVocabularyPracticeRoutes({
             access,
         };
     };
-    const prefix = '/knowledge/{noteId}/vocabulary/{blockId}/learning';
     const base = { params: KnowledgeVocabularyPracticeParamsSchema, headers };
     const attempt = {
         ...base,
@@ -239,13 +223,8 @@ export function createVocabularyPracticeRoutes({
         }),
     };
 
-    const route = practiceRoute(prefix, (schema) => ({
-        200: json(schema),
-        ...errors,
-    }));
-
     app.openapi(
-        route('get', '/capabilities', base, LearningCapabilitiesResponseSchema),
+        typeSpecRoute(app, 'getKnowledgeFlashcardCapabilities', base),
         async (c) =>
             c.json(
                 LearningCapabilitiesResponseSchema.parse(
@@ -258,12 +237,10 @@ export function createVocabularyPracticeRoutes({
     );
 
     app.openapi(
-        route(
-            'get',
-            '/entries',
-            { ...base, query: LearningEntriesQuerySchema },
-            LearningEntriesResponseSchema,
-        ),
+        typeSpecRoute(app, 'listKnowledgeLearningEntries', {
+            ...base,
+            query: LearningEntriesQuerySchema,
+        }),
         async (c) =>
             c.json(
                 LearningEntriesResponseSchema.parse(
@@ -277,7 +254,7 @@ export function createVocabularyPracticeRoutes({
     );
 
     app.openapi(
-        route('get', '/preferences', base, FlashcardPreferencesSchema),
+        typeSpecRoute(app, 'getKnowledgeFlashcardPreferences', base),
         async (c) =>
             c.json(
                 FlashcardPreferencesSchema.parse(
@@ -290,15 +267,10 @@ export function createVocabularyPracticeRoutes({
     );
 
     app.openapi(
-        route(
-            'put',
-            '/preferences',
-            {
-                ...base,
-                body: practiceBody(FlashcardPreferencesPutRequestSchema),
-            },
-            FlashcardPreferencesSchema,
-        ),
+        typeSpecRoute(app, 'saveKnowledgeFlashcardPreferences', {
+            ...base,
+            body: practiceBody(FlashcardPreferencesPutRequestSchema),
+        }),
         async (c) =>
             c.json(
                 FlashcardPreferencesSchema.parse(
@@ -312,12 +284,10 @@ export function createVocabularyPracticeRoutes({
     );
 
     app.openapi(
-        route(
-            'post',
-            '/prepare',
-            { ...base, body: practiceBody(FlashcardPrepareRequestSchema) },
-            FlashcardPrepareResponseSchema,
-        ),
+        typeSpecRoute(app, 'prepareKnowledgeFlashcards', {
+            ...base,
+            body: practiceBody(FlashcardPrepareRequestSchema),
+        }),
         async (c) =>
             c.json(
                 FlashcardPrepareResponseSchema.parse(
@@ -331,12 +301,10 @@ export function createVocabularyPracticeRoutes({
     );
 
     app.openapi(
-        route(
-            'post',
-            '/items',
-            { ...base, body: practiceBody(FlashcardItemsRequestSchema) },
-            FlashcardItemsResponseSchema,
-        ),
+        typeSpecRoute(app, 'getKnowledgeFlashcardItems', {
+            ...base,
+            body: practiceBody(FlashcardItemsRequestSchema),
+        }),
         async (c) =>
             c.json(
                 FlashcardItemsResponseSchema.parse(
@@ -350,7 +318,7 @@ export function createVocabularyPracticeRoutes({
     );
 
     app.openapi(
-        route('get', '/progress', base, FlashcardProgressResponseSchema),
+        typeSpecRoute(app, 'getKnowledgeFlashcardProgress', base),
         async (c) =>
             c.json(
                 FlashcardProgressResponseSchema.parse(
@@ -363,12 +331,10 @@ export function createVocabularyPracticeRoutes({
     );
 
     app.openapi(
-        route(
-            'post',
-            '/attempts',
-            { ...base, body: practiceBody(FlashcardAttemptRequestSchema) },
-            FlashcardAttemptResponseSchema,
-        ),
+        typeSpecRoute(app, 'submitKnowledgeFlashcardAttempt', {
+            ...base,
+            body: practiceBody(FlashcardAttemptRequestSchema),
+        }),
         async (c) =>
             c.json(
                 FlashcardAttemptResponseSchema.parse(
@@ -382,12 +348,10 @@ export function createVocabularyPracticeRoutes({
     );
 
     app.openapi(
-        route(
-            'post',
-            '/attempts/{attemptId}/undo',
-            { ...attempt, body: practiceBody(FlashcardUndoRequestSchema) },
-            FlashcardUndoResponseSchema,
-        ),
+        typeSpecRoute(app, 'undoKnowledgeFlashcardAttempt', {
+            ...attempt,
+            body: practiceBody(FlashcardUndoRequestSchema),
+        }),
         async (c) =>
             c.json(
                 FlashcardUndoResponseSchema.parse(

@@ -1,4 +1,5 @@
-import { DeletedResponseSchema } from '@languon/contracts';
+import { typeSpecRoute } from '../../../../interface/http/typespec-route';
+
 import {
     createModuleApp,
     bearerToken,
@@ -9,26 +10,17 @@ import { registerConversationDictionarySnippetRoutes } from './conversation-dict
 import { registerConversationContentProposalRoutes } from './conversation-content-proposal.routes';
 import { randomUUID } from 'node:crypto';
 import type { Context } from 'hono';
-import { createRoute, z } from '@hono/zod-openapi';
+import { z } from '@hono/zod-openapi';
 import { bodyLimit } from 'hono/body-limit';
 import { streamSSE } from 'hono/streaming';
 import {
     ChatPreferencesSchema,
-    ConversationActionQuoteSchema,
     ConversationSourceSchema,
     CreateConversationRequestSchema,
     UpdateConversationRequestSchema,
     SubmitConversationTurnRequestSchema,
     UpdateKnowledgeDraftRequestSchema,
     PublishKnowledgeDraftRequestSchema,
-    ConversationSchema,
-    ConversationDetailSchema,
-    ConversationTurnSchema,
-    KnowledgeDraftSchema,
-    KnowledgeNoteResponseSchema,
-    CopiedAttachmentSchema,
-    ConversationTextReferencesResponseSchema,
-    ConversationTextReferenceResponseSchema,
 } from '@languon/contracts';
 import type { ConversationService } from '../../application/conversation-service';
 import {
@@ -43,42 +35,15 @@ import {
 import { mapDictionaryHttpError } from '../../../dictionaries/interface/http/dictionary-http-error-mapping';
 import { KnowledgeDomainError } from '../../../knowledge';
 
-const json = (schema: z.ZodType, description = 'Success') => ({
-    description,
-    content: { 'application/json': { schema } },
-});
 const requestBody = (schema: z.ZodType) => ({
     required: true,
     content: { 'application/json': { schema } },
 });
-const error = json(
-    z.object({
-        error: z.object({
-            code: z.string(),
-            message: z.string(),
-            requestId: z.string(),
-            details: z
-                .object({ quote: ConversationActionQuoteSchema })
-                .optional(),
-        }),
-    }),
-    'Request failed',
-);
-const errors = {
-    400: error,
-    401: error,
-    403: error,
-    404: error,
-    409: error,
-    413: error,
-    429: error,
-    500: error,
-    503: error,
-};
+
 const id = z.object({ conversationId: z.uuid() });
 const draftId = id.extend({ draftId: z.uuid() });
 const referenceId = id.extend({ textId: z.uuid() });
-const security = [{ bearerAuth: [] as string[] }];
+
 export function createConversationRoutes({
     service,
     authenticate,
@@ -269,24 +234,13 @@ export function createConversationRoutes({
         service.access(await revalidate(c), c.req.raw.signal);
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/conversations',
-            security,
-            request: {
-                query: z.object({
-                    sourceKind: ConversationSourceSchema.shape.kind,
-                    sourceId: z.uuid(),
-                    shareLocator: ConversationSourceSchema.shape.shareLocator,
-                    shareKind: z.enum(['text', 'folder']).optional(),
-                }),
-            },
-            responses: {
-                200: json(
-                    z.object({ conversations: z.array(ConversationSchema) }),
-                ),
-                ...errors,
-            },
+        typeSpecRoute(app, 'listConversations', {
+            query: z.object({
+                sourceKind: ConversationSourceSchema.shape.kind,
+                sourceId: z.uuid(),
+                shareLocator: ConversationSourceSchema.shape.shareLocator,
+                shareKind: z.enum(['text', 'folder']).optional(),
+            }),
         }),
         async (c) => {
             const q = c.req.valid('query');
@@ -308,15 +262,8 @@ export function createConversationRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/conversations',
-            security,
-            request: { body: requestBody(CreateConversationRequestSchema) },
-            responses: {
-                200: json(z.object({ conversation: ConversationSchema })),
-                ...errors,
-            },
+        typeSpecRoute(app, 'createConversation', {
+            body: requestBody(CreateConversationRequestSchema),
         }),
         async (c) =>
             c.json(
@@ -333,13 +280,7 @@ export function createConversationRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/conversations/{conversationId}',
-            security,
-            request: { params: id },
-            responses: { 200: json(ConversationDetailSchema), ...errors },
-        }),
+        typeSpecRoute(app, 'getConversation', { params: id }),
         async (c) =>
             c.json(
                 await service.store.detail(
@@ -351,18 +292,9 @@ export function createConversationRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'patch',
-            path: '/conversations/{conversationId}',
-            security,
-            request: {
-                params: id,
-                body: requestBody(UpdateConversationRequestSchema),
-            },
-            responses: {
-                200: json(z.object({ conversation: ConversationSchema })),
-                ...errors,
-            },
+        typeSpecRoute(app, 'updateConversation', {
+            params: id,
+            body: requestBody(UpdateConversationRequestSchema),
         }),
         async (c) =>
             c.json(
@@ -380,16 +312,7 @@ export function createConversationRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'delete',
-            path: '/conversations/{conversationId}',
-            security,
-            request: { params: id },
-            responses: {
-                200: json(DeletedResponseSchema),
-                ...errors,
-            },
-        }),
+        typeSpecRoute(app, 'deleteConversation', { params: id }),
         async (c) => {
             await service.store.delete(
                 await access(c),
@@ -401,18 +324,9 @@ export function createConversationRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/conversations/{conversationId}/turns',
-            security,
-            request: {
-                params: id,
-                body: requestBody(SubmitConversationTurnRequestSchema),
-            },
-            responses: {
-                200: json(z.object({ turn: ConversationTurnSchema })),
-                ...errors,
-            },
+        typeSpecRoute(app, 'submitConversationTurn', {
+            params: id,
+            body: requestBody(SubmitConversationTurnRequestSchema),
         }),
         async (c) => {
             const actor = await access(c);
@@ -441,15 +355,8 @@ export function createConversationRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/conversations/{conversationId}/turns/{turnId}/stop',
-            security,
-            request: { params: id.extend({ turnId: z.uuid() }) },
-            responses: {
-                200: json(z.object({ turn: ConversationTurnSchema })),
-                ...errors,
-            },
+        typeSpecRoute(app, 'stopConversationTurn', {
+            params: id.extend({ turnId: z.uuid() }),
         }),
         async (c) => {
             const p = c.req.valid('param');
@@ -468,23 +375,9 @@ export function createConversationRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/conversations/{conversationId}/context',
-            security,
-            request: {
-                params: id,
-                query: z.object({ query: z.string().max(200).default('') }),
-            },
-            responses: {
-                200: json(
-                    z.object({
-                        material: z.array(CopiedAttachmentSchema),
-                        total: z.number(),
-                    }),
-                ),
-                ...errors,
-            },
+        typeSpecRoute(app, 'getConversationContext', {
+            params: id,
+            query: z.object({ query: z.string().max(200).default('') }),
         }),
         async (c) =>
             c.json(
@@ -498,18 +391,9 @@ export function createConversationRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/conversations/{conversationId}/references',
-            security,
-            request: {
-                params: id,
-                query: z.object({ q: z.string().max(200).default('') }),
-            },
-            responses: {
-                200: json(ConversationTextReferencesResponseSchema),
-                ...errors,
-            },
+        typeSpecRoute(app, 'listConversationReferences', {
+            params: id,
+            query: z.object({ q: z.string().max(200).default('') }),
         }),
         async (c) =>
             c.json(
@@ -523,16 +407,7 @@ export function createConversationRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/conversations/{conversationId}/references/{textId}',
-            security,
-            request: { params: referenceId },
-            responses: {
-                200: json(ConversationTextReferenceResponseSchema),
-                ...errors,
-            },
-        }),
+        typeSpecRoute(app, 'getConversationReference', { params: referenceId }),
         async (c) => {
             const p = c.req.valid('param');
 
@@ -547,41 +422,20 @@ export function createConversationRoutes({
         },
     );
 
-    app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/conversation-settings',
-            security,
-            responses: {
-                200: json(z.object({ preferences: ChatPreferencesSchema })),
-                ...errors,
+    app.openapi(typeSpecRoute(app, 'getConversationSettings', {}), async (c) =>
+        c.json(
+            {
+                preferences: await service.store.settings(
+                    (await access(c)).ownerId,
+                ),
             },
-        }),
-        async (c) =>
-            c.json(
-                {
-                    preferences: await service.store.settings(
-                        (await access(c)).ownerId,
-                    ),
-                },
-                200,
-            ),
+            200,
+        ),
     );
 
     app.openapi(
-        createRoute({
-            method: 'put',
-            path: '/conversation-settings',
-            security,
-            request: {
-                body: requestBody(
-                    z.object({ preferences: ChatPreferencesSchema }),
-                ),
-            },
-            responses: {
-                200: json(z.object({ preferences: ChatPreferencesSchema })),
-                ...errors,
-            },
+        typeSpecRoute(app, 'saveConversationSettings', {
+            body: requestBody(z.object({ preferences: ChatPreferencesSchema })),
         }),
         async (c) =>
             c.json(
@@ -598,18 +452,9 @@ export function createConversationRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'patch',
-            path: '/conversations/{conversationId}/drafts/{draftId}',
-            security,
-            request: {
-                params: draftId,
-                body: requestBody(UpdateKnowledgeDraftRequestSchema),
-            },
-            responses: {
-                200: json(z.object({ draft: KnowledgeDraftSchema })),
-                ...errors,
-            },
+        typeSpecRoute(app, 'updateConversationDraft', {
+            params: draftId,
+            body: requestBody(UpdateKnowledgeDraftRequestSchema),
         }),
         async (c) => {
             const p = c.req.valid('param');
@@ -633,16 +478,7 @@ export function createConversationRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'delete',
-            path: '/conversations/{conversationId}/drafts/{draftId}',
-            security,
-            request: { params: draftId },
-            responses: {
-                200: json(DeletedResponseSchema),
-                ...errors,
-            },
-        }),
+        typeSpecRoute(app, 'deleteConversationDraft', { params: draftId }),
         async (c) => {
             const p = c.req.valid('param');
             await service.store.discardDraft(
@@ -656,15 +492,9 @@ export function createConversationRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/conversations/{conversationId}/drafts/{draftId}/publish',
-            security,
-            request: {
-                params: draftId,
-                body: requestBody(PublishKnowledgeDraftRequestSchema),
-            },
-            responses: { 200: json(KnowledgeNoteResponseSchema), ...errors },
+        typeSpecRoute(app, 'publishConversationDraft', {
+            params: draftId,
+            body: requestBody(PublishKnowledgeDraftRequestSchema),
         }),
         async (c) => {
             const p = c.req.valid('param');
@@ -686,30 +516,18 @@ export function createConversationRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/conversations/{conversationId}/events',
-            security,
-            request: {
-                params: id,
-                headers: z.object({
-                    'last-event-id': z.coerce
-                        .number()
-                        .int()
-                        .nonnegative()
-                        .optional(),
-                }),
-                query: z.object({
-                    after: z.coerce.number().int().nonnegative().default(0),
-                }),
-            },
-            responses: {
-                200: {
-                    description: 'Durable server-sent conversation events',
-                    content: { 'text/event-stream': { schema: z.string() } },
-                },
-                ...errors,
-            },
+        typeSpecRoute(app, 'getConversationEvents', {
+            params: id,
+            headers: z.object({
+                'last-event-id': z.coerce
+                    .number()
+                    .int()
+                    .nonnegative()
+                    .optional(),
+            }),
+            query: z.object({
+                after: z.coerce.number().int().nonnegative().default(0),
+            }),
         }),
         async (c) => {
             const actor = await access(c);

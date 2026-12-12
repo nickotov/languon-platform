@@ -100,13 +100,12 @@ it('issues/revokes an actual versioned capability with fragment-only links and r
         `/shared/text-folders/${capability.shareId}#${capability.key}`,
     );
 
-    expect(vi.mocked(fetch).mock.calls[0]?.[0]).toBe(
+    const creation = vi.mocked(fetch).mock.calls[0]?.[0] as Request;
+    expect(new URL(creation.url).pathname).toBe(
         `/api/text-folders/${resourceId}/share`,
     );
 
-    expect(
-        JSON.parse(String(vi.mocked(fetch).mock.calls[0]?.[1]?.body)),
-    ).toEqual({ expectedVersion: 4 });
+    expect(await creation.json()).toEqual({ expectedVersion: 4 });
 
     expect(changed).toHaveBeenCalledTimes(1);
     await act(async () => {
@@ -116,7 +115,8 @@ it('issues/revokes an actual versioned capability with fragment-only links and r
     await waitFor(() => expect(hook.result.current.step).toBe('revoked'));
     expect(hook.result.current.capability).toBeUndefined();
     expect(hook.result.current.active).toBe(false);
-    expect(vi.mocked(fetch).mock.calls[1]?.[1]?.method).toBe('DELETE');
+    const revocation = vi.mocked(fetch).mock.calls[1]?.[0] as Request;
+    expect(revocation.method).toBe('DELETE');
     environment.client.clear();
 });
 

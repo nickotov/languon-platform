@@ -1,3 +1,4 @@
+import { typeSpecRoute } from '../../../../interface/http/typespec-route';
 import { workbookShareAccess } from './workbook-share-access';
 import {
     knowledgeActorGuard,
@@ -7,13 +8,9 @@ import {
     httpError,
     createModuleApp,
 } from '../../../../interface/http/module-app';
-import { createRoute, z } from '@hono/zod-openapi';
+import { z } from '@hono/zod-openapi';
 import { bodyLimit } from 'hono/body-limit';
-import {
-    KnowledgeExerciseEvaluationResponseSchema,
-    KnowledgeExerciseEvaluationErrorSchema,
-    RequestKnowledgeExerciseEvaluationSchema,
-} from '@languon/contracts';
+import { RequestKnowledgeExerciseEvaluationSchema } from '@languon/contracts';
 import {
     actionAllowanceErrorResponse,
     actionAllowanceRequestMiddleware,
@@ -28,30 +25,10 @@ import { mapDictionaryHttpError } from '../../../dictionaries/interface/http/dic
 import { KnowledgeDomainError } from '../../domain/knowledge';
 import type { KnowledgeExerciseEvaluationService } from '../../application/exercise-evaluation-service';
 
-const json = (schema: z.ZodType, description = 'Success') => ({
-    description,
-    content: { 'application/json': { schema } },
-});
 const error = httpError;
-const failure = json(
-    KnowledgeExerciseEvaluationErrorSchema,
-    'Request rejected',
-);
-const errors = {
-    400: failure,
-    401: failure,
-    402: failure,
-    403: failure,
-    404: failure,
-    409: failure,
-    413: failure,
-    429: failure,
-    500: failure,
-    503: failure,
-};
+
 const params = z.object({ noteId: z.uuid() });
 const jobParams = params.extend({ jobId: z.uuid() });
-const security = [{ bearerAuth: [] as string[] }];
 
 export function createKnowledgeExerciseEvaluationRoutes({
     service,
@@ -220,26 +197,17 @@ export function createKnowledgeExerciseEvaluationRoutes({
         actor: { scope: 'knowledge-exercise-evaluation-actor', limit: 120 },
         message: 'Too many requests. Try again shortly.',
     });
-    const path = '/knowledge/{noteId}/learning/evaluations';
+
     app.openapi(
-        createRoute({
-            method: 'post',
-            path,
-            security,
-            request: {
-                params,
-                body: {
-                    required: true,
-                    content: {
-                        'application/json': {
-                            schema: RequestKnowledgeExerciseEvaluationSchema,
-                        },
+        typeSpecRoute(app, 'enqueueKnowledgeExerciseEvaluation', {
+            params,
+            body: {
+                required: true,
+                content: {
+                    'application/json': {
+                        schema: RequestKnowledgeExerciseEvaluationSchema,
                     },
                 },
-            },
-            responses: {
-                202: json(KnowledgeExerciseEvaluationResponseSchema),
-                ...errors,
             },
         }),
         async (context) =>
@@ -255,15 +223,8 @@ export function createKnowledgeExerciseEvaluationRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: `${path}/{jobId}`,
-            security,
-            request: { params: jobParams },
-            responses: {
-                200: json(KnowledgeExerciseEvaluationResponseSchema),
-                ...errors,
-            },
+        typeSpecRoute(app, 'getKnowledgeExerciseEvaluation', {
+            params: jobParams,
         }),
         async (context) => {
             const input = context.req.valid('param');
@@ -281,15 +242,8 @@ export function createKnowledgeExerciseEvaluationRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: `${path}/{jobId}/cancel`,
-            security,
-            request: { params: jobParams },
-            responses: {
-                200: json(KnowledgeExerciseEvaluationResponseSchema),
-                ...errors,
-            },
+        typeSpecRoute(app, 'cancelKnowledgeExerciseEvaluation', {
+            params: jobParams,
         }),
         async (context) => {
             const input = context.req.valid('param');

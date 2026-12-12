@@ -1,3 +1,5 @@
+import { withApiQuery } from '@/fsd/shared/api/transport';
+import { apiRoute } from '@languon/api-client-web';
 import { shareAccessHeaders } from '@/fsd/shared/api/transport';
 import { webApiTransport } from '@/fsd/shared/api/transport';
 import {
@@ -52,7 +54,7 @@ function pathId(value: string): string {
         });
     }
 
-    return encodeURIComponent(value);
+    return value;
 }
 
 function queryString(query: object): string {
@@ -78,20 +80,20 @@ export function createKnowledgeSentenceApi(options: Options): SentenceApi {
             ? undefined
             : WorkbookLearningShareAccessSchema.parse(options.access);
     const requestApiResponse = webApiTransport(options.baseUrl);
-    const root = `/knowledge/${encodeURIComponent(source.noteId)}/vocabulary/${encodeURIComponent(source.blockId)}`;
-    const prefix = `${root}/sentences`;
     async function request<T>(
-        path: string,
+        route: {
+            path: string;
+            method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+        },
         schema: Schema<T>,
-        method = 'GET',
         body?: unknown,
     ): Promise<T> {
         const execute = async (token?: string): Promise<T> => {
             const controller = new AbortController();
             const timeout = setTimeout(() => controller.abort(), 30_000);
             try {
-                const response = await requestApiResponse(path, {
-                    method,
+                const response = await requestApiResponse(route.path, {
+                    method: route.method,
                     signal: controller.signal,
                     headers: {
                         Accept: 'application/json',
@@ -157,65 +159,111 @@ export function createKnowledgeSentenceApi(options: Options): SentenceApi {
     return {
         capabilities: () =>
             request(
-                `${prefix}/capabilities`,
+                apiRoute('getKnowledgeSentenceCapabilities', {
+                    noteId: source.noteId,
+                    blockId: source.blockId,
+                }),
                 SentenceCapabilitiesResponseSchema,
-                'GET',
                 undefined,
             ),
         listEntries: (input) =>
             request(
-                `${root}/learning/entries?${queryString(LearningEntriesQuerySchema.parse(input))}`,
+                withApiQuery(
+                    apiRoute('listKnowledgeLearningEntries', {
+                        noteId: source.noteId,
+                        blockId: source.blockId,
+                    }),
+                    `?${queryString(LearningEntriesQuerySchema.parse(input))}`,
+                ),
                 LearningEntriesResponseSchema,
             ),
         prepare: (input) =>
             request(
-                `${prefix}/prepare`,
+                apiRoute('prepareKnowledgeSentencePractice', {
+                    noteId: source.noteId,
+                    blockId: source.blockId,
+                }),
                 SentencePrepareResponseSchema,
-                'POST',
                 SentencePrepareRequestSchema.parse(input),
             ),
         next: (input) =>
             request(
-                `${prefix}/next`,
+                apiRoute('getKnowledgeNextSentenceExercise', {
+                    noteId: source.noteId,
+                    blockId: source.blockId,
+                }),
                 SentenceNextResponseSchema,
-                'POST',
                 SentenceNextRequestSchema.parse(input),
             ),
         getJob: (id) =>
-            request(`${prefix}/jobs/${pathId(id)}`, SentenceJobSchema),
+            request(
+                apiRoute('getKnowledgeSentenceJob', {
+                    noteId: source.noteId,
+                    blockId: source.blockId,
+                    jobId: pathId(id),
+                }),
+                SentenceJobSchema,
+            ),
         cancelJob: (id) =>
             request(
-                `${prefix}/jobs/${pathId(id)}/cancel`,
+                apiRoute('cancelKnowledgeSentenceJob', {
+                    noteId: source.noteId,
+                    blockId: source.blockId,
+                    jobId: pathId(id),
+                }),
                 SentenceJobSchema,
-                'POST',
             ),
         check: (id, input) =>
             request(
-                `${prefix}/exercises/${pathId(id)}/checks`,
+                apiRoute('checkKnowledgeSentenceExercise', {
+                    noteId: source.noteId,
+                    blockId: source.blockId,
+                    exerciseId: pathId(id),
+                }),
                 SentenceJobSchema,
-                'POST',
                 SentenceCheckRequestSchema.parse(input),
             ),
         revealReference: (id, input) =>
             request(
-                `${prefix}/exercises/${pathId(id)}/reference-answer`,
+                apiRoute('getKnowledgeSentenceReferenceAnswer', {
+                    noteId: source.noteId,
+                    blockId: source.blockId,
+                    exerciseId: pathId(id),
+                }),
                 SentenceReferenceRevealResponseSchema,
-                'POST',
                 SentenceReferenceRevealRequestSchema.parse(input),
             ),
         attempts: (input) =>
             request(
-                `${prefix}/attempts?${queryString(SentenceAttemptsQuerySchema.parse(input))}`,
+                withApiQuery(
+                    apiRoute('listKnowledgeSentenceAttempts', {
+                        noteId: source.noteId,
+                        blockId: source.blockId,
+                    }),
+                    `?${queryString(SentenceAttemptsQuerySchema.parse(input))}`,
+                ),
                 SentenceAttemptsResponseSchema,
             ),
         manualReviews: (input) =>
             request(
-                `${prefix}/reviews?${queryString(SentenceManualReviewsQuerySchema.parse(input))}`,
+                withApiQuery(
+                    apiRoute('listKnowledgeSentenceReviews', {
+                        noteId: source.noteId,
+                        blockId: source.blockId,
+                    }),
+                    `?${queryString(SentenceManualReviewsQuerySchema.parse(input))}`,
+                ),
                 SentenceManualReviewsResponseSchema,
             ),
         progress: (direction) =>
             request(
-                `${prefix}/progress?${queryString(SentenceProgressQuerySchema.parse({ direction }))}`,
+                withApiQuery(
+                    apiRoute('getKnowledgeSentenceProgress', {
+                        noteId: source.noteId,
+                        blockId: source.blockId,
+                    }),
+                    `?${queryString(SentenceProgressQuerySchema.parse({ direction }))}`,
+                ),
                 SentenceProgressResponseSchema,
             ),
     };

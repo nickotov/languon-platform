@@ -1,3 +1,22 @@
+import { prepareGeneratedJsonBody } from '@languon/browser-auth';
+import {
+    acceptDictionaryGenerationJob,
+    cancelDictionaryGenerationJob,
+    discardDictionaryGenerationJob,
+    enqueueDictionaryCardAuthoring,
+    enqueueDictionaryCardAuthoringUpdate,
+    enqueueDictionaryCardGeneration,
+    enqueueDictionaryPastedTerms,
+    readDictionaryGenerationCapabilities,
+    readDictionaryGenerationJob,
+    readLatestDictionaryCardGeneration,
+    regenerateDictionaryCardAuthoring,
+    regenerateDictionaryGenerationJob,
+    retryDictionaryDocumentTerms,
+    retryDictionaryImportPairs,
+    retryDictionaryPastedTerms,
+} from '@languon/api-client-web';
+import { generatedWebApi } from '@/fsd/shared/api/transport';
 import {
     AcceptDictionaryGenerationJobRequestSchema,
     AcceptDictionaryGenerationJobResponseSchema,
@@ -39,42 +58,20 @@ import {
     type RetryDictionaryImportPairsGenerationRequest,
     type RetryDictionaryPastedTermsGenerationRequest,
 } from '@languon/contracts';
-import {
-    type ResponseSchema,
-    ownerRequest,
-    idempotencyHeaders,
-} from './dictionary-transport';
-
-function generationJobAction<TBody, TResponse>(
-    accessToken: string,
-    jobId: string,
-    action: 'accept' | 'cancel' | 'discard',
-    body: TBody,
-    bodySchema: { parse(value: unknown): TBody },
-    responseSchema: ResponseSchema<TResponse>,
-    signal?: AbortSignal,
-) {
-    const parsed = DictionaryGenerationJobIdParamsSchema.parse({ jobId });
-
-    return ownerRequest(
-        accessToken,
-        `/dictionary-generation-jobs/${parsed.jobId}/${action}`,
-        {
-            body,
-            bodySchema,
-            method: 'POST',
-            responseSchema,
-            signal,
-        },
-    );
-}
+import { requestGenerated } from './dictionary-transport';
 
 export const dictionaryGeneration = {
     readGenerationCapabilities: (accessToken: string, signal?: AbortSignal) =>
-        ownerRequest(accessToken, '/dictionary-generation-capabilities', {
-            responseSchema: ReadDictionaryGenerationCapabilitiesResponseSchema,
+        requestGenerated(
+            (options) =>
+                readDictionaryGenerationCapabilities({
+                    ...options,
+                    client: generatedWebApi,
+                }),
+            ReadDictionaryGenerationCapabilitiesResponseSchema,
+            accessToken,
             signal,
-        }),
+        ),
     enqueueCardGeneration: (
         accessToken: string,
         dictionaryId: string,
@@ -82,40 +79,56 @@ export const dictionaryGeneration = {
         body: EnqueueDictionaryCardGenerationRequest,
         idempotencyKey: string,
         signal?: AbortSignal,
-    ) =>
-        ownerRequest(
+    ) => {
+        const payload = prepareGeneratedJsonBody(
+            EnqueueDictionaryCardGenerationRequestSchema.parse(body),
+        );
+
+        return requestGenerated(
+            (options) =>
+                enqueueDictionaryCardGeneration({
+                    ...options,
+                    client: generatedWebApi,
+                    path: { dictionaryId, cardId },
+                    body: payload,
+                    headers: {
+                        ...options.headers,
+                        'idempotency-key': idempotencyKey,
+                    },
+                }),
+            EnqueueDictionaryCardGenerationResponseSchema,
             accessToken,
-            `/dictionaries/${dictionaryId}/cards/${cardId}/generations`,
-            {
-                body,
-                bodySchema: EnqueueDictionaryCardGenerationRequestSchema,
-                headers: idempotencyHeaders(idempotencyKey),
-                method: 'POST',
-                responseSchema: EnqueueDictionaryCardGenerationResponseSchema,
-                signal,
-            },
-        ),
+            signal,
+        );
+    },
     enqueueCardAuthoringGeneration: (
         accessToken: string,
         dictionaryId: string,
         body: EnqueueDictionaryCardAuthoringGenerationRequest,
         idempotencyKey: string,
         signal?: AbortSignal,
-    ) =>
-        ownerRequest(
+    ) => {
+        const payload = prepareGeneratedJsonBody(
+            EnqueueDictionaryCardAuthoringGenerationRequestSchema.parse(body),
+        );
+
+        return requestGenerated(
+            (options) =>
+                enqueueDictionaryCardAuthoring({
+                    ...options,
+                    client: generatedWebApi,
+                    path: { dictionaryId },
+                    body: payload,
+                    headers: {
+                        ...options.headers,
+                        'idempotency-key': idempotencyKey,
+                    },
+                }),
+            EnqueueDictionaryCardAuthoringGenerationResponseSchema,
             accessToken,
-            `/dictionaries/${dictionaryId}/card-authoring-generations`,
-            {
-                body,
-                bodySchema:
-                    EnqueueDictionaryCardAuthoringGenerationRequestSchema,
-                headers: idempotencyHeaders(idempotencyKey),
-                method: 'POST',
-                responseSchema:
-                    EnqueueDictionaryCardAuthoringGenerationResponseSchema,
-                signal,
-            },
-        ),
+            signal,
+        );
+    },
     enqueueCardAuthoringUpdateGeneration: (
         accessToken: string,
         dictionaryId: string,
@@ -123,41 +136,58 @@ export const dictionaryGeneration = {
         body: EnqueueDictionaryCardAuthoringUpdateGenerationRequest,
         idempotencyKey: string,
         signal?: AbortSignal,
-    ) =>
-        ownerRequest(
-            accessToken,
-            `/dictionaries/${dictionaryId}/cards/${cardId}/card-authoring-generations`,
-            {
+    ) => {
+        const payload = prepareGeneratedJsonBody(
+            EnqueueDictionaryCardAuthoringUpdateGenerationRequestSchema.parse(
                 body,
-                bodySchema:
-                    EnqueueDictionaryCardAuthoringUpdateGenerationRequestSchema,
-                headers: idempotencyHeaders(idempotencyKey),
-                method: 'POST',
-                responseSchema:
-                    EnqueueDictionaryCardAuthoringGenerationResponseSchema,
-                signal,
-            },
-        ),
+            ),
+        );
+
+        return requestGenerated(
+            (options) =>
+                enqueueDictionaryCardAuthoringUpdate({
+                    ...options,
+                    client: generatedWebApi,
+                    path: { dictionaryId, cardId },
+                    body: payload,
+                    headers: {
+                        ...options.headers,
+                        'idempotency-key': idempotencyKey,
+                    },
+                }),
+            EnqueueDictionaryCardAuthoringGenerationResponseSchema,
+            accessToken,
+            signal,
+        );
+    },
     enqueuePastedTermsGeneration: (
         accessToken: string,
         dictionaryId: string,
         body: EnqueueDictionaryPastedTermsGenerationRequest,
         idempotencyKey: string,
         signal?: AbortSignal,
-    ) =>
-        ownerRequest(
+    ) => {
+        const payload = prepareGeneratedJsonBody(
+            EnqueueDictionaryPastedTermsGenerationRequestSchema.parse(body),
+        );
+
+        return requestGenerated(
+            (options) =>
+                enqueueDictionaryPastedTerms({
+                    ...options,
+                    client: generatedWebApi,
+                    path: { dictionaryId },
+                    body: payload,
+                    headers: {
+                        ...options.headers,
+                        'idempotency-key': idempotencyKey,
+                    },
+                }),
+            EnqueueDictionaryPastedTermsGenerationResponseSchema,
             accessToken,
-            `/dictionaries/${dictionaryId}/batch-generations`,
-            {
-                body,
-                bodySchema: EnqueueDictionaryPastedTermsGenerationRequestSchema,
-                headers: idempotencyHeaders(idempotencyKey),
-                method: 'POST',
-                responseSchema:
-                    EnqueueDictionaryPastedTermsGenerationResponseSchema,
-                signal,
-            },
-        ),
+            signal,
+        );
+    },
     retryPastedTermsGeneration: (
         accessToken: string,
         jobId: string,
@@ -165,20 +195,26 @@ export const dictionaryGeneration = {
         idempotencyKey: string,
         signal?: AbortSignal,
     ) => {
-        const parsed = DictionaryGenerationJobIdParamsSchema.parse({ jobId });
+        const path = DictionaryGenerationJobIdParamsSchema.parse({ jobId });
+        const payload = prepareGeneratedJsonBody(
+            RetryDictionaryPastedTermsGenerationRequestSchema.parse(body),
+        );
 
-        return ownerRequest(
+        return requestGenerated(
+            (options) =>
+                retryDictionaryPastedTerms({
+                    ...options,
+                    client: generatedWebApi,
+                    path,
+                    body: payload,
+                    headers: {
+                        ...options.headers,
+                        'idempotency-key': idempotencyKey,
+                    },
+                }),
+            RetryDictionaryPastedTermsGenerationResponseSchema,
             accessToken,
-            `/dictionary-generation-jobs/${parsed.jobId}/retry-pasted-terms`,
-            {
-                body,
-                bodySchema: RetryDictionaryPastedTermsGenerationRequestSchema,
-                headers: idempotencyHeaders(idempotencyKey),
-                method: 'POST',
-                responseSchema:
-                    RetryDictionaryPastedTermsGenerationResponseSchema,
-                signal,
-            },
+            signal,
         );
     },
     retryDocumentTermsGeneration: (
@@ -188,20 +224,26 @@ export const dictionaryGeneration = {
         idempotencyKey: string,
         signal?: AbortSignal,
     ) => {
-        const parsed = DictionaryGenerationJobIdParamsSchema.parse({ jobId });
+        const path = DictionaryGenerationJobIdParamsSchema.parse({ jobId });
+        const payload = prepareGeneratedJsonBody(
+            RetryDictionaryDocumentTermsGenerationRequestSchema.parse(body),
+        );
 
-        return ownerRequest(
+        return requestGenerated(
+            (options) =>
+                retryDictionaryDocumentTerms({
+                    ...options,
+                    client: generatedWebApi,
+                    path,
+                    body: payload,
+                    headers: {
+                        ...options.headers,
+                        'idempotency-key': idempotencyKey,
+                    },
+                }),
+            RetryDictionaryDocumentTermsGenerationResponseSchema,
             accessToken,
-            `/dictionary-generation-jobs/${parsed.jobId}/retry-document-terms`,
-            {
-                body,
-                bodySchema: RetryDictionaryDocumentTermsGenerationRequestSchema,
-                headers: idempotencyHeaders(idempotencyKey),
-                method: 'POST',
-                responseSchema:
-                    RetryDictionaryDocumentTermsGenerationResponseSchema,
-                signal,
-            },
+            signal,
         );
     },
     retryImportPairsGeneration: (
@@ -211,20 +253,26 @@ export const dictionaryGeneration = {
         idempotencyKey: string,
         signal?: AbortSignal,
     ) => {
-        const parsed = DictionaryGenerationJobIdParamsSchema.parse({ jobId });
+        const path = DictionaryGenerationJobIdParamsSchema.parse({ jobId });
+        const payload = prepareGeneratedJsonBody(
+            RetryDictionaryImportPairsGenerationRequestSchema.parse(body),
+        );
 
-        return ownerRequest(
+        return requestGenerated(
+            (options) =>
+                retryDictionaryImportPairs({
+                    ...options,
+                    client: generatedWebApi,
+                    path,
+                    body: payload,
+                    headers: {
+                        ...options.headers,
+                        'idempotency-key': idempotencyKey,
+                    },
+                }),
+            RetryDictionaryImportPairsGenerationResponseSchema,
             accessToken,
-            `/dictionary-generation-jobs/${parsed.jobId}/retry-import-pairs`,
-            {
-                body,
-                bodySchema: RetryDictionaryImportPairsGenerationRequestSchema,
-                headers: idempotencyHeaders(idempotencyKey),
-                method: 'POST',
-                responseSchema:
-                    RetryDictionaryImportPairsGenerationResponseSchema,
-                signal,
-            },
+            signal,
         );
     },
     regenerateCardAuthoringGeneration: (
@@ -234,21 +282,28 @@ export const dictionaryGeneration = {
         idempotencyKey: string,
         signal?: AbortSignal,
     ) => {
-        const parsed = DictionaryGenerationJobIdParamsSchema.parse({ jobId });
-
-        return ownerRequest(
-            accessToken,
-            `/dictionary-generation-jobs/${parsed.jobId}/regenerate-card-authoring`,
-            {
+        const path = DictionaryGenerationJobIdParamsSchema.parse({ jobId });
+        const payload = prepareGeneratedJsonBody(
+            RegenerateDictionaryCardAuthoringGenerationRequestSchema.parse(
                 body,
-                bodySchema:
-                    RegenerateDictionaryCardAuthoringGenerationRequestSchema,
-                headers: idempotencyHeaders(idempotencyKey),
-                method: 'POST',
-                responseSchema:
-                    RegenerateDictionaryCardAuthoringGenerationResponseSchema,
-                signal,
-            },
+            ),
+        );
+
+        return requestGenerated(
+            (options) =>
+                regenerateDictionaryCardAuthoring({
+                    ...options,
+                    client: generatedWebApi,
+                    path,
+                    body: payload,
+                    headers: {
+                        ...options.headers,
+                        'idempotency-key': idempotencyKey,
+                    },
+                }),
+            RegenerateDictionaryCardAuthoringGenerationResponseSchema,
+            accessToken,
+            signal,
         );
     },
     readLatestCardGeneration: (
@@ -257,26 +312,34 @@ export const dictionaryGeneration = {
         cardId: string,
         signal?: AbortSignal,
     ) =>
-        ownerRequest(
+        requestGenerated(
+            (options) =>
+                readLatestDictionaryCardGeneration({
+                    ...options,
+                    client: generatedWebApi,
+                    path: { dictionaryId, cardId },
+                }),
+            ReadLatestDictionaryCardGenerationResponseSchema,
             accessToken,
-            `/dictionaries/${dictionaryId}/cards/${cardId}/generations/latest`,
-            {
-                responseSchema:
-                    ReadLatestDictionaryCardGenerationResponseSchema,
-                signal,
-            },
+            signal,
         ),
     readGenerationJob: (
         accessToken: string,
         jobId: string,
         signal?: AbortSignal,
     ) => {
-        const parsed = DictionaryGenerationJobIdParamsSchema.parse({ jobId });
+        const path = DictionaryGenerationJobIdParamsSchema.parse({ jobId });
 
-        return ownerRequest(
+        return requestGenerated(
+            (options) =>
+                readDictionaryGenerationJob({
+                    ...options,
+                    client: generatedWebApi,
+                    path,
+                }),
+            DictionaryGenerationJobResponseSchema,
             accessToken,
-            `/dictionary-generation-jobs/${parsed.jobId}`,
-            { responseSchema: DictionaryGenerationJobResponseSchema, signal },
+            signal,
         );
     },
     cancelGenerationJob: (
@@ -284,46 +347,73 @@ export const dictionaryGeneration = {
         jobId: string,
         body: CancelDictionaryGenerationJobRequest = {},
         signal?: AbortSignal,
-    ) =>
-        generationJobAction(
-            accessToken,
-            jobId,
-            'cancel',
-            body,
-            CancelDictionaryGenerationJobRequestSchema,
+    ) => {
+        const path = DictionaryGenerationJobIdParamsSchema.parse({ jobId });
+        const payload = prepareGeneratedJsonBody(
+            CancelDictionaryGenerationJobRequestSchema.parse(body),
+        );
+
+        return requestGenerated(
+            (options) =>
+                cancelDictionaryGenerationJob({
+                    ...options,
+                    client: generatedWebApi,
+                    path,
+                    body: payload,
+                }),
             CancelDictionaryGenerationJobResponseSchema,
+            accessToken,
             signal,
-        ),
+        );
+    },
     discardGenerationJob: (
         accessToken: string,
         jobId: string,
         body: DiscardDictionaryGenerationJobRequest = {},
         signal?: AbortSignal,
-    ) =>
-        generationJobAction(
-            accessToken,
-            jobId,
-            'discard',
-            body,
-            DiscardDictionaryGenerationJobRequestSchema,
+    ) => {
+        const path = DictionaryGenerationJobIdParamsSchema.parse({ jobId });
+        const payload = prepareGeneratedJsonBody(
+            DiscardDictionaryGenerationJobRequestSchema.parse(body),
+        );
+
+        return requestGenerated(
+            (options) =>
+                discardDictionaryGenerationJob({
+                    ...options,
+                    client: generatedWebApi,
+                    path,
+                    body: payload,
+                }),
             DiscardDictionaryGenerationJobResponseSchema,
+            accessToken,
             signal,
-        ),
+        );
+    },
     acceptGenerationJob: (
         accessToken: string,
         jobId: string,
         body: AcceptDictionaryGenerationJobRequest,
         signal?: AbortSignal,
-    ) =>
-        generationJobAction(
-            accessToken,
-            jobId,
-            'accept',
-            body,
-            AcceptDictionaryGenerationJobRequestSchema,
+    ) => {
+        const path = DictionaryGenerationJobIdParamsSchema.parse({ jobId });
+        const payload = prepareGeneratedJsonBody(
+            AcceptDictionaryGenerationJobRequestSchema.parse(body),
+        );
+
+        return requestGenerated(
+            (options) =>
+                acceptDictionaryGenerationJob({
+                    ...options,
+                    client: generatedWebApi,
+                    path,
+                    body: payload,
+                }),
             AcceptDictionaryGenerationJobResponseSchema,
+            accessToken,
             signal,
-        ),
+        );
+    },
     regenerateGenerationJob: (
         accessToken: string,
         jobId: string,
@@ -331,19 +421,26 @@ export const dictionaryGeneration = {
         idempotencyKey: string,
         signal?: AbortSignal,
     ) => {
-        const parsed = DictionaryGenerationJobIdParamsSchema.parse({ jobId });
+        const path = DictionaryGenerationJobIdParamsSchema.parse({ jobId });
+        const payload = prepareGeneratedJsonBody(
+            RegenerateDictionaryGenerationJobRequestSchema.parse(body),
+        );
 
-        return ownerRequest(
+        return requestGenerated(
+            (options) =>
+                regenerateDictionaryGenerationJob({
+                    ...options,
+                    client: generatedWebApi,
+                    path,
+                    body: payload,
+                    headers: {
+                        ...options.headers,
+                        'idempotency-key': idempotencyKey,
+                    },
+                }),
+            RegenerateDictionaryGenerationJobResponseSchema,
             accessToken,
-            `/dictionary-generation-jobs/${parsed.jobId}/regenerate`,
-            {
-                body,
-                bodySchema: RegenerateDictionaryGenerationJobRequestSchema,
-                headers: idempotencyHeaders(idempotencyKey),
-                method: 'POST',
-                responseSchema: RegenerateDictionaryGenerationJobResponseSchema,
-                signal,
-            },
+            signal,
         );
     },
 };

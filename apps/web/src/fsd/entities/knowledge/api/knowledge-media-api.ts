@@ -1,3 +1,4 @@
+import { apiRoute } from '@languon/api-client-web';
 import { shareKeyHeaders } from '@/fsd/shared/api/transport';
 import { z } from 'zod';
 import {
@@ -26,19 +27,18 @@ export async function readKnowledgeAudio(
         query.set('locator', options.access.locator);
     }
 
-    const response = await requestApiResponse(
-        `/knowledge/notes/${noteId}/media/${assetId}?${query}`,
-        {
-            signal: options.signal,
-            headers: {
-                ...(options.token
-                    ? { Authorization: `Bearer ${options.token}` }
-                    : {}),
-                ...shareKeyHeaders(options.access?.key),
-                Accept: 'audio/wav, audio/mpeg',
-            },
+    const route = apiRoute('getKnowledgeMedia', { noteId, assetId });
+    const response = await requestApiResponse(`${route.path}?${query}`, {
+        method: route.method,
+        signal: options.signal,
+        headers: {
+            ...(options.token
+                ? { Authorization: `Bearer ${options.token}` }
+                : {}),
+            ...shareKeyHeaders(options.access?.key),
+            Accept: 'audio/wav, audio/mpeg',
         },
-    );
+    });
 
     if (!response.ok) {
         throw new KnowledgeApiError(response.status, {
@@ -95,19 +95,17 @@ export async function uploadKnowledgeAudio(
         });
     }
 
-    const response = await requestApiResponse(
-        `/knowledge/notes/${noteId}/media`,
-        {
-            method: 'POST',
-            headers: {
-                Authorization: `Bearer ${token}`,
-                'Content-Type': mime,
-                Accept: 'application/json',
-            },
-            body: file,
-            signal: apiDeadline(),
+    const route = apiRoute('uploadKnowledgeMedia', { noteId });
+    const response = await requestApiResponse(route.path, {
+        method: route.method,
+        headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': mime,
+            Accept: 'application/json',
         },
-    );
+        body: file,
+        signal: apiDeadline(),
+    });
 
     if (!response.ok) {
         throw new KnowledgeApiError(response.status, {

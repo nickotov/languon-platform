@@ -1,3 +1,4 @@
+import { typeSpecRoute } from '../../../../interface/http/typespec-route';
 import { workbookShareAccess } from './workbook-share-access';
 import {
     knowledgeActorGuard,
@@ -7,22 +8,15 @@ import {
     httpError,
     createModuleApp,
 } from '../../../../interface/http/module-app';
-import { createRoute, z } from '@hono/zod-openapi';
+import { z } from '@hono/zod-openapi';
 import { bodyLimit } from 'hono/body-limit';
 import {
-    KnowledgeErrorResponseSchema,
     WorkbookIdParamsSchema,
-    WorkbookProgressSchema,
     KnowledgeNoteIdParamsSchema,
     RecordWorkbookLearningEventRequestSchema,
     SetWorkbookNoteCompletionRequestSchema,
     SubmitWorkbookAttemptRequestSchema,
     ResetWorkbookExercisesRequestSchema,
-    ResetWorkbookExercisesResponseSchema,
-    WorkbookAttemptResponseSchema,
-    WorkbookLearningEventResponseSchema,
-    WorkbookLearningStateSchema,
-    WorkbookNoteCompletionResponseSchema,
     type KnowledgeErrorCode,
 } from '@languon/contracts';
 import type { LearnerService } from '../../application/learner-service';
@@ -34,28 +28,12 @@ import {
 } from '../../../../interface/http/auth-http-policy';
 import { mapDictionaryHttpError } from '../../../dictionaries/interface/http/dictionary-http-error-mapping';
 
-const json = (schema: z.ZodType, description = 'Success') => ({
-    content: { 'application/json': { schema } },
-    description,
-});
 const body = <Schema extends z.ZodType>(schema: Schema) => ({
     content: { 'application/json': { schema } },
     required: true as const,
 });
 const envelope = httpError<KnowledgeErrorCode>;
-const failure = json(KnowledgeErrorResponseSchema, 'Request failed');
-const errors = {
-    400: failure,
-    401: failure,
-    403: failure,
-    404: failure,
-    409: failure,
-    413: failure,
-    429: failure,
-    500: failure,
-    503: failure,
-};
-const security = [{ bearerAuth: [] as string[] }];
+
 const headers = z.object({
     'x-languon-share-kind': z.enum(['note', 'workbook']).optional(),
     'x-languon-share-locator': z
@@ -173,12 +151,9 @@ export function createLearnerRoutes({
     });
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/knowledge/workbooks/{workbookId}/progress',
-            security,
-            request: { params: WorkbookIdParamsSchema, headers },
-            responses: { 200: json(WorkbookProgressSchema), ...errors },
+        typeSpecRoute(app, 'getWorkbookProgress', {
+            params: WorkbookIdParamsSchema,
+            headers,
         }),
         async (c) =>
             c.json(
@@ -193,13 +168,7 @@ export function createLearnerRoutes({
 
     const request = { params: KnowledgeNoteIdParamsSchema, headers };
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/knowledge/{noteId}/learning',
-            security,
-            request,
-            responses: { 200: json(WorkbookLearningStateSchema), ...errors },
-        }),
+        typeSpecRoute(app, 'getKnowledgeLearning', request),
         async (c) =>
             c.json(
                 await service.read(
@@ -212,15 +181,9 @@ export function createLearnerRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/knowledge/{noteId}/learning/attempts',
-            security,
-            request: {
-                ...request,
-                body: body(SubmitWorkbookAttemptRequestSchema),
-            },
-            responses: { 200: json(WorkbookAttemptResponseSchema), ...errors },
+        typeSpecRoute(app, 'submitKnowledgeLearningAttempt', {
+            ...request,
+            body: body(SubmitWorkbookAttemptRequestSchema),
         }),
         async (c) =>
             c.json(
@@ -237,18 +200,9 @@ export function createLearnerRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/knowledge/{noteId}/learning/events',
-            security,
-            request: {
-                ...request,
-                body: body(RecordWorkbookLearningEventRequestSchema),
-            },
-            responses: {
-                200: json(WorkbookLearningEventResponseSchema),
-                ...errors,
-            },
+        typeSpecRoute(app, 'recordKnowledgeLearningEvent', {
+            ...request,
+            body: body(RecordWorkbookLearningEventRequestSchema),
         }),
         async (c) =>
             c.json(
@@ -265,18 +219,9 @@ export function createLearnerRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/knowledge/{noteId}/learning/reset',
-            security,
-            request: {
-                ...request,
-                body: body(ResetWorkbookExercisesRequestSchema),
-            },
-            responses: {
-                200: json(ResetWorkbookExercisesResponseSchema),
-                ...errors,
-            },
+        typeSpecRoute(app, 'resetKnowledgeLearning', {
+            ...request,
+            body: body(ResetWorkbookExercisesRequestSchema),
         }),
         async (c) => {
             await service.reset(
@@ -291,18 +236,9 @@ export function createLearnerRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/knowledge/{noteId}/learning/completion',
-            security,
-            request: {
-                ...request,
-                body: body(SetWorkbookNoteCompletionRequestSchema),
-            },
-            responses: {
-                200: json(WorkbookNoteCompletionResponseSchema),
-                ...errors,
-            },
+        typeSpecRoute(app, 'completeKnowledgeLearning', {
+            ...request,
+            body: body(SetWorkbookNoteCompletionRequestSchema),
         }),
         async (c) =>
             c.json(

@@ -1,3 +1,4 @@
+import { typeSpecRoute } from '../../../../interface/http/typespec-route';
 import { mapDictionaryHttpError } from '../../../dictionaries/interface/http/dictionary-http-error-mapping';
 import { workspaceHttpError } from './workspace-http-error';
 import {
@@ -8,24 +9,17 @@ import {
     httpError,
     createModuleApp,
 } from '../../../../interface/http/module-app';
-import { createRoute, z } from '@hono/zod-openapi';
+import { z } from '@hono/zod-openapi';
 import { bodyLimit } from 'hono/body-limit';
 import {
     CopyWorkbookRequestSchema,
     CreateWorkbookRequestSchema,
-    KnowledgeErrorResponseSchema,
     SetWorkbookNotesRequestSchema,
-    SharedWorkbookResponseSchema,
     UpdateWorkbookRequestSchema,
     WorkbookIdParamsSchema,
-    WorkbookResponseSchema,
-    DeletedResponseSchema,
-    DisabledResponseSchema,
     WorkbookListQuerySchema,
-    WorkbookListPageSchema,
     WorkbookShareKeySchema,
     WorkbookShareLocatorSchema,
-    WorkbookShareSchema,
     WorkbookVersionSchema,
     type KnowledgeErrorCode,
 } from '@languon/contracts';
@@ -33,28 +27,11 @@ import type { WorkbookService } from '../../application/workbook-service';
 import { type AuthHttpPolicy } from '../../../../interface/http/auth-http-policy';
 import { requestMetadata } from '../../../../interface/http/request-metadata';
 
-const json = (schema: z.ZodType, description = 'Success') => ({
-    content: { 'application/json': { schema } },
-    description,
-});
 const body = <Schema extends z.ZodType>(schema: Schema) => ({
     content: { 'application/json': { schema } },
     required: true as const,
 });
 const error = httpError<KnowledgeErrorCode>;
-const failure = json(KnowledgeErrorResponseSchema, 'Request failed');
-const errors = {
-    400: failure,
-    401: failure,
-    403: failure,
-    404: failure,
-    409: failure,
-    413: failure,
-    429: failure,
-    500: failure,
-    503: failure,
-};
-const security = [{ bearerAuth: [] as string[] }];
 
 export function createWorkbookRoutes({
     service,
@@ -149,16 +126,7 @@ export function createWorkbookRoutes({
     });
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/knowledge/workbooks',
-            security,
-            request: { query: WorkbookListQuerySchema },
-            responses: {
-                200: json(WorkbookListPageSchema),
-                ...errors,
-            },
-        }),
+        typeSpecRoute(app, 'listWorkbooks', { query: WorkbookListQuerySchema }),
         async (c) =>
             c.json(
                 await service.list(await auth(c), c.req.valid('query')),
@@ -167,12 +135,8 @@ export function createWorkbookRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/knowledge/workbooks',
-            security,
-            request: { body: body(CreateWorkbookRequestSchema) },
-            responses: { 201: json(WorkbookResponseSchema), ...errors },
+        typeSpecRoute(app, 'createWorkbook', {
+            body: body(CreateWorkbookRequestSchema),
         }),
         async (c) =>
             c.json(
@@ -187,16 +151,8 @@ export function createWorkbookRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/knowledge/workbooks/shared/{locator}',
-            request: {
-                params: z.object({ locator: WorkbookShareLocatorSchema }),
-            },
-            responses: {
-                200: json(SharedWorkbookResponseSchema),
-                ...errors,
-            },
+        typeSpecRoute(app, 'getSharedWorkbook', {
+            params: z.object({ locator: WorkbookShareLocatorSchema }),
         }),
         async (c) =>
             c.json(
@@ -214,13 +170,7 @@ export function createWorkbookRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/knowledge/workbooks/{workbookId}',
-            security,
-            request: { params: WorkbookIdParamsSchema },
-            responses: { 200: json(WorkbookResponseSchema), ...errors },
-        }),
+        typeSpecRoute(app, 'getWorkbook', { params: WorkbookIdParamsSchema }),
         async (c) =>
             c.json(
                 {
@@ -234,15 +184,9 @@ export function createWorkbookRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'patch',
-            path: '/knowledge/workbooks/{workbookId}',
-            security,
-            request: {
-                params: WorkbookIdParamsSchema,
-                body: body(UpdateWorkbookRequestSchema),
-            },
-            responses: { 200: json(WorkbookResponseSchema), ...errors },
+        typeSpecRoute(app, 'updateWorkbook', {
+            params: WorkbookIdParamsSchema,
+            body: body(UpdateWorkbookRequestSchema),
         }),
         async (c) =>
             c.json(
@@ -258,15 +202,9 @@ export function createWorkbookRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'put',
-            path: '/knowledge/workbooks/{workbookId}/notes',
-            security,
-            request: {
-                params: WorkbookIdParamsSchema,
-                body: body(SetWorkbookNotesRequestSchema),
-            },
-            responses: { 200: json(WorkbookResponseSchema), ...errors },
+        typeSpecRoute(app, 'replaceWorkbookNotes', {
+            params: WorkbookIdParamsSchema,
+            body: body(SetWorkbookNotesRequestSchema),
         }),
         async (c) =>
             c.json(
@@ -282,15 +220,9 @@ export function createWorkbookRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'delete',
-            path: '/knowledge/workbooks/{workbookId}',
-            security,
-            request: {
-                params: WorkbookIdParamsSchema,
-                body: body(WorkbookVersionSchema),
-            },
-            responses: { 200: json(DeletedResponseSchema), ...errors },
+        typeSpecRoute(app, 'deleteWorkbook', {
+            params: WorkbookIdParamsSchema,
+            body: body(WorkbookVersionSchema),
         }),
         async (c) => {
             await service.delete(
@@ -304,15 +236,9 @@ export function createWorkbookRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/knowledge/workbooks/{workbookId}/share',
-            security,
-            request: {
-                params: WorkbookIdParamsSchema,
-                body: body(WorkbookVersionSchema),
-            },
-            responses: { 200: json(WorkbookShareSchema), ...errors },
+        typeSpecRoute(app, 'issueWorkbookShare', {
+            params: WorkbookIdParamsSchema,
+            body: body(WorkbookVersionSchema),
         }),
         async (c) =>
             c.json(
@@ -326,18 +252,9 @@ export function createWorkbookRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'delete',
-            path: '/knowledge/workbooks/{workbookId}/share',
-            security,
-            request: {
-                params: WorkbookIdParamsSchema,
-                body: body(WorkbookVersionSchema),
-            },
-            responses: {
-                200: json(DisabledResponseSchema),
-                ...errors,
-            },
+        typeSpecRoute(app, 'revokeWorkbookShare', {
+            params: WorkbookIdParamsSchema,
+            body: body(WorkbookVersionSchema),
         }),
         async (c) => {
             await service.revokeShare(
@@ -351,15 +268,9 @@ export function createWorkbookRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/knowledge/workbooks/shared/{locator}/copy',
-            security,
-            request: {
-                params: z.object({ locator: WorkbookShareLocatorSchema }),
-                body: body(CopyWorkbookRequestSchema),
-            },
-            responses: { 201: json(WorkbookResponseSchema), ...errors },
+        typeSpecRoute(app, 'copySharedWorkbook', {
+            params: z.object({ locator: WorkbookShareLocatorSchema }),
+            body: body(CopyWorkbookRequestSchema),
         }),
         async (c) =>
             c.json(
@@ -378,20 +289,14 @@ export function createWorkbookRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/knowledge/workbooks/{workbookId}/copy',
-            security,
-            request: {
-                params: WorkbookIdParamsSchema,
-                body: body(
-                    CopyWorkbookRequestSchema.extend({
-                        expectedVersion:
-                            WorkbookVersionSchema.shape.expectedVersion,
-                    }),
-                ),
-            },
-            responses: { 201: json(WorkbookResponseSchema), ...errors },
+        typeSpecRoute(app, 'copyWorkbook', {
+            params: WorkbookIdParamsSchema,
+            body: body(
+                CopyWorkbookRequestSchema.extend({
+                    expectedVersion:
+                        WorkbookVersionSchema.shape.expectedVersion,
+                }),
+            ),
         }),
         async (c) =>
             c.json(

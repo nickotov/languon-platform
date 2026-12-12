@@ -1,7 +1,9 @@
-import { shareKeyHeaders } from '@/fsd/shared/api/transport';
-import { BrowserApiError } from '@languon/browser-auth';
+import {
+    BrowserApiError,
+    prepareGeneratedJsonBody,
+} from '@languon/browser-auth';
 import * as c from '@languon/contracts';
-import { requestApiResponse } from '@/fsd/shared/api/transport';
+import { requestGeneratedApiResponse } from '@/fsd/shared/api/transport';
 
 export type RequestWithTextSession = <T>(
     operation: (accessToken: string) => Promise<T>,
@@ -34,29 +36,23 @@ const fallback = (correlationId: string): ErrorDetail => ({
 });
 
 export async function request<T>(
-    path: string,
+    operation: Parameters<typeof requestGeneratedApiResponse>[0],
     schema: Schema<T>,
     options: Options = {},
-    method = 'GET',
-    body?: unknown,
 ): Promise<T> {
     let response: Response;
     try {
-        response = await requestApiResponse(path, {
-            method,
-            headers: {
+        response = await requestGeneratedApiResponse(
+            operation,
+            {
                 Accept: 'application/json',
-                ...(body === undefined
-                    ? {}
-                    : { 'Content-Type': 'application/json' }),
                 ...(options.accessToken
                     ? { Authorization: `Bearer ${options.accessToken}` }
                     : {}),
                 ...options.headers,
             },
-            ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-            ...(options.signal ? { signal: options.signal } : {}),
-        });
+            options.signal,
+        );
     } catch (cause) {
         if (
             (cause instanceof DOMException || cause instanceof Error) &&
@@ -115,21 +111,13 @@ export async function request<T>(
     }
 }
 
-export const id = (value: string) =>
-    encodeURIComponent(c.TextIdSchema.parse(value));
+export const id = (value: string) => c.TextIdSchema.parse(value);
 export function query(values: Partial<c.ListTextsQuery> = {}) {
-    const parsed = c.ListTextsQuerySchema.parse(values);
-
-    return `?${new URLSearchParams(Object.entries(parsed).map(([key, value]) => [key, String(value)])).toString()}`;
+    return prepareGeneratedJsonBody(c.ListTextsQuerySchema.parse(values));
 }
 
-export function share(shareId: string, key: string, kind: 'text' | 'folder') {
-    const capability = c.TextShareCapabilitySchema.parse({ shareId, key });
-
-    return {
-        path: `/shared-${kind === 'text' ? 'texts' : 'text-folders'}/${encodeURIComponent(capability.shareId)}`,
-        headers: shareKeyHeaders(capability.key),
-    };
+export function share(shareId: string, key: string) {
+    return c.TextShareCapabilitySchema.parse({ shareId, key });
 }
 
 export const voidSchema: Schema<void> = { parse: () => undefined };

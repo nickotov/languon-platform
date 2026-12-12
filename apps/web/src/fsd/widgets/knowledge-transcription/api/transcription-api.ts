@@ -1,3 +1,4 @@
+import { apiRoute } from '@languon/api-client-web';
 import { z } from 'zod';
 import {
     KnowledgeTranscriptionJobResponseSchema,
@@ -19,8 +20,7 @@ export function transcriptionApi(
     async function call(
         noteId: string,
         operationId: string,
-        method: 'GET' | 'POST',
-        suffix: string,
+        route: { path: string; method: string },
         input?: SubmitKnowledgeTranscriptionRequest,
         signal?: AbortSignal,
     ) {
@@ -28,28 +28,23 @@ export function transcriptionApi(
         z.uuid().parse(operationId);
 
         return request(async (token) => {
-            const response = await requestApiResponse(
-                `/knowledge/${noteId}/transcriptions${suffix}`,
-                {
-                    method,
-                    ...(signal ? { signal } : {}),
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                        ...(input
-                            ? { 'Content-Type': 'application/json' }
-                            : {}),
-                    },
-                    ...(input
-                        ? {
-                              body: JSON.stringify(
-                                  SubmitKnowledgeTranscriptionRequestSchema.parse(
-                                      input,
-                                  ),
-                              ),
-                          }
-                        : {}),
+            const response = await requestApiResponse(route.path, {
+                method: route.method,
+                ...(signal ? { signal } : {}),
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                    ...(input ? { 'Content-Type': 'application/json' } : {}),
                 },
-            );
+                ...(input
+                    ? {
+                          body: JSON.stringify(
+                              SubmitKnowledgeTranscriptionRequestSchema.parse(
+                                  input,
+                              ),
+                          ),
+                      }
+                    : {}),
+            });
 
             if (!response.ok) {
                 throw new TranscriptionApiError(response.status);
@@ -76,13 +71,21 @@ export function transcriptionApi(
         submit: (
             input: SubmitKnowledgeTranscriptionRequest,
             signal: AbortSignal,
-        ) => call(input.noteId, input.operationId, 'POST', '', input, signal),
+        ) =>
+            call(
+                input.noteId,
+                input.operationId,
+                apiRoute('enqueueKnowledgeTranscription', {
+                    noteId: input.noteId,
+                }),
+                input,
+                signal,
+            ),
         read: (noteId: string, operationId: string, signal: AbortSignal) =>
             call(
                 noteId,
                 operationId,
-                'GET',
-                `/${operationId}`,
+                apiRoute('getKnowledgeTranscription', { noteId, operationId }),
                 undefined,
                 signal,
             ),
@@ -90,8 +93,10 @@ export function transcriptionApi(
             call(
                 noteId,
                 operationId,
-                'POST',
-                `/${operationId}/cancel`,
+                apiRoute('cancelKnowledgeTranscription', {
+                    noteId,
+                    operationId,
+                }),
                 undefined,
                 signal,
             ),

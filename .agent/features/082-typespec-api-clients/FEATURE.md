@@ -3,7 +3,7 @@
 Status: Complete
 Owner: API platform
 
-Developers currently maintain an HTTP description and client calls separately. This pilot moves four operations onto a single TypeSpec description with generated audience-specific OpenAPI documents and clients. The baseline contains 329 operations. Each later batch can adopt the same workflow independently.
+The four-operation pilot established a single TypeSpec description with generated audience-specific OpenAPI documents and clients. The rollout extends that workflow to the full backend inventory.
 
 ## Acceptance criteria
 
@@ -12,6 +12,8 @@ Developers currently maintain an HTTP description and client calls separately. T
 - AC-3. Each app constructs a client using its own API base URL configuration. Web uses `NEXT_PUBLIC_API_URL`, admin uses `VITE_API_URL` and mobile uses `EXPO_PUBLIC_API_URL`. Deployment host changes require no SDK regeneration.
 - AC-4. Web capabilities and navigation list/pin, admin current-actor and mobile capabilities use their respective generated clients. Keep the existing status-specific error handling, runtime validation, sessions, request cancellation and request serialization. Mobile can demonstrate the public read without adding a product screen.
 - AC-5. A developer can run the generation and verification workflow locally and in CI. The pilot documents the existing backend contract, verified cross-runtime behavior, outstanding limitations and the remaining migration sequence.
+- AC-6. All 331 documented backend operations, including the two storage-gated dictionary upload routes, are TypeSpec-owned and mounted through the real Hono handlers. Method and path coverage, request and response schemas, media, status codes, security declarations and runtime validation match the existing API.
+- AC-7. Existing app callers use their audience SDK for migrated operations. Web adapters that own request serialization, response parsing, or deadlines can use the generated method and encoded path while retaining their existing transport. Callers preserve validation, credentials, errors and cancellation.
 
 ## Scope
 
@@ -22,7 +24,7 @@ Developers currently maintain an HTTP description and client calls separately. T
 | `PUT /navigation/resources/{kind}/{id}/pin` | Web         |
 | `GET /admin/me`                             | Admin       |
 
-Pilot scope includes the packages, apps, route contract and verification. The remaining 325 legacy operations are rollout inventory. Existing sessions, admin roles, API host policy, specialized streaming and media transports continue to be owned by their current layers. Public documentation visibility is a separate rollout decision.
+The table records the historical pilot. The rollout covers all remaining operations in the current backend snapshot, the affected packages and the existing app callers. Existing sessions, admin roles, API host policy, specialized streaming and media transports continue to be owned by their current layers. Public documentation visibility is a separate rollout decision.
 
 ## Journey
 

@@ -1,4 +1,5 @@
-import { practiceRoute, practiceBody } from './practice-route';
+import { typeSpecRoute } from '../../../../interface/http/typespec-route';
+import { practiceBody } from './practice-route';
 import { knowledgeActorGuard } from './knowledge-actor';
 import { workbookShareAccess } from './workbook-share-access';
 import {
@@ -22,7 +23,6 @@ import type { Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import {
     KnowledgeVocabularyPracticeParamsSchema,
-    SentenceErrorResponseSchema as LearningErrorResponseSchema,
     SentenceErrorCodeSchema as LearningErrorCodeSchema,
     SentencePrepareRequestSchema,
     SentencePrepareResponseSchema,
@@ -52,23 +52,7 @@ import {
 } from '../../../learning';
 import type { AuthHttpPolicy } from '../../../../interface/http/auth-http-policy';
 import { mapDictionaryHttpError } from '../../../dictionaries/interface/http/dictionary-http-error-mapping';
-const json = (schema: z.ZodType) => ({
-    content: { 'application/json': { schema } },
-    description: 'Result',
-});
-const errorResponse = json(LearningErrorResponseSchema);
-const errors = {
-    402: errorResponse,
-    400: errorResponse,
-    401: errorResponse,
-    403: errorResponse,
-    404: errorResponse,
-    409: errorResponse,
-    413: errorResponse,
-    429: errorResponse,
-    500: errorResponse,
-    503: errorResponse,
-};
+
 const headers = z.object({
     'x-languon-share-kind': z.enum(['note', 'workbook']).optional(),
     'x-languon-share-locator': z
@@ -300,7 +284,6 @@ export function createKnowledgeSentenceRoutes({
 
         return { actor: { actorId, ...params, access }, signal };
     };
-    const prefix = '/knowledge/{noteId}/vocabulary/{blockId}/sentences';
     const base = { params: KnowledgeVocabularyPracticeParamsSchema, headers };
     const job = {
         ...base,
@@ -314,14 +297,9 @@ export function createKnowledgeSentenceRoutes({
             exerciseId: z.uuid(),
         }),
     };
-    const route = practiceRoute(prefix, (schema) => ({
-        200: json(schema),
-        202: json(schema),
-        ...errors,
-    }));
 
     app.openapi(
-        route('get', '/capabilities', base, SentenceCapabilitiesResponseSchema),
+        typeSpecRoute(app, 'getKnowledgeSentenceCapabilities', base),
         async (c) => {
             const result = SentenceCapabilitiesResponseSchema.parse(
                 await service.capabilities(
@@ -334,12 +312,10 @@ export function createKnowledgeSentenceRoutes({
     );
 
     app.openapi(
-        route(
-            'post',
-            '/prepare',
-            { ...base, body: practiceBody(SentencePrepareRequestSchema) },
-            SentencePrepareResponseSchema,
-        ),
+        typeSpecRoute(app, 'prepareKnowledgeSentencePractice', {
+            ...base,
+            body: practiceBody(SentencePrepareRequestSchema),
+        }),
         async (c) => {
             const result = SentencePrepareResponseSchema.parse(
                 await service.prepare(
@@ -353,12 +329,10 @@ export function createKnowledgeSentenceRoutes({
     );
 
     app.openapi(
-        route(
-            'post',
-            '/next',
-            { ...base, body: practiceBody(SentenceNextRequestSchema) },
-            SentenceNextResponseSchema,
-        ),
+        typeSpecRoute(app, 'getKnowledgeNextSentenceExercise', {
+            ...base,
+            body: practiceBody(SentenceNextRequestSchema),
+        }),
         async (c) => {
             const result = SentenceNextResponseSchema.parse(
                 await service.next(
@@ -372,7 +346,7 @@ export function createKnowledgeSentenceRoutes({
     );
 
     app.openapi(
-        route('get', '/jobs/{jobId}', job, SentenceJobSchema),
+        typeSpecRoute(app, 'getKnowledgeSentenceJob', job),
         async (c) => {
             const result = SentenceJobSchema.parse(
                 await service.getJob(
@@ -386,7 +360,7 @@ export function createKnowledgeSentenceRoutes({
     );
 
     app.openapi(
-        route('post', '/jobs/{jobId}/cancel', job, SentenceJobSchema),
+        typeSpecRoute(app, 'cancelKnowledgeSentenceJob', job),
         async (c) => {
             const result = SentenceJobSchema.parse(
                 await service.cancelJob(
@@ -400,12 +374,10 @@ export function createKnowledgeSentenceRoutes({
     );
 
     app.openapi(
-        route(
-            'post',
-            '/exercises/{exerciseId}/checks',
-            { ...exercise, body: practiceBody(SentenceCheckRequestSchema) },
-            SentenceJobSchema,
-        ),
+        typeSpecRoute(app, 'checkKnowledgeSentenceExercise', {
+            ...exercise,
+            body: practiceBody(SentenceCheckRequestSchema),
+        }),
         async (c) => {
             const result = SentenceJobSchema.parse(
                 await service.enqueueCheck(
@@ -420,15 +392,10 @@ export function createKnowledgeSentenceRoutes({
     );
 
     app.openapi(
-        route(
-            'post',
-            '/exercises/{exerciseId}/reference-answer',
-            {
-                ...exercise,
-                body: practiceBody(SentenceReferenceRevealRequestSchema),
-            },
-            SentenceReferenceRevealResponseSchema,
-        ),
+        typeSpecRoute(app, 'getKnowledgeSentenceReferenceAnswer', {
+            ...exercise,
+            body: practiceBody(SentenceReferenceRevealRequestSchema),
+        }),
         async (c) => {
             const result = SentenceReferenceRevealResponseSchema.parse(
                 await service.revealReference(
@@ -443,12 +410,10 @@ export function createKnowledgeSentenceRoutes({
     );
 
     app.openapi(
-        route(
-            'get',
-            '/attempts',
-            { ...base, query: SentenceAttemptsQuerySchema },
-            SentenceAttemptsResponseSchema,
-        ),
+        typeSpecRoute(app, 'listKnowledgeSentenceAttempts', {
+            ...base,
+            query: SentenceAttemptsQuerySchema,
+        }),
         async (c) => {
             const result = SentenceAttemptsResponseSchema.parse(
                 await service.attempts(
@@ -462,12 +427,10 @@ export function createKnowledgeSentenceRoutes({
     );
 
     app.openapi(
-        route(
-            'get',
-            '/reviews',
-            { ...base, query: SentenceManualReviewsQuerySchema },
-            SentenceManualReviewsResponseSchema,
-        ),
+        typeSpecRoute(app, 'listKnowledgeSentenceReviews', {
+            ...base,
+            query: SentenceManualReviewsQuerySchema,
+        }),
         async (c) => {
             const result = SentenceManualReviewsResponseSchema.parse(
                 await service.manualReviews(
@@ -481,12 +444,10 @@ export function createKnowledgeSentenceRoutes({
     );
 
     app.openapi(
-        route(
-            'get',
-            '/progress',
-            { ...base, query: SentenceProgressQuerySchema },
-            SentenceProgressResponseSchema,
-        ),
+        typeSpecRoute(app, 'getKnowledgeSentenceProgress', {
+            ...base,
+            query: SentenceProgressQuerySchema,
+        }),
         async (c) => {
             const result = SentenceProgressResponseSchema.parse(
                 await service.progress(

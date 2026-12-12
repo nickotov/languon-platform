@@ -75,7 +75,8 @@ describe('learner portrait transport', () => {
             ).resolves.toEqual(session);
 
             expect(fetcher).toHaveBeenCalledTimes(1);
-            expect(fetcher.mock.calls[0]?.[0]).toMatch(
+            const request = fetcher.mock.calls[0]?.[0] as Request;
+            expect(new URL(request.url).pathname).toMatch(
                 /\/learner-portrait\/interview$/,
             );
 
@@ -186,10 +187,12 @@ describe('learner portrait transport', () => {
             metadata,
         );
 
-        expect(fetcher).toHaveBeenCalledWith(
-            expect.stringContaining('/learner-portrait/interview/status'),
-            expect.objectContaining({ method: 'GET', cache: 'no-store' }),
+        const request = fetcher.mock.calls[0]?.[0] as Request;
+        expect(new URL(request.url).pathname).toBe(
+            '/api/learner-portrait/interview/status',
         );
+
+        expect(request).toMatchObject({ method: 'GET', cache: 'no-store' });
 
         fetcher.mockResolvedValue(
             response({ ...metadata, transcript: ['private sentinel'] }),
@@ -208,21 +211,25 @@ describe('learner portrait transport', () => {
             enabled: false,
         });
 
-        expect(fetcher).toHaveBeenCalledWith(
-            expect.stringContaining('/learner-portrait/use'),
-            expect.objectContaining({
-                method: 'PATCH',
-                cache: 'no-store',
-                credentials: 'include',
-                headers: {
-                    Authorization: 'Bearer owner-session',
-                    Accept: 'application/json',
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({ expectedVersion: 3, enabled: false }),
-                signal: expect.any(AbortSignal),
-            }),
+        const request = fetcher.mock.calls[0]?.[0] as Request;
+        expect(new URL(request.url).pathname).toBe('/api/learner-portrait/use');
+        expect(request).toMatchObject({
+            method: 'PATCH',
+            cache: 'no-store',
+            credentials: 'include',
+            signal: expect.any(AbortSignal),
+        });
+
+        expect(request.headers.get('authorization')).toBe(
+            'Bearer owner-session',
         );
+
+        expect(request.headers.get('accept')).toBe('application/json');
+        expect(request.headers.get('content-type')).toBe('application/json');
+        expect(await request.json()).toEqual({
+            expectedVersion: 3,
+            enabled: false,
+        });
     });
 
     it('validates destructive confirmation and operation identifiers before transport', () => {
@@ -399,15 +406,17 @@ describe('learner portrait transport', () => {
         vi.stubGlobal('fetch', fetcher);
         await portraitApi.readOperation('token', operationId);
         await portraitApi.stopOperation('token', operationId);
-        expect(fetcher.mock.calls[0]?.[0]).toContain(
-            `/interview/responses/${operationId}`,
+        const read = fetcher.mock.calls[0]?.[0] as Request;
+        const stop = fetcher.mock.calls[1]?.[0] as Request;
+        expect(new URL(read.url).pathname).toBe(
+            `/api/learner-portrait/interview/responses/${operationId}`,
         );
 
-        expect(fetcher.mock.calls[1]?.[0]).toContain(
-            `/interview/responses/${operationId}/stop`,
+        expect(new URL(stop.url).pathname).toBe(
+            `/api/learner-portrait/interview/responses/${operationId}/stop`,
         );
 
-        expect(fetcher.mock.calls[1]?.[1]).toMatchObject({ method: 'POST' });
+        expect(stop.method).toBe('POST');
     });
 });
 
@@ -435,6 +444,7 @@ describe('portrait owner-scoped cache', () => {
             { wrapper },
         );
 
+        await waitFor(() => expect(finish).toBeTypeOf('function'));
         act(() =>
             setPortraitStateCache(client, 'owner-a', { ...empty, version: 8 }),
         );
@@ -504,6 +514,7 @@ describe('portrait owner-scoped cache', () => {
         await waitFor(() => expect(hook.result.current.data?.version).toBe(5));
         hook.rerender({ ownerId: 'owner-b' });
         expect(hook.result.current.data).toBeUndefined();
+        await waitFor(() => expect(finish).toBeTypeOf('function'));
         await act(async () => {
             finish?.(response({ ...empty, version: 2 }));
         });

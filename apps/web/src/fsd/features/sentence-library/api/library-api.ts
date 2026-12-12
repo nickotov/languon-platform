@@ -1,3 +1,5 @@
+import { apiRoute } from '@languon/api-client-web';
+import { withApiQuery as withQuery } from '@/fsd/shared/api/transport';
 import { shareKeyHeaders } from '@/fsd/shared/api/transport';
 import { requestApiResponse, apiDeadline } from '@/fsd/shared/api/transport';
 import {
@@ -27,13 +29,8 @@ export function createLibraryApi(
     target: LibraryTarget,
     requestWithSession: RequestWithSession,
 ): LibraryApi {
-    const root =
-        target.kind === 'owner'
-            ? `/learning/dictionaries/${encodeURIComponent(target.dictionaryId)}/sentences/library`
-            : `/learning/shared-dictionaries/${encodeURIComponent(target.shareId)}/sentences/library`;
-
     async function request<T>(
-        path: string,
+        route: { path: string; method: string },
         schema: { parse(value: unknown): T },
         body?: unknown,
     ): Promise<T> {
@@ -47,8 +44,8 @@ export function createLibraryApi(
         }
 
         return requestWithSession(async (token) => {
-            const response = await requestApiResponse(`${root}${path}`, {
-                method: body === undefined ? 'GET' : 'POST',
+            const response = await requestApiResponse(route.path, {
+                method: route.method,
                 signal: apiDeadline(),
                 headers: {
                     Accept: 'application/json',
@@ -88,16 +85,48 @@ export function createLibraryApi(
                 }
             }
 
-            return request(`?${params}`, SentenceLibraryListResponseSchema);
+            return request(
+                withQuery(
+                    target.kind === 'owner'
+                        ? apiRoute('listOwnerSentences', {
+                              dictionaryId: target.dictionaryId,
+                          })
+                        : apiRoute('listSharedSentences', {
+                              shareId: target.shareId,
+                          }),
+                    `?${params}`,
+                ),
+                SentenceLibraryListResponseSchema,
+            );
         },
         detail: (id) =>
             request(
-                `/${encodeURIComponent(SentenceLibraryDetailSchema.shape.item.shape.exerciseId.parse(id))}`,
+                target.kind === 'owner'
+                    ? apiRoute('getOwnerSentence', {
+                          dictionaryId: target.dictionaryId,
+                          exerciseId:
+                              SentenceLibraryDetailSchema.shape.item.shape.exerciseId.parse(
+                                  id,
+                              ),
+                      })
+                    : apiRoute('getSharedSentence', {
+                          shareId: target.shareId,
+                          exerciseId:
+                              SentenceLibraryDetailSchema.shape.item.shape.exerciseId.parse(
+                                  id,
+                              ),
+                      }),
                 SentenceLibraryDetailSchema,
             ),
         snapshot: (operation, query) =>
             request(
-                '/snapshots',
+                target.kind === 'owner'
+                    ? apiRoute('createOwnerSentenceSnapshot', {
+                          dictionaryId: target.dictionaryId,
+                      })
+                    : apiRoute('createSharedSentenceSnapshot', {
+                          shareId: target.shareId,
+                      }),
                 SentenceLibrarySnapshotResponseSchema,
                 SentenceLibrarySnapshotRequestSchema.parse({
                     operation,
@@ -106,7 +135,13 @@ export function createLibraryApi(
             ),
         mutate: (input) =>
             request(
-                '/mutations',
+                target.kind === 'owner'
+                    ? apiRoute('mutateOwnerSentences', {
+                          dictionaryId: target.dictionaryId,
+                      })
+                    : apiRoute('mutateSharedSentences', {
+                          shareId: target.shareId,
+                      }),
                 SentenceLibraryMutationResponseSchema,
                 SentenceLibraryMutationRequestSchema.parse(input),
             ),

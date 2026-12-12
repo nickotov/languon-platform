@@ -1,15 +1,13 @@
+import { typeSpecRoute } from '../../../../interface/http/typespec-route';
 import { createModuleApp } from '../../../../interface/http/module-app';
 import { randomUUID } from 'node:crypto';
 import type { OpenAPIHono } from '@hono/zod-openapi';
-import { createRoute } from '@hono/zod-openapi';
+
 import { z } from 'zod';
 import {
     adminMcpIssueTokenSchema,
-    adminMcpIssueTokenResponseSchema,
-    adminMcpTokenListResponseSchema,
     adminMcpRevokeTokenSchema,
     adminMcpAuditQuerySchema,
-    adminMcpAuditResponseSchema,
 } from '@languon/contracts';
 import type { AdministrationHttpOperations } from '../../../administration';
 import { mapAdministrationHttpError } from '../../../administration/interface/http/administration-http-error-mapping';
@@ -81,27 +79,7 @@ export function createAdminMcpTokenRoutes(input: {
         required: true,
         content: { 'application/json': { schema } },
     });
-    const response = <S extends z.ZodType>(schema: S) => ({
-        description: 'Own administrative MCP credential.',
-        content: { 'application/json': { schema } },
-    });
-    const failure = response(
-        z.object({
-            error: z.object({
-                code: z.string(),
-                message: z.string(),
-                correlationId: z.uuid(),
-            }),
-        }),
-    );
-    const errors = {
-        400: failure,
-        401: failure,
-        403: failure,
-        404: failure,
-        413: failure,
-        500: failure,
-    };
+
     const authorize = (header: string | undefined, sensitive: boolean) => {
         const bearer = input.policy.parseBearerAuthorization(header ?? null);
 
@@ -120,43 +98,20 @@ export function createAdminMcpTokenRoutes(input: {
         input.policy.assertCookieRequestOrigin(origin);
     };
 
-    app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/admin/mcp/tokens',
-            tags: ['Admin MCP'],
-            security: [{ bearerAuth: [] }],
-            responses: {
-                200: response(adminMcpTokenListResponseSchema),
-                ...errors,
-            },
-        }),
-        async (c) => {
-            const principal = await authorize(
-                c.req.header('Authorization'),
-                false,
-            );
+    app.openapi(typeSpecRoute(app, 'listAdminMcpTokens', {}), async (c) => {
+        const principal = await authorize(c.req.header('Authorization'), false);
 
-            return c.json(
-                {
-                    tokens: await input.credentials.list(principal.actor.id),
-                },
-                200,
-            );
-        },
-    );
+        return c.json(
+            {
+                tokens: await input.credentials.list(principal.actor.id),
+            },
+            200,
+        );
+    });
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/admin/mcp/tokens',
-            tags: ['Admin MCP'],
-            security: [{ bearerAuth: [] }],
-            request: { body: body(adminMcpIssueTokenSchema) },
-            responses: {
-                201: response(adminMcpIssueTokenResponseSchema),
-                ...errors,
-            },
+        typeSpecRoute(app, 'issueAdminMcpToken', {
+            body: body(adminMcpIssueTokenSchema),
         }),
         async (c) => {
             assertOrigin(c.req.header('Origin'));
@@ -174,19 +129,9 @@ export function createAdminMcpTokenRoutes(input: {
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/admin/mcp/tokens/{tokenId}/revoke',
-            tags: ['Admin MCP'],
-            security: [{ bearerAuth: [] }],
-            request: {
-                params: z.object({ tokenId: z.uuid() }),
-                body: body(adminMcpRevokeTokenSchema),
-            },
-            responses: {
-                200: response(z.object({ success: z.literal(true) })),
-                ...errors,
-            },
+        typeSpecRoute(app, 'revokeAdminMcpToken', {
+            params: z.object({ tokenId: z.uuid() }),
+            body: body(adminMcpRevokeTokenSchema),
         }),
         async (c) => {
             assertOrigin(c.req.header('Origin'));
@@ -207,16 +152,8 @@ export function createAdminMcpTokenRoutes(input: {
     );
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/admin/mcp/audit',
-            tags: ['Admin MCP'],
-            security: [{ bearerAuth: [] }],
-            request: { query: adminMcpAuditQuerySchema },
-            responses: {
-                200: response(adminMcpAuditResponseSchema),
-                ...errors,
-            },
+        typeSpecRoute(app, 'listAdminMcpAuditEvents', {
+            query: adminMcpAuditQuerySchema,
         }),
         async (c) => {
             const principal = await authorize(

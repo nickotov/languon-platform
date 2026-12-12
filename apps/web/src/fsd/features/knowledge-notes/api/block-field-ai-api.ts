@@ -1,3 +1,4 @@
+import { apiRoute } from '@languon/api-client-web';
 import { BrowserApiError } from '@languon/browser-auth';
 import { z } from 'zod';
 import {
@@ -21,28 +22,23 @@ export class BlockFieldAiError extends BrowserApiError<
 
 async function request(
     context: KnowledgeBlockFieldAiContext,
-    suffix: string,
+    route: { path: string; method: string },
     body?: unknown,
     signal?: AbortSignal,
 ) {
-    const noteId = z.uuid().parse(context.noteId);
-
     return context.requestWithSession(async (token) => {
-        const response = await requestApiResponse(
-            `/knowledge/${encodeURIComponent(noteId)}/block-field-actions${suffix}`,
-            {
-                method: body === undefined ? 'GET' : 'POST',
-                signal: apiDeadline(signal),
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                    Accept: 'application/json',
-                    ...(body === undefined
-                        ? {}
-                        : { 'Content-Type': 'application/json' }),
-                },
-                ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        const response = await requestApiResponse(route.path, {
+            method: route.method,
+            signal: apiDeadline(signal),
+            headers: {
+                Authorization: `Bearer ${token}`,
+                Accept: 'application/json',
+                ...(body === undefined
+                    ? {}
+                    : { 'Content-Type': 'application/json' }),
             },
-        );
+            ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        });
         const payload: unknown = await response.json();
         if (!response.ok) {
             const parsed = errorSchema.safeParse(payload);
@@ -72,19 +68,40 @@ export const blockFieldAiApi = {
     ) {
         const body = RequestKnowledgeBlockFieldActionSchema.parse(input);
 
-        return request(context, '', {
-            ...body,
-            ...(confirmedQuoteId ? { confirmedQuoteId } : {}),
-        });
+        return request(
+            context,
+            apiRoute('enqueueKnowledgeBlockFieldAction', {
+                noteId: z.uuid().parse(context.noteId),
+            }),
+            {
+                ...body,
+                ...(confirmedQuoteId ? { confirmedQuoteId } : {}),
+            },
+        );
     },
     get(
         context: KnowledgeBlockFieldAiContext,
         jobId: string,
         signal: AbortSignal,
     ) {
-        return request(context, `/${z.uuid().parse(jobId)}`, undefined, signal);
+        return request(
+            context,
+            apiRoute('getKnowledgeBlockFieldJob', {
+                noteId: z.uuid().parse(context.noteId),
+                jobId: z.uuid().parse(jobId),
+            }),
+            undefined,
+            signal,
+        );
     },
     cancel(context: KnowledgeBlockFieldAiContext, jobId: string) {
-        return request(context, `/${z.uuid().parse(jobId)}/cancel`, {});
+        return request(
+            context,
+            apiRoute('cancelKnowledgeBlockFieldJob', {
+                noteId: z.uuid().parse(context.noteId),
+                jobId: z.uuid().parse(jobId),
+            }),
+            {},
+        );
     },
 };

@@ -105,11 +105,11 @@ describe('admin sentence management', () => {
             }),
         ).toEqual({ items: [item], nextCursor: null });
 
-        expect(String(fetch.mock.calls[0]?.[0])).toContain(
+        expect((fetch.mock.calls[0]?.[0] as Request).url).toContain(
             `/admin/users/${userId}/dictionaries/${dictionaryId}/sentences?`,
         );
 
-        expect(String(fetch.mock.calls[0]?.[0])).toContain(
+        expect((fetch.mock.calls[0]?.[0] as Request).url).toContain(
             'personalArchive=all',
         );
 

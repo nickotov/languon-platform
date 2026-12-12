@@ -1,3 +1,4 @@
+import { stubApiFetch } from './stub-api-fetch';
 import {
     act,
     fireEvent,
@@ -66,7 +67,7 @@ function capacityHarness(postResponse?: (init: RequestInit) => Response) {
         return Response.json({ run: lessonRun, plan: lessonPlan });
     });
 
-    vi.stubGlobal('fetch', fetch);
+    stubApiFetch(fetch);
 
     function Harness({ run }: { run: GenerationRunSummary }) {
         const actions = useLessonRunActions(
@@ -369,7 +370,7 @@ it('does not dispatch on mount; confirms exactly one quoted stage with the same 
         )
         .mockResolvedValueOnce(Response.json({ turn: lessonTurn }));
 
-    vi.stubGlobal('fetch', fetch);
+    stubApiFetch(fetch);
     const refresh = vi.fn(async () => {});
     const { result } = renderHook(
         () =>
@@ -403,7 +404,7 @@ it('does not dispatch on mount; confirms exactly one quoted stage with the same 
 it('applies a revision while staying paused without dispatching Continue', async () => {
     const updated = { run: { ...lessonRun, revision: 2 }, plan: lessonPlan };
     const fetch = vi.fn(async () => Response.json(updated));
-    vi.stubGlobal('fetch', fetch);
+    stubApiFetch(fetch);
     const { result } = renderHook(
         () =>
             useLessonRunActions(
@@ -436,7 +437,7 @@ it('sends an explicitly captured selection with the source refresh and keeps the
         Response.json({ run: { ...lessonRun, revision: 2 }, plan: lessonPlan }),
     );
 
-    vi.stubGlobal('fetch', fetch);
+    stubApiFetch(fetch);
     const editorContext = {
         workingBranch: { id: runId, version: 3 },
         content: 'Current passage.',
@@ -484,8 +485,7 @@ it('sends an explicitly captured selection with the source refresh and keeps the
 });
 
 it('does not carry a prior conversation’s quote into the next conversation', async () => {
-    vi.stubGlobal(
-        'fetch',
+    stubApiFetch(
         vi.fn(async () =>
             Response.json(
                 {
@@ -591,7 +591,7 @@ it('fences a stale conversation callback even when both lessons belong to one no
         Response.json({ turn: lessonTurn }),
     );
 
-    vi.stubGlobal('fetch', fetch);
+    stubApiFetch(fetch);
     const hook = renderHook(
         ({ conversationId }) =>
             useLessonRunActions(
@@ -631,7 +631,7 @@ it('reuses an uncertain command after remount despite a newer run timestamp', as
         throw new TypeError('lost acknowledgement');
     });
 
-    vi.stubGlobal('fetch', fetch);
+    stubApiFetch(fetch);
     const mount = () =>
         renderHook(
             () =>
@@ -780,7 +780,7 @@ it('binds plan-adjustment consent to the reviewed uncertainty before sending a r
         ),
     );
 
-    vi.stubGlobal('fetch', fetch);
+    stubApiFetch(fetch);
     const send = vi.fn();
     const hook = renderHook(
         () =>

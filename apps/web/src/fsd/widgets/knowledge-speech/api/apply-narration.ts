@@ -1,3 +1,4 @@
+import { apiRoute } from '@languon/api-client-web';
 import { z } from 'zod';
 import {
     AssistantLanguageSchema,
@@ -21,18 +22,16 @@ export async function applyNarration(
     signal: AbortSignal,
 ) {
     return request(async (token) => {
-        const response = await requestApiResponse(
-            `/knowledge/notes/${encodeURIComponent(noteId)}/media/from-speech`,
-            {
-                method: 'POST',
-                signal,
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({ playbackId }),
+        const route = apiRoute('saveKnowledgeMediaFromSpeech', { noteId });
+        const response = await requestApiResponse(route.path, {
+            method: route.method,
+            signal,
+            headers: {
+                Authorization: `Bearer ${token}`,
+                'Content-Type': 'application/json',
             },
-        );
+            body: JSON.stringify({ playbackId }),
+        });
 
         if (!response.ok) {
             throw new Error('Unable to apply narration.');

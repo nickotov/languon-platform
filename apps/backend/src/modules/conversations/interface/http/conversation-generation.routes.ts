@@ -1,49 +1,18 @@
-import { createRoute, z, type OpenAPIHono } from '@hono/zod-openapi';
+import { typeSpecRoute } from '../../../../interface/http/typespec-route';
+import { z, type OpenAPIHono } from '@hono/zod-openapi';
 import type { Context } from 'hono';
 import {
     StopGenerationRunRequestSchema,
-    GenerationRunsResponseSchema,
-    GenerationRunDetailSchema,
     ContinueGenerationRunRequestSchema,
     ReviseGenerationRunRequestSchema,
     ApplyGenerationPlanRevisionRequestSchema,
     ResolveGenerationRunSourceRequestSchema,
     DiscardGenerationRunRequestSchema,
-    ConversationTurnResponseSchema,
-    ConversationActionQuoteSchema,
 } from '@languon/contracts';
 import type { ConversationService } from '../../application/conversation-service';
 import type { ConversationAccess } from '../../application/ports/conversation-store';
 import { ConversationError } from '../../domain/conversation';
 
-const json = (schema: z.ZodType, description = 'Success') => ({
-    description,
-    content: { 'application/json': { schema } },
-});
-const failure = json(
-    z.object({
-        error: z.object({
-            code: z.string(),
-            message: z.string(),
-            requestId: z.string(),
-            details: z
-                .object({ quote: ConversationActionQuoteSchema })
-                .optional(),
-        }),
-    }),
-    'Request failed',
-);
-const errors = {
-    400: failure,
-    401: failure,
-    403: failure,
-    404: failure,
-    409: failure,
-    429: failure,
-    500: failure,
-    503: failure,
-};
-const security = [{ bearerAuth: [] as string[] }];
 const params = z.object({ conversationId: z.uuid(), runId: z.uuid() });
 const requestBody = (schema: z.ZodType) => ({
     required: true,
@@ -61,12 +30,8 @@ export function registerConversationGenerationRoutes(
     access: (context: Context) => Promise<ConversationAccess>,
 ) {
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/conversations/{conversationId}/generation-runs',
-            security,
-            request: { params: z.object({ conversationId: z.uuid() }) },
-            responses: { 200: json(GenerationRunsResponseSchema), ...errors },
+        typeSpecRoute(app, 'listConversationGenerationRuns', {
+            params: z.object({ conversationId: z.uuid() }),
         }),
         async (c) => {
             if (!service.store.listGenerationRuns) {
@@ -84,13 +49,7 @@ export function registerConversationGenerationRoutes(
     );
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/conversations/{conversationId}/generation-runs/{runId}',
-            security,
-            request: { params },
-            responses: { 200: json(GenerationRunDetailSchema), ...errors },
-        }),
+        typeSpecRoute(app, 'getConversationGenerationRun', { params }),
         async (c) => {
             if (!service.store.getGenerationRun) {
                 throw unavailable();
@@ -110,15 +69,9 @@ export function registerConversationGenerationRoutes(
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/conversations/{conversationId}/generation-runs/{runId}/continue',
-            security,
-            request: {
-                params,
-                body: requestBody(ContinueGenerationRunRequestSchema),
-            },
-            responses: { 200: json(ConversationTurnResponseSchema), ...errors },
+        typeSpecRoute(app, 'continueConversationGenerationRun', {
+            params,
+            body: requestBody(ContinueGenerationRunRequestSchema),
         }),
         async (c) => {
             if (!service.store.continueGenerationRun) {
@@ -153,15 +106,9 @@ export function registerConversationGenerationRoutes(
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/conversations/{conversationId}/generation-runs/{runId}/revise',
-            security,
-            request: {
-                params,
-                body: requestBody(ReviseGenerationRunRequestSchema),
-            },
-            responses: { 200: json(ConversationTurnResponseSchema), ...errors },
+        typeSpecRoute(app, 'reviseConversationGenerationRun', {
+            params,
+            body: requestBody(ReviseGenerationRunRequestSchema),
         }),
         async (c) => {
             if (!service.store.reviseGenerationRun) {
@@ -196,15 +143,9 @@ export function registerConversationGenerationRoutes(
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/conversations/{conversationId}/generation-runs/{runId}/apply-revision',
-            security,
-            request: {
-                params,
-                body: requestBody(ApplyGenerationPlanRevisionRequestSchema),
-            },
-            responses: { 200: json(GenerationRunDetailSchema), ...errors },
+        typeSpecRoute(app, 'applyConversationGenerationRevision', {
+            params,
+            body: requestBody(ApplyGenerationPlanRevisionRequestSchema),
         }),
         async (c) => {
             if (!service.store.applyGenerationRevision) {
@@ -229,15 +170,9 @@ export function registerConversationGenerationRoutes(
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/conversations/{conversationId}/generation-runs/{runId}/resolve-source',
-            security,
-            request: {
-                params,
-                body: requestBody(ResolveGenerationRunSourceRequestSchema),
-            },
-            responses: { 200: json(GenerationRunDetailSchema), ...errors },
+        typeSpecRoute(app, 'resolveConversationGenerationSource', {
+            params,
+            body: requestBody(ResolveGenerationRunSourceRequestSchema),
         }),
         async (c) => {
             if (!service.store.resolveGenerationSource) {
@@ -262,15 +197,9 @@ export function registerConversationGenerationRoutes(
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/conversations/{conversationId}/generation-runs/{runId}/stop',
-            security,
-            request: {
-                params,
-                body: requestBody(StopGenerationRunRequestSchema),
-            },
-            responses: { 200: json(GenerationRunDetailSchema), ...errors },
+        typeSpecRoute(app, 'stopConversationGenerationRun', {
+            params,
+            body: requestBody(StopGenerationRunRequestSchema),
         }),
         async (c) => {
             if (!service.store.stopGenerationRun) {
@@ -293,15 +222,9 @@ export function registerConversationGenerationRoutes(
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/conversations/{conversationId}/generation-runs/{runId}/discard',
-            security,
-            request: {
-                params,
-                body: requestBody(DiscardGenerationRunRequestSchema),
-            },
-            responses: { 200: json(GenerationRunDetailSchema), ...errors },
+        typeSpecRoute(app, 'discardConversationGenerationRun', {
+            params,
+            body: requestBody(DiscardGenerationRunRequestSchema),
         }),
         async (c) => {
             if (!service.store.discardGenerationRun) {

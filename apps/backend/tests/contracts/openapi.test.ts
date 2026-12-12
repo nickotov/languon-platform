@@ -46,6 +46,14 @@ describe('public OpenAPI contract', () => {
                 AUTH_JWT_SECRET: 'synthetic-jwt-key-for-contract-document-002',
                 DICTIONARY_HMAC_SECRET:
                     'synthetic-dictionary-key-for-contract-document',
+                DICTIONARY_JOB_API_READABLE_FORMATS: 'document-terms:v1',
+                DICTIONARY_DOCUMENT_STORAGE_MODE: 's3',
+                DICTIONARY_DOCUMENT_STORAGE_ENDPOINT: 'http://127.0.0.1:59000',
+                DICTIONARY_DOCUMENT_STORAGE_REGION: 'us-east-1',
+                DICTIONARY_DOCUMENT_STORAGE_BUCKET: 'contract-documents',
+                DICTIONARY_DOCUMENT_STORAGE_API_ACCESS_KEY_ID: 'contract-api',
+                DICTIONARY_DOCUMENT_STORAGE_API_SECRET_ACCESS_KEY:
+                    'synthetic-storage-key-for-contract-document',
             };
 
             try {

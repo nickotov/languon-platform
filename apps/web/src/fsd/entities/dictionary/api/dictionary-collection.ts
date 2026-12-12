@@ -1,4 +1,21 @@
-import { requestApiResponse } from '@/fsd/shared/api/transport';
+import {
+    archiveDictionary,
+    createDictionary,
+    deleteDictionaries,
+    exportDictionary,
+    importDictionary,
+    listDictionaries,
+    listLanguages,
+    previewDictionaryDeletion,
+    previewDictionaryImport,
+    readDictionary,
+    restoreDictionary,
+    updateDictionary,
+    type CreateDictionaryData,
+    type UpdateDictionaryData,
+} from '@languon/api-client-web';
+import { omitBrowserResponseBody } from '@languon/browser-auth';
+import { generatedWebApi } from '@/fsd/shared/api/transport';
 import {
     CreateDictionaryRequestSchema,
     DictionaryDeletionPreviewResponseSchema,
@@ -28,12 +45,31 @@ import {
 } from '@languon/contracts';
 import {
     DictionaryApiError,
-    request,
-    readJson,
-    ownerRequest,
-    idempotencyHeaders,
-    queryString,
+    dictionaryQuery,
+    requestGenerated,
+    withoutUndefined,
 } from './dictionary-transport';
+
+function dictionaryCreateBody(
+    body: CreateDictionaryRequest,
+): CreateDictionaryData['body'] {
+    const { settings, ...fields } = CreateDictionaryRequestSchema.parse(body);
+
+    return { ...fields, ...(settings === undefined ? {} : { settings }) };
+}
+
+function dictionaryUpdateBody(
+    body: UpdateDictionaryRequest,
+): UpdateDictionaryData['body'] {
+    const { settings, ...fields } = UpdateDictionaryRequestSchema.parse(body);
+
+    return {
+        ...withoutUndefined(fields),
+        ...(settings === undefined
+            ? {}
+            : { settings: withoutUndefined(settings) }),
+    };
+}
 
 async function invalidExportResponse(response: Response): Promise<never> {
     await response.body
@@ -49,21 +85,35 @@ async function invalidExportResponse(response: Response): Promise<never> {
 
 async function ownerStreamRequest(
     accessToken: string,
-    path: string,
+    dictionaryId: string,
+    format: DictionaryExportFormat,
     signal?: AbortSignal,
 ): Promise<{ filename: string; response: Response }> {
-    let response: Response;
-    try {
-        response = await requestApiResponse(path, {
-            headers: {
-                Accept: 'text/csv, text/plain',
-                Authorization: `Bearer ${accessToken}`,
-            },
-            ...(signal ? { signal } : {}),
-        });
-    } catch (cause) {
-        if (cause instanceof DOMException && cause.name === 'AbortError') {
-            throw cause;
+    const { response, error } = await exportDictionary({
+        client: generatedWebApi,
+        path: { dictionaryId },
+        query: { format },
+        headers: {
+            Accept: 'text/csv, text/plain',
+            Authorization: `Bearer ${accessToken}`,
+        },
+        cache: 'no-store',
+        credentials: 'include',
+        parseAs: 'stream',
+        async fetch(...options) {
+            const response = await globalThis.fetch(...options);
+            const responseType = response.headers.get('content-type');
+
+            return response.ok || responseType?.includes('application/json')
+                ? response
+                : omitBrowserResponseBody(response);
+        },
+        ...(signal ? { signal } : {}),
+    });
+
+    if (!response) {
+        if (error instanceof DOMException && error.name === 'AbortError') {
+            throw error;
         }
 
         throw new DictionaryApiError(0, {
@@ -74,7 +124,11 @@ async function ownerStreamRequest(
     }
 
     if (!response.ok) {
-        const payload = await readJson(response);
+        const payload = response.headers
+            .get('content-type')
+            ?.includes('application/json')
+            ? error
+            : undefined;
         const parsed = DictionaryErrorResponseSchema.safeParse(payload);
 
         throw new DictionaryApiError(
@@ -119,130 +173,187 @@ async function ownerStreamRequest(
 
 export const dictionaryCollection = {
     listLanguages: (signal?: AbortSignal) =>
-        request('/languages', {
-            responseSchema: LanguagesResponseSchema,
+        requestGenerated(
+            (options) => listLanguages({ ...options, client: generatedWebApi }),
+            LanguagesResponseSchema,
+            undefined,
             signal,
-        }),
+        ),
     listDictionaries: (
         accessToken: string,
         query: Partial<ListDictionariesQuery> = {},
         signal?: AbortSignal,
     ) =>
-        ownerRequest(accessToken, `/dictionaries${queryString(query)}`, {
-            responseSchema: ListDictionariesResponseSchema,
+        requestGenerated(
+            (options) =>
+                listDictionaries({
+                    ...options,
+                    client: generatedWebApi,
+                    query: dictionaryQuery(query),
+                }),
+            ListDictionariesResponseSchema,
+            accessToken,
             signal,
-        }),
+        ),
     previewDictionaryDeletion: (accessToken: string, signal?: AbortSignal) =>
-        ownerRequest(accessToken, '/dictionary-deletions/preview', {
-            responseSchema: DictionaryDeletionPreviewResponseSchema,
+        requestGenerated(
+            (options) =>
+                previewDictionaryDeletion({
+                    ...options,
+                    client: generatedWebApi,
+                }),
+            DictionaryDeletionPreviewResponseSchema,
+            accessToken,
             signal,
-        }),
+        ),
     deleteDictionaries: (
         accessToken: string,
         body: DeleteDictionariesRequest,
         idempotencyKey: string,
         signal?: AbortSignal,
     ) =>
-        ownerRequest(accessToken, '/dictionary-deletions', {
-            body,
-            bodySchema: DeleteDictionariesRequestSchema,
-            headers: idempotencyHeaders(idempotencyKey),
-            method: 'POST',
-            responseSchema: DictionaryDeletionReceiptResponseSchema,
+        requestGenerated(
+            (options) =>
+                deleteDictionaries({
+                    ...options,
+                    client: generatedWebApi,
+                    body: DeleteDictionariesRequestSchema.parse(body),
+                    headers: {
+                        ...options.headers,
+                        'idempotency-key': idempotencyKey,
+                    },
+                }),
+            DictionaryDeletionReceiptResponseSchema,
+            accessToken,
             signal,
-        }),
+        ),
     createDictionary: (
         accessToken: string,
         body: CreateDictionaryRequest,
         idempotencyKey: string,
         signal?: AbortSignal,
     ) =>
-        ownerRequest(accessToken, '/dictionaries', {
-            body,
-            bodySchema: CreateDictionaryRequestSchema,
-            headers: idempotencyHeaders(idempotencyKey),
-            method: 'POST',
-            responseSchema: DictionaryResponseSchema,
+        requestGenerated(
+            (options) =>
+                createDictionary({
+                    ...options,
+                    client: generatedWebApi,
+                    body: dictionaryCreateBody(body),
+                    headers: {
+                        ...options.headers,
+                        'idempotency-key': idempotencyKey,
+                    },
+                }),
+            DictionaryResponseSchema,
+            accessToken,
             signal,
-        }),
+        ),
     readDictionary: (
         accessToken: string,
         dictionaryId: string,
         signal?: AbortSignal,
     ) =>
-        ownerRequest(accessToken, `/dictionaries/${dictionaryId}`, {
-            responseSchema: DictionaryResponseSchema,
+        requestGenerated(
+            (options) =>
+                readDictionary({
+                    ...options,
+                    client: generatedWebApi,
+                    path: { dictionaryId },
+                }),
+            DictionaryResponseSchema,
+            accessToken,
             signal,
-        }),
+        ),
     updateDictionary: (
         accessToken: string,
         dictionaryId: string,
         body: UpdateDictionaryRequest,
         signal?: AbortSignal,
     ) =>
-        ownerRequest(accessToken, `/dictionaries/${dictionaryId}`, {
-            body,
-            bodySchema: UpdateDictionaryRequestSchema,
-            method: 'PATCH',
-            responseSchema: DictionaryResponseSchema,
+        requestGenerated(
+            (options) =>
+                updateDictionary({
+                    ...options,
+                    client: generatedWebApi,
+                    path: { dictionaryId },
+                    body: dictionaryUpdateBody(body),
+                }),
+            DictionaryResponseSchema,
+            accessToken,
             signal,
-        }),
+        ),
     setDictionaryLifecycle: (
         accessToken: string,
         dictionaryId: string,
         lifecycle: DictionaryLifecycle,
         body: DictionaryLifecycleMutationRequest,
         signal?: AbortSignal,
-    ) =>
-        ownerRequest(
+    ) => {
+        const operation =
+            lifecycle === 'archived' ? archiveDictionary : restoreDictionary;
+
+        return requestGenerated(
+            (options) =>
+                operation({
+                    ...options,
+                    client: generatedWebApi,
+                    path: { dictionaryId },
+                    body: DictionaryLifecycleMutationRequestSchema.parse(body),
+                }),
+            DictionaryResponseSchema,
             accessToken,
-            `/dictionaries/${dictionaryId}/${lifecycle === 'archived' ? 'archive' : 'restore'}`,
-            {
-                body,
-                bodySchema: DictionaryLifecycleMutationRequestSchema,
-                method: 'POST',
-                responseSchema: DictionaryResponseSchema,
-                signal,
-            },
-        ),
+            signal,
+        );
+    },
     previewImport: (
         accessToken: string,
         body: PreviewDictionaryImportRequest,
         signal?: AbortSignal,
     ) =>
-        ownerRequest(accessToken, '/dictionary-imports/preview', {
-            body,
-            bodySchema: PreviewDictionaryImportRequestSchema,
-            method: 'POST',
-            responseSchema: PreviewDictionaryImportResponseSchema,
+        requestGenerated(
+            (options) =>
+                previewDictionaryImport({
+                    ...options,
+                    client: generatedWebApi,
+                    body: PreviewDictionaryImportRequestSchema.parse(body),
+                }),
+            PreviewDictionaryImportResponseSchema,
+            accessToken,
             signal,
-        }),
+        ),
     importDictionary: (
         accessToken: string,
         body: ImportDictionaryRequest,
         idempotencyKey: string,
         signal?: AbortSignal,
     ) =>
-        ownerRequest(accessToken, '/dictionary-imports', {
-            body,
-            bodySchema: ImportDictionaryRequestSchema,
-            headers: idempotencyHeaders(idempotencyKey),
-            method: 'POST',
-            responseSchema: ImportDictionaryResponseSchema,
+        requestGenerated(
+            (options) =>
+                importDictionary({
+                    ...options,
+                    client: generatedWebApi,
+                    body: withoutUndefined(
+                        ImportDictionaryRequestSchema.parse(body),
+                    ),
+                    headers: {
+                        ...options.headers,
+                        'idempotency-key': idempotencyKey,
+                    },
+                }),
+            ImportDictionaryResponseSchema,
+            accessToken,
             signal,
-        }),
+        ),
     exportDictionary: (
         accessToken: string,
         dictionaryId: string,
         format: DictionaryExportFormat,
         signal?: AbortSignal,
-    ) => {
-        const query = ExportDictionaryQuerySchema.parse({ format });
-
-        return ownerStreamRequest(
+    ) =>
+        ownerStreamRequest(
             accessToken,
-            `/dictionaries/${dictionaryId}/export${queryString(query)}`,
+            dictionaryId,
+            ExportDictionaryQuerySchema.parse({ format }).format,
             signal,
-        );
-    },
+        ),
 };

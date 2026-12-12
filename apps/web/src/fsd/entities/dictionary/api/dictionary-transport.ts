@@ -22,57 +22,30 @@ export class DictionaryApiError extends BrowserApiError<
     }
 }
 
-export const request = createWebApiClient<DictionaryErrorResponse['error']>({
+export const { requestGenerated } = createWebApiClient<
+    DictionaryErrorResponse['error']
+>({
     createError: (status, detail) => new DictionaryApiError(status, detail),
     errorResponseSchema: DictionaryErrorResponseSchema,
     invalidErrorResponseMessage: 'Dictionaries are temporarily unavailable.',
     invalidResponseMessage:
         'The dictionary service returned an invalid response.',
     networkErrorMessage: 'Dictionaries are temporarily unavailable.',
-}).request;
+});
 
-export async function readJson(response: Response): Promise<unknown> {
-    if (
-        !(response.headers.get('content-type') ?? '').includes(
-            'application/json',
-        )
-    ) {
-        return undefined;
-    }
-
-    try {
-        return await response.json();
-    } catch {
-        return undefined;
-    }
+// JSON serialization omits undefined object members. The SDK models those fields as absent.
+export function withoutUndefined<T extends object>(
+    fields: T,
+): { [Key in keyof T]: Exclude<T[Key], undefined> } {
+    return Object.fromEntries(
+        Object.entries(fields).filter(([, value]) => value !== undefined),
+    ) as { [Key in keyof T]: Exclude<T[Key], undefined> };
 }
 
-export function ownerRequest<TBody, TResponse>(
-    accessToken: string,
-    path: string,
-    options: Omit<
-        Parameters<typeof request<TBody, TResponse>>[1],
-        'accessToken'
-    >,
-) {
-    return request(path, { ...options, accessToken });
-}
-
-export function idempotencyHeaders(idempotencyKey: string) {
-    return { 'Idempotency-Key': idempotencyKey };
-}
-
-export function queryString(
-    values: Record<string, number | string | undefined>,
-) {
-    const query = new URLSearchParams();
-    for (const [key, value] of Object.entries(values)) {
-        if (value !== undefined && value !== '') {
-            query.set(key, String(value));
-        }
-    }
-
-    const serialized = query.toString();
-
-    return serialized ? `?${serialized}` : '';
+export function dictionaryQuery<T extends object>(values: T) {
+    return Object.fromEntries(
+        Object.entries(values).filter(
+            ([, value]) => value !== undefined && value !== '',
+        ),
+    ) as Partial<{ [Key in keyof T]: Exclude<T[Key], undefined> }>;
 }

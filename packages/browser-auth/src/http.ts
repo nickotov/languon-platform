@@ -93,6 +93,7 @@ export function createBrowserTransport(baseUrl: string) {
 interface BrowserOperationOptions {
     cache: 'no-store';
     credentials: 'include';
+    fetch?: typeof fetch;
     headers: Record<string, string>;
     parseAs: 'json';
     signal?: AbortSignal;
@@ -195,6 +196,9 @@ export function createBrowserApiClient<TDetail extends BrowserApiErrorDetail>(
                         : {}),
                 },
                 parseAs: 'json',
+                ...(options.acceptUnlabelledJson
+                    ? {}
+                    : { fetch: fetchJsonResponse }),
                 ...(signal ? { signal } : {}),
             });
 
@@ -266,6 +270,44 @@ function isJson(response: Response) {
     return response.headers.get('content-type')?.includes('application/json');
 }
 
+// Preserve the status and headers without letting the SDK read a body that the
+// caller will discard. This also handles proxy error bodies that never finish.
+export function omitBrowserResponseBody(response: Response) {
+    if (!response.body) {
+        return response;
+    }
+
+    return new Response(null, {
+        status: response.status,
+        statusText: response.statusText,
+        headers: response.headers,
+    });
+}
+
+/** Use the SDK to dispatch the request and let the caller read the raw response. */
+export async function fetchGeneratedResponse(
+    send: (fetcher: typeof fetch) => Promise<{ error?: unknown }>,
+) {
+    let response: Response | undefined;
+    const result = await send(async (...options) => {
+        response = await globalThis.fetch(...options);
+
+        return omitBrowserResponseBody(response);
+    });
+
+    if (!response) {
+        throw result.error;
+    }
+
+    return response;
+}
+
+async function fetchJsonResponse(...options: Parameters<typeof fetch>) {
+    const response = await fetch(...options);
+
+    return isJson(response) ? response : omitBrowserResponseBody(response);
+}
+
 async function readJson(
     response: Response,
     acceptUnlabelledJson = false,
@@ -283,4 +325,27 @@ async function readJson(
 
         return undefined;
     }
+}
+
+type JsonBody<T> = T extends readonly unknown[]
+    ? { [Key in keyof T]: JsonBody<T[Key]> }
+    : T extends object
+      ? { [Key in keyof T]: JsonBody<Exclude<T[Key], undefined>> }
+      : T;
+
+/** Match JSON serialization of optional properties in a validated plain object. */
+export function prepareGeneratedJsonBody<T>(value: T): JsonBody<T> {
+    if (Array.isArray(value)) {
+        return value.map(prepareGeneratedJsonBody) as JsonBody<T>;
+    }
+
+    if (value !== null && typeof value === 'object') {
+        const entries = Object.entries(value)
+            .filter(([, field]) => field !== undefined)
+            .map(([name, field]) => [name, prepareGeneratedJsonBody(field)]);
+
+        return Object.fromEntries(entries) as JsonBody<T>;
+    }
+
+    return value as JsonBody<T>;
 }

@@ -9,40 +9,55 @@ import {
     adminMcpRevokeTokenSchema,
     type AdminMcpIssueToken,
 } from '@languon/contracts';
-import { authorized, authorizedSingleRequest } from './admin-api';
+import { authorizedGenerated } from './admin-api';
 
 export const adminMcpApi = {
     audit: (query: AdminMcpAuditQuery, signal?: AbortSignal) => {
-        const parsed = adminMcpAuditQuerySchema.parse(query);
-        const params = new URLSearchParams({
-            page: String(parsed.page),
-            pageSize: String(parsed.pageSize),
-        });
+        const filters = adminMcpAuditQuerySchema.parse(query);
 
-        return authorized(
-            `/admin/mcp/audit?${params}`,
+        return authorizedGenerated(
+            (options) =>
+                listAdminMcpAuditEvents({ ...options, query: filters }),
             adminMcpAuditResponseSchema,
             signal,
         );
     },
     list: (signal?: AbortSignal) =>
-        authorized(
-            '/admin/mcp/tokens',
+        authorizedGenerated(
+            listAdminMcpTokens,
             adminMcpTokenListResponseSchema,
             signal,
         ),
     issue: (body: AdminMcpIssueToken) =>
-        authorizedSingleRequest(
-            '/admin/mcp/tokens',
-            body,
-            adminMcpIssueTokenSchema,
+        authorizedGenerated(
+            (options) =>
+                issueAdminMcpToken({
+                    ...options,
+                    body: prepareGeneratedJsonBody(
+                        adminMcpIssueTokenSchema.parse(body),
+                    ),
+                }),
             adminMcpIssueTokenResponseSchema,
+            undefined,
+            false,
         ),
     revoke: (tokenId: string, reason: string) =>
-        authorizedSingleRequest(
-            `/admin/mcp/tokens/${encodeURIComponent(tokenId)}/revoke`,
-            { reason },
-            adminMcpRevokeTokenSchema,
+        authorizedGenerated(
+            (options) =>
+                revokeAdminMcpToken({
+                    ...options,
+                    path: { tokenId },
+                    body: adminMcpRevokeTokenSchema.parse({ reason }),
+                }),
             adminMcpRevokeTokenResponseSchema,
+            undefined,
+            false,
         ),
 };
+import {
+    issueAdminMcpToken,
+    listAdminMcpAuditEvents,
+    listAdminMcpTokens,
+    revokeAdminMcpToken,
+} from '@languon/api-client-admin';
+import { prepareGeneratedJsonBody } from '@languon/browser-auth';

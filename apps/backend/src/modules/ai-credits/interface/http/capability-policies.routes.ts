@@ -1,3 +1,4 @@
+import { typeSpecRoute } from '../../../../interface/http/typespec-route';
 import {
     bearerToken,
     assertRequestOrigin,
@@ -5,15 +6,12 @@ import {
 import { createModuleApp } from '../../../../interface/http/module-app';
 import type { ChargingPolicyStore } from '../../application/charging-policy-store';
 import { randomUUID } from 'node:crypto';
-import { createRoute } from '@hono/zod-openapi';
+
 import {
-    AdminErrorResponseSchema,
-    AiAccountingSettingsSchema,
     AiAccountingSettingsPublishSchema,
-    CapabilityPolicySchema,
     CapabilityPolicyPublishSchema,
 } from '@languon/contracts';
-import { z } from 'zod';
+
 import type { AdministrationHttpOperations } from '../../../administration';
 import type { AuthHttpPolicy } from '../../../../interface/http/auth-http-policy';
 import { mapAdministrationHttpError } from '../../../administration/interface/http/administration-http-error-mapping';
@@ -53,31 +51,8 @@ export function createCapabilityPolicyRoutes(options: {
         return c.json(mapped.response(randomUUID()), mapped.status);
     });
 
-    const json = (schema: z.ZodType) => ({
-        content: { 'application/json': { schema } },
-        description: 'Capability charging policy.',
-    });
-    const errors = {
-        400: json(AdminErrorResponseSchema),
-        401: json(AdminErrorResponseSchema),
-        403: json(AdminErrorResponseSchema),
-        409: json(AdminErrorResponseSchema),
-        500: json(AdminErrorResponseSchema),
-    };
-
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/admin/ai/capability-policies',
-            tags: ['Administration'],
-            security: [{ bearerAuth: [] }],
-            responses: {
-                200: json(
-                    z.object({ policies: z.array(CapabilityPolicySchema) }),
-                ),
-                ...errors,
-            },
-        }),
+        typeSpecRoute(app, 'listAdminCapabilityPolicies', {}),
         async (c) => {
             const token = bearerToken(c, options.policy);
 
@@ -93,22 +68,15 @@ export function createCapabilityPolicyRoutes(options: {
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/admin/ai/capability-policies',
-            tags: ['Administration'],
-            security: [{ bearerAuth: [] }],
-            request: {
-                body: {
-                    required: true,
-                    content: {
-                        'application/json': {
-                            schema: CapabilityPolicyPublishSchema,
-                        },
+        typeSpecRoute(app, 'publishAdminCapabilityPolicy', {
+            body: {
+                required: true,
+                content: {
+                    'application/json': {
+                        schema: CapabilityPolicyPublishSchema,
                     },
                 },
             },
-            responses: { 200: json(CapabilityPolicySchema), ...errors },
         }),
         async (c) => {
             assertRequestOrigin(c, options.policy);
@@ -135,13 +103,7 @@ export function createCapabilityPolicyRoutes(options: {
     });
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/admin/ai/accounting-settings',
-            tags: ['Administration'],
-            security: [{ bearerAuth: [] }],
-            responses: { 200: json(AiAccountingSettingsSchema), ...errors },
-        }),
+        typeSpecRoute(app, 'getAdminAccountingSettings', {}),
         async (c) => {
             const token = bearerToken(c, options.policy);
 
@@ -157,22 +119,15 @@ export function createCapabilityPolicyRoutes(options: {
     );
 
     app.openapi(
-        createRoute({
-            method: 'patch',
-            path: '/admin/ai/accounting-settings',
-            tags: ['Administration'],
-            security: [{ bearerAuth: [] }],
-            request: {
-                body: {
-                    required: true,
-                    content: {
-                        'application/json': {
-                            schema: AiAccountingSettingsPublishSchema,
-                        },
+        typeSpecRoute(app, 'publishAdminAccountingSettings', {
+            body: {
+                required: true,
+                content: {
+                    'application/json': {
+                        schema: AiAccountingSettingsPublishSchema,
                     },
                 },
             },
-            responses: { 200: json(AiAccountingSettingsSchema), ...errors },
         }),
         async (c) => {
             assertRequestOrigin(c, options.policy);

@@ -36,13 +36,15 @@ describe('MCP administration client safety', () => {
 
         vi.stubGlobal('fetch', fetcher);
         expect(await adminMcpApi.list()).toEqual({ tokens: [] });
-        expect(String(fetcher.mock.calls[0]?.[0])).toBe(
+        expect((fetcher.mock.calls[0]?.[0] as Request).url).toContain(
             '/api/admin/mcp/tokens',
         );
 
-        expect(fetcher.mock.calls[0]?.[1]?.headers).toMatchObject({
-            Authorization: 'Bearer admin-session',
-        });
+        expect(
+            (fetcher.mock.calls[0]?.[0] as Request).headers.get(
+                'authorization',
+            ),
+        ).toBe('Bearer admin-session');
     });
 
     it('requests bounded audit pages and validates safe metadata', async () => {
@@ -57,7 +59,7 @@ describe('MCP administration client safety', () => {
             await adminMcpApi.audit({ page: 2, pageSize: 25 }),
         ).toMatchObject({ page: 2, pageSize: 25 });
 
-        expect(String(fetcher.mock.calls[0]?.[0])).toBe(
+        expect((fetcher.mock.calls[0]?.[0] as Request).url).toContain(
             '/api/admin/mcp/audit?page=2&pageSize=25',
         );
 

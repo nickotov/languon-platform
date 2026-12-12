@@ -3,6 +3,7 @@ import {
     browserSdkBaseUrl,
     createBrowserApiClient,
     createBrowserTransport,
+    fetchGeneratedResponse,
     type BrowserApiClientOptions,
     type BrowserApiErrorDetail,
 } from '@languon/browser-auth';
@@ -23,6 +24,44 @@ export function webApiTransport(configuredBase = baseUrl) {
 }
 
 export const requestApiResponse = webApiTransport();
+
+export function withApiQuery<Method extends string>(
+    route: { method: Method; path: string },
+    suffix: string,
+) {
+    return { ...route, path: route.path + suffix };
+}
+
+interface GeneratedWebResponseOptions {
+    client: typeof generatedWebApi;
+    cache: 'no-store';
+    credentials: 'include';
+    fetch: typeof fetch;
+    headers: Record<string, string>;
+    parseAs: 'stream';
+    signal?: AbortSignal;
+}
+
+/** Leave response decoding to the caller, including for non-success statuses. */
+export function requestGeneratedApiResponse(
+    operation: (
+        options: GeneratedWebResponseOptions,
+    ) => Promise<{ error?: unknown }>,
+    headers: Record<string, string>,
+    signal?: AbortSignal,
+) {
+    return fetchGeneratedResponse((fetcher) =>
+        operation({
+            cache: 'no-store',
+            client: generatedWebApi,
+            credentials: 'include',
+            fetch: fetcher,
+            headers,
+            parseAs: 'stream',
+            ...(signal ? { signal } : {}),
+        }),
+    );
+}
 
 export function createWebApiClient<T extends BrowserApiErrorDetail>(
     options: Omit<BrowserApiClientOptions<T>, 'baseUrl'>,

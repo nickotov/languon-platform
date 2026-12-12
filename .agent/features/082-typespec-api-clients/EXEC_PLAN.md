@@ -1,6 +1,6 @@
 # Execution plan — TypeSpec API contracts and audience-specific clients
 
-Updated: 2026-12-02
+Updated: 2026-12-12
 
 ## Milestones
 
@@ -45,3 +45,9 @@ Migrate email verification resend and verify, plus password recovery start and r
 ## Remaining API rollout
 
 Migrate the remaining operations in module batches. Check each emitted operation against its previous composed OpenAPI with explicit review of emitter representation differences. Move all current production callers in the same batch, retain transport-specific parsing where needed, and run generation, audience, backend and caller checks. For the password and session batch, cover empty JSON payloads, origin admission, refresh cookie behavior, and session refresh coordination.
+
+The expanded rollout started at `121fc723` with 32 of 329 default-composition operations migrated. All 331 documented operations now use TypeSpec, including the two storage-gated dictionary uploads in the complete composition. The pre-rollout HTTP fixture combines the original 329 operations with the two legacy storage-enabled registrations. The composed snapshot and generated document have identical operation sets. Browser adapters use audience SDK methods or the SDK's generated route metadata when the adapter owns transport behavior. The final review and test evidence cover both paths.
+
+The final gate checks generation drift, audience isolation, the entire pre-rollout wire fixture, and actual Hono composition. It includes the CLI journey, affected app and backend suites, workspace typechecks and builds, and the compiled backend smoke test. Database-backed browser journeys and live provider execution are outside this transport-only rollout's verification. See the [evidence](./EVIDENCE.md) for the repository-wide web suite status.
+
+For AI-backed routes, compare admission request schemas and result and failure envelopes before writing the snapshot. Exercise deterministic backend route coverage for authentication, idempotency, admission errors and cancellation, and the web caller tests for stable operation IDs, deadlines and errors. The transport migration reuses existing runtime validation and services, so provider execution and settlement remain covered by their existing deterministic suites.

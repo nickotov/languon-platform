@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { LANGUAGE_CATALOG, LANGUAGE_CATALOG_VERSION } from '@languon/languages';
 
 import {
     dictionaryApi,
@@ -13,9 +14,52 @@ function jsonResponse(body: unknown, status = 200) {
     });
 }
 
+function generatedRequestAt(index: number) {
+    const request = vi.mocked(fetch).mock.calls[index]?.[0];
+    expect(request).toBeInstanceOf(Request);
+
+    return request as Request;
+}
+
 describe('dictionary API', () => {
     beforeEach(() => {
         vi.stubGlobal('fetch', vi.fn());
+    });
+
+    it('loads the language catalog without an access token', async () => {
+        const catalog = {
+            catalogVersion: LANGUAGE_CATALOG_VERSION,
+            languages: LANGUAGE_CATALOG,
+        };
+
+        vi.mocked(fetch).mockResolvedValue(jsonResponse(catalog));
+
+        await expect(dictionaryApi.listLanguages()).resolves.toEqual(catalog);
+
+        const generatedRequest = generatedRequestAt(0);
+        expect(new URL(generatedRequest.url).pathname).toBe('/api/languages');
+        expect(generatedRequest.method).toBe('GET');
+        expect(generatedRequest.credentials).toBe('include');
+        expect(generatedRequest.cache).toBe('no-store');
+        expect(generatedRequest.headers.has('authorization')).toBe(false);
+    });
+
+    it('reports an unlabelled proxy failure without waiting for its body', async () => {
+        const pull = vi.fn();
+        const body = new ReadableStream({ pull }, { highWaterMark: 0 });
+        vi.mocked(fetch).mockResolvedValue(
+            new Response(body, {
+                status: 503,
+                headers: { 'content-type': 'text/html' },
+            }),
+        );
+
+        await expect(dictionaryApi.listLanguages()).rejects.toMatchObject({
+            status: 503,
+            detail: { code: 'service_unavailable' },
+        });
+
+        expect(pull).not.toHaveBeenCalled();
     });
 
     it('uses no-store authenticated owner requests and validates responses', async () => {
@@ -30,13 +74,16 @@ describe('dictionary API', () => {
             }),
         ).resolves.toEqual({ data: [], nextCursor: null });
 
-        const [url, init] = vi.mocked(fetch).mock.calls[0]!;
-        expect(String(url)).toContain(
-            '/dictionaries?lifecycle=active&limit=25',
-        );
+        const generatedRequest = generatedRequestAt(0);
+        const url = new URL(generatedRequest.url);
+        expect(url.pathname).toBe('/api/dictionaries');
+        expect(Object.fromEntries(url.searchParams)).toEqual({
+            lifecycle: 'active',
+            limit: '25',
+        });
 
-        expect(init?.cache).toBe('no-store');
-        expect(new Headers(init?.headers).get('authorization')).toBe(
+        expect(generatedRequest.cache).toBe('no-store');
+        expect(generatedRequest.headers.get('authorization')).toBe(
             'Bearer owner-token',
         );
     });
@@ -60,17 +107,16 @@ describe('dictionary API', () => {
             dictionaryApi.readSharedDictionary('share-locator-1234', shareKey),
         ).rejects.toBeInstanceOf(DictionaryApiError);
 
-        const [url, init] = vi.mocked(fetch).mock.calls[0]!;
-        expect(String(url)).toBe(
+        const request = generatedRequestAt(0);
+        const url = new URL(request.url);
+        expect(url.pathname + url.search).toBe(
             '/api/shared/dictionaries/share-locator-1234?limit=25',
         );
 
-        expect(String(url)).not.toContain(shareKey);
-        expect(new Headers(init?.headers).get('x-languon-share-key')).toBe(
-            shareKey,
-        );
+        expect(request.url).not.toContain(shareKey);
+        expect(request.headers.get('x-languon-share-key')).toBe(shareKey);
 
-        expect(new Headers(init?.headers).get('authorization')).toBeNull();
+        expect(request.headers.get('authorization')).toBeNull();
     });
 
     it('rejects schema-invalid successful payloads', async () => {
@@ -117,20 +163,20 @@ describe('dictionary API', () => {
             'deletion-key',
         );
 
-        expect(String(vi.mocked(fetch).mock.calls[0]?.[0])).toContain(
-            '/dictionary-deletions/preview',
+        expect(new URL(generatedRequestAt(0).url).pathname).toBe(
+            '/api/dictionary-deletions/preview',
         );
 
-        const [url, init] = vi.mocked(fetch).mock.calls[1]!;
-        expect(String(url)).toContain(
-            `/dictionaries/${dictionaryId}/card-deletions`,
+        const generatedRequest = generatedRequestAt(1);
+        expect(new URL(generatedRequest.url).pathname).toBe(
+            `/api/dictionaries/${dictionaryId}/card-deletions`,
         );
 
-        expect(new Headers(init?.headers).get('idempotency-key')).toBe(
+        expect(generatedRequest.headers.get('idempotency-key')).toBe(
             'deletion-key',
         );
 
-        expect(JSON.parse(String(init?.body))).toEqual({
+        expect(await generatedRequest.json()).toEqual({
             expectedDictionaryVersion: 5,
             scope: {
                 kind: 'selected',
@@ -191,29 +237,29 @@ describe('dictionary API', () => {
         ).rejects.toMatchObject({ status: 502 });
 
         expect(
-            String(vi.mocked(fetch).mock.calls[0]?.[0]).endsWith(
+            generatedRequestAt(0).url.endsWith(
                 '/dictionary-generation-capabilities',
             ),
         ).toBe(true);
 
         expect(
-            String(vi.mocked(fetch).mock.calls[1]?.[0]).endsWith(
+            generatedRequestAt(1).url.endsWith(
                 '/dictionaries/10000000-0000-4000-8000-000000000001/cards/20000000-0000-4000-8000-000000000001/generations/latest',
             ),
         ).toBe(true);
 
-        const [enqueueUrl, enqueueInit] = vi.mocked(fetch).mock.calls[2]!;
+        const enqueueRequest = generatedRequestAt(2);
         expect(
-            String(enqueueUrl).endsWith(
+            enqueueRequest.url.endsWith(
                 '/dictionaries/10000000-0000-4000-8000-000000000001/cards/20000000-0000-4000-8000-000000000001/generations',
             ),
         ).toBe(true);
 
-        expect(new Headers(enqueueInit?.headers).get('idempotency-key')).toBe(
+        expect(enqueueRequest.headers.get('idempotency-key')).toBe(
             'generation-idempotency-key',
         );
 
-        expect(JSON.parse(String(enqueueInit?.body))).toEqual(
+        expect(await enqueueRequest.json()).toEqual(
             expect.objectContaining({ instruction: 'keep the art context' }),
         );
 
@@ -231,16 +277,16 @@ describe('dictionary API', () => {
             ),
         ).rejects.toMatchObject({ status: 502 });
 
-        const [batchUrl, batchInit] = vi.mocked(fetch).mock.calls[3]!;
-        expect(String(batchUrl)).toContain(
+        const batchRequest = generatedRequestAt(3);
+        expect(batchRequest.url).toContain(
             '/dictionaries/10000000-0000-4000-8000-000000000001/batch-generations',
         );
 
-        expect(new Headers(batchInit?.headers).get('idempotency-key')).toBe(
+        expect(batchRequest.headers.get('idempotency-key')).toBe(
             'batch-idempotency-key',
         );
 
-        expect(JSON.parse(String(batchInit?.body))).toEqual(
+        expect(await batchRequest.json()).toEqual(
             expect.objectContaining({
                 context: 'legal vocabulary',
                 text: 'term one\nterm two',
@@ -260,16 +306,16 @@ describe('dictionary API', () => {
             ),
         ).rejects.toMatchObject({ status: 502 });
 
-        const [retryUrl, retryInit] = vi.mocked(fetch).mock.calls[4]!;
-        expect(String(retryUrl)).toContain(
+        const retryRequest = generatedRequestAt(4);
+        expect(retryRequest.url).toContain(
             '/dictionary-generation-jobs/30000000-0000-4000-8000-000000000001/retry-pasted-terms',
         );
 
-        expect(new Headers(retryInit?.headers).get('idempotency-key')).toBe(
+        expect(retryRequest.headers.get('idempotency-key')).toBe(
             'batch-retry-key',
         );
 
-        expect(JSON.parse(String(retryInit?.body))).toMatchObject({
+        expect(await retryRequest.json()).toMatchObject({
             rowIndexes: [4, 1],
         });
     });
@@ -352,35 +398,35 @@ describe('dictionary API', () => {
             ),
         ).rejects.toMatchObject({ status: 502 });
 
-        const [enqueueUrl, enqueueInit] = vi.mocked(fetch).mock.calls[0]!;
-        expect(String(enqueueUrl)).toContain(
+        const enqueueRequest = generatedRequestAt(0);
+        expect(enqueueRequest.url).toContain(
             '/dictionaries/10000000-0000-4000-8000-000000000001/card-authoring-generations',
         );
 
-        expect(new Headers(enqueueInit?.headers).get('idempotency-key')).toBe(
+        expect(enqueueRequest.headers.get('idempotency-key')).toBe(
             'authoring-key',
         );
 
-        expect(JSON.parse(String(enqueueInit?.body)).source).toBe('medium');
-        const [successorUrl, successorInit] = vi.mocked(fetch).mock.calls[1]!;
-        expect(String(successorUrl)).toContain(
+        expect((await enqueueRequest.json()).source).toBe('medium');
+        const successorRequest = generatedRequestAt(1);
+        expect(successorRequest.url).toContain(
             '/dictionary-generation-jobs/30000000-0000-4000-8000-000000000001/regenerate-card-authoring',
         );
 
-        expect(new Headers(successorInit?.headers).get('idempotency-key')).toBe(
+        expect(successorRequest.headers.get('idempotency-key')).toBe(
             'successor-key',
         );
 
-        const [updateUrl, updateInit] = vi.mocked(fetch).mock.calls[2]!;
-        expect(String(updateUrl)).toContain(
+        const updateRequest = generatedRequestAt(2);
+        expect(updateRequest.url).toContain(
             '/dictionaries/10000000-0000-4000-8000-000000000001/cards/20000000-0000-4000-8000-000000000001/card-authoring-generations',
         );
 
-        expect(new Headers(updateInit?.headers).get('idempotency-key')).toBe(
+        expect(updateRequest.headers.get('idempotency-key')).toBe(
             'authoring-update-key',
         );
 
-        expect(JSON.parse(String(updateInit?.body))).toMatchObject({
+        expect(await updateRequest.json()).toMatchObject({
             expectedCardVersion: 4,
             format: 'card-authoring:v2',
             scope: { field: 'source', kind: 'field' },
@@ -403,18 +449,18 @@ describe('dictionary API', () => {
             dictionaryApi.discardGenerationJob('owner-token', reviewJobId),
         ).rejects.toMatchObject({ status: 502 });
 
-        const [cancelUrl, cancelInit] = vi.mocked(fetch).mock.calls[0]!;
-        expect(String(cancelUrl)).toContain(
+        const cancelRequest = generatedRequestAt(0);
+        expect(cancelRequest.url).toContain(
             `/dictionary-generation-jobs/${activeJobId}/cancel`,
         );
 
-        expect(cancelInit?.method).toBe('POST');
-        const [discardUrl, discardInit] = vi.mocked(fetch).mock.calls[1]!;
-        expect(String(discardUrl)).toContain(
+        expect(cancelRequest.method).toBe('POST');
+        const discardRequest = generatedRequestAt(1);
+        expect(discardRequest.url).toContain(
             `/dictionary-generation-jobs/${reviewJobId}/discard`,
         );
 
-        expect(discardInit?.method).toBe('POST');
+        expect(discardRequest.method).toBe('POST');
     });
 
     it('puts document bytes only to the signed URL with the exact required headers', async () => {
@@ -527,26 +573,24 @@ describe('dictionary API', () => {
 
         expect(exported.filename).toBe('dictionary-quizlet.txt');
         expect(await exported.response.text()).toBe('source\ttranslation\n');
-        expect(String(vi.mocked(fetch).mock.calls[0]?.[0])).toContain(
-            '/dictionary-imports/preview',
+        expect(new URL(generatedRequestAt(0).url).pathname).toBe(
+            '/api/dictionary-imports/preview',
         );
 
-        expect(String(vi.mocked(fetch).mock.calls[1]?.[0])).toContain(
-            '/dictionary-imports',
+        const importRequest = generatedRequestAt(1);
+        expect(new URL(importRequest.url).pathname).toBe(
+            '/api/dictionary-imports',
         );
 
-        expect(
-            new Headers(vi.mocked(fetch).mock.calls[1]?.[1]?.headers).get(
-                'idempotency-key',
-            ),
-        ).toBe('import-idempotency-key');
-
-        expect(String(vi.mocked(fetch).mock.calls[2]?.[0])).toContain(
-            '/retry-import-pairs',
+        expect(importRequest.headers.get('idempotency-key')).toBe(
+            'import-idempotency-key',
         );
 
-        expect(String(vi.mocked(fetch).mock.calls[3]?.[0])).toContain(
-            '/export?format=quizlet-text',
+        expect(generatedRequestAt(2).url).toContain('/retry-import-pairs');
+
+        const exportUrl = new URL(generatedRequestAt(3).url);
+        expect(exportUrl.pathname + exportUrl.search).toBe(
+            '/api/dictionaries/10000000-0000-4000-8000-000000000001/export?format=quizlet-text',
         );
     });
 
@@ -616,9 +660,7 @@ describe('dictionary API', () => {
             ),
         ).rejects.toMatchObject({ status: 502 });
 
-        expect(
-            JSON.parse(String(vi.mocked(fetch).mock.calls[1]![1]?.body)),
-        ).toEqual({});
+        expect(await generatedRequestAt(1).json()).toEqual({});
     });
 
     it('authorizes document upload with a payload-bound idempotency key', async () => {
@@ -640,16 +682,16 @@ describe('dictionary API', () => {
             ),
         ).rejects.toMatchObject({ status: 502 });
 
-        const [url, init] = vi.mocked(fetch).mock.calls[0]!;
-        expect(String(url)).toContain(
+        const request = generatedRequestAt(0);
+        expect(request.url).toContain(
             '/dictionaries/10000000-0000-4000-8000-000000000001/document-uploads',
         );
 
-        expect(new Headers(init?.headers).get('idempotency-key')).toBe(
+        expect(request.headers.get('idempotency-key')).toBe(
             'document-upload-idempotency-key',
         );
 
-        expect(JSON.parse(String(init?.body))).toEqual({
+        expect(await request.json()).toEqual({
             expectedDictionaryVersion: 3,
             expectedSettingsVersion: 2,
             instruction: 'legal context',
@@ -675,16 +717,16 @@ describe('dictionary API', () => {
             ),
         ).rejects.toMatchObject({ status: 502 });
 
-        const [url, init] = vi.mocked(fetch).mock.calls[0]!;
-        expect(String(url)).toContain(
+        const request = generatedRequestAt(0);
+        expect(request.url).toContain(
             '/dictionary-generation-jobs/30000000-0000-4000-8000-000000000001/retry-document-terms',
         );
 
-        expect(new Headers(init?.headers).get('idempotency-key')).toBe(
+        expect(request.headers.get('idempotency-key')).toBe(
             'document-retry-key',
         );
 
-        expect(JSON.parse(String(init?.body))).toMatchObject({
+        expect(await request.json()).toMatchObject({
             rowIndexes: [4, 1],
         });
     });

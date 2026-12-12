@@ -1,15 +1,14 @@
+import { typeSpecRoute } from '../../../../interface/http/typespec-route';
 import {
     createModuleApp,
     bearerToken,
     assertRequestOrigin,
 } from '../../../../interface/http/module-app';
 import { randomUUID } from 'node:crypto';
-import { createRoute } from '@hono/zod-openapi';
+
 import {
-    AdminErrorResponseSchema,
     TextAiRoutingPublishRequestSchema,
     TextAiRoutingDisableRequestSchema,
-    TextAiRoutingResponseSchema,
 } from '@languon/contracts';
 import type { TextAiRoutingStore } from '../../application/text-ai-routing-store';
 import {
@@ -68,65 +67,31 @@ export function createTextAiRoutingRoutes(options: {
         return c.json(mapped.response(randomUUID()), mapped.status);
     });
 
-    const errors = Object.fromEntries(
-        [400, 401, 403, 409].map((status) => [
-            status,
+    app.openapi(typeSpecRoute(app, 'getAdminAiRouting', {}), async (c) => {
+        await options.administration.authorizeOperation(
+            bearerToken(c, options.policy),
+            randomUUID(),
+        );
+
+        return c.json(
             {
-                description: 'Routing request rejected.',
-                content: {
-                    'application/json': { schema: AdminErrorResponseSchema },
-                },
+                revision: await options.store.current(),
+                catalog: await options.store.catalog(),
             },
-        ]),
-    );
-    const response = {
-        description: 'Current immutable routing revision.',
-        content: {
-            'application/json': { schema: TextAiRoutingResponseSchema },
-        },
-    };
+            200,
+        );
+    });
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/admin/ai/routing',
-            tags: ['Administration'],
-            security: [{ bearerAuth: [] }],
-            responses: { 200: response, ...errors },
-        }),
-        async (c) => {
-            await options.administration.authorizeOperation(
-                bearerToken(c, options.policy),
-                randomUUID(),
-            );
-
-            return c.json(
-                {
-                    revision: await options.store.current(),
-                    catalog: await options.store.catalog(),
-                },
-                200,
-            );
-        },
-    );
-
-    app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/admin/ai/routing',
-            tags: ['Administration'],
-            security: [{ bearerAuth: [] }],
-            request: {
-                body: {
-                    required: true,
-                    content: {
-                        'application/json': {
-                            schema: TextAiRoutingPublishRequestSchema,
-                        },
+        typeSpecRoute(app, 'publishAdminAiRouting', {
+            body: {
+                required: true,
+                content: {
+                    'application/json': {
+                        schema: TextAiRoutingPublishRequestSchema,
                     },
                 },
             },
-            responses: { 200: response, ...errors },
         }),
         async (c) => {
             assertRequestOrigin(c, options.policy);
@@ -152,22 +117,15 @@ export function createTextAiRoutingRoutes(options: {
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/admin/ai/routing/disable',
-            tags: ['Administration'],
-            security: [{ bearerAuth: [] }],
-            request: {
-                body: {
-                    required: true,
-                    content: {
-                        'application/json': {
-                            schema: TextAiRoutingDisableRequestSchema,
-                        },
+        typeSpecRoute(app, 'disableAdminAiRoute', {
+            body: {
+                required: true,
+                content: {
+                    'application/json': {
+                        schema: TextAiRoutingDisableRequestSchema,
                     },
                 },
             },
-            responses: { 200: response, ...errors },
         }),
         async (c) => {
             assertRequestOrigin(c, options.policy);

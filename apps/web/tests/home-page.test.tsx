@@ -1,3 +1,4 @@
+import { stubApiFetch } from './stub-api-fetch';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -47,7 +48,7 @@ describe('home dashboard', () => {
         'renders the real localized guest heading in %s without private actions',
         (locale) => {
             const fetcher = vi.fn();
-            vi.stubGlobal('fetch', fetcher);
+            stubApiFetch(fetcher);
             renderHome(locale);
             expect(
                 screen.getByRole('heading', {
@@ -93,7 +94,7 @@ describe('home dashboard', () => {
             );
         });
 
-        vi.stubGlobal('fetch', fetcher);
+        stubApiFetch(fetcher);
         renderHome();
         expect(
             screen.getByRole('heading', {

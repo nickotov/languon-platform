@@ -13,6 +13,12 @@ import { adminRefreshCoordinator } from '../src/shared/auth/admin-refresh-coordi
 import { adminAuthProvider } from '../src/shared/auth/admin-auth-provider';
 import { adminI18nProvider } from '../src/shared/i18n/admin-i18n-provider';
 
+function requestUrl(input: Parameters<typeof fetch>[0]) {
+    return input instanceof Request
+        ? new URL(input.url).pathname + new URL(input.url).search
+        : String(input);
+}
+
 afterEach(() => {
     accessTokenStore.clear();
     vi.unstubAllGlobals();
@@ -101,7 +107,16 @@ describe('admin API boundary', () => {
             'Bearer aaa.bbb.ccc',
         );
 
-        expect(refresh?.[0]).toBe('/api/admin/auth/refresh');
+        expect(refresh?.[0]).toBeInstanceOf(Request);
+        const refreshRequest = refresh?.[0] as Request;
+        expect(new URL(refreshRequest.url).pathname).toBe(
+            '/api/admin/auth/refresh',
+        );
+
+        expect(refreshRequest.method).toBe('POST');
+        expect(refreshRequest.credentials).toBe('include');
+        expect(refreshRequest.headers.has('authorization')).toBe(false);
+        expect(await refreshRequest.json()).toEqual({});
         const request = replay?.[0] as Request;
         expect(request.url).toBe(
             new URL('/api/admin/me', window.location.origin).href,
@@ -178,6 +193,7 @@ describe('admin API boundary', () => {
                 adminRefreshCoordinator.publishSignedOut();
             }
 
+            await vi.waitFor(() => expect(finish).toBeTypeOf('function'));
             finish(
                 jsonResponse(
                     {
@@ -231,7 +247,7 @@ describe('admin API boundary', () => {
     it('prevents a mutation retry when the cookie refresh yields a different owner', async () => {
         adminRefreshCoordinator.publishAuthenticated(authenticationResponse());
         const fetchMock = vi.fn(async (url: RequestInfo | URL) =>
-            String(url).endsWith('/refresh')
+            requestUrl(url).endsWith('/refresh')
                 ? jsonResponse(otherOwnerSession())
                 : jsonResponse(
                       {
@@ -285,11 +301,11 @@ describe('admin API boundary', () => {
     it('coordinates preflight refresh for concurrent reads and audio previews', async () => {
         const fetchMock = vi.fn(
             async (input: RequestInfo | URL, _init?: RequestInit) => {
-                if (String(input).endsWith('/admin/auth/refresh')) {
+                if (requestUrl(input).endsWith('/admin/auth/refresh')) {
                     return jsonResponse(authenticationResponse());
                 }
 
-                if (String(input).endsWith('/content')) {
+                if (requestUrl(input).endsWith('/content')) {
                     return new Response(new Uint8Array([1, 2]), {
                         headers: { 'Content-Type': 'audio/mpeg' },
                     });
@@ -321,14 +337,15 @@ describe('admin API boundary', () => {
         expect(audio.type).toBe('audio/mpeg');
         expect(
             fetchMock.mock.calls.filter(([url]) =>
-                String(url).endsWith('/admin/auth/refresh'),
+                requestUrl(url).endsWith('/admin/auth/refresh'),
             ),
         ).toHaveLength(1);
 
-        for (const [, init] of fetchMock.mock.calls.slice(1)) {
-            expect(init).toMatchObject({
-                headers: { Authorization: 'Bearer aaa.bbb.ccc' },
-            });
+        for (const [input] of fetchMock.mock.calls.slice(1)) {
+            expect(input).toBeInstanceOf(Request);
+            expect((input as Request).headers.get('authorization')).toBe(
+                'Bearer aaa.bbb.ccc',
+            );
         }
     });
 
@@ -344,15 +361,22 @@ describe('admin API boundary', () => {
         });
         const fetchMock = vi.fn(
             async (input: RequestInfo | URL, init?: RequestInit) => {
-                if (String(input).endsWith('/admin/auth/refresh')) {
+                if (requestUrl(input).endsWith('/admin/auth/refresh')) {
                     beginRefresh();
                     await Promise.race([
                         pendingRefresh,
                         new Promise<never>((_resolve, reject) => {
-                            init?.signal?.addEventListener(
+                            (input instanceof Request
+                                ? input.signal
+                                : init?.signal
+                            )?.addEventListener(
                                 'abort',
                                 () => {
-                                    reject(init.signal?.reason);
+                                    reject(
+                                        input instanceof Request
+                                            ? input.signal.reason
+                                            : init?.signal?.reason,
+                                    );
                                 },
                                 { once: true },
                             );
@@ -362,7 +386,10 @@ describe('admin API boundary', () => {
                     return jsonResponse(authenticationResponse());
                 }
 
-                init?.signal?.throwIfAborted();
+                (input instanceof Request
+                    ? input.signal
+                    : init?.signal
+                )?.throwIfAborted();
 
                 return jsonResponse({
                     data: [],
@@ -403,7 +430,7 @@ describe('admin API boundary', () => {
         expect(accessTokenStore.get()).toBe('aaa.bbb.ccc');
         expect(
             fetchMock.mock.calls.filter(([url]) =>
-                String(url).endsWith('/admin/auth/refresh'),
+                requestUrl(url).endsWith('/admin/auth/refresh'),
             ),
         ).toHaveLength(1);
     });
@@ -449,15 +476,19 @@ describe('admin API boundary', () => {
         const calls: string[] = [];
         const fetchMock = vi.fn(
             async (input: RequestInfo | URL, init?: RequestInit) => {
-                if (String(input).endsWith('/admin/auth/refresh')) {
+                if (requestUrl(input).endsWith('/admin/auth/refresh')) {
                     calls.push('refresh');
 
                     return jsonResponse(authenticationResponse());
                 }
 
-                const headers = init?.headers as Record<string, string>;
-                calls.push(headers.Authorization!);
-                if (headers.Authorization === 'Bearer expired-token') {
+                const headers =
+                    input instanceof Request
+                        ? input.headers
+                        : new Headers(init?.headers);
+
+                calls.push(headers.get('authorization')!);
+                if (headers.get('authorization') === 'Bearer expired-token') {
                     return jsonResponse(
                         {
                             error: {
@@ -512,12 +543,16 @@ describe('admin API boundary', () => {
         };
         const fetchMock = vi.fn(
             async (input: RequestInfo | URL, init?: RequestInit) => {
-                if (String(input).endsWith('/admin/auth/refresh')) {
+                if (requestUrl(input).endsWith('/admin/auth/refresh')) {
                     return jsonResponse(authenticationResponse());
                 }
 
-                const headers = init?.headers as Record<string, string>;
-                if (headers.Authorization === 'Bearer expired-token') {
+                const headers =
+                    input instanceof Request
+                        ? input.headers
+                        : new Headers(init?.headers);
+
+                if (headers.get('authorization') === 'Bearer expired-token') {
                     return jsonResponse(
                         {
                             error: {
@@ -549,7 +584,9 @@ describe('admin API boundary', () => {
         ).resolves.toEqual(settings);
 
         expect(
-            fetchMock.mock.calls.map(([url]) => String(url).split('/').pop()),
+            fetchMock.mock.calls.map(([url]) =>
+                requestUrl(url).split('/').pop(),
+            ),
         ).toEqual(['refresh', 'accounting-settings']);
     });
 
@@ -605,13 +642,17 @@ describe('admin API boundary', () => {
     it('coordinates one refresh and retries concurrent expired-token requests once', async () => {
         const fetchMock = vi.fn(
             async (input: RequestInfo | URL, init?: RequestInit) => {
-                const url = String(input);
-                const headers = init?.headers as Record<string, string>;
+                const url = requestUrl(input);
+                const headers =
+                    input instanceof Request
+                        ? input.headers
+                        : new Headers(init?.headers);
+
                 if (url.endsWith('/admin/auth/refresh')) {
                     return jsonResponse(authenticationResponse());
                 }
 
-                if (headers.Authorization === 'Bearer expired-token') {
+                if (headers.get('authorization') === 'Bearer expired-token') {
                     return jsonResponse(
                         {
                             error: {
@@ -643,7 +684,7 @@ describe('admin API boundary', () => {
 
         expect(
             fetchMock.mock.calls.filter(([input]) =>
-                String(input).endsWith('/admin/auth/refresh'),
+                requestUrl(input).endsWith('/admin/auth/refresh'),
             ),
         ).toHaveLength(1);
 
@@ -653,13 +694,17 @@ describe('admin API boundary', () => {
     it('refreshes and retries a compatibility 403 authentication-required response', async () => {
         const fetchMock = vi.fn(
             async (input: RequestInfo | URL, init?: RequestInit) => {
-                const url = String(input);
-                const headers = init?.headers as Record<string, string>;
+                const url = requestUrl(input);
+                const headers =
+                    input instanceof Request
+                        ? input.headers
+                        : new Headers(init?.headers);
+
                 if (url.endsWith('/admin/auth/refresh')) {
                     return jsonResponse(authenticationResponse());
                 }
 
-                if (headers.Authorization === 'Bearer expired-token') {
+                if (headers.get('authorization') === 'Bearer expired-token') {
                     return jsonResponse(
                         {
                             error: {
@@ -690,7 +735,7 @@ describe('admin API boundary', () => {
 
         expect(
             fetchMock.mock.calls.filter(([input]) =>
-                String(input).endsWith('/admin/auth/refresh'),
+                requestUrl(input).endsWith('/admin/auth/refresh'),
             ),
         ).toHaveLength(1);
 
@@ -728,13 +773,17 @@ describe('admin API boundary', () => {
         const userId = '0198c600-52bb-7e53-8ac3-3102668e32ab';
         const fetchMock = vi.fn(
             async (input: RequestInfo | URL, init?: RequestInit) => {
-                const url = String(input);
-                const headers = init?.headers as Record<string, string>;
+                const url = requestUrl(input);
+                const headers =
+                    input instanceof Request
+                        ? input.headers
+                        : new Headers(init?.headers);
+
                 if (url.endsWith('/admin/auth/refresh')) {
                     return jsonResponse(authenticationResponse());
                 }
 
-                if (headers.Authorization === 'Bearer expired-token') {
+                if (headers.get('authorization') === 'Bearer expired-token') {
                     return jsonResponse(
                         {
                             error: {
@@ -778,7 +827,7 @@ describe('admin API boundary', () => {
 
         expect(
             fetchMock.mock.calls.filter(([input]) =>
-                String(input).endsWith('/admin/auth/refresh'),
+                requestUrl(input).endsWith('/admin/auth/refresh'),
             ),
         ).toHaveLength(1);
     });
@@ -803,16 +852,14 @@ describe('admin API boundary', () => {
 
         await adminApi.users({ page: 2, pageSize: 10, status: 'disabled' });
 
-        expect(fetchMock).toHaveBeenCalledWith(
-            expect.stringMatching(
-                /\/admin\/users\?page=2&pageSize=10&status=disabled$/,
-            ),
-            expect.objectContaining({
-                credentials: 'include',
-                headers: expect.objectContaining({
-                    Authorization: 'Bearer admin-access-token',
-                }),
-            }),
+        const request = fetchMock.mock.calls[0]?.[0] as Request;
+        expect(request.url).toMatch(
+            /\/admin\/users\?page=2&pageSize=10&status=disabled$/,
+        );
+
+        expect(request.credentials).toBe('include');
+        expect(request.headers.get('authorization')).toBe(
+            'Bearer admin-access-token',
         );
     });
 
@@ -885,16 +932,13 @@ describe('admin API boundary', () => {
             ),
         ).resolves.toMatchObject({ user: { status: 'active', version: 4 } });
 
-        expect(fetchMock).toHaveBeenCalledWith(
-            expect.stringMatching(/\/admin\/users\/[^/]+\/deletion\/cancel$/),
-            expect.objectContaining({
-                body: JSON.stringify({
-                    expectedVersion: 3,
-                    reason: 'Support confirmed account restoration',
-                }),
-                method: 'POST',
-            }),
-        );
+        const request = fetchMock.mock.calls[0]?.[0] as Request;
+        expect(request.url).toMatch(/\/admin\/users\/[^/]+\/deletion\/cancel$/);
+        expect(request.method).toBe('POST');
+        expect(await request.json()).toEqual({
+            expectedVersion: 3,
+            reason: 'Support confirmed account restoration',
+        });
     });
 
     it('loads and updates AI settings through the protected admin boundary', async () => {
@@ -952,16 +996,10 @@ describe('admin API boundary', () => {
             }),
         ).resolves.toEqual(settings);
 
-        expect(fetchMock).toHaveBeenLastCalledWith(
-            expect.stringMatching(/\/admin\/ai-settings$/),
-            expect.objectContaining({
-                body: expect.any(String),
-                method: 'PATCH',
-            }),
-        );
-
-        const request = fetchMock.mock.lastCall?.[1] as RequestInit;
-        expect(JSON.parse(String(request.body))).toEqual({
+        const request = fetchMock.mock.lastCall?.[0] as Request;
+        expect(request.url).toMatch(/\/admin\/ai-settings$/);
+        expect(request.method).toBe('PATCH');
+        expect(await request.json()).toEqual({
             activeProvider: 'deepseek',
             defaultModel: 'deepseek-flash',
             enabledModels: ['deepseek-flash'],
@@ -998,17 +1036,17 @@ describe('admin API boundary', () => {
             reason: 'Correct duplicate support grant',
         });
 
-        expect(String(fetchMock.mock.calls[0]?.[0])).toMatch(
+        expect((fetchMock.mock.calls[0]?.[0] as Request).url).toMatch(
             /\/admin\/users\/[^/]+\/ai-credits\?page=2&pageSize=10$/,
         );
 
-        expect(fetchMock.mock.calls[1]?.[1]).toEqual(
+        expect(fetchMock.mock.calls[1]?.[0]).toEqual(
             expect.objectContaining({ method: 'PATCH' }),
         );
 
-        const adjustmentRequest = fetchMock.mock.calls[2]?.[1] as RequestInit;
+        const adjustmentRequest = fetchMock.mock.calls[2]?.[0] as Request;
         expect(adjustmentRequest.method).toBe('POST');
-        expect(JSON.parse(String(adjustmentRequest.body))).toEqual({
+        expect(await adjustmentRequest.json()).toEqual({
             amountCredits: -250,
             expectedVersion: 3,
             expiresAt: null,

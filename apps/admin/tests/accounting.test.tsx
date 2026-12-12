@@ -181,9 +181,9 @@ describe('accounting administration', () => {
             reason: 'Await economic calibration',
         });
 
-        expect(fetcher.mock.calls[0]?.[1]?.method).toBe('PATCH');
+        expect((fetcher.mock.calls[0]?.[0] as Request).method).toBe('PATCH');
         expect(
-            JSON.parse(String(fetcher.mock.calls[0]?.[1]?.body)),
+            await (fetcher.mock.calls[0]?.[0] as Request).json(),
         ).toMatchObject({
             expectedVersion: 1,
             defaultMaxCreditsPerAction: null,
@@ -292,12 +292,12 @@ describe('accounting administration', () => {
         expect(fetcher).toHaveBeenCalledTimes(1);
         await adminApi.recordAccounting(body);
         expect(fetcher).toHaveBeenCalledTimes(2);
-        expect(fetcher.mock.calls[0]?.[1]?.body).toBe(
-            fetcher.mock.calls[1]?.[1]?.body,
+        expect(await (fetcher.mock.calls[0]?.[0] as Request).text()).toBe(
+            await (fetcher.mock.calls[1]?.[0] as Request).clone().text(),
         );
 
         expect(
-            JSON.parse(String(fetcher.mock.calls[1]?.[1]?.body)),
+            await (fetcher.mock.calls[1]?.[0] as Request).json(),
         ).toMatchObject({
             amountUsd: '0.000123',
             credits: '0.125',

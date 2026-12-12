@@ -7,6 +7,7 @@ import {
 import { reduceConversationEvent } from '../src/fsd/entities/conversation/lib/reduce-event';
 import { DurableMessageProjection } from '../src/fsd/entities/conversation/lib/durable-message-projection';
 import { lessonRun } from './lesson-run-fixture';
+import { lessonRunsApi } from '../src/fsd/features/lesson-generation/api/lesson-runs-api';
 import { afterEach, expect, it, vi } from 'vitest';
 import {
     ConversationDetailSchema,
@@ -19,6 +20,17 @@ import {
 
 const id = 'a6e3a080-82b5-4cc6-ab7f-610517abb087';
 const date = '2026-10-19T10:00:00.000Z';
+
+it('validates a lesson run ID before invoking session recovery', () => {
+    const requestWithSession = vi.fn();
+
+    expect(() =>
+        lessonRunsApi.detail(requestWithSession, id, 'invalid'),
+    ).toThrow();
+
+    expect(requestWithSession).not.toHaveBeenCalled();
+});
+
 const detail = ConversationDetailSchema.parse({
     conversation: {
         id,

@@ -1,3 +1,4 @@
+import { typeSpecRoute } from '../../../../interface/http/typespec-route';
 import {
     learningTargetGuard,
     type AuthenticateLearner,
@@ -5,27 +6,18 @@ import {
 import { createModuleApp } from '../../../../interface/http/module-app';
 import { randomUUID } from 'node:crypto';
 import type { OpenAPIHono } from '@hono/zod-openapi';
-import { createRoute, z } from '@hono/zod-openapi';
+import { z } from '@hono/zod-openapi';
 import {
     DictionaryIdParamsSchema,
     DictionaryShareKeyHeadersSchema,
     SharedDictionaryParamsSchema,
     FlashcardAttemptRequestSchema,
-    FlashcardAttemptResponseSchema,
     FlashcardItemsRequestSchema,
-    FlashcardItemsResponseSchema,
-    FlashcardPreferencesSchema,
     FlashcardPreferencesPutRequestSchema,
     FlashcardPrepareRequestSchema,
-    FlashcardPrepareResponseSchema,
-    FlashcardProgressResponseSchema,
     FlashcardUndoRequestSchema,
-    FlashcardUndoResponseSchema,
-    LearningCapabilitiesResponseSchema,
     LearningEntriesQuerySchema,
-    LearningEntriesResponseSchema,
     LearningErrorCodeSchema,
-    LearningErrorResponseSchema,
     type LearningErrorCode,
 } from '@languon/contracts';
 import { bodyLimit } from 'hono/body-limit';
@@ -44,24 +36,11 @@ import {
 } from '../../domain/errors';
 import type { LearningService } from '../../application/learning-service';
 
-const json = (schema: z.ZodType, description: string) => ({
-    content: { 'application/json': { schema } },
-    description,
-});
 const body = (schema: z.ZodType) => ({
     content: { 'application/json': { schema } },
     required: true,
 });
-const errors = {
-    400: json(LearningErrorResponseSchema, 'Invalid request'),
-    401: json(LearningErrorResponseSchema, 'Authentication required'),
-    404: json(LearningErrorResponseSchema, 'Not found'),
-    409: json(LearningErrorResponseSchema, 'Conflict'),
-    413: json(LearningErrorResponseSchema, 'Body too large'),
-    429: json(LearningErrorResponseSchema, 'Rate limited'),
-    500: json(LearningErrorResponseSchema, 'Unexpected failure'),
-    503: json(LearningErrorResponseSchema, 'Unavailable'),
-} as const;
+
 const correlation = (context: Context) => {
     const candidate = context.req.header('X-Correlation-ID');
 
@@ -234,22 +213,11 @@ export function createLearningRoutes({
         return context.body(null, 204);
     });
 
-    app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/learning/capabilities',
-            responses: {
-                200: json(
-                    LearningCapabilitiesResponseSchema,
-                    'Available learning modes',
-                ),
-                ...errors,
-            },
-        }),
-        (context) => context.json(service.capabilities(), 200),
+    app.openapi(typeSpecRoute(app, 'getLearningCapabilities', {}), (context) =>
+        context.json(service.capabilities(), 200),
     );
 
-    const register = (prefix: string, params: z.ZodObject, shared: boolean) => {
+    const register = (params: z.ZodObject, shared: boolean) => {
         const request = {
             params,
             ...(shared ? { headers: DictionaryShareKeyHeadersSchema } : {}),
@@ -261,24 +229,15 @@ export function createLearningRoutes({
             shared,
         );
         const metadata = (context: Context) => requestMetadata(context, policy);
-        const security = shared
-            ? [{}, { bearerAuth: [] as string[] }]
-            : [{ bearerAuth: [] as string[] }];
 
         app.openapi(
-            createRoute({
-                method: 'get',
-                path: `${prefix}/entries`,
-                security,
-                request: { ...request, query: LearningEntriesQuerySchema },
-                responses: {
-                    200: json(
-                        LearningEntriesResponseSchema,
-                        'Active entry previews',
-                    ),
-                    ...errors,
-                },
-            }),
+            typeSpecRoute(
+                app,
+                shared
+                    ? 'listSharedLearningEntries'
+                    : 'listOwnerLearningEntries',
+                { ...request, query: LearningEntriesQuerySchema },
+            ),
             async (context) =>
                 context.json(
                     await service.listEntries(
@@ -291,19 +250,13 @@ export function createLearningRoutes({
         );
 
         app.openapi(
-            createRoute({
-                method: 'get',
-                path: `${prefix}/flashcards/preferences`,
-                security: [{ bearerAuth: [] as string[] }],
+            typeSpecRoute(
+                app,
+                shared
+                    ? 'getSharedFlashcardPreferences'
+                    : 'getOwnerFlashcardPreferences',
                 request,
-                responses: {
-                    200: json(
-                        FlashcardPreferencesSchema,
-                        'Saved settings or defaults',
-                    ),
-                    ...errors,
-                },
-            }),
+            ),
             async (context) =>
                 context.json(
                     await service.getPreferences(
@@ -315,19 +268,16 @@ export function createLearningRoutes({
         );
 
         app.openapi(
-            createRoute({
-                method: 'put',
-                path: `${prefix}/flashcards/preferences`,
-                security: [{ bearerAuth: [] as string[] }],
-                request: {
+            typeSpecRoute(
+                app,
+                shared
+                    ? 'saveSharedFlashcardPreferences'
+                    : 'saveOwnerFlashcardPreferences',
+                {
                     ...request,
                     body: body(FlashcardPreferencesPutRequestSchema),
                 },
-                responses: {
-                    200: json(FlashcardPreferencesSchema, 'Updated settings'),
-                    ...errors,
-                },
-            }),
+            ),
             async (context) =>
                 context.json(
                     await service.savePreferences(
@@ -342,22 +292,14 @@ export function createLearningRoutes({
         );
 
         app.openapi(
-            createRoute({
-                method: 'post',
-                path: `${prefix}/flashcards/prepare`,
-                security,
-                request: {
+            typeSpecRoute(
+                app,
+                shared ? 'prepareSharedFlashcards' : 'prepareOwnerFlashcards',
+                {
                     ...request,
                     body: body(FlashcardPrepareRequestSchema),
                 },
-                responses: {
-                    200: json(
-                        FlashcardPrepareResponseSchema,
-                        'Ordered eligible IDs',
-                    ),
-                    ...errors,
-                },
-            }),
+            ),
             async (context) =>
                 context.json(
                     await service.prepare(
@@ -372,22 +314,14 @@ export function createLearningRoutes({
         );
 
         app.openapi(
-            createRoute({
-                method: 'post',
-                path: `${prefix}/flashcards/items`,
-                security,
-                request: {
+            typeSpecRoute(
+                app,
+                shared ? 'getSharedFlashcardItems' : 'getOwnerFlashcardItems',
+                {
                     ...request,
                     body: body(FlashcardItemsRequestSchema),
                 },
-                responses: {
-                    200: json(
-                        FlashcardItemsResponseSchema,
-                        'Bounded projected content',
-                    ),
-                    ...errors,
-                },
-            }),
+            ),
             async (context) =>
                 context.json(
                     await service.items(
@@ -402,19 +336,13 @@ export function createLearningRoutes({
         );
 
         app.openapi(
-            createRoute({
-                method: 'get',
-                path: `${prefix}/flashcards/progress`,
-                security: [{ bearerAuth: [] as string[] }],
+            typeSpecRoute(
+                app,
+                shared
+                    ? 'getSharedFlashcardProgress'
+                    : 'getOwnerFlashcardProgress',
                 request,
-                responses: {
-                    200: json(
-                        FlashcardProgressResponseSchema,
-                        'Current active entry totals',
-                    ),
-                    ...errors,
-                },
-            }),
+            ),
             async (context) =>
                 context.json(
                     await service.progress(
@@ -426,22 +354,16 @@ export function createLearningRoutes({
         );
 
         app.openapi(
-            createRoute({
-                method: 'post',
-                path: `${prefix}/flashcards/attempts`,
-                security: [{ bearerAuth: [] as string[] }],
-                request: {
+            typeSpecRoute(
+                app,
+                shared
+                    ? 'submitSharedFlashcardAttempt'
+                    : 'submitOwnerFlashcardAttempt',
+                {
                     ...request,
                     body: body(FlashcardAttemptRequestSchema),
                 },
-                responses: {
-                    200: json(
-                        FlashcardAttemptResponseSchema,
-                        'Acknowledged idempotent rating',
-                    ),
-                    ...errors,
-                },
-            }),
+            ),
             async (context) =>
                 context.json(
                     await service.recordAttempt(
@@ -456,23 +378,17 @@ export function createLearningRoutes({
         );
 
         app.openapi(
-            createRoute({
-                method: 'post',
-                path: `${prefix}/flashcards/attempts/{attemptId}/undo`,
-                security: [{ bearerAuth: [] as string[] }],
-                request: {
+            typeSpecRoute(
+                app,
+                shared
+                    ? 'undoSharedFlashcardAttempt'
+                    : 'undoOwnerFlashcardAttempt',
+                {
                     ...request,
                     params: params.extend({ attemptId: z.uuid() }),
                     body: body(FlashcardUndoRequestSchema),
                 },
-                responses: {
-                    200: json(
-                        FlashcardUndoResponseSchema,
-                        'Acknowledged reversal',
-                    ),
-                    ...errors,
-                },
-            }),
+            ),
             async (context) =>
                 context.json(
                     await service.undo(
@@ -488,17 +404,9 @@ export function createLearningRoutes({
         );
     };
 
-    register(
-        '/learning/dictionaries/{dictionaryId}',
-        DictionaryIdParamsSchema,
-        false,
-    );
+    register(DictionaryIdParamsSchema, false);
 
-    register(
-        '/learning/shared-dictionaries/{shareId}',
-        SharedDictionaryParamsSchema,
-        true,
-    );
+    register(SharedDictionaryParamsSchema, true);
 
     return app;
 }

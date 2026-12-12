@@ -1,3 +1,4 @@
+import { stubApiFetch } from './stub-api-fetch';
 import { proposalBody } from './proposal-body-fixture';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -131,8 +132,7 @@ it('keeps prose and custom blocks in order and inserts only the complete mixed p
         },
     });
     const posts: unknown[] = [];
-    vi.stubGlobal(
-        'fetch',
+    stubApiFetch(
         vi.fn(async (_url: string, init: RequestInit) => {
             if (init.method === 'POST') {
                 posts.push(JSON.parse(String(init.body)));
@@ -189,8 +189,7 @@ it('keeps prose and custom blocks in order and inserts only the complete mixed p
 
 it('previews safe blocks and changes only the working branch after explicit Apply', async () => {
     const requests: { method: string; body: unknown }[] = [];
-    vi.stubGlobal(
-        'fetch',
+    stubApiFetch(
         vi.fn(async (_url: string, init: RequestInit) => {
             requests.push({
                 method: init.method ?? 'GET',
@@ -244,7 +243,7 @@ it('previews safe blocks and changes only the working branch after explicit Appl
 
 it('refuses applying if draft recovery changes the destination branch', async () => {
     const fetch = vi.fn(async () => Response.json({ proposals: [proposal] }));
-    vi.stubGlobal('fetch', fetch);
+    stubApiFetch(fetch);
     const current = context();
     current.beforeApply = vi
         .fn()
@@ -273,7 +272,7 @@ it('renders a proposal at its originating assistant turn and opens a full review
         Response.json({ proposals: [{ ...proposal, turnId }] }),
     );
 
-    vi.stubGlobal('fetch', fetch);
+    stubApiFetch(fetch);
     const current = context();
     render(
         <KnowledgeContentProposals actorId='synthetic-owner' context={current}>
@@ -309,8 +308,7 @@ it('renders a proposal at its originating assistant turn and opens a full review
 
 it('adds a stale proposal separately only after explicit confirmation with the current draft version', async () => {
     const requests: unknown[] = [];
-    vi.stubGlobal(
-        'fetch',
+    stubApiFetch(
         vi.fn(async (_url: string, init: RequestInit) => {
             if (init.method === 'POST') {
                 requests.push(JSON.parse(String(init.body)));
@@ -371,8 +369,7 @@ it('uses target staleness rather than unrelated document revisions for update pr
         targetStale: false,
     };
 
-    vi.stubGlobal(
-        'fetch',
+    stubApiFetch(
         vi.fn(async (_url: string, init: RequestInit) =>
             init.method === 'POST'
                 ? Response.json({
@@ -411,8 +408,7 @@ it('keeps the applying action visible and disabled, then reveals the applied blo
         finish = resolve;
     });
 
-    vi.stubGlobal(
-        'fetch',
+    stubApiFetch(
         vi.fn(async (_url: string, init: RequestInit) =>
             init.method === 'POST'
                 ? pending
@@ -465,8 +461,7 @@ it('keeps the applying action visible and disabled, then reveals the applied blo
 
 it('retains a failed proposal for explicit retry without silently applying or dropping its preview', async () => {
     let submissions = 0;
-    vi.stubGlobal(
-        'fetch',
+    stubApiFetch(
         vi.fn(async (_url: string, init: RequestInit) => {
             if (init.method !== 'POST') {
                 return Response.json({ proposals: [proposal] });
@@ -545,8 +540,7 @@ it('reviews stale source dependencies before an explicit independent copy and re
         targetStale: true,
     };
 
-    vi.stubGlobal(
-        'fetch',
+    stubApiFetch(
         vi.fn(async (_url: string, init: RequestInit) =>
             init.method === 'POST'
                 ? Response.json({
@@ -599,7 +593,7 @@ it('reviews stale source dependencies before an explicit independent copy and re
 
 it('dismisses a proposal reversibly without applying any content', async () => {
     const fetch = vi.fn(async () => Response.json({ proposals: [proposal] }));
-    vi.stubGlobal('fetch', fetch);
+    stubApiFetch(fetch);
     render(
         <KnowledgeContentProposals
             actorId='synthetic-owner'
@@ -627,8 +621,7 @@ it('dismisses a proposal reversibly without applying any content', async () => {
 
 it('captures the insertion cursor before flush and sends its mapped position with the current version', async () => {
     const posts: unknown[] = [];
-    vi.stubGlobal(
-        'fetch',
+    stubApiFetch(
         vi.fn(async (_url: string, init: RequestInit) => {
             if (init.method !== 'POST') {
                 return Response.json({ proposals: [proposal] });
@@ -692,10 +685,7 @@ it('identifies the original target independently of the proposed block title', a
         target: { blockId: id, blockHash: 'a'.repeat(64) },
     };
 
-    vi.stubGlobal(
-        'fetch',
-        vi.fn(async () => Response.json({ proposals: [update] })),
-    );
+    stubApiFetch(vi.fn(async () => Response.json({ proposals: [update] })));
 
     render(
         <KnowledgeContentProposals
@@ -720,8 +710,7 @@ it('mentions each immutable version from chat and review without applying the pr
         createdAt: '2026-10-29T00:00:00.000Z',
     };
 
-    vi.stubGlobal(
-        'fetch',
+    stubApiFetch(
         vi.fn(async () => Response.json({ proposals: [revised, proposal] })),
     );
 
@@ -775,8 +764,7 @@ it('replays the same independent insertion after a lost response and starts a fr
     const requests: { copyRequestId: string; expectedBranchVersion: number }[] =
         [];
 
-    vi.stubGlobal(
-        'fetch',
+    stubApiFetch(
         vi.fn(async (_url: string, init: RequestInit) => {
             if (init.method !== 'POST') {
                 return Response.json({ proposals: [applied] });
@@ -824,8 +812,7 @@ it('opens an older generated block directly from the picker even outside the loa
         ]),
     };
 
-    vi.stubGlobal(
-        'fetch',
+    stubApiFetch(
         vi.fn(async (url: string) =>
             Response.json(
                 url.includes('before=')

@@ -12,26 +12,20 @@ import { PortraitInterviewDailyQuotaError } from '../../application/ports/interv
 import { InterviewAccountingError } from '../../domain/interview-accounting-error';
 import { PortraitInterviewResourceLimitError } from '../../application/ports/interview-store';
 import { requestMetadata } from '../../../../interface/http/request-metadata';
-import { createRoute, z } from '@hono/zod-openapi';
+import { typeSpecRoute } from '../../../../interface/http/typespec-route';
+import { z } from '@hono/zod-openapi';
 import type { Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import {
     ApprovePortraitRequestSchema,
     DeletePortraitRequestSchema,
     DiscardPortraitInterviewRequestSchema,
-    PortraitInterviewerOutputSchema,
     PortraitOperationParamsSchema,
-    PortraitStateSchema,
-    ApiErrorResponseSchema,
     SavePortraitDraftRequestSchema,
     SetPortraitUseRequestSchema,
     StartPortraitInterviewSchema,
     SetPortraitInterviewLocaleSchema,
     SubmitPortraitInterviewSchema,
-    PortraitInterviewOperationResponseSchema,
-    PortraitInterviewActiveOperationSchema,
-    PortraitInterviewCompletedOperationSchema,
-    PortraitInterviewStatusResponseSchema,
 } from '@languon/contracts';
 import type { PortraitService } from '../../application/portrait-service';
 import type { InterviewService } from '../../application/interview-service';
@@ -50,28 +44,10 @@ import {
 import type { RateLimiter } from '../../../authentication';
 import { mapDictionaryHttpError } from '../../../dictionaries/interface/http/dictionary-http-error-mapping';
 
-const json = (schema: z.ZodType, description = 'Success') => ({
-    content: { 'application/json': { schema } },
-    description,
-});
 const body = (schema: z.ZodType) => ({
     content: { 'application/json': { schema } },
     required: true,
 });
-const error = json(ApiErrorResponseSchema, 'Request failed');
-const errors = {
-    400: error,
-    401: error,
-    403: error,
-    404: error,
-    409: error,
-    413: error,
-    422: error,
-    429: error,
-    500: error,
-    503: error,
-};
-const security = [{ bearerAuth: [] as string[] }];
 const envelope = httpError;
 
 export function createLearnerPortraitRoutes(deps: {
@@ -308,26 +284,12 @@ export function createLearnerPortraitRoutes(deps: {
         return principal.userId;
     };
 
-    app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/learner-portrait',
-            security,
-            responses: { 200: json(PortraitStateSchema), ...errors },
-        }),
-        async (c) => c.json(await deps.portraits.get(await owner(c)), 200),
+    app.openapi(typeSpecRoute(app, 'readLearnerPortrait', {}), async (c) =>
+        c.json(await deps.portraits.get(await owner(c)), 200),
     );
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/learner-portrait/interview/status',
-            security,
-            responses: {
-                200: json(PortraitInterviewStatusResponseSchema),
-                ...errors,
-            },
-        }),
+        typeSpecRoute(app, 'readPortraitInterviewStatus', {}),
         async (c) =>
             c.json(
                 {
@@ -341,12 +303,8 @@ export function createLearnerPortraitRoutes(deps: {
     );
 
     app.openapi(
-        createRoute({
-            method: 'patch',
-            path: '/learner-portrait/draft',
-            security,
-            request: { body: body(SavePortraitDraftRequestSchema) },
-            responses: { 200: json(PortraitStateSchema), ...errors },
+        typeSpecRoute(app, 'savePortraitDraft', {
+            body: body(SavePortraitDraftRequestSchema),
         }),
         async (c) =>
             c.json(
@@ -359,12 +317,8 @@ export function createLearnerPortraitRoutes(deps: {
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/learner-portrait/approve',
-            security,
-            request: { body: body(ApprovePortraitRequestSchema) },
-            responses: { 200: json(PortraitStateSchema), ...errors },
+        typeSpecRoute(app, 'approvePortrait', {
+            body: body(ApprovePortraitRequestSchema),
         }),
         async (c) =>
             c.json(
@@ -377,12 +331,8 @@ export function createLearnerPortraitRoutes(deps: {
     );
 
     app.openapi(
-        createRoute({
-            method: 'patch',
-            path: '/learner-portrait/use',
-            security,
-            request: { body: body(SetPortraitUseRequestSchema) },
-            responses: { 200: json(PortraitStateSchema), ...errors },
+        typeSpecRoute(app, 'setPortraitUse', {
+            body: body(SetPortraitUseRequestSchema),
         }),
         async (c) =>
             c.json(
@@ -395,12 +345,8 @@ export function createLearnerPortraitRoutes(deps: {
     );
 
     app.openapi(
-        createRoute({
-            method: 'delete',
-            path: '/learner-portrait',
-            security,
-            request: { body: body(DeletePortraitRequestSchema) },
-            responses: { 200: json(PortraitStateSchema), ...errors },
+        typeSpecRoute(app, 'deleteLearnerPortrait', {
+            body: body(DeletePortraitRequestSchema),
         }),
         async (c) =>
             c.json(
@@ -413,27 +359,8 @@ export function createLearnerPortraitRoutes(deps: {
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/learner-portrait/interview',
-            security,
-            request: { body: body(StartPortraitInterviewSchema) },
-            responses: {
-                200: json(
-                    z.object({
-                        interviewId: z.uuid(),
-                        expiresAt: z.iso.datetime(),
-                        context: z.unknown(),
-                        initialQuestion: PortraitInterviewerOutputSchema,
-                        activeOperation:
-                            PortraitInterviewActiveOperationSchema.optional(),
-                        latestCompletedOperation:
-                            PortraitInterviewCompletedOperationSchema.optional(),
-                        creditsBypass: z.boolean(),
-                    }),
-                ),
-                ...errors,
-            },
+        typeSpecRoute(app, 'startPortraitInterview', {
+            body: body(StartPortraitInterviewSchema),
         }),
         async (c) =>
             c.json(
@@ -451,12 +378,8 @@ export function createLearnerPortraitRoutes(deps: {
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/learner-portrait/interview/discard',
-            security,
-            request: { body: body(DiscardPortraitInterviewRequestSchema) },
-            responses: { 200: json(PortraitStateSchema), ...errors },
+        typeSpecRoute(app, 'discardPortraitInterview', {
+            body: body(DiscardPortraitInterviewRequestSchema),
         }),
         async (c) =>
             c.json(
@@ -471,15 +394,8 @@ export function createLearnerPortraitRoutes(deps: {
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/learner-portrait/interview/responses',
-            security,
-            request: { body: body(SubmitPortraitInterviewSchema) },
-            responses: {
-                202: json(PortraitInterviewOperationResponseSchema),
-                ...errors,
-            },
+        typeSpecRoute(app, 'submitPortraitInterview', {
+            body: body(SubmitPortraitInterviewSchema),
         }),
         async (c) =>
             c.json(
@@ -492,21 +408,8 @@ export function createLearnerPortraitRoutes(deps: {
     );
 
     app.openapi(
-        createRoute({
-            method: 'patch',
-            path: '/learner-portrait/interview/locale',
-            security,
-            request: { body: body(SetPortraitInterviewLocaleSchema) },
-            responses: {
-                200: json(
-                    z.object({
-                        interviewId: z.uuid(),
-                        expiresAt: z.iso.datetime(),
-                        context: z.unknown(),
-                    }),
-                ),
-                ...errors,
-            },
+        typeSpecRoute(app, 'setPortraitInterviewLocale', {
+            body: body(SetPortraitInterviewLocaleSchema),
         }),
         async (c) =>
             c.json(
@@ -519,16 +422,14 @@ export function createLearnerPortraitRoutes(deps: {
     );
 
     for (const action of ['read', 'stop'] as const) {
+        const operationId =
+            action === 'read'
+                ? 'readPortraitInterviewOperation'
+                : 'stopPortraitInterviewOperation';
+
         app.openapi(
-            createRoute({
-                method: action === 'read' ? 'get' : 'post',
-                path: `/learner-portrait/interview/responses/{operationId}${action === 'stop' ? '/stop' : ''}`,
-                security,
-                request: { params: PortraitOperationParamsSchema },
-                responses: {
-                    200: json(PortraitInterviewOperationResponseSchema),
-                    ...errors,
-                },
+            typeSpecRoute(app, operationId, {
+                params: PortraitOperationParamsSchema,
             }),
             async (c) => {
                 const id = c.req.valid('param').operationId;

@@ -1,4 +1,9 @@
-import { shareKeyHeaders } from '@/fsd/shared/api/transport';
+import {
+    forkSharedDictionary,
+    readSharedDictionary,
+    rotateDictionaryShareKey,
+} from '@languon/api-client-web';
+import { generatedWebApi } from '@/fsd/shared/api/transport';
 import {
     DictionaryShareKeySchema,
     ForkSharedDictionaryRequestSchema,
@@ -13,17 +18,14 @@ import {
     type RotateDictionaryShareKeyRequest,
 } from '@languon/contracts';
 import {
-    request,
-    ownerRequest,
-    idempotencyHeaders,
-    queryString,
+    dictionaryQuery,
+    requestGenerated,
+    withoutUndefined,
 } from './dictionary-transport';
 
 function validatedShareCapability(shareId: string, shareKey: string) {
-    const validatedKey = DictionaryShareKeySchema.parse(shareKey);
-
     return {
-        headers: shareKeyHeaders(validatedKey),
+        shareKey: DictionaryShareKeySchema.parse(shareKey),
         shareId: SharedDictionaryParamsSchema.parse({ shareId }).shareId,
     };
 }
@@ -35,16 +37,17 @@ export const dictionarySharing = {
         body: RotateDictionaryShareKeyRequest,
         signal?: AbortSignal,
     ) =>
-        ownerRequest(
+        requestGenerated(
+            (options) =>
+                rotateDictionaryShareKey({
+                    ...options,
+                    client: generatedWebApi,
+                    path: { dictionaryId },
+                    body: RotateDictionaryShareKeyRequestSchema.parse(body),
+                }),
+            RotateDictionaryShareKeyResponseSchema,
             accessToken,
-            `/dictionaries/${dictionaryId}/share-key/rotate`,
-            {
-                body,
-                bodySchema: RotateDictionaryShareKeyRequestSchema,
-                method: 'POST',
-                responseSchema: RotateDictionaryShareKeyResponseSchema,
-                signal,
-            },
+            signal,
         ),
     readSharedDictionary: (
         shareId: string,
@@ -56,13 +59,21 @@ export const dictionarySharing = {
         const validatedQuery =
             ListSharedDictionaryQuerySchema.partial().parse(query);
 
-        return request(
-            `/shared/dictionaries/${capability.shareId}${queryString(validatedQuery)}`,
-            {
-                headers: capability.headers,
-                responseSchema: SharedDictionaryResponseSchema,
-                signal,
-            },
+        return requestGenerated(
+            (options) =>
+                readSharedDictionary({
+                    ...options,
+                    client: generatedWebApi,
+                    path: { shareId: capability.shareId },
+                    query: dictionaryQuery(validatedQuery),
+                    headers: {
+                        ...options.headers,
+                        'x-languon-share-key': capability.shareKey,
+                    },
+                }),
+            SharedDictionaryResponseSchema,
+            undefined,
+            signal,
         );
     },
     forkSharedDictionary: (
@@ -75,20 +86,24 @@ export const dictionarySharing = {
     ) => {
         const capability = validatedShareCapability(shareId, shareKey);
 
-        return ownerRequest(
+        return requestGenerated(
+            (options) =>
+                forkSharedDictionary({
+                    ...options,
+                    client: generatedWebApi,
+                    path: { shareId: capability.shareId },
+                    body: withoutUndefined(
+                        ForkSharedDictionaryRequestSchema.parse(body),
+                    ),
+                    headers: {
+                        ...options.headers,
+                        'x-languon-share-key': capability.shareKey,
+                        'idempotency-key': idempotencyKey,
+                    },
+                }),
+            ForkSharedDictionaryResponseSchema,
             accessToken,
-            `/shared/dictionaries/${capability.shareId}/fork`,
-            {
-                body,
-                bodySchema: ForkSharedDictionaryRequestSchema,
-                headers: {
-                    ...capability.headers,
-                    ...idempotencyHeaders(idempotencyKey),
-                },
-                method: 'POST',
-                responseSchema: ForkSharedDictionaryResponseSchema,
-                signal,
-            },
+            signal,
         );
     },
 };

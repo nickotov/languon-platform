@@ -10,13 +10,12 @@ import {
 } from '../../../ai-credits/interface/http/action-allowance';
 import type { MiddlewareHandler } from 'hono';
 import { randomUUID } from 'node:crypto';
-import { createRoute, z } from '@hono/zod-openapi';
+import { z } from '@hono/zod-openapi';
+import { typeSpecRoute } from '../../../../interface/http/typespec-route';
 import { bodyLimit } from 'hono/body-limit';
 import { HTTPException } from 'hono/http-exception';
 import {
-    TextErrorResponseSchema,
     TextErrorCodeSchema,
-    TextAiJobResponseSchema,
     TextJobIdParamsSchema,
     EnqueueTextDetectionRequestSchema,
     EnqueueTextTranslationRequestSchema,
@@ -30,22 +29,6 @@ import {
 } from '../../../../interface/http/auth-http-policy';
 import { TextAiSelectionUnavailableError } from '../../../text-ai/application/text-ai-admission-participant';
 import { mapDictionaryHttpError } from '../../../dictionaries/interface/http/dictionary-http-error-mapping';
-const json = (schema: z.ZodType, description: string) => ({
-    description,
-    content: { 'application/json': { schema } },
-});
-const errors = {
-    400: json(TextErrorResponseSchema, 'Invalid request'),
-    401: json(TextErrorResponseSchema, 'Authentication required'),
-    402: json(TextErrorResponseSchema, 'Insufficient credits'),
-    403: json(TextErrorResponseSchema, 'Origin not allowed'),
-    404: json(TextErrorResponseSchema, 'Not found'),
-    409: json(TextErrorResponseSchema, 'Conflict'),
-    413: json(TextErrorResponseSchema, 'Body too large'),
-    429: json(TextErrorResponseSchema, 'Capacity unavailable'),
-    500: json(TextErrorResponseSchema, 'Unexpected failure'),
-    503: json(TextErrorResponseSchema, 'Unavailable'),
-};
 
 export function createTextsJobRoutes({
     service,
@@ -254,27 +237,16 @@ export function createTextsJobRoutes({
             throw error;
         }
     };
-    const security = [{ bearerAuth: [] }];
+
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/texts/ai/detection',
-            operationId: 'enqueueTextDetection',
-            tags: ['Texts'],
-            security,
-            request: {
-                body: {
-                    required: true,
-                    content: {
-                        'application/json': {
-                            schema: EnqueueTextDetectionRequestSchema,
-                        },
+        typeSpecRoute(app, 'enqueueTextLanguageDetection', {
+            body: {
+                required: true,
+                content: {
+                    'application/json': {
+                        schema: EnqueueTextDetectionRequestSchema,
                     },
                 },
-            },
-            responses: {
-                202: json(TextAiJobResponseSchema, 'Detection job'),
-                ...errors,
             },
         }),
         async (c) =>
@@ -291,25 +263,14 @@ export function createTextsJobRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/texts/ai/translation',
-            operationId: 'enqueueTextTranslation',
-            tags: ['Texts'],
-            security,
-            request: {
-                body: {
-                    required: true,
-                    content: {
-                        'application/json': {
-                            schema: EnqueueTextTranslationRequestSchema,
-                        },
+        typeSpecRoute(app, 'enqueueTextTranslation', {
+            body: {
+                required: true,
+                content: {
+                    'application/json': {
+                        schema: EnqueueTextTranslationRequestSchema,
                     },
                 },
-            },
-            responses: {
-                202: json(TextAiJobResponseSchema, 'Translation job'),
-                ...errors,
             },
         }),
         async (c) =>
@@ -326,15 +287,7 @@ export function createTextsJobRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/texts/ai/jobs/{jobId}',
-            operationId: 'getTextAiJob',
-            tags: ['Texts'],
-            security,
-            request: { params: TextJobIdParamsSchema },
-            responses: { 200: json(TextAiJobResponseSchema, 'Job'), ...errors },
-        }),
+        typeSpecRoute(app, 'getTextAiJob', { params: TextJobIdParamsSchema }),
         async (c) =>
             c.json(
                 {
@@ -349,14 +302,8 @@ export function createTextsJobRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/texts/ai/jobs/{jobId}/cancel',
-            operationId: 'cancelTextAiJob',
-            tags: ['Texts'],
-            security,
-            request: { params: TextJobIdParamsSchema },
-            responses: { 200: json(TextAiJobResponseSchema, 'Job'), ...errors },
+        typeSpecRoute(app, 'cancelTextAiJob', {
+            params: TextJobIdParamsSchema,
         }),
         async (c) =>
             c.json(

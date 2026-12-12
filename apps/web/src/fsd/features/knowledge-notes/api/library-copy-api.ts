@@ -1,3 +1,4 @@
+import { apiRoute } from '@languon/api-client-web';
 import * as c from '@languon/contracts';
 import type { RequestWithSession } from '@/fsd/entities/dictionary';
 import { KnowledgeApiError } from '@/fsd/entities/knowledge';
@@ -30,26 +31,23 @@ export type KnowledgeLibraryContext = {
 );
 async function request<T>(
     context: KnowledgeLibraryContext,
-    path: string,
+    route: { path: string; method: string },
     body: unknown,
     schema: { parse(value: unknown): T },
 ): Promise<T> {
     return context.requestWithSession(async (token) => {
         const access = context.access;
-        const response = await requestApiResponse(
-            `/knowledge/library/${path}`,
-            {
-                method: 'POST',
-                signal: apiDeadline(),
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                    'Content-Type': 'application/json',
-                    Accept: 'application/json',
-                    ...shareAccessHeaders(access),
-                },
-                body: JSON.stringify(body),
+        const response = await requestApiResponse(route.path, {
+            method: route.method,
+            signal: apiDeadline(),
+            headers: {
+                Authorization: `Bearer ${token}`,
+                'Content-Type': 'application/json',
+                Accept: 'application/json',
+                ...shareAccessHeaders(access),
             },
-        );
+            body: JSON.stringify(body),
+        });
         const payload: unknown = await response.json();
         if (!response.ok) {
             const parsed = c.KnowledgeErrorResponseSchema.safeParse(payload);
@@ -77,7 +75,7 @@ export const libraryCopyApi = {
     ) =>
         request(
             context,
-            'vocabulary/preview',
+            apiRoute('previewVocabularyLibraryCopy'),
             c.CopyKnowledgeVocabularyRequestSchema.parse(input),
             c.KnowledgeVocabularyPreviewSchema,
         ),
@@ -87,7 +85,7 @@ export const libraryCopyApi = {
     ) =>
         request(
             context,
-            'vocabulary/copy',
+            apiRoute('copyVocabularyFromLibrary'),
             c.CopyKnowledgeVocabularyRequestSchema.parse(input),
             c.CopyKnowledgeVocabularyResponseSchema,
         ),
@@ -97,7 +95,7 @@ export const libraryCopyApi = {
     ) =>
         request(
             context,
-            'text/preview',
+            apiRoute('previewTextLibraryCopy'),
             c.CopyKnowledgeTextRequestSchema.parse(input),
             c.KnowledgeTextLibraryPreviewSchema,
         ),
@@ -107,7 +105,7 @@ export const libraryCopyApi = {
     ) =>
         request(
             context,
-            'text/copy',
+            apiRoute('copyTextFromLibrary'),
             c.CopyKnowledgeTextRequestSchema.parse(input),
             c.CopyKnowledgeTextResponseSchema,
         ),

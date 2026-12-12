@@ -89,8 +89,9 @@ export async function checkAudiencePackages(audience, inventory) {
         if (path.startsWith('packages/')) {
             for (const excluded of paths.filter((p) => !allowed.has(p))) {
                 assert.ok(
-                    !source.includes(excluded + "'") &&
-                        !source.includes(excluded + '"'),
+                    !["'", '"', '`'].some((quote) =>
+                        source.includes(quote + excluded + quote),
+                    ),
                     `${path} contains excluded API route ${excluded}`,
                 );
             }

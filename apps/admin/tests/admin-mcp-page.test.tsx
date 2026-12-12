@@ -55,8 +55,8 @@ describe('MCP token management screen', () => {
     it('creates a read-only credential and clears its one-time secret on dismissal', async () => {
         const fetcher = vi
             .fn<typeof fetch>()
-            .mockImplementation(async (url, init) => {
-                if (String(url).includes('/audit?')) {
+            .mockImplementation(async (url) => {
+                if ((url as Request).url.includes('/audit?')) {
                     return response({
                         events: [],
                         total: 0,
@@ -65,7 +65,7 @@ describe('MCP token management screen', () => {
                     });
                 }
 
-                if (init?.method === 'POST') {
+                if ((url as Request).method === 'POST') {
                     return response({ token, secret: 'synthetic-once-secret' });
                 }
 
@@ -86,9 +86,9 @@ describe('MCP token management screen', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Create token' }));
         await screen.findByText('synthetic-once-secret');
         const issueCall = fetcher.mock.calls.find(
-            (call) => call[1]?.method === 'POST',
+            (call) => (call[0] as Request).method === 'POST',
         );
-        const body = JSON.parse(String(issueCall?.[1]?.body));
+        const body = await (issueCall?.[0] as Request).json();
         expect(body.permissions).toEqual(token.permissions);
         expect(body.limits).toEqual({});
         expect(body.expiresInDays).toBe(30);
@@ -107,7 +107,7 @@ describe('MCP token management screen', () => {
         vi.stubGlobal(
             'fetch',
             vi.fn<typeof fetch>().mockImplementation(async (url) =>
-                String(url).includes('/audit?')
+                (url as Request).url.includes('/audit?')
                     ? response({
                           events: [],
                           total: 0,

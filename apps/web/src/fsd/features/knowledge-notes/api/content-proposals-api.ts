@@ -1,16 +1,28 @@
+import {
+    applyConversationContentProposal,
+    listConversationContentProposals,
+} from '@languon/api-client-web';
+import { prepareGeneratedJsonBody } from '@languon/browser-auth';
 import * as c from '@languon/contracts';
 import {
     ConversationApiError,
     type ConversationSessionRequest,
 } from '@/fsd/entities/conversation';
-import { requestApiResponse, apiDeadline } from '@/fsd/shared/api/transport';
+import {
+    requestGeneratedApiResponse,
+    apiDeadline,
+} from '@/fsd/shared/api/transport';
 
 async function request<T>(
     session: ConversationSessionRequest,
     conversationId: string,
-    suffix: string,
+    operation: (
+        options: Parameters<
+            Parameters<typeof requestGeneratedApiResponse>[0]
+        >[0],
+        conversationId: string,
+    ) => Promise<{ error?: unknown }>,
     schema: { parse(value: unknown): T },
-    body?: unknown,
     signal?: AbortSignal,
 ): Promise<T> {
     const id =
@@ -19,20 +31,10 @@ async function request<T>(
         );
 
     return session(async (token) => {
-        const response = await requestApiResponse(
-            `/conversations/${encodeURIComponent(id)}/content-proposals${suffix}`,
-            {
-                method: body === undefined ? 'GET' : 'POST',
-                signal: signal ?? apiDeadline(),
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                    Accept: 'application/json',
-                    ...(body === undefined
-                        ? {}
-                        : { 'Content-Type': 'application/json' }),
-                },
-                ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-            },
+        const response = await requestGeneratedApiResponse(
+            (options) => operation(options, id),
+            { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+            signal ?? apiDeadline(),
         );
         const payload: unknown = await response.json();
         if (!response.ok) {
@@ -63,22 +65,35 @@ export const contentProposalsApi = {
         signal?: AbortSignal,
         proposalId?: string,
         before?: string,
-    ) =>
-        request(
+    ) => {
+        const query = proposalId
+            ? {
+                  proposalId:
+                      c.KnowledgeContentProposalSchema.shape.id.parse(
+                          proposalId,
+                      ),
+              }
+            : before
+              ? {
+                    before: c.KnowledgeContentProposalSchema.shape.id.parse(
+                        before,
+                    ),
+                }
+              : {};
+
+        return request(
             session,
             conversationId,
-            proposalId
-                ? `?proposalId=${encodeURIComponent(c.KnowledgeContentProposalSchema.shape.id.parse(proposalId))}`
-                : before
-                  ? '?before=' +
-                    encodeURIComponent(
-                        c.KnowledgeContentProposalSchema.shape.id.parse(before),
-                    )
-                  : '',
+            (options, conversationId) =>
+                listConversationContentProposals({
+                    ...options,
+                    path: { conversationId },
+                    query,
+                }),
             c.KnowledgeContentProposalsResponseSchema,
-            undefined,
             signal,
-        ),
+        );
+    },
     apply: (
         session: ConversationSessionRequest,
         conversationId: string,
@@ -91,11 +106,7 @@ export const contentProposalsApi = {
     ) => {
         const id = c.KnowledgeContentProposalSchema.shape.id.parse(proposalId);
 
-        return request(
-            session,
-            conversationId,
-            `/${encodeURIComponent(id)}/apply`,
-            c.ApplyKnowledgeContentProposalResponseSchema,
+        const body = prepareGeneratedJsonBody(
             c.ApplyKnowledgeContentProposalRequestSchema.parse({
                 expectedBranchVersion,
                 mode,
@@ -105,6 +116,18 @@ export const contentProposalsApi = {
                     ? {}
                     : { insertionPosition }),
             }),
+        );
+
+        return request(
+            session,
+            conversationId,
+            (options, conversationId) =>
+                applyConversationContentProposal({
+                    ...options,
+                    path: { conversationId, proposalId: id },
+                    body,
+                }),
+            c.ApplyKnowledgeContentProposalResponseSchema,
         );
     },
 };

@@ -99,6 +99,3619 @@ export type LanguonAuthenticationPasskeyCapabilities = {
     registration: boolean;
 };
 
+export type LanguonConversationsApplyConversationContentProposalRequest = {
+    expectedBranchVersion: number;
+    mode?: 'proposal' | 'add-separately' | 'insert-lesson';
+    lessonCopy?: LanguonConversationsApplyConversationContentProposalRequestLessonCopy;
+    copyRequestId?: LanguonWireIdentifier;
+    insertionPosition?: number;
+};
+
+export type LanguonConversationsApplyConversationContentProposalRequestLessonCopy = {
+    requestId: LanguonWireIdentifier;
+    taskId?: string;
+};
+
+export type LanguonConversationsApplyConversationContentProposalResponse = {
+    appliedBlockIds?: Array<LanguonConversationsConversationDraftTargetNoteId>;
+    branch: LanguonConversationsApplyConversationContentProposalResponseBranch;
+    proposal: LanguonConversationsConversationContentProposal;
+};
+
+export type LanguonConversationsApplyConversationContentProposalResponseBranch = {
+    basePublishedVersion: number;
+    content: LanguonConversationsApplyConversationContentProposalResponseBranchContent;
+    id: LanguonWireIdentifier;
+    noteId: LanguonWireIdentifier;
+    updatedAt: string;
+    version: number;
+};
+
+export type LanguonConversationsApplyConversationContentProposalResponseBranchContent = {
+    body: LanguonConversationsConversationDraftContentBody;
+    categories: Array<LanguonConversationsConversationDraftContentCategoriesEntry>;
+    explanationLanguage: LanguonConversationsEffectiveConversationPreferencesReplyLanguage2 | null;
+    studiedLanguage: LanguonConversationsEffectiveConversationPreferencesReplyLanguage2 | null;
+    summary: string;
+    title: string;
+};
+
+export type LanguonConversationsApplyConversationDictionarySnippetRequest = {
+    operationId: LanguonWireIdentifier;
+    mode: 'append' | 'prepend' | 'replace';
+    selectedIndices: Array<LanguonConversationsApplyConversationDictionarySnippetRequestSelectedIndicesEntry>;
+    expectedDictionaryVersion: number;
+    expectedSettingsVersion: number;
+};
+
+export type LanguonConversationsApplyConversationDictionarySnippetRequestSelectedIndicesEntry = number;
+
+export type LanguonConversationsApplyConversationDictionarySnippetResponse = {
+    addedCount: number;
+    archivedCount: number;
+    cardIds: Array<LanguonConversationsConversationDraftTargetNoteId>;
+    dictionaryId: LanguonWireIdentifier;
+    dictionaryVersion: number;
+    duplicateCount: number;
+    operationId: LanguonWireIdentifier;
+    settingsVersion: number;
+};
+
+export type LanguonConversationsApplyConversationGenerationRevisionRequest = {
+    requestId: LanguonWireIdentifier;
+    expectedRevision: number;
+    candidateId: LanguonWireIdentifier;
+};
+
+export type LanguonConversationsContinueConversationGenerationRunRequest = {
+    requestId: LanguonWireIdentifier;
+    expectedRevision: number;
+    acknowledgedUncertainTurnId?: LanguonWireIdentifier;
+    confirmedQuoteId?: LanguonWireIdentifier;
+    sourceChoice?: 'keep-snapshot' | 'refresh';
+};
+
+export type LanguonConversationsConversation = {
+    createdAt: string;
+    effectivePreferences?: LanguonConversationsEffectiveConversationPreferences;
+    id: LanguonWireIdentifier;
+    preferenceOrigins?: LanguonConversationsConversationPreferenceOrigins;
+    preferences: LanguonConversationsEffectiveConversationPreferences;
+    source: LanguonConversationsConversationSource;
+    title: LanguonConversationsConversationTitle | null;
+    updatedAt: string;
+    version: number;
+};
+
+export type LanguonConversationsConversationActionQuote = {
+    approximateOutputTokens: number;
+    expiresAt: string;
+    id: LanguonWireIdentifier;
+    maximumCredits: string;
+    scope?: 'lesson-if-planned' | 'listening-lesson';
+};
+
+export type LanguonConversationsConversationContentProposal = {
+    appliedAt: LanguonConversationsConversationContentProposalAppliedAt | null;
+    appliedBranchVersion: LanguonConversationsConversationDraftExpectedNoteVersion | null;
+    baseBranchVersion: number;
+    body: LanguonConversationsConversationDraftContentBody;
+    branchId: LanguonWireIdentifier;
+    conversationId: LanguonWireIdentifier;
+    createdAt: string;
+    dependencies?: Array<unknown>;
+    id: LanguonWireIdentifier;
+    isCompletedLesson?: true;
+    lessonParts?: Array<LanguonConversationsConversationContentProposalLessonPartsEntry>;
+    noteId: LanguonWireIdentifier;
+    parentBlock?: LanguonConversationsConversationContentProposalParentBlock;
+    target?: LanguonConversationsConversationContentProposalTarget;
+    targetStale?: boolean;
+    turnId?: LanguonWireIdentifier;
+};
+
+export type LanguonConversationsConversationContentProposalAppliedAt = string;
+
+export type LanguonConversationsConversationContentProposalLessonPartsEntry = {
+    kind: LanguonConversationsConversationGenerationRunTasksEntryKind;
+    nodeCount: number;
+    present: boolean;
+    startIndex: number;
+    taskId: string;
+};
+
+export type LanguonConversationsConversationContentProposalParentBlock = {
+    blockId: LanguonWireIdentifier;
+    proposalId: LanguonWireIdentifier;
+};
+
+export type LanguonConversationsConversationContentProposalTarget = {
+    blockHash: string;
+    blockId: LanguonWireIdentifier;
+};
+
+export type LanguonConversationsConversationDictionarySnippet = {
+    cards: Array<LanguonConversationsConversationDictionarySnippetCardsEntry>;
+    conversationId: LanguonWireIdentifier;
+    createdAt: string;
+    dictionaryId: LanguonWireIdentifier;
+    generationContext: LanguonConversationsConversationDictionarySnippetGenerationContext;
+    id: LanguonWireIdentifier;
+    title: string;
+    turnId: LanguonWireIdentifier;
+};
+
+export type LanguonConversationsConversationDictionarySnippetCardsEntry = {
+    definition: string | null;
+    example: string | null;
+    exampleTranslation: string | null;
+    source: string;
+    transcription: string | null;
+    translation: string;
+};
+
+export type LanguonConversationsConversationDictionarySnippetGenerationContext = {
+    dictionaryVersion: number;
+    settings: LanguonConversationsConversationDictionarySnippetGenerationContextSettings;
+    settingsVersion: number;
+    sourceLanguage: LanguonConversationsConversationDictionarySnippetGenerationContextSourceLanguage;
+    targetLanguage: LanguonConversationsConversationDictionarySnippetGenerationContextSourceLanguage;
+    translationContext: string | null;
+};
+
+export type LanguonConversationsConversationDictionarySnippetGenerationContextSettings = {
+    definitionEnabled: boolean;
+    definitionLanguage: 'source' | 'target';
+    exampleEnabled: boolean;
+    exampleLanguage: 'source' | 'target';
+    exampleTranslationEnabled: boolean;
+    transcriptionCustomLabel: string | null;
+    transcriptionEnabled: boolean;
+    transcriptionNotation: 'ipa' | 'romanization' | 'custom';
+};
+
+export type LanguonConversationsConversationDictionarySnippetGenerationContextSourceLanguage = 'ar' | 'de' | 'en' | 'es' | 'fr' | 'he' | 'hi' | 'it' | 'ja' | 'ko' | 'pl' | 'pt' | 'ru' | 'tr' | 'uk' | 'zh-Hans';
+
+export type LanguonConversationsConversationDraft = {
+    content: LanguonConversationsConversationDraftContent;
+    conversationId: LanguonWireIdentifier;
+    createdAt: string;
+    expectedNoteVersion: LanguonConversationsConversationDraftExpectedNoteVersion | null;
+    id: LanguonWireIdentifier;
+    targetNoteId: LanguonConversationsConversationDraftTargetNoteId | null;
+    updatedAt: string;
+    version: number;
+};
+
+export type LanguonConversationsConversationDraftContent = {
+    body: LanguonConversationsConversationDraftContentBody;
+    categories: Array<LanguonConversationsConversationDraftContentCategoriesEntry>;
+    explanationLanguage: LanguonConversationsEffectiveConversationPreferencesReplyLanguage2 | null;
+    studiedLanguage: LanguonConversationsEffectiveConversationPreferencesReplyLanguage2 | null;
+    summary: string;
+    title: string;
+};
+
+export type LanguonConversationsConversationDraftContentBody = {
+    document: unknown;
+    schemaVersion: 2;
+};
+
+export type LanguonConversationsConversationDraftContentCategoriesEntry = 'grammar' | 'vocabulary' | 'usage' | 'pronunciation' | 'etymology' | 'culture' | 'learning-tips';
+
+export type LanguonConversationsConversationDraftExpectedNoteVersion = number;
+
+export type LanguonConversationsConversationDraftTargetNoteId = string;
+
+export type LanguonConversationsConversationError = {
+    code: string;
+    details?: LanguonConversationsConversationErrorDetails;
+    message: string;
+    requestId: string;
+};
+
+export type LanguonConversationsConversationErrorDetails = {
+    quote: LanguonConversationsConversationActionQuote;
+};
+
+export type LanguonConversationsConversationErrorResponse = {
+    error: LanguonConversationsConversationError;
+};
+
+export type LanguonConversationsConversationEventSequence = number;
+
+export type LanguonConversationsConversationGenerationRun = {
+    activeTurnId: LanguonConversationsConversationDraftTargetNoteId | null;
+    automation?: LanguonConversationsConversationGenerationRunAutomation;
+    canRetryRemainingTranslation?: true;
+    chargedCredits: string;
+    completedTaskCount: number;
+    conversationId: LanguonWireIdentifier;
+    createdAt: string;
+    failure?: LanguonConversationsConversationGenerationRunFailure;
+    id: LanguonWireIdentifier;
+    lastCommandRequestId?: LanguonWireIdentifier;
+    noteId: LanguonWireIdentifier;
+    pauseReason?: LanguonConversationsConversationGenerationRunPauseReason;
+    proposalId: LanguonConversationsConversationDraftTargetNoteId | null;
+    recordingApproval?: LanguonConversationsConversationGenerationRunRecordingApproval;
+    revision: number;
+    state: 'running' | 'paused' | 'completed' | 'discarded';
+    tasks: Array<LanguonConversationsConversationGenerationRunTasksEntry>;
+    totalTaskCount: number;
+    uncertainTurnId?: LanguonWireIdentifier;
+    updatedAt: string;
+};
+
+export type LanguonConversationsConversationGenerationRunAutomation = {
+    enabled: boolean;
+    maximumCredits: string;
+    recoveringTaskId?: string;
+    remainingCredits: string;
+    retryAt?: string;
+};
+
+export type LanguonConversationsConversationGenerationRunDetail = {
+    plan?: LanguonConversationsConversationGenerationRunDetailPlan;
+    revisionCandidate?: LanguonConversationsConversationGenerationRunDetailRevisionCandidate;
+    run: LanguonConversationsConversationGenerationRun;
+};
+
+export type LanguonConversationsConversationGenerationRunDetailPlan = {
+    outputOrder: Array<LanguonConversationsConversationGenerationRunDetailPlanOutputOrderEntry>;
+    replyLanguage: string;
+    schemaVersion: 1;
+    sources: Array<LanguonConversationsConversationGenerationRunDetailPlanSourcesEntry>;
+    tasks: Array<LanguonConversationsConversationGenerationRunDetailPlanTasksEntry>;
+};
+
+export type LanguonConversationsConversationGenerationRunDetailPlanOutputOrderEntry = string;
+
+export type LanguonConversationsConversationGenerationRunDetailPlanSourcesEntry = {
+    id: string;
+    kind: 'text' | 'audio' | 'vocabulary' | 'grammar';
+    reference: LanguonConversationsConversationGenerationRunDetailPlanSourcesEntryReference;
+};
+
+export type LanguonConversationsConversationGenerationRunDetailPlanSourcesEntryReference = LanguonConversationsConversationGenerationRunDetailPlanSourcesEntryReference1 | LanguonConversationsConversationGenerationRunDetailPlanSourcesEntryReference2 | LanguonConversationsConversationGenerationRunDetailPlanSourcesEntryReference3 | LanguonConversationsConversationGenerationRunDetailPlanSourcesEntryReference4;
+
+export type LanguonConversationsConversationGenerationRunDetailPlanSourcesEntryReference1 = {
+    blockId: LanguonWireIdentifier;
+    kind: 'block';
+};
+
+export type LanguonConversationsConversationGenerationRunDetailPlanSourcesEntryReference2 = {
+    kind: 'selection';
+};
+
+export type LanguonConversationsConversationGenerationRunDetailPlanSourcesEntryReference3 = {
+    kind: 'provided-text';
+    materialId: LanguonWireIdentifier;
+};
+
+export type LanguonConversationsConversationGenerationRunDetailPlanSourcesEntryReference4 = {
+    blockId: LanguonWireIdentifier;
+    kind: 'proposal';
+    proposalId: LanguonWireIdentifier;
+};
+
+export type LanguonConversationsConversationGenerationRunDetailPlanTasksEntry = LanguonConversationsConversationGenerationRunDetailPlanTasksEntry1 | LanguonConversationsConversationGenerationRunDetailPlanTasksEntry2 | LanguonConversationsConversationGenerationRunDetailPlanTasksEntry3 | LanguonConversationsConversationGenerationRunDetailPlanTasksEntry4 | LanguonConversationsConversationGenerationRunDetailPlanTasksEntry5 | LanguonConversationsConversationGenerationRunDetailPlanTasksEntry6;
+
+export type LanguonConversationsConversationGenerationRunDetailPlanTasksEntry1 = {
+    difficulty?: string;
+    id: string;
+    inputs: Array<LanguonConversationsConversationGenerationRunDetailPlanTasksEntry1InputsEntry>;
+    instruction: string;
+    kind: 'audio';
+    language: string;
+    maxDurationSeconds?: number;
+    sourceText?: string;
+    speakerCount: LanguonConversationsConversationGenerationRunDetailPlanTasksEntry1SpeakerCount;
+};
+
+export type LanguonConversationsConversationGenerationRunDetailPlanTasksEntry1InputsEntry = LanguonConversationsConversationGenerationRunDetailPlanTasksEntry1InputsEntry1 | LanguonConversationsConversationGenerationRunDetailPlanTasksEntry1InputsEntry2;
+
+export type LanguonConversationsConversationGenerationRunDetailPlanTasksEntry1InputsEntry1 = {
+    kind: 'source';
+    sourceId: string;
+};
+
+export type LanguonConversationsConversationGenerationRunDetailPlanTasksEntry1InputsEntry2 = {
+    kind: 'task';
+    taskId: string;
+};
+
+export type LanguonConversationsConversationGenerationRunDetailPlanTasksEntry1SpeakerCount = 1 | 2;
+
+export type LanguonConversationsConversationGenerationRunDetailPlanTasksEntry2 = {
+    difficulty?: string;
+    id: string;
+    inputs: Array<LanguonConversationsConversationGenerationRunDetailPlanTasksEntry1InputsEntry>;
+    instruction: string;
+    kind: 'prose';
+    language: string;
+    sourceText?: string;
+    targetWords?: number;
+};
+
+export type LanguonConversationsConversationGenerationRunDetailPlanTasksEntry3 = {
+    count: number;
+    difficulty?: string;
+    id: string;
+    inputs: Array<LanguonConversationsConversationGenerationRunDetailPlanTasksEntry1InputsEntry>;
+    instruction: string;
+    kind: 'vocabulary';
+    language: string;
+    sourceText?: string;
+    translationLanguage: string;
+    vocabularyEdit?: 'translate';
+    words?: Array<LanguonConversationsConversationGenerationRunDetailPlanTasksEntry3WordsEntry>;
+};
+
+export type LanguonConversationsConversationGenerationRunDetailPlanTasksEntry3WordsEntry = string;
+
+export type LanguonConversationsConversationGenerationRunDetailPlanTasksEntry4 = {
+    difficulty?: string;
+    explanationLanguage: string;
+    id: string;
+    inputs: Array<LanguonConversationsConversationGenerationRunDetailPlanTasksEntry1InputsEntry>;
+    instruction: string;
+    kind: 'grammar';
+    language: string;
+    sourceText?: string;
+};
+
+export type LanguonConversationsConversationGenerationRunDetailPlanTasksEntry5 = {
+    difficulty?: string;
+    id: string;
+    inputs: Array<LanguonConversationsConversationGenerationRunDetailPlanTasksEntry1InputsEntry>;
+    instruction: string;
+    kind: 'bilingual-text';
+    language: string;
+    sourceText?: string;
+    targetWords?: number;
+    translationLanguage: string;
+};
+
+export type LanguonConversationsConversationGenerationRunDetailPlanTasksEntry6 = {
+    activities: Array<LanguonConversationsSubmitConversationTurnRequestExerciseRequestActivitiesEntry>;
+    difficulty?: string;
+    explanationLanguage: string;
+    id: string;
+    inputs: Array<LanguonConversationsConversationGenerationRunDetailPlanTasksEntry1InputsEntry>;
+    instruction: string;
+    kind: 'exercises';
+    language: string;
+};
+
+export type LanguonConversationsConversationGenerationRunDetailRevisionCandidate = {
+    addedTaskIds: Array<LanguonConversationsConversationGenerationRunDetailPlanOutputOrderEntry>;
+    baseRevision: number;
+    changedTaskIds: Array<LanguonConversationsConversationGenerationRunDetailPlanOutputOrderEntry>;
+    id: LanguonWireIdentifier;
+    keptTaskIds: Array<LanguonConversationsConversationGenerationRunDetailPlanOutputOrderEntry>;
+    plan: LanguonConversationsConversationGenerationRunDetailPlan;
+    removedTaskIds: Array<LanguonConversationsConversationGenerationRunDetailPlanOutputOrderEntry>;
+};
+
+export type LanguonConversationsConversationGenerationRunFailure = {
+    admissionReason?: LanguonConversationsConversationGenerationRunFailureAdmissionReason;
+    code: LanguonConversationsConversationGenerationRunFailureCode;
+    finishReason?: LanguonConversationsConversationGenerationRunFailureFinishReason;
+    invariant?: LanguonConversationsConversationGenerationRunFailureInvariant;
+    paths?: Array<LanguonConversationsConversationGenerationRunFailurePathsEntry>;
+    phase?: LanguonConversationsConversationGenerationRunFailurePhase;
+    recoveryExhausted?: true;
+    referenceId?: LanguonWireIdentifier;
+    taskId?: string;
+};
+
+export type LanguonConversationsConversationGenerationRunFailureAdmissionReason = 'context-too-large' | 'allowance-required' | 'authority-expired' | 'speech-voice-unavailable' | 'speech-decoder-unavailable' | 'recording-too-long' | 'stage-limit' | 'balance' | 'capacity' | 'provider-capacity' | 'operator-capacity' | 'response-active' | 'configuration' | 'source-unavailable' | 'source-changed' | 'conflict' | 'unknown';
+
+export type LanguonConversationsConversationGenerationRunFailureCode = 'output-limit' | 'schema-invalid' | 'content-invalid' | 'transport' | 'rate-limited' | 'admission-blocked' | 'provider-rejected' | 'provider-outcome-unknown' | 'interrupted' | 'publication' | 'unknown';
+
+export type LanguonConversationsConversationGenerationRunFailureFinishReason = 'stop' | 'length' | 'tool-calls' | 'content-filter' | 'error' | 'other' | 'unknown';
+
+export type LanguonConversationsConversationGenerationRunFailureInvariant = 'distinct-question' | 'distinct-term' | 'requested-words' | 'required-block-count' | 'activity-allocation' | 'passage-evidence' | 'target-language-use' | 'distinct-choice' | 'checking-key' | 'source-prerequisite';
+
+export type LanguonConversationsConversationGenerationRunFailurePathsEntry = string;
+
+export type LanguonConversationsConversationGenerationRunFailurePhase = 'dispatch' | 'decode' | 'validation' | 'receipt' | 'checkpoint';
+
+export type LanguonConversationsConversationGenerationRunPauseReason = 'budget' | 'recording-confirmation' | 'technical-failure' | 'interrupted' | 'stopped' | 'source-changed';
+
+export type LanguonConversationsConversationGenerationRunRecordingApproval = {
+    quote: LanguonConversationsConversationGenerationRunRecordingApprovalQuote;
+    requestId: LanguonWireIdentifier;
+};
+
+export type LanguonConversationsConversationGenerationRunRecordingApprovalQuote = {
+    approximateOutputTokens: number;
+    expiresAt: string;
+    id: LanguonWireIdentifier;
+    maximumCredits: string;
+    scope: 'listening-lesson';
+};
+
+export type LanguonConversationsConversationGenerationRunTasksEntry = {
+    completedUnitCount?: number;
+    id: string;
+    kind: LanguonConversationsConversationGenerationRunTasksEntryKind;
+    label: string;
+    status: 'pending' | 'running' | 'completed' | 'failed';
+    totalUnitCount?: number;
+};
+
+export type LanguonConversationsConversationGenerationRunTasksEntryKind = 'prose' | 'vocabulary' | 'grammar' | 'bilingual-text' | 'exercises' | 'audio';
+
+export type LanguonConversationsConversationMessage = {
+    attachments: Array<LanguonConversationsConversationMessageAttachmentsEntry>;
+    blockReferences?: Array<LanguonConversationsConversationDraftTargetNoteId>;
+    content: string;
+    conversationId: LanguonWireIdentifier;
+    createdAt: string;
+    editorTarget?: LanguonConversationsConversationMessageEditorTarget;
+    id: LanguonWireIdentifier;
+    promptMentions?: Array<LanguonConversationsConversationMessagePromptMentionsEntry>;
+    responseMetadata?: LanguonConversationsConversationMessageResponseMetadata;
+    role: 'user' | 'assistant';
+    sourceProvenance: 'saved' | 'draft';
+    sourceVersion: LanguonConversationsConversationMessageSourceVersion | null;
+    status: 'complete' | 'streaming' | 'incomplete';
+    toolCalls?: Array<LanguonConversationsConversationMessageToolCallsEntry>;
+    turnId: LanguonConversationsConversationDraftTargetNoteId | null;
+};
+
+export type LanguonConversationsConversationMessageAttachmentsEntry = LanguonConversationsConversationMessageAttachmentsEntry1 | LanguonConversationsConversationMessageAttachmentsEntry2 | LanguonConversationsConversationMessageAttachmentsEntry3;
+
+export type LanguonConversationsConversationMessageAttachmentsEntry1 = {
+    content: string;
+    id: LanguonWireIdentifier;
+    kind?: 'text';
+    label: string;
+};
+
+export type LanguonConversationsConversationMessageAttachmentsEntry2 = {
+    content: string;
+    id: LanguonWireIdentifier;
+    kind: 'text-reference';
+    label: string;
+    sourceLanguage?: string;
+    translation?: string;
+    translationLanguage?: string;
+};
+
+export type LanguonConversationsConversationMessageAttachmentsEntry3 = {
+    card: LanguonConversationsConversationMessageAttachmentsEntry3Card;
+    content: string;
+    id: LanguonWireIdentifier;
+    kind: 'dictionary-card';
+    label: string;
+};
+
+export type LanguonConversationsConversationMessageAttachmentsEntry3Card = {
+    definition?: LanguonConversationsConversationMessageAttachmentsEntry3CardDefinition | null;
+    definitionLanguage?: string;
+    example?: LanguonConversationsConversationMessageAttachmentsEntry3CardDefinition | null;
+    exampleLanguage?: string;
+    exampleTranslation?: LanguonConversationsConversationMessageAttachmentsEntry3CardDefinition | null;
+    exampleTranslationLanguage?: string;
+    source: string;
+    sourceLanguage: string;
+    targetLanguage: string;
+    transcription?: LanguonConversationsConversationMessageAttachmentsEntry3CardDefinition | null;
+    transcriptionCustomLabel?: LanguonConversationsConversationTitle | null;
+    transcriptionNotation?: 'ipa' | 'romanization' | 'custom';
+    translation: string;
+};
+
+export type LanguonConversationsConversationMessageAttachmentsEntry3CardDefinition = string;
+
+export type LanguonConversationsConversationMessageEditorTarget = {
+    documentHash: string;
+    from: number;
+    originalText: string;
+    proposalMode?: 'insert' | 'append' | 'replace';
+    to: number;
+};
+
+export type LanguonConversationsConversationMessagePromptMentionsEntry = LanguonConversationsConversationMessagePromptMentionsEntry1 | LanguonConversationsConversationMessagePromptMentionsEntry2 | LanguonConversationsConversationMessagePromptMentionsEntry3;
+
+export type LanguonConversationsConversationMessagePromptMentionsEntry1 = {
+    activityId: LanguonConversationsConversationMessagePromptMentionsEntry1ActivityId;
+    catalogVersion: 1;
+    end: number;
+    kind: 'exercise';
+    start: number;
+};
+
+export type LanguonConversationsConversationMessagePromptMentionsEntry1ActivityId = 'V01' | 'V02' | 'V03' | 'V05' | 'V06' | 'V07' | 'G01' | 'G02' | 'G03' | 'G04' | 'G06' | 'G07' | 'R01' | 'R02' | 'R03' | 'R04' | 'R08' | 'R09' | 'W01' | 'L01' | 'L02' | 'L04';
+
+export type LanguonConversationsConversationMessagePromptMentionsEntry2 = {
+    blockId: LanguonWireIdentifier;
+    end: number;
+    kind: 'block';
+    start: number;
+};
+
+export type LanguonConversationsConversationMessagePromptMentionsEntry3 = {
+    blockId: LanguonWireIdentifier;
+    end: number;
+    kind: 'proposal-block';
+    proposalId: LanguonWireIdentifier;
+    start: number;
+};
+
+export type LanguonConversationsConversationMessageResponseMetadata = {
+    chooseBlock?: true;
+    documentUse: boolean;
+    kind: LanguonConversationsConversationMessageResponseMetadataKind;
+    readingChoices?: Array<LanguonConversationsConversationMessageResponseMetadataReadingChoicesEntry>;
+};
+
+export type LanguonConversationsConversationMessageResponseMetadataKind = 'conversation' | 'learning-explanation' | 'clarification' | 'generation' | 'revision' | 'limitation';
+
+export type LanguonConversationsConversationMessageResponseMetadataReadingChoicesEntry = string;
+
+export type LanguonConversationsConversationMessageSourceVersion = string;
+
+export type LanguonConversationsConversationMessageToolCallsEntry = {
+    id: string;
+    name: LanguonConversationsConversationMessageToolCallsEntryName;
+    state: 'running' | 'succeeded' | 'failed';
+};
+
+export type LanguonConversationsConversationMessageToolCallsEntryName = 'read_source_context' | 'propose_knowledge_note' | 'propose_learning_content' | 'propose_dictionary_snippet' | 'read_dictionary_snippet';
+
+export type LanguonConversationsConversationPreferenceOrigins = {
+    approach?: 'manual' | 'portrait';
+    detail?: 'manual' | 'portrait';
+    explanationLevel: 'manual' | 'portrait';
+    replyLanguage: 'manual' | 'portrait';
+    tone: 'manual' | 'portrait';
+    wording?: 'manual' | 'portrait';
+};
+
+export type LanguonConversationsConversationSource = {
+    id: LanguonWireIdentifier;
+    kind: 'dictionary' | 'text' | 'knowledge';
+    shareKind?: 'text' | 'folder' | 'knowledge' | 'workbook';
+    shareLocator?: string;
+    view?: 'saved';
+};
+
+export type LanguonConversationsConversationTitle = string;
+
+export type LanguonConversationsConversationTurn = {
+    billing?: LanguonConversationsConversationTurnBilling;
+    conversationId: LanguonWireIdentifier;
+    createdAt: string;
+    failureCode: LanguonConversationsConversationMessageSourceVersion | null;
+    generationRunId?: LanguonWireIdentifier;
+    id: LanguonWireIdentifier;
+    modelId: unknown | null;
+    outputLimitReached?: boolean;
+    status: LanguonConversationsConversationTurnStatus;
+    updatedAt: string;
+    usage: LanguonConversationsConversationTurnUsage;
+};
+
+export type LanguonConversationsConversationTurnBilling = {
+    chargedCredits: LanguonConversationsConversationTurnBillingChargedCredits | null;
+    heldCredits: string;
+    measurement: 'measured' | 'estimated' | 'unknown' | null;
+    state: 'held' | 'charged' | 'released' | 'free';
+};
+
+export type LanguonConversationsConversationTurnBillingChargedCredits = string;
+
+export type LanguonConversationsConversationTurnStatus = 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled';
+
+export type LanguonConversationsConversationTurnUsage = {
+    chargedCredits: string;
+    estimated: boolean;
+    inputTokens: number;
+    outputTokens: number;
+};
+
+export type LanguonConversationsCreateConversationRequest = {
+    source: LanguonConversationsConversationSource;
+    preferences?: LanguonConversationsEffectiveConversationPreferences;
+};
+
+export type LanguonConversationsCreateConversationResponse = {
+    conversation: LanguonConversationsConversation;
+};
+
+export type LanguonConversationsDeleteConversationResponse = {
+    deleted: true;
+};
+
+export type LanguonConversationsEffectiveConversationPreferences = {
+    approach?: 'examples-first' | 'theory-first' | 'balanced';
+    detail?: 'concise' | 'detailed';
+    explanationLevel?: 'auto' | 'beginner' | 'detailed';
+    mode?: 'auto' | 'explain' | 'correct' | 'practice';
+    portrait?: LanguonConversationsEffectiveConversationPreferencesPortrait;
+    replyLanguage?: LanguonConversationsEffectiveConversationPreferencesReplyLanguage;
+    tone?: 'neutral' | 'conversational' | 'academic';
+    wording?: 'simple' | 'balanced' | 'academic';
+};
+
+export type LanguonConversationsEffectiveConversationPreferencesPortrait = {
+    enabled: boolean;
+    inheritedFields: Array<LanguonConversationsEffectiveConversationPreferencesPortraitInheritedFieldsEntry>;
+};
+
+export type LanguonConversationsEffectiveConversationPreferencesPortraitInheritedFieldsEntry = 'replyLanguage' | 'tone' | 'explanationLevel' | 'detail' | 'wording' | 'approach';
+
+export type LanguonConversationsEffectiveConversationPreferencesReplyLanguage = 'auto' | LanguonConversationsEffectiveConversationPreferencesReplyLanguage2;
+
+export type LanguonConversationsEffectiveConversationPreferencesReplyLanguage2 = string;
+
+export type LanguonConversationsGetConversationContextResponse = {
+    material: Array<LanguonConversationsConversationMessageAttachmentsEntry>;
+    total: number;
+};
+
+export type LanguonConversationsGetConversationReferenceResponse = {
+    reference: LanguonConversationsGetConversationReferenceResponseReference;
+};
+
+export type LanguonConversationsGetConversationReferenceResponseReference = {
+    content: string;
+    hasTranslation: boolean;
+    id: LanguonWireIdentifier;
+    sourceLanguage: string;
+    title: string;
+    translation: string | null;
+    translationLanguage: LanguonConversationsEffectiveConversationPreferencesReplyLanguage2 | null;
+};
+
+export type LanguonConversationsGetConversationResponse = {
+    conversation: LanguonConversationsConversation;
+    drafts: Array<LanguonConversationsConversationDraft>;
+    messages: Array<LanguonConversationsConversationMessage>;
+    turns: Array<LanguonConversationsConversationTurn>;
+};
+
+export type LanguonConversationsGetConversationSettingsResponse = {
+    preferences: LanguonConversationsEffectiveConversationPreferences;
+};
+
+export type LanguonConversationsListConversationContentProposalsResponse = {
+    nextCursor?: LanguonWireIdentifier;
+    proposals: Array<LanguonConversationsConversationContentProposal>;
+};
+
+export type LanguonConversationsListConversationDictionarySnippetsResponse = {
+    snippets: Array<LanguonConversationsConversationDictionarySnippet>;
+};
+
+export type LanguonConversationsListConversationGenerationRunsResponse = {
+    runs: Array<LanguonConversationsConversationGenerationRun>;
+};
+
+export type LanguonConversationsListConversationReferencesResponse = {
+    references: Array<LanguonConversationsListConversationReferencesResponseReferencesEntry>;
+};
+
+export type LanguonConversationsListConversationReferencesResponseReferencesEntry = {
+    hasTranslation: boolean;
+    id: LanguonWireIdentifier;
+    sourceLanguage: string;
+    title: string;
+    translationLanguage: LanguonConversationsEffectiveConversationPreferencesReplyLanguage2 | null;
+};
+
+export type LanguonConversationsListConversationsResponse = {
+    conversations: Array<LanguonConversationsConversation>;
+};
+
+export type LanguonConversationsPreviewConversationGenerationRunErrorResponse = {
+    error: LanguonConversationsPreviewConversationGenerationRunErrorResponseError;
+};
+
+export type LanguonConversationsPreviewConversationGenerationRunErrorResponseError = {
+    code: string;
+    message: string;
+    requestId: string;
+};
+
+export type LanguonConversationsPreviewConversationGenerationRunResponse = {
+    dependencies?: Array<unknown>;
+    parts: Array<LanguonConversationsPreviewConversationGenerationRunResponsePartsEntry>;
+    revision: number;
+    runId: LanguonWireIdentifier;
+};
+
+export type LanguonConversationsPreviewConversationGenerationRunResponsePartsEntry = {
+    body: LanguonConversationsConversationDraftContentBody;
+    complete: boolean;
+    completedUnitCount: number;
+    taskId: string;
+    totalUnitCount: number;
+};
+
+export type LanguonConversationsPublishConversationDraftRequest = {
+    operationId: LanguonWireIdentifier;
+    expectedVersion: number;
+    mode: 'new' | 'update';
+    expectedNoteVersion?: number;
+};
+
+export type LanguonConversationsPublishConversationDraftResponse = {
+    note: LanguonConversationsPublishConversationDraftResponseNote;
+};
+
+export type LanguonConversationsPublishConversationDraftResponseNote = {
+    body: LanguonConversationsConversationDraftContentBody;
+    categories: Array<LanguonConversationsConversationDraftContentCategoriesEntry>;
+    createdAt: string;
+    explanationLanguage: LanguonConversationsEffectiveConversationPreferencesReplyLanguage2 | null;
+    id: LanguonWireIdentifier;
+    studiedLanguage: LanguonConversationsEffectiveConversationPreferencesReplyLanguage2 | null;
+    summary: string;
+    title: string;
+    updatedAt: string;
+    version: number;
+};
+
+export type LanguonConversationsResolveConversationGenerationSourceRequest = {
+    requestId: LanguonWireIdentifier;
+    expectedRevision: number;
+    choice: 'keep-snapshot' | 'refresh';
+    sourceId?: string;
+    editorContext?: LanguonConversationsSubmitConversationTurnRequestEditorContext;
+};
+
+export type LanguonConversationsReviseConversationGenerationRunRequest = {
+    requestId: LanguonWireIdentifier;
+    expectedRevision: number;
+    instruction: string;
+    acknowledgedUncertainTurnId?: LanguonWireIdentifier;
+    confirmedQuoteId?: LanguonWireIdentifier;
+};
+
+export type LanguonConversationsStopConversationGenerationRunRequest = {
+    requestId: LanguonWireIdentifier;
+    expectedRevision: number;
+};
+
+export type LanguonConversationsSubmitConversationTurnRequest = {
+    requestId: LanguonWireIdentifier;
+    exerciseRequest?: LanguonConversationsSubmitConversationTurnRequestExerciseRequest;
+    promptMentions?: Array<LanguonConversationsConversationMessagePromptMentionsEntry>;
+    confirmedQuoteId?: LanguonWireIdentifier;
+    content: string;
+    attachments?: Array<LanguonConversationsConversationMessageAttachmentsEntry>;
+    blockReferences?: Array<LanguonConversationsConversationDraftTargetNoteId>;
+    editorContext?: LanguonConversationsSubmitConversationTurnRequestEditorContext;
+    draftContext?: LanguonConversationsSubmitConversationTurnRequestDraftContext;
+    retryOf?: LanguonWireIdentifier;
+};
+
+export type LanguonConversationsSubmitConversationTurnRequestDraftContext = {
+    content: string;
+};
+
+export type LanguonConversationsSubmitConversationTurnRequestEditorContext = {
+    content: string;
+    selectedText?: string;
+    workingBranch?: LanguonConversationsSubmitConversationTurnRequestEditorContextWorkingBranch;
+    editorTarget: LanguonConversationsSubmitConversationTurnRequestEditorContextEditorTarget;
+    proposalTarget?: LanguonConversationsSubmitConversationTurnRequestEditorContextProposalTarget;
+};
+
+export type LanguonConversationsSubmitConversationTurnRequestEditorContextEditorTarget = {
+    from: number;
+    to: number;
+    originalText: string;
+    documentHash: string;
+};
+
+export type LanguonConversationsSubmitConversationTurnRequestEditorContextProposalTarget = {
+    from: number;
+    to: number;
+    originalText: string;
+    documentHash: string;
+    mode: 'insert' | 'append' | 'replace';
+};
+
+export type LanguonConversationsSubmitConversationTurnRequestEditorContextWorkingBranch = {
+    id: LanguonWireIdentifier;
+    version: number;
+};
+
+export type LanguonConversationsSubmitConversationTurnRequestExerciseRequest = {
+    mode: 'automatic' | 'selected';
+    count: number;
+    activities?: Array<LanguonConversationsSubmitConversationTurnRequestExerciseRequestActivitiesEntry>;
+    language: string;
+    explanationLanguage: string;
+    difficulty: 'beginner' | 'intermediate' | 'advanced';
+};
+
+export type LanguonConversationsSubmitConversationTurnRequestExerciseRequestActivitiesEntry = {
+    activityId: LanguonConversationsConversationMessagePromptMentionsEntry1ActivityId;
+    count: number;
+};
+
+export type LanguonConversationsSubmitConversationTurnResponse = {
+    turn: LanguonConversationsConversationTurn;
+};
+
+export type LanguonConversationsUpdateConversationDraftRequest = {
+    expectedVersion: number;
+    content: LanguonConversationsConversationDraftContent;
+};
+
+export type LanguonConversationsUpdateConversationDraftResponse = {
+    draft: LanguonConversationsConversationDraft;
+};
+
+export type LanguonConversationsUpdateConversationRequest = {
+    preferences?: LanguonConversationsEffectiveConversationPreferences;
+    title?: string;
+};
+
+export type LanguonDictionariesAcceptDictionaryGenerationJobRequest = LanguonDictionariesAcceptDictionaryGenerationJobRequest1 | LanguonDictionariesAcceptDictionaryGenerationJobRequest2 | LanguonDictionariesAcceptDictionaryGenerationJobRequest3 | LanguonDictionariesAcceptDictionaryGenerationJobRequest4 | LanguonDictionariesAcceptDictionaryGenerationJobRequest5 | LanguonDictionariesAcceptDictionaryGenerationJobRequest6 | LanguonDictionariesAcceptDictionaryGenerationJobRequest7;
+
+export type LanguonDictionariesAcceptDictionaryGenerationJobRequest1 = {
+    candidate: LanguonDictionariesPastedTermsJobProposalCandidatesEntryCandidate;
+};
+
+export type LanguonDictionariesAcceptDictionaryGenerationJobRequest2 = {
+    format: 'card-authoring:v1';
+    candidate: LanguonDictionariesPastedTermsJobProposalCandidatesEntryCandidate;
+    selectedSuggestions: Array<LanguonDictionariesAcceptDictionaryGenerationJobRequest2SelectedSuggestionsEntry>;
+};
+
+export type LanguonDictionariesAcceptDictionaryGenerationJobRequest2SelectedSuggestionsEntry = {
+    field: LanguonDictionariesReviewCardAuthoringV1ProposalSuggestionsEntryField;
+    suggestionId: LanguonWireIdentifier;
+};
+
+export type LanguonDictionariesAcceptDictionaryGenerationJobRequest3 = {
+    format: 'card-authoring:v2';
+    candidate: LanguonDictionariesPastedTermsJobProposalCandidatesEntryCandidate;
+    selectedSuggestions: Array<LanguonDictionariesAcceptDictionaryGenerationJobRequest3SelectedSuggestionsEntry>;
+};
+
+export type LanguonDictionariesAcceptDictionaryGenerationJobRequest3SelectedSuggestionsEntry = {
+    field: LanguonDictionariesEnqueueDictionaryCardAuthoringUpdateRequest1Scope2Field;
+    suggestionId: LanguonWireIdentifier;
+};
+
+export type LanguonDictionariesAcceptDictionaryGenerationJobRequest4 = {
+    format: 'card-authoring:v3';
+    candidate: LanguonDictionariesAcceptDictionaryGenerationJobRequest4Candidate;
+    selectedSuggestions: Array<LanguonDictionariesAcceptDictionaryGenerationJobRequest3SelectedSuggestionsEntry>;
+};
+
+export type LanguonDictionariesAcceptDictionaryGenerationJobRequest4Candidate = {
+    values: LanguonDictionariesDictionaryCardValues;
+    translationContext: string | null;
+    overrides: LanguonDictionariesDictionaryCardOverrides;
+};
+
+export type LanguonDictionariesAcceptDictionaryGenerationJobRequest5 = {
+    format: 'pasted-terms:v1' | 'pasted-terms:v2';
+    selected: Array<LanguonDictionariesAcceptDictionaryGenerationJobRequest5SelectedEntry>;
+};
+
+export type LanguonDictionariesAcceptDictionaryGenerationJobRequest5SelectedEntry = {
+    rowIndex: number;
+    candidate: LanguonDictionariesPastedTermsJobProposalCandidatesEntryCandidate;
+};
+
+export type LanguonDictionariesAcceptDictionaryGenerationJobRequest6 = {
+    format: 'import-pairs:v1' | 'import-pairs:v2';
+    selected: Array<LanguonDictionariesAcceptDictionaryGenerationJobRequest6SelectedEntry>;
+};
+
+export type LanguonDictionariesAcceptDictionaryGenerationJobRequest6SelectedEntry = {
+    rowIndex: number;
+    candidate: LanguonDictionariesPastedTermsJobProposalCandidatesEntryCandidate;
+};
+
+export type LanguonDictionariesAcceptDictionaryGenerationJobRequest7 = {
+    format: 'document-terms:v1' | 'document-terms:v2';
+    selected: Array<LanguonDictionariesAcceptDictionaryGenerationJobRequest5SelectedEntry>;
+};
+
+export type LanguonDictionariesAcceptDictionaryGenerationJobResponse = LanguonDictionariesAcceptDictionaryGenerationJobResponse1 | LanguonDictionariesAcceptDictionaryGenerationJobResponse2 | LanguonDictionariesAcceptDictionaryGenerationJobResponse3 | LanguonDictionariesAcceptDictionaryGenerationJobResponse4 | LanguonDictionariesAcceptDictionaryGenerationJobResponse5;
+
+export type LanguonDictionariesAcceptDictionaryGenerationJobResponse1 = {
+    job: LanguonDictionariesSingleCardGeneration;
+    outcome: LanguonDictionariesSingleCardGenerationOutcome;
+};
+
+export type LanguonDictionariesAcceptDictionaryGenerationJobResponse2 = {
+    job: LanguonDictionariesCardAuthoringJob;
+    outcome: LanguonDictionariesCardAuthoringOutcome;
+};
+
+export type LanguonDictionariesAcceptDictionaryGenerationJobResponse3 = {
+    job: LanguonDictionariesPastedTermsJob;
+    outcome: LanguonDictionariesPastedTermsJobOutcome;
+};
+
+export type LanguonDictionariesAcceptDictionaryGenerationJobResponse4 = {
+    job: LanguonDictionariesDictionaryImportPairsJob;
+    outcome: LanguonDictionariesAcceptDictionaryGenerationJobResponse4Outcome;
+};
+
+export type LanguonDictionariesAcceptDictionaryGenerationJobResponse4Outcome = {
+    authorship: 'mixed';
+    cards: Array<LanguonDictionariesAcceptDictionaryGenerationJobResponse4OutcomeCardsEntry>;
+    dictionaryVersion: LanguonDictionariesDictionaryVersion;
+    warnings?: Array<LanguonDictionariesAcceptDictionaryGenerationJobResponse4OutcomeWarningsEntry>;
+};
+
+export type LanguonDictionariesAcceptDictionaryGenerationJobResponse4OutcomeCardsEntry = {
+    cardId: LanguonWireIdentifier;
+    cardVersion: LanguonDictionariesDictionaryVersion;
+    rowIndex: number;
+};
+
+export type LanguonDictionariesAcceptDictionaryGenerationJobResponse4OutcomeWarningsEntry = {
+    code: 'duplicate_source';
+    duplicateCardId?: LanguonDictionariesPastedTermsJobOutcomeWarningsEntryDuplicateCardId | null;
+    message: string;
+    rowIndex: number;
+};
+
+export type LanguonDictionariesAcceptDictionaryGenerationJobResponse5 = {
+    job: LanguonDictionariesDocumentTermsJob;
+    outcome: LanguonDictionariesPastedTermsJobOutcome;
+};
+
+export type LanguonDictionariesActionAllowanceQuote = {
+    id: LanguonWireIdentifier;
+    maximumCredits: string;
+    approximateOutputTokens: number;
+    expiresAt: string;
+};
+
+export type LanguonDictionariesActiveCardAuthoringProgress = {
+    percent: number;
+    stage: 'queued' | 'generating' | 'validating';
+};
+
+export type LanguonDictionariesActiveCardAuthoringV1 = {
+    billing?: LanguonDictionariesCardAuthoringBilling;
+    cancellationRequested: boolean;
+    createdAt: LanguonDictionariesDictionaryTimestamp;
+    dictionaryId: LanguonWireIdentifier;
+    expectedDictionaryVersion: LanguonDictionariesDictionaryVersion;
+    expectedSettingsVersion: LanguonDictionariesDictionaryVersion;
+    id: LanguonWireIdentifier;
+    kind: 'card-authoring';
+    sourceLanguage: LanguonDictionariesSupportedLanguageTag;
+    targetLanguage: LanguonDictionariesSupportedLanguageTag;
+    updatedAt: LanguonDictionariesDictionaryTimestamp;
+    completedAt: unknown | null;
+    expiresAt: unknown | null;
+    failure: unknown | null;
+    format: 'card-authoring:v1';
+    outcome: unknown | null;
+    progress: LanguonDictionariesActiveCardAuthoringProgress;
+    proposal: unknown | null;
+    state: 'queued' | 'running';
+};
+
+export type LanguonDictionariesActiveCardAuthoringV2 = {
+    billing?: LanguonDictionariesCardAuthoringBilling;
+    cancellationRequested: boolean;
+    createdAt: LanguonDictionariesDictionaryTimestamp;
+    dictionaryId: LanguonWireIdentifier;
+    expectedDictionaryVersion: LanguonDictionariesDictionaryVersion;
+    expectedSettingsVersion: LanguonDictionariesDictionaryVersion;
+    id: LanguonWireIdentifier;
+    kind: 'card-authoring';
+    sourceLanguage: LanguonDictionariesSupportedLanguageTag;
+    targetLanguage: LanguonDictionariesSupportedLanguageTag;
+    updatedAt: LanguonDictionariesDictionaryTimestamp;
+    completedAt: unknown | null;
+    expiresAt: unknown | null;
+    failure: unknown | null;
+    format: 'card-authoring:v2';
+    outcome: unknown | null;
+    progress: LanguonDictionariesActiveCardAuthoringProgress;
+    proposal: unknown | null;
+    state: 'queued' | 'running';
+    target: LanguonDictionariesCardAuthoringTarget;
+};
+
+export type LanguonDictionariesActiveCardAuthoringV3 = {
+    billing?: LanguonDictionariesCardAuthoringBilling;
+    cancellationRequested: boolean;
+    createdAt: LanguonDictionariesDictionaryTimestamp;
+    dictionaryId: LanguonWireIdentifier;
+    expectedDictionaryVersion: LanguonDictionariesDictionaryVersion;
+    expectedSettingsVersion: LanguonDictionariesDictionaryVersion;
+    id: LanguonWireIdentifier;
+    kind: 'card-authoring';
+    sourceLanguage: LanguonDictionariesSupportedLanguageTag;
+    targetLanguage: LanguonDictionariesSupportedLanguageTag;
+    updatedAt: LanguonDictionariesDictionaryTimestamp;
+    completedAt: unknown | null;
+    expiresAt: unknown | null;
+    failure: unknown | null;
+    format: 'card-authoring:v3';
+    outcome: unknown | null;
+    progress: LanguonDictionariesActiveCardAuthoringProgress;
+    proposal: unknown | null;
+    state: 'queued' | 'running';
+    target: LanguonDictionariesCardAuthoringTarget;
+};
+
+export type LanguonDictionariesAllArchived = {
+    kind: 'all-archived';
+    snapshot: LanguonDictionariesDictionaryCursor;
+};
+
+export type LanguonDictionariesArchiveDictionaryCardRequest = {
+    expectedDictionaryVersion: LanguonDictionariesDictionaryVersion;
+    expectedCardVersion: LanguonDictionariesDictionaryVersion;
+};
+
+export type LanguonDictionariesCancelDictionaryGenerationJobRequest = {
+    [key: string]: unknown;
+};
+
+export type LanguonDictionariesCardAuthoringBilling = {
+    chargedCredits: string | null;
+    heldCredits: string;
+    measurement: 'measured' | 'estimated' | 'unknown' | null;
+    state: 'held' | 'charged' | 'released' | 'free';
+};
+
+export type LanguonDictionariesCardAuthoringFailure = {
+    code: LanguonDictionariesCardAuthoringFailureCode;
+    message: string;
+    retryable: boolean;
+};
+
+export type LanguonDictionariesCardAuthoringFailureCode = 'provider_unavailable' | 'provider_timeout' | 'provider_rate_limited' | 'invalid_model_output' | 'retry_exhausted' | 'ai_credits_exhausted' | 'internal_error' | 'generation_conflict';
+
+export type LanguonDictionariesCardAuthoringJob = LanguonDictionariesActiveCardAuthoringV1 | LanguonDictionariesReviewCardAuthoringV1 | LanguonDictionariesTerminalCardAuthoringV1 | LanguonDictionariesActiveCardAuthoringV2 | LanguonDictionariesReviewCardAuthoringV2 | LanguonDictionariesTerminalCardAuthoringV2 | LanguonDictionariesActiveCardAuthoringV3 | LanguonDictionariesReviewCardAuthoringV3 | LanguonDictionariesTerminalCardAuthoringV3;
+
+export type LanguonDictionariesCardAuthoringOutcome = {
+    cardId: LanguonWireIdentifier;
+    cardVersion: LanguonDictionariesDictionaryVersion;
+    dictionaryVersion: LanguonDictionariesDictionaryVersion;
+    duplicateSource: boolean;
+};
+
+export type LanguonDictionariesCardAuthoringResponse = {
+    job: LanguonDictionariesCardAuthoringJob;
+};
+
+export type LanguonDictionariesCardAuthoringSourceResult = LanguonDictionariesUnchangedCardAuthoringSource | LanguonDictionariesSuggestedCardAuthoringSource | unknown | null;
+
+export type LanguonDictionariesCardAuthoringTarget = LanguonDictionariesCreateCardAuthoringTarget | LanguonDictionariesUpdateCardAuthoringTarget;
+
+export type LanguonDictionariesCompleteDocumentUploadRequest = {
+    versionId?: string;
+};
+
+export type LanguonDictionariesCompleteDocumentUploadResponse = {
+    job: LanguonDictionariesDocumentTermsJob;
+};
+
+export type LanguonDictionariesCompletedDictionaryImport = {
+    cards: Array<LanguonDictionariesImportedDictionaryCard>;
+    dictionary: LanguonDictionariesDictionary;
+    mode: 'deterministic';
+    warnings: Array<LanguonDictionariesDictionaryImportWarning>;
+};
+
+export type LanguonDictionariesCreateCardAuthoringTarget = {
+    kind: 'create';
+};
+
+export type LanguonDictionariesCreateDictionaryCardRequest = {
+    expectedDictionaryVersion: LanguonDictionariesDictionaryVersion;
+    expectedSettingsVersion: LanguonDictionariesDictionaryVersion;
+    values: LanguonDictionariesCreateDictionaryCardRequestValues;
+    translationContext?: string | null;
+    overrides?: LanguonDictionariesDictionaryCardOverrides;
+};
+
+export type LanguonDictionariesCreateDictionaryCardRequestValues = {
+    source: string;
+    translation: string;
+    transcription?: string | null;
+    definition?: string | null;
+    example?: string | null;
+    exampleTranslation?: string | null;
+};
+
+export type LanguonDictionariesCreateDictionaryRequest = {
+    name: string;
+    description?: string | null;
+    sourceLanguage: LanguonDictionariesSupportedLanguageTag;
+    targetLanguage: LanguonDictionariesSupportedLanguageTag;
+    settings?: LanguonDictionariesDictionarySettingsValues;
+};
+
+export type LanguonDictionariesCreateDocumentUploadRequest = {
+    confirmedQuoteId?: LanguonWireIdentifier;
+    expectedDictionaryVersion: LanguonDictionariesDictionaryVersion;
+    expectedSettingsVersion: LanguonDictionariesDictionaryVersion;
+    instruction?: string | null;
+    mediaType: 'application/pdf' | 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' | 'image/jpeg' | 'image/png' | 'image/webp' | 'text/markdown' | 'text/plain';
+    sizeBytes: number;
+    sha256: string;
+};
+
+export type LanguonDictionariesCreateDocumentUploadResponse = {
+    job: LanguonDictionariesDocumentTermsJob;
+    upload: LanguonDictionariesDocumentUploadCapability;
+};
+
+export type LanguonDictionariesDeleteDictionariesRequest = {
+    scope: LanguonDictionariesDeleteDictionariesRequestScope;
+};
+
+export type LanguonDictionariesDeleteDictionariesRequestScope = LanguonDictionariesSelectedDictionaries | LanguonDictionariesAllArchived;
+
+export type LanguonDictionariesDeleteDictionaryCardsRequest = {
+    expectedDictionaryVersion: LanguonDictionariesDictionaryVersion;
+    scope: LanguonDictionariesDeleteDictionaryCardsRequestScope;
+};
+
+export type LanguonDictionariesDeleteDictionaryCardsRequestScope = LanguonDictionariesSelectedDictionaryCards | LanguonDictionariesAllArchived;
+
+export type LanguonDictionariesDictionary = {
+    id: LanguonWireIdentifier;
+    name: string;
+    description: string | null;
+    sourceLanguage: LanguonDictionariesSupportedLanguageTag;
+    targetLanguage: LanguonDictionariesSupportedLanguageTag;
+    visibility: 'private' | 'unlisted';
+    lifecycle: 'active' | 'archived';
+    activeCardCount: number;
+    languagePairLocked: boolean;
+    version: LanguonDictionariesDictionaryVersion;
+    settingsVersion: LanguonDictionariesDictionaryVersion;
+    createdAt: LanguonDictionariesDictionaryTimestamp;
+    updatedAt: LanguonDictionariesDictionaryTimestamp;
+    archivedAt: LanguonDictionariesDictionaryTimestamp | null;
+    translationContext: string | null;
+    settings: LanguonDictionariesDictionarySettings;
+    sourceDictionaryId: LanguonWireIdentifier | null;
+};
+
+export type LanguonDictionariesDictionaryCard = {
+    archivedAt: LanguonDictionariesDictionaryTimestamp | null;
+    authorship: 'human' | 'ai-generated' | 'mixed';
+    createdAt: LanguonDictionariesDictionaryTimestamp;
+    dictionaryId: LanguonWireIdentifier;
+    effectiveSettings: LanguonDictionariesEffectiveDictionaryCardSettings;
+    id: LanguonWireIdentifier;
+    lifecycle: 'active' | 'archived';
+    overrides: LanguonDictionariesDictionaryCardOverrides;
+    position: string;
+    settingsVersion: LanguonDictionariesDictionaryVersion;
+    translationContext: string | null;
+    updatedAt: LanguonDictionariesDictionaryTimestamp;
+    values: LanguonDictionariesDictionaryCardValues;
+    version: LanguonDictionariesDictionaryVersion;
+};
+
+export type LanguonDictionariesDictionaryCardOverrides = {
+    definitionEnabled: 'enabled' | 'disabled' | null;
+    definitionLanguage: 'source' | 'target' | null;
+    exampleEnabled: 'enabled' | 'disabled' | null;
+    exampleLanguage: 'source' | 'target' | null;
+    exampleTranslationEnabled: 'enabled' | 'disabled' | null;
+    transcriptionCustomLabel: string | null;
+    transcriptionEnabled: 'enabled' | 'disabled' | null;
+    transcriptionNotation: 'ipa' | 'romanization' | 'custom' | null;
+};
+
+export type LanguonDictionariesDictionaryCardResponse = {
+    card: LanguonDictionariesDictionaryCard;
+    dictionaryVersion: LanguonDictionariesDictionaryVersion;
+    duplicateSource?: boolean;
+};
+
+export type LanguonDictionariesDictionaryCardValues = {
+    definition: string | null;
+    example: string | null;
+    exampleTranslation: string | null;
+    source: string;
+    transcription: string | null;
+    translation: string;
+};
+
+export type LanguonDictionariesDictionaryCollection = {
+    data: Array<LanguonDictionariesDictionarySummary>;
+    nextCursor: LanguonDictionariesDictionaryCursor | null;
+};
+
+export type LanguonDictionariesDictionaryCursor = string;
+
+export type LanguonDictionariesDictionaryDeletionPreview = {
+    eligibleCount: number;
+    snapshot: LanguonDictionariesDictionaryCursor;
+    targetKind: 'dictionary' | 'card';
+};
+
+export type LanguonDictionariesDictionaryDeletionReceipt = {
+    deletedCount: number;
+    operationId: LanguonWireIdentifier;
+    resultingDictionaryVersion: LanguonDictionariesDictionaryVersion | null;
+    targetKind: 'dictionary' | 'card';
+};
+
+export type LanguonDictionariesDictionaryErrorCode = 'authentication_required' | 'recent_authentication_required' | 'dictionary_not_found' | 'card_not_found' | 'generation_job_not_found' | 'generation_not_available' | 'ai_credits_exhausted' | 'action_confirmation_required' | 'generation_not_reviewable' | 'generation_proposal_expired' | 'generation_candidate_conflict' | 'shared_dictionary_not_found' | 'invalid_request' | 'version_conflict' | 'idempotency_conflict' | 'deletion_busy' | 'language_pair_locked' | 'card_capacity_exceeded' | 'owner_capacity_exceeded' | 'rate_limited' | 'service_unavailable' | 'internal_error';
+
+export type LanguonDictionariesDictionaryErrorDetail = {
+    code: LanguonDictionariesDictionaryErrorCode;
+    message: string;
+    correlationId: LanguonWireCorrelationId;
+    retryAfterSeconds?: number;
+    details?: {
+        quote: LanguonDictionariesActionAllowanceQuote;
+    };
+};
+
+export type LanguonDictionariesDictionaryErrorResponse = {
+    error: LanguonDictionariesDictionaryErrorDetail;
+};
+
+export type LanguonDictionariesDictionaryExportContent = Blob | File;
+
+export type LanguonDictionariesDictionaryFieldFeedback = LanguonDictionariesDictionaryFieldRejection | LanguonDictionariesDictionaryFieldRejectionWithFeedback;
+
+export type LanguonDictionariesDictionaryFieldRejection = {
+    alternatives?: Array<string>;
+    field: 'source' | 'translation';
+    reason: string;
+};
+
+export type LanguonDictionariesDictionaryFieldRejectionWithFeedback = {
+    alternatives?: Array<string>;
+    field: 'transcription' | 'definition' | 'example' | 'exampleTranslation';
+    reason: string;
+};
+
+export type LanguonDictionariesDictionaryGenerationBilling = {
+    chargedCredits: string | null;
+    heldCredits: string;
+    measurement: 'measured' | 'estimated' | 'unknown' | null;
+    state: 'held' | 'charged' | 'released' | 'free';
+};
+
+export type LanguonDictionariesDictionaryGenerationCandidate = {
+    candidate: LanguonDictionariesProposedDictionaryCard;
+    fieldFeedback: Array<LanguonDictionariesDictionaryFieldFeedback>;
+    rowIndex: number;
+    source: string;
+    translation: string;
+};
+
+export type LanguonDictionariesDictionaryGenerationFailure = {
+    code: LanguonDictionariesDictionaryGenerationFailureCode;
+    message: string;
+    retryable: boolean;
+};
+
+export type LanguonDictionariesDictionaryGenerationFailureCode = 'provider_unavailable' | 'provider_timeout' | 'provider_rate_limited' | 'invalid_model_output' | 'retry_exhausted' | 'ai_credits_exhausted' | 'internal_error' | 'malware_detected' | 'scan_failed' | 'unsupported_document' | 'invalid_document' | 'too_many_terms' | 'no_terms_found' | 'extraction_failed' | 'ocr_failed' | 'cleanup_failed' | 'generation_conflict';
+
+export type LanguonDictionariesDictionaryGenerationJob = LanguonDictionariesSingleCardGeneration | LanguonDictionariesActiveCardAuthoringV1 | LanguonDictionariesReviewCardAuthoringV1 | LanguonDictionariesTerminalCardAuthoringV1 | LanguonDictionariesActiveCardAuthoringV2 | LanguonDictionariesReviewCardAuthoringV2 | LanguonDictionariesTerminalCardAuthoringV2 | LanguonDictionariesActiveCardAuthoringV3 | LanguonDictionariesReviewCardAuthoringV3 | LanguonDictionariesTerminalCardAuthoringV3 | LanguonDictionariesPastedTermsJob | LanguonDictionariesDictionaryImportPairsJob | LanguonDictionariesDocumentTermsJob;
+
+export type LanguonDictionariesDictionaryGenerationJobState = 'awaiting-upload' | 'queued' | 'running' | 'review' | 'accepted' | 'discarded' | 'cancelled' | 'failed' | 'expired';
+
+export type LanguonDictionariesDictionaryGenerationOutcome = {
+    authorship: 'mixed';
+    cards: Array<LanguonDictionariesGeneratedDictionaryCard>;
+    dictionaryVersion: LanguonDictionariesDictionaryVersion;
+    warnings?: Array<LanguonDictionariesDictionaryGenerationWarning>;
+};
+
+export type LanguonDictionariesDictionaryGenerationProgress = {
+    percent: number;
+    stage: LanguonDictionariesDictionaryGenerationStage;
+};
+
+export type LanguonDictionariesDictionaryGenerationProposal = {
+    candidates: Array<LanguonDictionariesDictionaryGenerationCandidate>;
+    failures: Array<LanguonDictionariesDictionaryGenerationProposalFailure>;
+    warnings: Array<LanguonDictionariesDictionaryGenerationWarning>;
+};
+
+export type LanguonDictionariesDictionaryGenerationProposalFailure = {
+    code: 'invalid_term' | 'generation_failed';
+    input: string;
+    message: string;
+    retryable: boolean;
+    rowIndex: number;
+    source: string;
+    translation: string;
+};
+
+export type LanguonDictionariesDictionaryGenerationStage = 'awaiting_upload' | 'queued' | 'scanning' | 'extracting' | 'ocr' | 'generating' | 'validating' | 'cleaning' | 'review_ready' | 'terminal';
+
+export type LanguonDictionariesDictionaryGenerationWarning = {
+    code: 'duplicate_source';
+    duplicateCardId?: LanguonWireIdentifier | null;
+    message: string;
+    rowIndex: number;
+};
+
+export type LanguonDictionariesDictionaryImportCapacity = {
+    remainingRows: number;
+    wouldExceed: boolean;
+};
+
+export type LanguonDictionariesDictionaryImportColumn = {
+    heading: LanguonDictionariesImportColumnHeading | null;
+    index: number;
+    samples: Array<LanguonDictionariesImportColumnHeading>;
+};
+
+export type LanguonDictionariesDictionaryImportEnrichment = LanguonDictionariesImportWithoutEnrichment | LanguonDictionariesImportWithEnrichment;
+
+export type LanguonDictionariesDictionaryImportFailure = {
+    code: LanguonDictionariesDictionaryImportFailureCode;
+    message: string;
+    rowIndex: number;
+};
+
+export type LanguonDictionariesDictionaryImportFailureCode = 'cell_too_long' | 'invalid_source' | 'invalid_translation' | 'malformed_row' | 'missing_column' | 'too_many_columns';
+
+export type LanguonDictionariesDictionaryImportOptions = {
+    delimiter: 'comma' | 'tab';
+    hasHeader: boolean;
+    sourceColumnIndex: number;
+    targetColumnIndex: number;
+};
+
+export type LanguonDictionariesDictionaryImportPairsJob = {
+    billing?: LanguonDictionariesDictionaryGenerationBilling;
+    cancellationRequested: boolean;
+    completedAt: LanguonDictionariesDictionaryTimestamp | null;
+    createdAt: LanguonDictionariesDictionaryTimestamp;
+    dictionaryId: LanguonWireIdentifier;
+    expectedDictionaryVersion: LanguonDictionariesDictionaryVersion;
+    expectedSettingsVersion: LanguonDictionariesDictionaryVersion;
+    expiresAt: LanguonDictionariesDictionaryTimestamp | null;
+    failure: LanguonDictionariesDictionaryGenerationFailure | null;
+    format: 'import-pairs:v1' | 'import-pairs:v2';
+    id: LanguonWireIdentifier;
+    kind: 'import-pairs';
+    outcome: LanguonDictionariesDictionaryGenerationOutcome | null;
+    progress: LanguonDictionariesDictionaryGenerationProgress;
+    proposal: LanguonDictionariesDictionaryGenerationProposal | null;
+    sourceLanguage: LanguonDictionariesSupportedLanguageTag;
+    state: LanguonDictionariesDictionaryGenerationJobState;
+    targetLanguage: LanguonDictionariesSupportedLanguageTag;
+    updatedAt: LanguonDictionariesDictionaryTimestamp;
+};
+
+export type LanguonDictionariesDictionaryImportPreviewRow = {
+    rowIndex: number;
+    source: LanguonDictionariesImportPreviewSource | null;
+    translation: LanguonDictionariesImportPreviewSource | null;
+};
+
+export type LanguonDictionariesDictionaryImportSummary = {
+    duplicateRows: number;
+    failureRows: number;
+    readyRows: number;
+    totalRows: number;
+    truncated: boolean;
+};
+
+export type LanguonDictionariesDictionaryImportTarget = LanguonDictionariesNewDictionaryImportTarget | LanguonDictionariesExistingDictionaryImportTarget;
+
+export type LanguonDictionariesDictionaryImportWarning = {
+    code: 'duplicate_source';
+    duplicateCardId: LanguonWireIdentifier | null;
+    duplicateRowIndex: LanguonDictionariesImportRowIndex | null;
+    message: string;
+    rowIndex: number;
+};
+
+export type LanguonDictionariesDictionaryLifecycleRequest = {
+    expectedDictionaryVersion: LanguonDictionariesDictionaryVersion;
+};
+
+export type LanguonDictionariesDictionaryResponse = {
+    dictionary: LanguonDictionariesDictionary;
+};
+
+export type LanguonDictionariesDictionarySettings = {
+    version: LanguonDictionariesDictionaryVersion;
+    values: LanguonDictionariesDictionarySettingsValues;
+    updatedAt: LanguonDictionariesDictionaryTimestamp;
+};
+
+export type LanguonDictionariesDictionarySettingsPatch = {
+    transcriptionEnabled?: boolean;
+    transcriptionNotation?: 'ipa' | 'romanization' | 'custom';
+    transcriptionCustomLabel?: string | null;
+    definitionEnabled?: boolean;
+    definitionLanguage?: 'source' | 'target';
+    exampleEnabled?: boolean;
+    exampleLanguage?: 'source' | 'target';
+    exampleTranslationEnabled?: boolean;
+};
+
+export type LanguonDictionariesDictionarySettingsValues = {
+    transcriptionEnabled: boolean;
+    transcriptionNotation: 'ipa' | 'romanization' | 'custom';
+    transcriptionCustomLabel: string | null;
+    definitionEnabled: boolean;
+    definitionLanguage: 'source' | 'target';
+    exampleEnabled: boolean;
+    exampleLanguage: 'source' | 'target';
+    exampleTranslationEnabled: boolean;
+};
+
+export type LanguonDictionariesDictionaryShareCapability = {
+    shareId: string;
+    shareKey: string;
+};
+
+export type LanguonDictionariesDictionarySummary = {
+    id: LanguonWireIdentifier;
+    name: string;
+    description: string | null;
+    sourceLanguage: LanguonDictionariesSupportedLanguageTag;
+    targetLanguage: LanguonDictionariesSupportedLanguageTag;
+    visibility: 'private' | 'unlisted';
+    lifecycle: 'active' | 'archived';
+    activeCardCount: number;
+    languagePairLocked: boolean;
+    version: LanguonDictionariesDictionaryVersion;
+    settingsVersion: LanguonDictionariesDictionaryVersion;
+    createdAt: LanguonDictionariesDictionaryTimestamp;
+    updatedAt: LanguonDictionariesDictionaryTimestamp;
+    archivedAt: LanguonDictionariesDictionaryTimestamp | null;
+};
+
+export type LanguonDictionariesDictionaryTimestamp = string;
+
+export type LanguonDictionariesDictionaryVersion = number;
+
+export type LanguonDictionariesDocumentTermsJob = {
+    billing?: LanguonDictionariesCardAuthoringBilling;
+    cancellationRequested: boolean;
+    completedAt: LanguonDictionariesPastedTermsJobCompletedAt | null;
+    createdAt: LanguonDictionariesDictionaryTimestamp;
+    dictionaryId: LanguonWireIdentifier;
+    expectedDictionaryVersion: LanguonDictionariesDictionaryVersion;
+    expectedSettingsVersion: LanguonDictionariesDictionaryVersion;
+    expiresAt: LanguonDictionariesPastedTermsJobCompletedAt | null;
+    failure: LanguonDictionariesPastedTermsJobFailure | null;
+    format: 'document-terms:v1' | 'document-terms:v2';
+    id: LanguonWireIdentifier;
+    kind: 'document-terms';
+    outcome: LanguonDictionariesPastedTermsJobOutcome | null;
+    progress: LanguonDictionariesPastedTermsJobProgress;
+    proposal: LanguonDictionariesPastedTermsJobProposal | null;
+    sourceLanguage: LanguonDictionariesSupportedLanguageTag;
+    state: LanguonDictionariesPastedTermsJobState;
+    targetLanguage: LanguonDictionariesSupportedLanguageTag;
+    updatedAt: LanguonDictionariesDictionaryTimestamp;
+};
+
+export type LanguonDictionariesDocumentUploadCapability = {
+    id: LanguonWireIdentifier;
+    method: 'PUT';
+    url: string;
+    expiresAt: LanguonDictionariesDictionaryTimestamp;
+    requiredHeaders: {
+        [key: string]: LanguonDictionariesDocumentUploadHeaderValue;
+    };
+};
+
+export type LanguonDictionariesDocumentUploadHeaderValue = string;
+
+export type LanguonDictionariesEffectiveDictionaryCardSettings = {
+    definitionEnabled: boolean;
+    definitionLanguage: 'source' | 'target';
+    exampleEnabled: boolean;
+    exampleLanguage: 'source' | 'target';
+    exampleTranslationEnabled: boolean;
+    exampleTranslationLanguage: 'source' | 'target';
+    transcriptionCustomLabel: string | null;
+    transcriptionEnabled: boolean;
+    transcriptionNotation: 'ipa' | 'romanization' | 'custom';
+};
+
+export type LanguonDictionariesEnqueueDictionaryCardAuthoringRequest = LanguonDictionariesEnqueueDictionaryCardAuthoringRequest1 | LanguonDictionariesEnqueueDictionaryCardAuthoringRequest2 | LanguonDictionariesEnqueueDictionaryCardAuthoringRequest3;
+
+export type LanguonDictionariesEnqueueDictionaryCardAuthoringRequest1 = {
+    confirmedQuoteId?: LanguonWireIdentifier;
+    expectedDictionaryVersion: LanguonDictionariesDictionaryVersion;
+    expectedSettingsVersion: LanguonDictionariesDictionaryVersion;
+    source: string;
+    draft: LanguonDictionariesEnqueueDictionaryCardAuthoringUpdateRequest1Draft;
+    scope: LanguonDictionariesEnqueueDictionaryCardAuthoringUpdateRequest1Scope1;
+};
+
+export type LanguonDictionariesEnqueueDictionaryCardAuthoringRequest2 = {
+    confirmedQuoteId?: LanguonWireIdentifier;
+    format: 'card-authoring:v2';
+    expectedDictionaryVersion: LanguonDictionariesDictionaryVersion;
+    expectedSettingsVersion: LanguonDictionariesDictionaryVersion;
+    source: string;
+    draft: LanguonDictionariesEnqueueDictionaryCardAuthoringUpdateRequest1Draft;
+    scope: LanguonDictionariesEnqueueDictionaryCardAuthoringUpdateRequest1Scope;
+};
+
+export type LanguonDictionariesEnqueueDictionaryCardAuthoringRequest3 = {
+    confirmedQuoteId?: LanguonWireIdentifier;
+    format: 'card-authoring:v3';
+    expectedDictionaryVersion: LanguonDictionariesDictionaryVersion;
+    expectedSettingsVersion: LanguonDictionariesDictionaryVersion;
+    source: string;
+    draft: LanguonDictionariesEnqueueDictionaryCardAuthoringUpdateRequest2Draft;
+    scope: LanguonDictionariesEnqueueDictionaryCardAuthoringUpdateRequest1Scope;
+};
+
+export type LanguonDictionariesEnqueueDictionaryCardAuthoringUpdateRequest = LanguonDictionariesEnqueueDictionaryCardAuthoringUpdateRequest1 | LanguonDictionariesEnqueueDictionaryCardAuthoringUpdateRequest2;
+
+export type LanguonDictionariesEnqueueDictionaryCardAuthoringUpdateRequest1 = {
+    confirmedQuoteId?: LanguonWireIdentifier;
+    format: 'card-authoring:v2';
+    expectedDictionaryVersion: LanguonDictionariesDictionaryVersion;
+    expectedSettingsVersion: LanguonDictionariesDictionaryVersion;
+    source: string;
+    draft: LanguonDictionariesEnqueueDictionaryCardAuthoringUpdateRequest1Draft;
+    scope: LanguonDictionariesEnqueueDictionaryCardAuthoringUpdateRequest1Scope;
+    expectedCardVersion: LanguonDictionariesDictionaryVersion;
+};
+
+export type LanguonDictionariesEnqueueDictionaryCardAuthoringUpdateRequest1Draft = {
+    values: LanguonDictionariesEnqueueDictionaryCardAuthoringUpdateRequest1DraftValues;
+    overrides: LanguonDictionariesDictionaryCardOverrides;
+};
+
+export type LanguonDictionariesEnqueueDictionaryCardAuthoringUpdateRequest1DraftValues = {
+    translation: string | null;
+    transcription: string | null;
+    definition: string | null;
+    example: string | null;
+    exampleTranslation: string | null;
+};
+
+export type LanguonDictionariesEnqueueDictionaryCardAuthoringUpdateRequest1Scope = LanguonDictionariesEnqueueDictionaryCardAuthoringUpdateRequest1Scope1 | LanguonDictionariesEnqueueDictionaryCardAuthoringUpdateRequest1Scope2;
+
+export type LanguonDictionariesEnqueueDictionaryCardAuthoringUpdateRequest1Scope1 = {
+    kind: 'all';
+};
+
+export type LanguonDictionariesEnqueueDictionaryCardAuthoringUpdateRequest1Scope2 = {
+    kind: 'field';
+    field: LanguonDictionariesEnqueueDictionaryCardAuthoringUpdateRequest1Scope2Field;
+};
+
+export type LanguonDictionariesEnqueueDictionaryCardAuthoringUpdateRequest1Scope2Field = 'source' | 'translation' | 'transcription' | 'definition' | 'example' | 'exampleTranslation';
+
+export type LanguonDictionariesEnqueueDictionaryCardAuthoringUpdateRequest2 = {
+    confirmedQuoteId?: LanguonWireIdentifier;
+    format: 'card-authoring:v3';
+    expectedDictionaryVersion: LanguonDictionariesDictionaryVersion;
+    expectedSettingsVersion: LanguonDictionariesDictionaryVersion;
+    source: string;
+    draft: LanguonDictionariesEnqueueDictionaryCardAuthoringUpdateRequest2Draft;
+    scope: LanguonDictionariesEnqueueDictionaryCardAuthoringUpdateRequest1Scope;
+    expectedCardVersion: LanguonDictionariesDictionaryVersion;
+};
+
+export type LanguonDictionariesEnqueueDictionaryCardAuthoringUpdateRequest2Draft = {
+    values: LanguonDictionariesEnqueueDictionaryCardAuthoringUpdateRequest1DraftValues;
+    overrides: LanguonDictionariesDictionaryCardOverrides;
+    translationContext: string | null;
+};
+
+export type LanguonDictionariesEnqueueDictionaryCardGenerationRequest = {
+    confirmedQuoteId?: LanguonWireIdentifier;
+    expectedDictionaryVersion: LanguonDictionariesDictionaryVersion;
+    expectedSettingsVersion: LanguonDictionariesDictionaryVersion;
+    expectedCardVersion: LanguonDictionariesDictionaryVersion;
+    instruction?: string | null;
+};
+
+export type LanguonDictionariesEnqueueDictionaryCardGenerationResponse = {
+    job: LanguonDictionariesSingleCardGeneration;
+};
+
+export type LanguonDictionariesEnqueueDictionaryPastedTermsRequest = {
+    confirmedQuoteId?: LanguonWireIdentifier;
+    expectedDictionaryVersion: LanguonDictionariesDictionaryVersion;
+    expectedSettingsVersion: LanguonDictionariesDictionaryVersion;
+    text: string;
+    context?: string | null;
+};
+
+export type LanguonDictionariesEnqueueDictionaryPastedTermsResponse = {
+    job: LanguonDictionariesPastedTermsJob;
+};
+
+export type LanguonDictionariesExistingDictionaryImportTarget = {
+    dictionaryId: LanguonWireIdentifier;
+    expectedDictionaryVersion: LanguonDictionariesDictionaryVersion;
+    expectedSettingsVersion: LanguonDictionariesDictionaryVersion;
+    kind: 'existing';
+};
+
+export type LanguonDictionariesForkSharedDictionaryRequest = {
+    name?: string;
+};
+
+export type LanguonDictionariesGeneratedDictionaryCard = {
+    cardId: LanguonWireIdentifier;
+    cardVersion: LanguonDictionariesDictionaryVersion;
+    rowIndex: number;
+};
+
+export type LanguonDictionariesImportColumnHeading = string;
+
+export type LanguonDictionariesImportDictionaryRequest = {
+    content: string;
+    options: LanguonDictionariesDictionaryImportOptions;
+    confirmedQuoteId?: LanguonWireIdentifier;
+    enrichment?: LanguonDictionariesDictionaryImportEnrichment;
+    target: LanguonDictionariesDictionaryImportTarget;
+};
+
+export type LanguonDictionariesImportDictionaryResponse = LanguonDictionariesCompletedDictionaryImport | LanguonDictionariesQueuedDictionaryImport;
+
+export type LanguonDictionariesImportEnrichmentInstruction = string;
+
+export type LanguonDictionariesImportPreviewSource = string;
+
+export type LanguonDictionariesImportRowIndex = number;
+
+export type LanguonDictionariesImportWithEnrichment = {
+    instruction: LanguonDictionariesImportEnrichmentInstruction | null;
+    mode: 'ai';
+    selectedRowIndexes: Array<LanguonDictionariesImportRowIndex>;
+};
+
+export type LanguonDictionariesImportWithoutEnrichment = {
+    mode: 'none';
+};
+
+export type LanguonDictionariesImportedDictionaryCard = {
+    cardId: LanguonWireIdentifier;
+    cardVersion: LanguonDictionariesDictionaryVersion;
+    position: string;
+    rowIndex: number;
+};
+
+export type LanguonDictionariesLanguageCatalog = {
+    catalogVersion: 1;
+    languages: Array<LanguonDictionariesLanguageCatalogEntry>;
+};
+
+export type LanguonDictionariesLanguageCatalogEntry = {
+    tag: LanguonDictionariesSupportedLanguageTag;
+    direction: 'ltr' | 'rtl';
+    displayNames: LanguonDictionariesLanguageDisplayNames;
+};
+
+export type LanguonDictionariesLanguageDisplayName = string;
+
+export type LanguonDictionariesLanguageDisplayNames = {
+    en: LanguonDictionariesLanguageDisplayName;
+    ru: LanguonDictionariesLanguageDisplayName;
+    fr: LanguonDictionariesLanguageDisplayName;
+    es: LanguonDictionariesLanguageDisplayName;
+};
+
+export type LanguonDictionariesListDictionaryCardsResponse = {
+    data: Array<LanguonDictionariesDictionaryCard>;
+    dictionaryVersion: LanguonDictionariesDictionaryVersion;
+    nextCursor: LanguonDictionariesDictionaryCursor | null;
+    settingsVersion: LanguonDictionariesDictionaryVersion;
+};
+
+export type LanguonDictionariesNewDictionaryImportTarget = {
+    description?: string | null;
+    kind: 'new';
+    name: string;
+    sourceLanguage: LanguonDictionariesSupportedLanguageTag;
+    targetLanguage: LanguonDictionariesSupportedLanguageTag;
+};
+
+export type LanguonDictionariesPastedTermsJob = {
+    billing?: LanguonDictionariesCardAuthoringBilling;
+    cancellationRequested: boolean;
+    completedAt: LanguonDictionariesPastedTermsJobCompletedAt | null;
+    createdAt: LanguonDictionariesDictionaryTimestamp;
+    dictionaryId: LanguonWireIdentifier;
+    expectedDictionaryVersion: LanguonDictionariesDictionaryVersion;
+    expectedSettingsVersion: LanguonDictionariesDictionaryVersion;
+    expiresAt: LanguonDictionariesPastedTermsJobCompletedAt | null;
+    failure: LanguonDictionariesPastedTermsJobFailure | null;
+    format: 'pasted-terms:v1' | 'pasted-terms:v2';
+    id: LanguonWireIdentifier;
+    kind: 'pasted-terms';
+    outcome: LanguonDictionariesPastedTermsJobOutcome | null;
+    progress: LanguonDictionariesPastedTermsJobProgress;
+    proposal: LanguonDictionariesPastedTermsJobProposal | null;
+    sourceLanguage: LanguonDictionariesSupportedLanguageTag;
+    state: LanguonDictionariesPastedTermsJobState;
+    targetLanguage: LanguonDictionariesSupportedLanguageTag;
+    updatedAt: LanguonDictionariesDictionaryTimestamp;
+};
+
+export type LanguonDictionariesPastedTermsJobCompletedAt = string;
+
+export type LanguonDictionariesPastedTermsJobFailure = {
+    code: LanguonDictionariesPastedTermsJobFailureCode;
+    message: string;
+    retryable: boolean;
+};
+
+export type LanguonDictionariesPastedTermsJobFailureCode = 'provider_unavailable' | 'provider_timeout' | 'provider_rate_limited' | 'invalid_model_output' | 'retry_exhausted' | 'ai_credits_exhausted' | 'internal_error' | 'malware_detected' | 'scan_failed' | 'unsupported_document' | 'invalid_document' | 'too_many_terms' | 'no_terms_found' | 'extraction_failed' | 'ocr_failed' | 'cleanup_failed' | 'generation_conflict';
+
+export type LanguonDictionariesPastedTermsJobOutcome = {
+    cards: Array<LanguonDictionariesPastedTermsJobOutcomeCardsEntry>;
+    dictionaryVersion: LanguonDictionariesDictionaryVersion;
+    warnings?: Array<LanguonDictionariesPastedTermsJobOutcomeWarningsEntry>;
+};
+
+export type LanguonDictionariesPastedTermsJobOutcomeCardsEntry = {
+    cardId: LanguonWireIdentifier;
+    cardVersion: LanguonDictionariesDictionaryVersion;
+    rowIndex: number;
+};
+
+export type LanguonDictionariesPastedTermsJobOutcomeWarningsEntry = {
+    code: 'duplicate_source';
+    duplicateCardId?: LanguonDictionariesPastedTermsJobOutcomeWarningsEntryDuplicateCardId | null;
+    message: string;
+    rowIndex: number;
+};
+
+export type LanguonDictionariesPastedTermsJobOutcomeWarningsEntryDuplicateCardId = string;
+
+export type LanguonDictionariesPastedTermsJobProgress = {
+    percent: number;
+    stage: LanguonDictionariesPastedTermsJobProgressStage;
+};
+
+export type LanguonDictionariesPastedTermsJobProgressStage = 'awaiting_upload' | 'queued' | 'scanning' | 'extracting' | 'ocr' | 'generating' | 'validating' | 'cleaning' | 'review_ready' | 'terminal';
+
+export type LanguonDictionariesPastedTermsJobProposal = {
+    candidates: Array<LanguonDictionariesPastedTermsJobProposalCandidatesEntry>;
+    failures: Array<LanguonDictionariesPastedTermsJobProposalFailuresEntry>;
+    warnings: Array<LanguonDictionariesPastedTermsJobOutcomeWarningsEntry>;
+};
+
+export type LanguonDictionariesPastedTermsJobProposalCandidatesEntry = {
+    candidate: LanguonDictionariesPastedTermsJobProposalCandidatesEntryCandidate;
+    fieldFeedback: Array<LanguonDictionariesPastedTermsJobProposalCandidatesEntryFieldFeedbackEntry>;
+    input: string;
+    rowIndex: number;
+};
+
+export type LanguonDictionariesPastedTermsJobProposalCandidatesEntryCandidate = {
+    overrides: LanguonDictionariesDictionaryCardOverrides;
+    values: LanguonDictionariesDictionaryCardValues;
+};
+
+export type LanguonDictionariesPastedTermsJobProposalCandidatesEntryFieldFeedbackEntry = LanguonDictionariesPastedTermsJobProposalCandidatesEntryFieldFeedbackEntry1 | LanguonDictionariesPastedTermsJobProposalCandidatesEntryFieldFeedbackEntry2;
+
+export type LanguonDictionariesPastedTermsJobProposalCandidatesEntryFieldFeedbackEntry1 = {
+    alternatives?: Array<string>;
+    field: 'source' | 'translation';
+    reason: string;
+};
+
+export type LanguonDictionariesPastedTermsJobProposalCandidatesEntryFieldFeedbackEntry2 = {
+    alternatives?: Array<string>;
+    field: 'transcription' | 'definition' | 'example' | 'exampleTranslation';
+    reason: string;
+};
+
+export type LanguonDictionariesPastedTermsJobProposalFailuresEntry = {
+    code: 'invalid_term' | 'generation_failed';
+    input: string;
+    message: string;
+    retryable: boolean;
+    rowIndex: number;
+};
+
+export type LanguonDictionariesPastedTermsJobState = 'awaiting-upload' | 'queued' | 'running' | 'review' | 'accepted' | 'discarded' | 'cancelled' | 'failed' | 'expired';
+
+export type LanguonDictionariesPreviewDictionaryImportRequest = {
+    content: string;
+    options: LanguonDictionariesDictionaryImportOptions;
+    target: LanguonDictionariesDictionaryImportTarget;
+};
+
+export type LanguonDictionariesPreviewDictionaryImportResponse = {
+    capacity: LanguonDictionariesDictionaryImportCapacity;
+    columns: Array<LanguonDictionariesDictionaryImportColumn>;
+    failures: Array<LanguonDictionariesDictionaryImportFailure>;
+    rows: Array<LanguonDictionariesDictionaryImportPreviewRow>;
+    summary: LanguonDictionariesDictionaryImportSummary;
+    warnings: Array<LanguonDictionariesDictionaryImportWarning>;
+};
+
+export type LanguonDictionariesProposedDictionaryCard = {
+    overrides: LanguonDictionariesDictionaryCardOverrides;
+    values: LanguonDictionariesDictionaryCardValues;
+};
+
+export type LanguonDictionariesQueuedDictionaryImport = {
+    dictionary: LanguonDictionariesDictionary;
+    job: LanguonDictionariesDictionaryImportPairsJob;
+    mode: 'ai';
+};
+
+export type LanguonDictionariesReadDictionaryGenerationCapabilitiesResponse = {
+    cardAuthoringGeneration: LanguonDictionariesReadDictionaryGenerationCapabilitiesResponseCardAuthoringGeneration;
+    documentOcr: LanguonDictionariesReadDictionaryGenerationCapabilitiesResponseCardAuthoringGeneration;
+    documentTermsGeneration: LanguonDictionariesReadDictionaryGenerationCapabilitiesResponseCardAuthoringGeneration;
+    importPairsGeneration: LanguonDictionariesReadDictionaryGenerationCapabilitiesResponseCardAuthoringGeneration;
+    pastedTermsGeneration: LanguonDictionariesReadDictionaryGenerationCapabilitiesResponseCardAuthoringGeneration;
+    singleCardGeneration: LanguonDictionariesReadDictionaryGenerationCapabilitiesResponseCardAuthoringGeneration;
+};
+
+export type LanguonDictionariesReadDictionaryGenerationCapabilitiesResponseCardAuthoringGeneration = {
+    available: boolean;
+};
+
+export type LanguonDictionariesReadDictionaryGenerationJobResponse = {
+    job: LanguonDictionariesDictionaryGenerationJob;
+};
+
+export type LanguonDictionariesReadLatestDictionaryCardGenerationResponse = {
+    job: LanguonDictionariesSingleCardGeneration | null;
+};
+
+export type LanguonDictionariesReadSharedDictionaryResponse = {
+    dictionary: LanguonDictionariesSharedDictionary;
+    nextCursor: LanguonDictionariesDictionaryCursor | null;
+};
+
+export type LanguonDictionariesRegenerateDictionaryCardAuthoringRequest = LanguonDictionariesRegenerateDictionaryCardAuthoringRequest1 | LanguonDictionariesRegenerateDictionaryCardAuthoringRequest2 | LanguonDictionariesRegenerateDictionaryCardAuthoringRequest3;
+
+export type LanguonDictionariesRegenerateDictionaryCardAuthoringRequest1 = {
+    confirmedQuoteId?: LanguonWireIdentifier;
+    expectedDictionaryVersion: LanguonDictionariesDictionaryVersion;
+    expectedSettingsVersion: LanguonDictionariesDictionaryVersion;
+    source: string;
+    discardedSuggestionIds: Array<LanguonDictionariesPastedTermsJobOutcomeWarningsEntryDuplicateCardId>;
+    format: 'card-authoring:v1';
+    draft: LanguonDictionariesEnqueueDictionaryCardAuthoringUpdateRequest1Draft;
+    scope: LanguonDictionariesRegenerateDictionaryCardAuthoringRequest1Scope;
+};
+
+export type LanguonDictionariesRegenerateDictionaryCardAuthoringRequest1Scope = LanguonDictionariesEnqueueDictionaryCardAuthoringUpdateRequest1Scope1 | LanguonDictionariesRegenerateDictionaryCardAuthoringRequest1Scope2;
+
+export type LanguonDictionariesRegenerateDictionaryCardAuthoringRequest1Scope2 = {
+    kind: 'field';
+    field: LanguonDictionariesReviewCardAuthoringV1ProposalSuggestionsEntryField;
+};
+
+export type LanguonDictionariesRegenerateDictionaryCardAuthoringRequest2 = {
+    confirmedQuoteId?: LanguonWireIdentifier;
+    expectedDictionaryVersion: LanguonDictionariesDictionaryVersion;
+    expectedSettingsVersion: LanguonDictionariesDictionaryVersion;
+    source: string;
+    discardedSuggestionIds: Array<LanguonDictionariesPastedTermsJobOutcomeWarningsEntryDuplicateCardId>;
+    format: 'card-authoring:v2';
+    draft: LanguonDictionariesEnqueueDictionaryCardAuthoringUpdateRequest1Draft;
+    scope: LanguonDictionariesEnqueueDictionaryCardAuthoringUpdateRequest1Scope;
+};
+
+export type LanguonDictionariesRegenerateDictionaryCardAuthoringRequest3 = {
+    confirmedQuoteId?: LanguonWireIdentifier;
+    expectedDictionaryVersion: LanguonDictionariesDictionaryVersion;
+    expectedSettingsVersion: LanguonDictionariesDictionaryVersion;
+    source: string;
+    discardedSuggestionIds: Array<LanguonDictionariesPastedTermsJobOutcomeWarningsEntryDuplicateCardId>;
+    format: 'card-authoring:v3';
+    draft: LanguonDictionariesEnqueueDictionaryCardAuthoringUpdateRequest2Draft;
+    scope: LanguonDictionariesEnqueueDictionaryCardAuthoringUpdateRequest1Scope;
+};
+
+export type LanguonDictionariesReorderDictionaryCardsRequest = {
+    expectedDictionaryVersion: LanguonDictionariesDictionaryVersion;
+    /**
+     * The complete desired order for one contiguous window of active cards.
+     */
+    orderedCardIds: Array<LanguonWireIdentifier>;
+};
+
+export type LanguonDictionariesReorderDictionaryCardsResponse = {
+    dictionaryVersion: LanguonDictionariesDictionaryVersion;
+};
+
+export type LanguonDictionariesRetryDictionaryImportPairsRequest = {
+    confirmedQuoteId?: LanguonWireIdentifier;
+    expectedDictionaryVersion: LanguonDictionariesDictionaryVersion;
+    expectedSettingsVersion: LanguonDictionariesDictionaryVersion;
+    rowIndexes: Array<LanguonDictionariesRetryDictionaryImportPairsRequestRowIndexesEntry>;
+};
+
+export type LanguonDictionariesRetryDictionaryImportPairsRequestRowIndexesEntry = number;
+
+export type LanguonDictionariesRetryDictionaryImportPairsResponse = {
+    job: LanguonDictionariesDictionaryImportPairsJob;
+};
+
+export type LanguonDictionariesRetryDictionaryPastedTermsRequest = {
+    confirmedQuoteId?: LanguonWireIdentifier;
+    expectedDictionaryVersion: LanguonDictionariesDictionaryVersion;
+    expectedSettingsVersion: LanguonDictionariesDictionaryVersion;
+    rowIndexes: Array<LanguonDictionariesRetryDictionaryPastedTermsRequestRowIndexesEntry>;
+};
+
+export type LanguonDictionariesRetryDictionaryPastedTermsRequestRowIndexesEntry = number;
+
+export type LanguonDictionariesReviewCardAuthoringProgress = {
+    percent: 100;
+    stage: 'review_ready';
+};
+
+export type LanguonDictionariesReviewCardAuthoringV1 = {
+    billing?: LanguonDictionariesCardAuthoringBilling;
+    cancellationRequested: boolean;
+    createdAt: LanguonDictionariesDictionaryTimestamp;
+    dictionaryId: LanguonWireIdentifier;
+    expectedDictionaryVersion: LanguonDictionariesDictionaryVersion;
+    expectedSettingsVersion: LanguonDictionariesDictionaryVersion;
+    id: LanguonWireIdentifier;
+    kind: 'card-authoring';
+    sourceLanguage: LanguonDictionariesSupportedLanguageTag;
+    targetLanguage: LanguonDictionariesSupportedLanguageTag;
+    updatedAt: LanguonDictionariesDictionaryTimestamp;
+    completedAt: unknown | null;
+    expiresAt: LanguonDictionariesDictionaryTimestamp;
+    failure: unknown | null;
+    format: 'card-authoring:v1';
+    outcome: unknown | null;
+    progress: LanguonDictionariesReviewCardAuthoringProgress;
+    proposal: LanguonDictionariesReviewCardAuthoringV1Proposal;
+    state: 'review';
+};
+
+export type LanguonDictionariesReviewCardAuthoringV1Proposal = {
+    source: string;
+    suggestions: Array<LanguonDictionariesReviewCardAuthoringV1ProposalSuggestionsEntry>;
+};
+
+export type LanguonDictionariesReviewCardAuthoringV1ProposalSuggestionsEntry = {
+    field: LanguonDictionariesReviewCardAuthoringV1ProposalSuggestionsEntryField;
+    id: LanguonWireIdentifier;
+    value: string;
+};
+
+export type LanguonDictionariesReviewCardAuthoringV1ProposalSuggestionsEntryField = 'translation' | 'transcription' | 'definition' | 'example' | 'exampleTranslation';
+
+export type LanguonDictionariesReviewCardAuthoringV2 = {
+    billing?: LanguonDictionariesCardAuthoringBilling;
+    cancellationRequested: boolean;
+    createdAt: LanguonDictionariesDictionaryTimestamp;
+    dictionaryId: LanguonWireIdentifier;
+    expectedDictionaryVersion: LanguonDictionariesDictionaryVersion;
+    expectedSettingsVersion: LanguonDictionariesDictionaryVersion;
+    id: LanguonWireIdentifier;
+    kind: 'card-authoring';
+    sourceLanguage: LanguonDictionariesSupportedLanguageTag;
+    targetLanguage: LanguonDictionariesSupportedLanguageTag;
+    updatedAt: LanguonDictionariesDictionaryTimestamp;
+    completedAt: unknown | null;
+    expiresAt: LanguonDictionariesDictionaryTimestamp;
+    failure: unknown | null;
+    format: 'card-authoring:v2';
+    outcome: unknown | null;
+    progress: LanguonDictionariesReviewCardAuthoringProgress;
+    proposal: LanguonDictionariesReviewCardAuthoringV2Proposal;
+    state: 'review';
+    target: LanguonDictionariesCardAuthoringTarget;
+};
+
+export type LanguonDictionariesReviewCardAuthoringV2Proposal = {
+    source: string;
+    sourceResult: LanguonDictionariesCardAuthoringSourceResult;
+    sourceSuggestions: Array<LanguonDictionariesReviewCardAuthoringV2ProposalSourceSuggestionsEntry>;
+    suggestions: Array<LanguonDictionariesReviewCardAuthoringV2ProposalSuggestionsEntry>;
+};
+
+export type LanguonDictionariesReviewCardAuthoringV2ProposalSourceSuggestionsEntry = {
+    field: 'source';
+    id: LanguonWireIdentifier;
+    value: string;
+};
+
+export type LanguonDictionariesReviewCardAuthoringV2ProposalSuggestionsEntry = {
+    basisSource: string;
+    field: LanguonDictionariesReviewCardAuthoringV1ProposalSuggestionsEntryField;
+    id: LanguonWireIdentifier;
+    value: string;
+};
+
+export type LanguonDictionariesReviewCardAuthoringV3 = {
+    billing?: LanguonDictionariesCardAuthoringBilling;
+    cancellationRequested: boolean;
+    createdAt: LanguonDictionariesDictionaryTimestamp;
+    dictionaryId: LanguonWireIdentifier;
+    expectedDictionaryVersion: LanguonDictionariesDictionaryVersion;
+    expectedSettingsVersion: LanguonDictionariesDictionaryVersion;
+    id: LanguonWireIdentifier;
+    kind: 'card-authoring';
+    sourceLanguage: LanguonDictionariesSupportedLanguageTag;
+    targetLanguage: LanguonDictionariesSupportedLanguageTag;
+    updatedAt: LanguonDictionariesDictionaryTimestamp;
+    completedAt: unknown | null;
+    expiresAt: LanguonDictionariesDictionaryTimestamp;
+    failure: unknown | null;
+    format: 'card-authoring:v3';
+    outcome: unknown | null;
+    progress: LanguonDictionariesReviewCardAuthoringProgress;
+    proposal: LanguonDictionariesReviewCardAuthoringV3Proposal;
+    state: 'review';
+    target: LanguonDictionariesCardAuthoringTarget;
+};
+
+export type LanguonDictionariesReviewCardAuthoringV3Proposal = {
+    source: string;
+    sourceResult: LanguonDictionariesCardAuthoringSourceResult;
+    sourceSuggestions: Array<LanguonDictionariesReviewCardAuthoringV2ProposalSourceSuggestionsEntry>;
+    suggestions: Array<LanguonDictionariesReviewCardAuthoringV2ProposalSuggestionsEntry>;
+    translationContext: string | null;
+};
+
+export type LanguonDictionariesRotateDictionaryShareKeyRequest = {
+    expectedDictionaryVersion: LanguonDictionariesDictionaryVersion;
+};
+
+export type LanguonDictionariesRotateDictionaryShareKeyResponse = {
+    capability: LanguonDictionariesDictionaryShareCapability;
+    dictionary: LanguonDictionariesDictionary;
+};
+
+export type LanguonDictionariesSelectedDictionaries = {
+    kind: 'selected';
+    targets: Array<LanguonDictionariesSelectedDictionary>;
+};
+
+export type LanguonDictionariesSelectedDictionary = {
+    dictionaryId: LanguonWireIdentifier;
+    expectedVersion: LanguonDictionariesDictionaryVersion;
+};
+
+export type LanguonDictionariesSelectedDictionaryCard = {
+    cardId: LanguonWireIdentifier;
+    expectedVersion: LanguonDictionariesDictionaryVersion;
+};
+
+export type LanguonDictionariesSelectedDictionaryCards = {
+    kind: 'selected';
+    targets: Array<LanguonDictionariesSelectedDictionaryCard>;
+};
+
+export type LanguonDictionariesSharedDictionary = {
+    activeCardCount: number;
+    archivedAt: LanguonDictionariesDictionaryTimestamp | null;
+    cards: Array<LanguonDictionariesSharedDictionaryCard>;
+    createdAt: LanguonDictionariesDictionaryTimestamp;
+    description: string | null;
+    id: LanguonWireIdentifier;
+    languagePairLocked: boolean;
+    name: string;
+    settings: LanguonDictionariesDictionarySettingsValues;
+    sourceLanguage: LanguonDictionariesSupportedLanguageTag;
+    targetLanguage: LanguonDictionariesSupportedLanguageTag;
+    updatedAt: LanguonDictionariesDictionaryTimestamp;
+    version: LanguonDictionariesDictionaryVersion;
+    visibility: 'unlisted';
+};
+
+export type LanguonDictionariesSharedDictionaryCard = {
+    authorship: 'human' | 'ai-generated' | 'mixed';
+    createdAt: LanguonDictionariesDictionaryTimestamp;
+    effectiveSettings: LanguonDictionariesEffectiveDictionaryCardSettings;
+    id: LanguonWireIdentifier;
+    position: string;
+    updatedAt: LanguonDictionariesDictionaryTimestamp;
+    values: LanguonDictionariesDictionaryCardValues;
+    version: LanguonDictionariesDictionaryVersion;
+};
+
+export type LanguonDictionariesSingleCardGeneration = {
+    billing?: LanguonDictionariesCardAuthoringBilling;
+    cancellationRequested: boolean;
+    cardId: LanguonWireIdentifier;
+    completedAt: LanguonDictionariesPastedTermsJobCompletedAt | null;
+    createdAt: LanguonDictionariesDictionaryTimestamp;
+    dictionaryId: LanguonWireIdentifier;
+    expectedCardVersion: LanguonDictionariesDictionaryVersion;
+    expectedDictionaryVersion: LanguonDictionariesDictionaryVersion;
+    expectedSettingsVersion: LanguonDictionariesDictionaryVersion;
+    expiresAt: LanguonDictionariesPastedTermsJobCompletedAt | null;
+    failure: LanguonDictionariesPastedTermsJobFailure | null;
+    format: 'single-card:v1' | 'single-card:v2';
+    id: LanguonWireIdentifier;
+    kind: 'single-card';
+    originalSnapshot: LanguonDictionariesSingleCardGenerationOriginalSnapshot | null;
+    outcome: LanguonDictionariesSingleCardGenerationOutcome | null;
+    progress: LanguonDictionariesPastedTermsJobProgress;
+    proposal: LanguonDictionariesSingleCardGenerationProposal | null;
+    sourceLanguage: LanguonDictionariesSupportedLanguageTag;
+    state: LanguonDictionariesPastedTermsJobState;
+    targetLanguage: LanguonDictionariesSupportedLanguageTag;
+    updatedAt: LanguonDictionariesDictionaryTimestamp;
+};
+
+export type LanguonDictionariesSingleCardGenerationOriginalSnapshot = {
+    authorship: 'human' | 'ai-generated' | 'mixed';
+    effectiveSettings: LanguonDictionariesSingleCardGenerationOriginalSnapshotEffectiveSettings;
+    overrides: LanguonDictionariesDictionaryCardOverrides;
+    values: LanguonDictionariesDictionaryCardValues;
+};
+
+export type LanguonDictionariesSingleCardGenerationOriginalSnapshotEffectiveSettings = {
+    definitionEnabled: boolean;
+    definitionLanguage: 'source' | 'target';
+    exampleEnabled: boolean;
+    exampleLanguage: 'source' | 'target';
+    exampleTranslationEnabled: boolean;
+    exampleTranslationLanguage: 'source' | 'target';
+    transcriptionCustomLabel: string | null;
+    transcriptionEnabled: boolean;
+    transcriptionNotation: 'ipa' | 'romanization' | 'custom';
+};
+
+export type LanguonDictionariesSingleCardGenerationOutcome = {
+    cardId: LanguonWireIdentifier;
+    cardVersion: LanguonDictionariesDictionaryVersion;
+    dictionaryVersion: LanguonDictionariesDictionaryVersion;
+};
+
+export type LanguonDictionariesSingleCardGenerationProposal = {
+    candidate: LanguonDictionariesPastedTermsJobProposalCandidatesEntryCandidate;
+    fieldFeedback: Array<LanguonDictionariesPastedTermsJobProposalCandidatesEntryFieldFeedbackEntry>;
+    warnings?: Array<string>;
+};
+
+export type LanguonDictionariesSuggestedCardAuthoringSource = {
+    kind: 'suggested';
+    suggestionId: LanguonWireIdentifier;
+};
+
+export type LanguonDictionariesSupportedLanguageTag = 'ar' | 'de' | 'en' | 'es' | 'fr' | 'he' | 'hi' | 'it' | 'ja' | 'ko' | 'pl' | 'pt' | 'ru' | 'tr' | 'uk' | 'zh-Hans';
+
+export type LanguonDictionariesTerminalCardAuthoringProgress = {
+    percent: number;
+    stage: 'terminal';
+};
+
+export type LanguonDictionariesTerminalCardAuthoringState = 'accepted' | 'discarded' | 'cancelled' | 'failed' | 'expired';
+
+export type LanguonDictionariesTerminalCardAuthoringV1 = {
+    billing?: LanguonDictionariesCardAuthoringBilling;
+    cancellationRequested: boolean;
+    createdAt: LanguonDictionariesDictionaryTimestamp;
+    dictionaryId: LanguonWireIdentifier;
+    expectedDictionaryVersion: LanguonDictionariesDictionaryVersion;
+    expectedSettingsVersion: LanguonDictionariesDictionaryVersion;
+    id: LanguonWireIdentifier;
+    kind: 'card-authoring';
+    sourceLanguage: LanguonDictionariesSupportedLanguageTag;
+    targetLanguage: LanguonDictionariesSupportedLanguageTag;
+    updatedAt: LanguonDictionariesDictionaryTimestamp;
+    completedAt: LanguonDictionariesDictionaryTimestamp;
+    expiresAt: unknown | null;
+    failure: LanguonDictionariesCardAuthoringFailure | null;
+    format: 'card-authoring:v1';
+    outcome: LanguonDictionariesCardAuthoringOutcome | null;
+    progress: LanguonDictionariesTerminalCardAuthoringProgress;
+    proposal: unknown | null;
+    state: LanguonDictionariesTerminalCardAuthoringState;
+};
+
+export type LanguonDictionariesTerminalCardAuthoringV2 = {
+    billing?: LanguonDictionariesCardAuthoringBilling;
+    cancellationRequested: boolean;
+    createdAt: LanguonDictionariesDictionaryTimestamp;
+    dictionaryId: LanguonWireIdentifier;
+    expectedDictionaryVersion: LanguonDictionariesDictionaryVersion;
+    expectedSettingsVersion: LanguonDictionariesDictionaryVersion;
+    id: LanguonWireIdentifier;
+    kind: 'card-authoring';
+    sourceLanguage: LanguonDictionariesSupportedLanguageTag;
+    targetLanguage: LanguonDictionariesSupportedLanguageTag;
+    updatedAt: LanguonDictionariesDictionaryTimestamp;
+    completedAt: LanguonDictionariesDictionaryTimestamp;
+    expiresAt: unknown | null;
+    failure: LanguonDictionariesCardAuthoringFailure | null;
+    format: 'card-authoring:v2';
+    outcome: LanguonDictionariesCardAuthoringOutcome | null;
+    progress: LanguonDictionariesTerminalCardAuthoringProgress;
+    proposal: unknown | null;
+    state: LanguonDictionariesTerminalCardAuthoringState;
+    target: LanguonDictionariesCardAuthoringTarget;
+};
+
+export type LanguonDictionariesTerminalCardAuthoringV3 = {
+    billing?: LanguonDictionariesCardAuthoringBilling;
+    cancellationRequested: boolean;
+    createdAt: LanguonDictionariesDictionaryTimestamp;
+    dictionaryId: LanguonWireIdentifier;
+    expectedDictionaryVersion: LanguonDictionariesDictionaryVersion;
+    expectedSettingsVersion: LanguonDictionariesDictionaryVersion;
+    id: LanguonWireIdentifier;
+    kind: 'card-authoring';
+    sourceLanguage: LanguonDictionariesSupportedLanguageTag;
+    targetLanguage: LanguonDictionariesSupportedLanguageTag;
+    updatedAt: LanguonDictionariesDictionaryTimestamp;
+    completedAt: LanguonDictionariesDictionaryTimestamp;
+    expiresAt: unknown | null;
+    failure: LanguonDictionariesCardAuthoringFailure | null;
+    format: 'card-authoring:v3';
+    outcome: LanguonDictionariesCardAuthoringOutcome | null;
+    progress: LanguonDictionariesTerminalCardAuthoringProgress;
+    proposal: unknown | null;
+    state: LanguonDictionariesTerminalCardAuthoringState;
+    target: LanguonDictionariesCardAuthoringTarget;
+};
+
+export type LanguonDictionariesUnchangedCardAuthoringSource = {
+    kind: 'unchanged';
+};
+
+export type LanguonDictionariesUpdateCardAuthoringTarget = {
+    cardId: LanguonWireIdentifier;
+    expectedCardVersion: LanguonDictionariesDictionaryVersion;
+    kind: 'update';
+};
+
+export type LanguonDictionariesUpdateDictionaryCardRequest = {
+    expectedDictionaryVersion: LanguonDictionariesDictionaryVersion;
+    expectedSettingsVersion: LanguonDictionariesDictionaryVersion;
+    expectedCardVersion: LanguonDictionariesDictionaryVersion;
+    translationContext?: string | null;
+    values?: LanguonDictionariesUpdateDictionaryCardRequestValues;
+    overrides?: LanguonDictionariesUpdateDictionaryCardRequestOverrides;
+};
+
+export type LanguonDictionariesUpdateDictionaryCardRequestOverrides = {
+    transcriptionEnabled?: 'enabled' | 'disabled' | null;
+    transcriptionNotation?: 'ipa' | 'romanization' | 'custom' | null;
+    transcriptionCustomLabel?: string | null;
+    definitionEnabled?: 'enabled' | 'disabled' | null;
+    definitionLanguage?: 'source' | 'target' | null;
+    exampleEnabled?: 'enabled' | 'disabled' | null;
+    exampleLanguage?: 'source' | 'target' | null;
+    exampleTranslationEnabled?: 'enabled' | 'disabled' | null;
+};
+
+export type LanguonDictionariesUpdateDictionaryCardRequestValues = {
+    source?: string;
+    translation?: string;
+    transcription?: string | null;
+    definition?: string | null;
+    example?: string | null;
+    exampleTranslation?: string | null;
+};
+
+export type LanguonDictionariesUpdateDictionaryRequest = {
+    expectedDictionaryVersion: LanguonDictionariesDictionaryVersion;
+    expectedSettingsVersion?: LanguonDictionariesDictionaryVersion;
+    name?: string;
+    description?: string | null;
+    translationContext?: string | null;
+    sourceLanguage?: LanguonDictionariesSupportedLanguageTag;
+    targetLanguage?: LanguonDictionariesSupportedLanguageTag;
+    visibility?: 'private';
+    settings?: LanguonDictionariesDictionarySettingsPatch;
+};
+
+export type LanguonKnowledgeCheckKnowledgeSentenceExerciseRequest = {
+    confirmedQuoteId?: LanguonWireIdentifier;
+    operationId: LanguonWireIdentifier;
+    sessionId: LanguonWireIdentifier;
+    answer: string;
+    explanationLanguage: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionRequestField1SourceLanguage;
+    revealedHintIds: Array<LanguonKnowledgeGetKnowledgeNextSentenceExerciseResponse2JobResult2AttemptRevealedHintIdsEntry>;
+};
+
+export type LanguonKnowledgeCompleteKnowledgeLearningRequest = {
+    id: LanguonWireIdentifier;
+    noteVersion: number;
+    completed: boolean;
+};
+
+export type LanguonKnowledgeCompleteKnowledgeLearningResponse = {
+    completion: LanguonKnowledgeGetKnowledgeLearningResponseCompletion | null;
+};
+
+export type LanguonKnowledgeCopyKnowledgeBlocksRequest = {
+    operationId: LanguonWireIdentifier;
+    branchId: LanguonWireIdentifier;
+    expectedBranchVersion: number;
+    preview?: boolean;
+    source: LanguonKnowledgeCopyKnowledgeBlocksRequestSource;
+    blockIds: Array<LanguonKnowledgeReplaceWorkbookNotesRequestNoteIdsEntry>;
+};
+
+export type LanguonKnowledgeCopyKnowledgeBlocksRequestSource = LanguonKnowledgeCopyKnowledgeBlocksRequestSource1 | LanguonKnowledgeCopyKnowledgeBlocksRequestSource2;
+
+export type LanguonKnowledgeCopyKnowledgeBlocksRequestSource1 = {
+    kind: 'owned-working';
+    noteId: LanguonWireIdentifier;
+    branchId: LanguonWireIdentifier;
+    expectedVersion: number;
+};
+
+export type LanguonKnowledgeCopyKnowledgeBlocksRequestSource2 = {
+    kind: 'saved';
+    noteId: LanguonWireIdentifier;
+    expectedVersion: number;
+    access?: LanguonKnowledgeCopyKnowledgeBlocksRequestSource2Access;
+};
+
+export type LanguonKnowledgeCopyKnowledgeBlocksRequestSource2Access = {
+    kind: 'note' | 'workbook';
+    locator: string;
+    key: string;
+};
+
+export type LanguonKnowledgeCopyKnowledgeBlocksResponse = {
+    blockCount: LanguonKnowledgeCopyKnowledgeBlocksResponseBlockCount | null;
+    branch: LanguonKnowledgeCopyKnowledgeBlocksResponseBranch | null;
+    dependencyCount: LanguonKnowledgeCopyKnowledgeBlocksResponseDependencyCount | null;
+    mediaCount: LanguonKnowledgeCopyKnowledgeBlocksResponseMediaCount | null;
+    replayed: boolean;
+    selectedCount: number;
+};
+
+export type LanguonKnowledgeCopyKnowledgeBlocksResponseBlockCount = number;
+
+export type LanguonKnowledgeCopyKnowledgeBlocksResponseBranch = {
+    basePublishedVersion: number;
+    content: LanguonKnowledgeCopyKnowledgeBlocksResponseBranchContent;
+    id: LanguonWireIdentifier;
+    noteId: LanguonWireIdentifier;
+    updatedAt: string;
+    version: number;
+};
+
+export type LanguonKnowledgeCopyKnowledgeBlocksResponseBranchContent = {
+    body: LanguonKnowledgeGetSharedWorkbookResponseWorkbookNotesEntryBody;
+    categories: Array<LanguonKnowledgeGetSharedWorkbookResponseWorkbookNotesEntryCategoriesEntry>;
+    explanationLanguage: LanguonKnowledgeGetSharedWorkbookResponseWorkbookNotesEntryExplanationLanguage | null;
+    studiedLanguage: LanguonKnowledgeGetSharedWorkbookResponseWorkbookNotesEntryExplanationLanguage | null;
+    summary: string;
+    title: string;
+};
+
+export type LanguonKnowledgeCopyKnowledgeBlocksResponseDependencyCount = number;
+
+export type LanguonKnowledgeCopyKnowledgeBlocksResponseMediaCount = number;
+
+export type LanguonKnowledgeCopySharedKnowledgeNoteRequest = {
+    operationId: LanguonWireIdentifier;
+    expectedVersion: number;
+};
+
+export type LanguonKnowledgeCopyTextFromLibraryResponse = {
+    text: LanguonKnowledgeCopyTextFromLibraryResponseText;
+};
+
+export type LanguonKnowledgeCopyTextFromLibraryResponseText = {
+    alignment: LanguonKnowledgeEnqueuePrivateKnowledgeTranslationResponseJobResult2Alignment | null;
+    createdAt: string;
+    folderId: LanguonKnowledgeReplaceWorkbookNotesRequestNoteIdsEntry | null;
+    id: LanguonWireIdentifier;
+    isShared?: boolean;
+    lifecycle: 'active' | 'archived';
+    sourceLanguage: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionRequestField1SourceLanguage;
+    sourceText: string;
+    status: 'draft' | 'translated' | 'edited';
+    targetLanguage: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionRequestField1SourceLanguage;
+    title: string;
+    updatedAt: string;
+    version: number;
+};
+
+export type LanguonKnowledgeCopyVocabularyFromLibraryResponse = {
+    cards: Array<LanguonKnowledgeCopyVocabularyFromLibraryResponseCardsEntry>;
+    dictionary: LanguonKnowledgeCopyVocabularyFromLibraryResponseDictionary;
+    mode: 'deterministic';
+    warnings: Array<LanguonKnowledgeCopyVocabularyFromLibraryResponseWarningsEntry>;
+};
+
+export type LanguonKnowledgeCopyVocabularyFromLibraryResponseCardsEntry = {
+    cardId: LanguonWireIdentifier;
+    cardVersion: number;
+    position: string;
+    rowIndex: number;
+};
+
+export type LanguonKnowledgeCopyVocabularyFromLibraryResponseDictionary = {
+    activeCardCount: number;
+    archivedAt: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionResponseJobCompletedAt | null;
+    createdAt: string;
+    description: string | null;
+    id: LanguonWireIdentifier;
+    languagePairLocked: boolean;
+    lifecycle: 'active' | 'archived';
+    name: string;
+    settings: LanguonKnowledgeCopyVocabularyFromLibraryResponseDictionarySettings;
+    settingsVersion: number;
+    sourceDictionaryId: LanguonKnowledgeReplaceWorkbookNotesRequestNoteIdsEntry | null;
+    sourceLanguage: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionRequestField1SourceLanguage;
+    targetLanguage: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionRequestField1SourceLanguage;
+    translationContext: string | null;
+    updatedAt: string;
+    version: number;
+    visibility: 'private' | 'unlisted';
+};
+
+export type LanguonKnowledgeCopyVocabularyFromLibraryResponseDictionarySettings = {
+    updatedAt: string;
+    values: LanguonKnowledgeCopyVocabularyFromLibraryResponseDictionarySettingsValues;
+    version: number;
+};
+
+export type LanguonKnowledgeCopyVocabularyFromLibraryResponseDictionarySettingsValues = {
+    definitionEnabled: boolean;
+    definitionLanguage: 'source' | 'target';
+    exampleEnabled: boolean;
+    exampleLanguage: 'source' | 'target';
+    exampleTranslationEnabled: boolean;
+    transcriptionCustomLabel: string | null;
+    transcriptionEnabled: boolean;
+    transcriptionNotation: 'ipa' | 'romanization' | 'custom';
+};
+
+export type LanguonKnowledgeCopyVocabularyFromLibraryResponseWarningsEntry = {
+    code: 'duplicate_source';
+    duplicateCardId: LanguonKnowledgeReplaceWorkbookNotesRequestNoteIdsEntry | null;
+    duplicateRowIndex: LanguonKnowledgeCopyVocabularyFromLibraryResponseWarningsEntryDuplicateRowIndex | null;
+    message: string;
+    rowIndex: number;
+};
+
+export type LanguonKnowledgeCopyVocabularyFromLibraryResponseWarningsEntryDuplicateRowIndex = number;
+
+export type LanguonKnowledgeCopyWorkbookRequest = {
+    id: LanguonWireIdentifier;
+    title: string;
+    expectedVersion: number;
+};
+
+export type LanguonKnowledgeCreateKnowledgeDraftRequest = {
+    operationId: LanguonWireIdentifier;
+};
+
+export type LanguonKnowledgeCreateKnowledgeNoteRequest = {
+    operationId: LanguonWireIdentifier;
+    content: LanguonKnowledgeCreateKnowledgeNoteRequestContent;
+};
+
+export type LanguonKnowledgeCreateKnowledgeNoteRequestContent = {
+    title: string;
+    summary: string;
+    body: LanguonKnowledgeGetSharedWorkbookResponseWorkbookNotesEntryBody;
+    categories: Array<LanguonKnowledgeGetSharedWorkbookResponseWorkbookNotesEntryCategoriesEntry>;
+    studiedLanguage: LanguonKnowledgeGetSharedWorkbookResponseWorkbookNotesEntryExplanationLanguage | null;
+    explanationLanguage: LanguonKnowledgeGetSharedWorkbookResponseWorkbookNotesEntryExplanationLanguage | null;
+};
+
+export type LanguonKnowledgeCreateWorkbookRequest = {
+    id: LanguonWireIdentifier;
+    title: string;
+};
+
+export type LanguonKnowledgeCreateWorkbookResponse = {
+    workbook: LanguonKnowledgeWorkbookSummary;
+};
+
+export type LanguonKnowledgeDeleteKnowledgeNoteRequest = {
+    operationId: LanguonWireIdentifier;
+    expectedVersion: number;
+};
+
+export type LanguonKnowledgeDeleteWorkbookRequest = {
+    expectedVersion: number;
+};
+
+export type LanguonKnowledgeDeleteWorkbookResponse = {
+    deleted: true;
+};
+
+export type LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse = {
+    error: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponseError;
+};
+
+export type LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponseError = {
+    code: string;
+    correlationId: LanguonWireIdentifier;
+    details?: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponseErrorDetails;
+    message: string;
+};
+
+export type LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponseErrorDetails = {
+    quote: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponseErrorDetailsQuote;
+};
+
+export type LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponseErrorDetailsQuote = {
+    approximateOutputTokens: number;
+    expiresAt: string;
+    id: LanguonWireIdentifier;
+    maximumCredits: string;
+};
+
+export type LanguonKnowledgeEnqueueKnowledgeBlockFieldActionRequest = {
+    operationId: LanguonWireIdentifier;
+    branchId: LanguonWireIdentifier;
+    blockId: LanguonWireIdentifier;
+    action: 'check' | 'generate';
+    field: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionRequestField;
+};
+
+export type LanguonKnowledgeEnqueueKnowledgeBlockFieldActionRequestField = LanguonKnowledgeEnqueueKnowledgeBlockFieldActionRequestField1 | LanguonKnowledgeEnqueueKnowledgeBlockFieldActionRequestField2;
+
+export type LanguonKnowledgeEnqueueKnowledgeBlockFieldActionRequestField1 = {
+    sourceLanguage: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionRequestField1SourceLanguage;
+    targetLanguage: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionRequestField1SourceLanguage;
+    sourceText: string;
+    currentValue: string;
+    kind: 'vocabulary';
+    entryId: LanguonWireIdentifier;
+    field: 'translation' | 'exampleTranslation';
+};
+
+export type LanguonKnowledgeEnqueueKnowledgeBlockFieldActionRequestField1SourceLanguage = 'ar' | 'de' | 'en' | 'es' | 'fr' | 'he' | 'hi' | 'it' | 'ja' | 'ko' | 'pl' | 'pt' | 'ru' | 'tr' | 'uk' | 'zh-Hans';
+
+export type LanguonKnowledgeEnqueueKnowledgeBlockFieldActionRequestField2 = {
+    sourceLanguage: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionRequestField1SourceLanguage;
+    targetLanguage: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionRequestField1SourceLanguage;
+    sourceText: string;
+    currentValue: string;
+    kind: 'bilingual-text';
+    segmentId: LanguonWireIdentifier;
+};
+
+export type LanguonKnowledgeEnqueueKnowledgeBlockFieldActionResponse = {
+    job: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionResponseJob;
+};
+
+export type LanguonKnowledgeEnqueueKnowledgeBlockFieldActionResponseJob = {
+    billing?: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionResponseJobBilling;
+    completedAt: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionResponseJobCompletedAt | null;
+    createdAt: string;
+    failureCode: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionResponseJobFailureCode | null;
+    id: LanguonWireIdentifier;
+    result: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionResponseJobResult;
+    status: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionResponseJobStatus;
+};
+
+export type LanguonKnowledgeEnqueueKnowledgeBlockFieldActionResponseJobBilling = {
+    chargedCredits: string | null;
+    heldCredits: string;
+    measurement: 'measured' | 'estimated' | 'unknown' | null;
+    state: 'held' | 'charged' | 'released' | 'free';
+};
+
+export type LanguonKnowledgeEnqueueKnowledgeBlockFieldActionResponseJobCompletedAt = string;
+
+export type LanguonKnowledgeEnqueueKnowledgeBlockFieldActionResponseJobFailureCode = string;
+
+export type LanguonKnowledgeEnqueueKnowledgeBlockFieldActionResponseJobResult = LanguonKnowledgeEnqueueKnowledgeBlockFieldActionResponseJobResult1 | LanguonKnowledgeEnqueueKnowledgeBlockFieldActionResponseJobResult2 | unknown | null;
+
+export type LanguonKnowledgeEnqueueKnowledgeBlockFieldActionResponseJobResult1 = {
+    explanation: string;
+    status: 'correct';
+};
+
+export type LanguonKnowledgeEnqueueKnowledgeBlockFieldActionResponseJobResult2 = {
+    explanation: string;
+    proposedValue: string;
+    status: 'suggested';
+};
+
+export type LanguonKnowledgeEnqueueKnowledgeBlockFieldActionResponseJobStatus = 'queued' | 'running' | 'completed' | 'failed' | 'cancelled';
+
+export type LanguonKnowledgeEnqueueKnowledgeExerciseEvaluationRequest = {
+    operationId: LanguonWireIdentifier;
+    attemptId: LanguonWireIdentifier;
+    replyLanguage?: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionRequestField1SourceLanguage;
+};
+
+export type LanguonKnowledgeEnqueueKnowledgeExerciseEvaluationResponse = {
+    job: LanguonKnowledgeEnqueueKnowledgeExerciseEvaluationResponseJob;
+};
+
+export type LanguonKnowledgeEnqueueKnowledgeExerciseEvaluationResponseJob = {
+    attempt: LanguonKnowledgeGetKnowledgeLearningResponseAttemptsEntry | null;
+    attemptId: LanguonWireIdentifier;
+    billing?: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionResponseJobBilling;
+    completedAt: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionResponseJobCompletedAt | null;
+    createdAt: string;
+    exerciseId: LanguonWireIdentifier;
+    exerciseRevision: string;
+    failureCode: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionResponseJobFailureCode | null;
+    id: LanguonWireIdentifier;
+    noteId: LanguonWireIdentifier;
+    result: LanguonKnowledgeEnqueueKnowledgeExerciseEvaluationResponseJobResult | null;
+    status: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionResponseJobStatus;
+};
+
+export type LanguonKnowledgeEnqueueKnowledgeExerciseEvaluationResponseJobResult = {
+    corrections?: Array<LanguonKnowledgeGetKnowledgeLearningResponseAttemptsEntryEvaluation2CorrectionsEntry>;
+    criteria?: Array<LanguonKnowledgeGetKnowledgeLearningResponseAttemptsEntryEvaluation2CriteriaEntry>;
+    feedback: string;
+    status: 'correct' | 'partially-correct' | 'incorrect' | 'unable-to-assess';
+    suggestedAnswer?: string;
+    validAlternative: boolean;
+};
+
+export type LanguonKnowledgeEnqueueKnowledgeTranscriptionRequest = {
+    operationId: LanguonWireIdentifier;
+    noteId: LanguonWireIdentifier;
+    assetId: LanguonWireIdentifier;
+    languages?: Array<LanguonKnowledgeGetSharedWorkbookResponseWorkbookNotesEntryExplanationLanguage>;
+    confirmedMaximumCredits?: string;
+};
+
+export type LanguonKnowledgeEnqueueKnowledgeTranscriptionResponse = {
+    job: LanguonKnowledgeEnqueueKnowledgeTranscriptionResponseJob;
+};
+
+export type LanguonKnowledgeEnqueueKnowledgeTranscriptionResponseJob = {
+    assetId: LanguonWireIdentifier;
+    createdAt: string;
+    failureCode: LanguonKnowledgeEnqueueKnowledgeTranscriptionResponseJobFailureCode | null;
+    id: LanguonWireIdentifier;
+    maximumCredits: string;
+    noteId: LanguonWireIdentifier;
+    result: LanguonKnowledgeEnqueueKnowledgeTranscriptionResponseJobResult | null;
+    state: LanguonKnowledgeEnqueueKnowledgeTranscriptionResponseJobState;
+    updatedAt: string;
+};
+
+export type LanguonKnowledgeEnqueueKnowledgeTranscriptionResponseJobFailureCode = string;
+
+export type LanguonKnowledgeEnqueueKnowledgeTranscriptionResponseJobResult = {
+    languages: Array<LanguonKnowledgeGetSharedWorkbookResponseWorkbookNotesEntryExplanationLanguage>;
+    text: string;
+};
+
+export type LanguonKnowledgeEnqueueKnowledgeTranscriptionResponseJobState = 'confirmation-required' | 'queued' | 'running' | 'completed' | 'failed' | 'cancelled';
+
+export type LanguonKnowledgeEnqueuePrivateKnowledgeTranslationRequest = {
+    operationId: LanguonWireIdentifier;
+    targetLanguage: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionRequestField1SourceLanguage;
+    confirmedQuoteId?: LanguonWireIdentifier;
+};
+
+export type LanguonKnowledgeEnqueuePrivateKnowledgeTranslationResponse = {
+    job: LanguonKnowledgeEnqueuePrivateKnowledgeTranslationResponseJob;
+};
+
+export type LanguonKnowledgeEnqueuePrivateKnowledgeTranslationResponseJob = {
+    billing?: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionResponseJobBilling;
+    completedAt: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionResponseJobCompletedAt | null;
+    createdAt: string;
+    failureCode: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionResponseJobFailureCode | null;
+    id: LanguonWireIdentifier;
+    kind: 'text-detection' | 'text-translation';
+    result: LanguonKnowledgeEnqueuePrivateKnowledgeTranslationResponseJobResult;
+    state: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionResponseJobStatus;
+};
+
+export type LanguonKnowledgeEnqueuePrivateKnowledgeTranslationResponseJobResult = LanguonKnowledgeEnqueuePrivateKnowledgeTranslationResponseJobResult1 | LanguonKnowledgeEnqueuePrivateKnowledgeTranslationResponseJobResult2 | unknown | null;
+
+export type LanguonKnowledgeEnqueuePrivateKnowledgeTranslationResponseJobResult1 = {
+    confidence: 'high' | 'low' | 'unknown';
+    language: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionRequestField1SourceLanguage | null;
+};
+
+export type LanguonKnowledgeEnqueuePrivateKnowledgeTranslationResponseJobResult2 = {
+    alignment: LanguonKnowledgeEnqueuePrivateKnowledgeTranslationResponseJobResult2Alignment;
+    expectedTextVersion: LanguonKnowledgeEnqueuePrivateKnowledgeTranslationResponseJobResult2ExpectedTextVersion | null;
+    id: LanguonWireIdentifier;
+    sourceLanguage: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionRequestField1SourceLanguage;
+    sourceText: string;
+    targetLanguage: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionRequestField1SourceLanguage;
+    textId: LanguonKnowledgeReplaceWorkbookNotesRequestNoteIdsEntry | null;
+};
+
+export type LanguonKnowledgeEnqueuePrivateKnowledgeTranslationResponseJobResult2Alignment = {
+    editedPairIds: Array<LanguonKnowledgeReplaceWorkbookNotesRequestNoteIdsEntry>;
+    source: Array<LanguonKnowledgeEnqueuePrivateKnowledgeTranslationResponseJobResult2AlignmentSourceEntry>;
+    translation: Array<LanguonKnowledgeEnqueuePrivateKnowledgeTranslationResponseJobResult2AlignmentTranslationEntry>;
+};
+
+export type LanguonKnowledgeEnqueuePrivateKnowledgeTranslationResponseJobResult2AlignmentSourceEntry = {
+    endOffset: number;
+    pairId: LanguonWireIdentifier;
+    paragraphIndex: number;
+    startOffset: number;
+    text: string;
+};
+
+export type LanguonKnowledgeEnqueuePrivateKnowledgeTranslationResponseJobResult2AlignmentTranslationEntry = {
+    pairId: LanguonWireIdentifier;
+    text: string;
+};
+
+export type LanguonKnowledgeEnqueuePrivateKnowledgeTranslationResponseJobResult2ExpectedTextVersion = number;
+
+export type LanguonKnowledgeGetKnowledgeFlashcardCapabilitiesResponse = {
+    flashcardsEnabled: boolean;
+};
+
+export type LanguonKnowledgeGetKnowledgeFlashcardItemsRequest = {
+    configuration: LanguonKnowledgeGetKnowledgeFlashcardPreferencesResponseConfiguration;
+    entryIds: Array<LanguonKnowledgeReplaceWorkbookNotesRequestNoteIdsEntry>;
+};
+
+export type LanguonKnowledgeGetKnowledgeFlashcardItemsResponse = {
+    items: Array<LanguonKnowledgeGetKnowledgeFlashcardItemsResponseItemsEntry>;
+    unavailableEntryIds: Array<LanguonKnowledgeReplaceWorkbookNotesRequestNoteIdsEntry>;
+};
+
+export type LanguonKnowledgeGetKnowledgeFlashcardItemsResponseItemsEntry = {
+    back: Array<LanguonKnowledgeGetKnowledgeFlashcardItemsResponseItemsEntryBackEntry>;
+    entryId: LanguonWireIdentifier;
+    front: Array<LanguonKnowledgeGetKnowledgeFlashcardItemsResponseItemsEntryBackEntry>;
+    learningVersion: number;
+};
+
+export type LanguonKnowledgeGetKnowledgeFlashcardItemsResponseItemsEntryBackEntry = {
+    direction: 'ltr' | 'rtl';
+    fallback: boolean;
+    field: LanguonKnowledgeGetKnowledgeFlashcardPreferencesResponseConfigurationBackEntry;
+    language: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionRequestField1SourceLanguage;
+    requestedFields: Array<LanguonKnowledgeGetKnowledgeFlashcardPreferencesResponseConfigurationBackEntry>;
+    text: string;
+};
+
+export type LanguonKnowledgeGetKnowledgeFlashcardPreferencesResponse = {
+    configuration: LanguonKnowledgeGetKnowledgeFlashcardPreferencesResponseConfiguration;
+    shuffle: boolean;
+    version: number;
+};
+
+export type LanguonKnowledgeGetKnowledgeFlashcardPreferencesResponseConfiguration = {
+    back: Array<LanguonKnowledgeGetKnowledgeFlashcardPreferencesResponseConfigurationBackEntry>;
+    front: Array<LanguonKnowledgeGetKnowledgeFlashcardPreferencesResponseConfigurationBackEntry>;
+};
+
+export type LanguonKnowledgeGetKnowledgeFlashcardPreferencesResponseConfigurationBackEntry = 'source' | 'translation' | 'transcription' | 'definition' | 'sourceExample' | 'targetExample';
+
+export type LanguonKnowledgeGetKnowledgeFlashcardProgressResponse = {
+    again: number;
+    known: number;
+    total: number;
+    unstudied: number;
+};
+
+export type LanguonKnowledgeGetKnowledgeLearningResponse = {
+    attempts: Array<LanguonKnowledgeGetKnowledgeLearningResponseAttemptsEntry>;
+    completion: LanguonKnowledgeGetKnowledgeLearningResponseCompletion | null;
+    events: Array<LanguonKnowledgeGetKnowledgeLearningResponseEventsEntry>;
+    exerciseRevisions: Array<LanguonKnowledgeGetKnowledgeLearningResponseExerciseRevisionsEntry>;
+    noteId: LanguonWireIdentifier;
+    noteVersion: number;
+    truncated: boolean;
+    updatedSinceCompletion: boolean;
+};
+
+export type LanguonKnowledgeGetKnowledgeLearningResponseAttemptsEntry = {
+    answer: LanguonKnowledgeGetKnowledgeLearningResponseAttemptsEntryAnswer;
+    createdAt: string;
+    evaluation: LanguonKnowledgeGetKnowledgeLearningResponseAttemptsEntryEvaluation;
+    exerciseId: LanguonWireIdentifier;
+    exerciseRevision: string;
+    id: LanguonWireIdentifier;
+    noteId: LanguonWireIdentifier;
+    noteVersion: number;
+};
+
+export type LanguonKnowledgeGetKnowledgeLearningResponseAttemptsEntryAnswer = LanguonKnowledgeGetKnowledgeLearningResponseAttemptsEntryAnswer1 | LanguonKnowledgeGetKnowledgeLearningResponseAttemptsEntryAnswer2 | LanguonKnowledgeGetKnowledgeLearningResponseAttemptsEntryAnswer3;
+
+export type LanguonKnowledgeGetKnowledgeLearningResponseAttemptsEntryAnswer1 = {
+    choiceId: LanguonWireIdentifier;
+    format: 'multiple-choice';
+};
+
+export type LanguonKnowledgeGetKnowledgeLearningResponseAttemptsEntryAnswer2 = {
+    format: 'fill-in-the-blank';
+    gaps: Array<LanguonKnowledgeGetKnowledgeLearningResponseAttemptsEntryAnswer2GapsEntry>;
+};
+
+export type LanguonKnowledgeGetKnowledgeLearningResponseAttemptsEntryAnswer2GapsEntry = {
+    answer: string;
+    id: LanguonWireIdentifier;
+};
+
+export type LanguonKnowledgeGetKnowledgeLearningResponseAttemptsEntryAnswer3 = {
+    format: 'free-text';
+    text: string;
+};
+
+export type LanguonKnowledgeGetKnowledgeLearningResponseAttemptsEntryEvaluation = LanguonKnowledgeGetKnowledgeLearningResponseAttemptsEntryEvaluation1 | LanguonKnowledgeGetKnowledgeLearningResponseAttemptsEntryEvaluation2 | LanguonKnowledgeGetKnowledgeLearningResponseAttemptsEntryEvaluation3;
+
+export type LanguonKnowledgeGetKnowledgeLearningResponseAttemptsEntryEvaluation1 = {
+    status: 'unchecked';
+};
+
+export type LanguonKnowledgeGetKnowledgeLearningResponseAttemptsEntryEvaluation2 = {
+    corrections?: Array<LanguonKnowledgeGetKnowledgeLearningResponseAttemptsEntryEvaluation2CorrectionsEntry>;
+    criteria?: Array<LanguonKnowledgeGetKnowledgeLearningResponseAttemptsEntryEvaluation2CriteriaEntry>;
+    feedback?: string;
+    method: 'deterministic' | 'ai';
+    status: 'correct' | 'incorrect';
+    suggestedAnswer?: string;
+    validAlternative?: boolean;
+};
+
+export type LanguonKnowledgeGetKnowledgeLearningResponseAttemptsEntryEvaluation2CorrectionsEntry = string;
+
+export type LanguonKnowledgeGetKnowledgeLearningResponseAttemptsEntryEvaluation2CriteriaEntry = {
+    dimension: 'task-completion' | 'meaning' | 'target-use' | 'evidence';
+    feedback: string;
+    status: 'met' | 'partially-met' | 'not-met' | 'unable-to-assess';
+};
+
+export type LanguonKnowledgeGetKnowledgeLearningResponseAttemptsEntryEvaluation3 = {
+    corrections?: Array<LanguonKnowledgeGetKnowledgeLearningResponseAttemptsEntryEvaluation2CorrectionsEntry>;
+    criteria?: Array<LanguonKnowledgeGetKnowledgeLearningResponseAttemptsEntryEvaluation2CriteriaEntry>;
+    feedback: string;
+    method: 'ai';
+    status: 'partially-correct' | 'unable-to-assess';
+    suggestedAnswer?: string;
+};
+
+export type LanguonKnowledgeGetKnowledgeLearningResponseCompletion = {
+    completedAt: string;
+    completedNoteVersion: number;
+    noteId: LanguonWireIdentifier;
+};
+
+export type LanguonKnowledgeGetKnowledgeLearningResponseEventsEntry = {
+    blockId: LanguonWireIdentifier;
+    createdAt: string;
+    exerciseRevision?: string;
+    id: LanguonWireIdentifier;
+    kind: 'hint-used' | 'answer-revealed' | 'transcript-revealed';
+    noteId: LanguonWireIdentifier;
+    noteVersion: number;
+};
+
+export type LanguonKnowledgeGetKnowledgeLearningResponseExerciseRevisionsEntry = {
+    exerciseId: LanguonWireIdentifier;
+    revision: string;
+};
+
+export type LanguonKnowledgeGetKnowledgeNextSentenceExerciseRequest = {
+    direction: 'source-to-target' | 'target-to-source';
+    mode: 'saved-first' | 'new-only' | 'review-only';
+    scope: LanguonKnowledgePrepareKnowledgeSentencePracticeRequestScope;
+    explanationLanguage?: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionRequestField1SourceLanguage;
+    preparedBatchId?: LanguonWireIdentifier;
+    confirmedQuoteId?: LanguonWireIdentifier;
+    operationId: LanguonWireIdentifier;
+    sessionId: LanguonWireIdentifier;
+    visitedExerciseIds: Array<LanguonKnowledgeReplaceWorkbookNotesRequestNoteIdsEntry>;
+    replayExerciseId?: LanguonWireIdentifier;
+};
+
+export type LanguonKnowledgeGetKnowledgeNextSentenceExerciseResponse = LanguonKnowledgeGetKnowledgeNextSentenceExerciseResponse1 | LanguonKnowledgeGetKnowledgeNextSentenceExerciseResponse2 | LanguonKnowledgeGetKnowledgeNextSentenceExerciseResponse3;
+
+export type LanguonKnowledgeGetKnowledgeNextSentenceExerciseResponse1 = {
+    exercise: LanguonKnowledgeGetKnowledgeNextSentenceExerciseResponse1Exercise;
+    kind: 'exercise';
+};
+
+export type LanguonKnowledgeGetKnowledgeNextSentenceExerciseResponse1Exercise = {
+    createdAt: string;
+    dictionaryId: LanguonKnowledgeReplaceWorkbookNotesRequestNoteIdsEntry | null;
+    direction: 'source-to-target' | 'target-to-source';
+    generationPolicyVersion: LanguonKnowledgeGetKnowledgeNextSentenceExerciseResponse1ExerciseGenerationPolicyVersion;
+    hints: Array<LanguonKnowledgeGetKnowledgeNextSentenceExerciseResponse1ExerciseHintsEntry>;
+    id: LanguonWireIdentifier;
+    knowledgeSource?: LanguonKnowledgeGetKnowledgeNextSentenceExerciseResponse1ExerciseKnowledgeSource;
+    segments: Array<LanguonKnowledgeGetKnowledgeNextSentenceExerciseResponse1ExerciseSegmentsEntry>;
+    sourceLanguage: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionRequestField1SourceLanguage;
+    sourceText: string;
+    targetLanguage: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionRequestField1SourceLanguage;
+};
+
+export type LanguonKnowledgeGetKnowledgeNextSentenceExerciseResponse1ExerciseGenerationPolicyVersion = 1 | 2;
+
+export type LanguonKnowledgeGetKnowledgeNextSentenceExerciseResponse1ExerciseHintsEntry = {
+    id: string;
+    kind?: 'dictionary' | 'contextual';
+    text: string;
+};
+
+export type LanguonKnowledgeGetKnowledgeNextSentenceExerciseResponse1ExerciseKnowledgeSource = {
+    blockId: LanguonWireIdentifier;
+    noteId: LanguonWireIdentifier;
+};
+
+export type LanguonKnowledgeGetKnowledgeNextSentenceExerciseResponse1ExerciseSegmentsEntry = {
+    contextualHintId?: string;
+    end: number;
+    id: string;
+    start: number;
+    target: LanguonKnowledgeGetKnowledgeNextSentenceExerciseResponse1ExerciseSegmentsEntryTarget | null;
+    text: string;
+};
+
+export type LanguonKnowledgeGetKnowledgeNextSentenceExerciseResponse1ExerciseSegmentsEntryTarget = {
+    entryId: LanguonWireIdentifier;
+    hintId: string;
+    occurrenceId: string;
+};
+
+export type LanguonKnowledgeGetKnowledgeNextSentenceExerciseResponse2 = {
+    job: LanguonKnowledgeGetKnowledgeNextSentenceExerciseResponse2Job;
+    kind: 'job';
+};
+
+export type LanguonKnowledgeGetKnowledgeNextSentenceExerciseResponse2Job = {
+    attemptCount: number;
+    billing?: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionResponseJobBilling;
+    cancellationRequested: boolean;
+    createdAt: string;
+    failureCode: LanguonKnowledgeGetKnowledgeNextSentenceExerciseResponse2JobFailureCode | null;
+    id: LanguonWireIdentifier;
+    kind: 'sentence-generation' | 'sentence-check';
+    result: LanguonKnowledgeGetKnowledgeNextSentenceExerciseResponse2JobResult;
+    state: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionResponseJobStatus;
+    updatedAt: string;
+};
+
+export type LanguonKnowledgeGetKnowledgeNextSentenceExerciseResponse2JobFailureCode = 'invalid_model_output' | 'provider_unavailable' | 'provider_timeout' | 'provider_rate_limited' | 'ai_credits_exhausted' | 'model_unavailable' | 'capacity_unavailable' | 'stale_content' | 'access_revoked';
+
+export type LanguonKnowledgeGetKnowledgeNextSentenceExerciseResponse2JobResult = LanguonKnowledgeGetKnowledgeNextSentenceExerciseResponse1 | LanguonKnowledgeGetKnowledgeNextSentenceExerciseResponse2JobResult2 | unknown | null;
+
+export type LanguonKnowledgeGetKnowledgeNextSentenceExerciseResponse2JobResult2 = {
+    attempt: LanguonKnowledgeGetKnowledgeNextSentenceExerciseResponse2JobResult2Attempt;
+    kind: 'attempt';
+};
+
+export type LanguonKnowledgeGetKnowledgeNextSentenceExerciseResponse2JobResult2Attempt = {
+    answer: string;
+    assisted: boolean;
+    contentState: 'current' | 'outdated';
+    createdAt: string;
+    exercise: LanguonKnowledgeGetKnowledgeNextSentenceExerciseResponse1Exercise;
+    explanationLanguage: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionRequestField1SourceLanguage;
+    feedback: LanguonKnowledgeGetKnowledgeNextSentenceExerciseResponse2JobResult2AttemptFeedback;
+    id: LanguonWireIdentifier;
+    referenceRevealed: boolean;
+    revealedHintIds: Array<LanguonKnowledgeGetKnowledgeNextSentenceExerciseResponse2JobResult2AttemptRevealedHintIdsEntry>;
+    sessionId: LanguonWireIdentifier;
+};
+
+export type LanguonKnowledgeGetKnowledgeNextSentenceExerciseResponse2JobResult2AttemptFeedback = {
+    explanation: string;
+    grammar: 'correct' | 'minor-errors' | 'substantive-errors';
+    improvedTranslation: string;
+    issues: Array<LanguonKnowledgeGetKnowledgeNextSentenceExerciseResponse2JobResult2AttemptFeedbackIssuesEntry>;
+    meaning: 'correct' | 'partial' | 'incorrect';
+    percentage: number;
+    rating: 'perfect' | 'good' | 'not-bad' | 'practise-again-later';
+    targets: Array<LanguonKnowledgeGetKnowledgeNextSentenceExerciseResponse2JobResult2AttemptFeedbackTargetsEntry>;
+};
+
+export type LanguonKnowledgeGetKnowledgeNextSentenceExerciseResponse2JobResult2AttemptFeedbackIssuesEntry = {
+    correction: string | null;
+    explanation: string;
+    id: string;
+    kind: 'meaning' | 'grammar' | 'target';
+    severity: 'minor' | 'substantive';
+    span: LanguonKnowledgeGetKnowledgeNextSentenceExerciseResponse2JobResult2AttemptFeedbackIssuesEntrySpan | null;
+};
+
+export type LanguonKnowledgeGetKnowledgeNextSentenceExerciseResponse2JobResult2AttemptFeedbackIssuesEntrySpan = {
+    end: number;
+    quote: string;
+    start: number;
+};
+
+export type LanguonKnowledgeGetKnowledgeNextSentenceExerciseResponse2JobResult2AttemptFeedbackTargetsEntry = {
+    entryId: LanguonWireIdentifier;
+    explanation: string;
+    status: 'used' | 'missing';
+};
+
+export type LanguonKnowledgeGetKnowledgeNextSentenceExerciseResponse2JobResult2AttemptRevealedHintIdsEntry = string;
+
+export type LanguonKnowledgeGetKnowledgeNextSentenceExerciseResponse3 = {
+    kind: 'empty';
+    reason: 'no-eligible-entries' | 'review-exhausted';
+};
+
+export type LanguonKnowledgeGetKnowledgeSentenceCapabilitiesResponse = {
+    sentencesEnabled: boolean;
+};
+
+export type LanguonKnowledgeGetKnowledgeSentenceProgressResponse = {
+    assistedCheckCount: number;
+    completedCheckCount: number;
+    direction: 'source-to-target' | 'target-to-source';
+    eligibleCount: number;
+    manualReviewCount: number;
+    ratings: LanguonKnowledgeGetKnowledgeSentenceProgressResponseRatings;
+    remainingCount: number;
+    usedCount: number;
+};
+
+export type LanguonKnowledgeGetKnowledgeSentenceProgressResponseRatings = {
+    good: number;
+    notBad: number;
+    perfect: number;
+    practiseAgainLater: number;
+};
+
+export type LanguonKnowledgeGetKnowledgeSentenceReferenceAnswerRequest = {
+    operationId: LanguonWireIdentifier;
+    sessionId: LanguonWireIdentifier;
+};
+
+export type LanguonKnowledgeGetKnowledgeSentenceReferenceAnswerResponse = {
+    review: LanguonKnowledgeGetKnowledgeSentenceReferenceAnswerResponseReview;
+};
+
+export type LanguonKnowledgeGetKnowledgeSentenceReferenceAnswerResponseReview = {
+    contentState: 'current' | 'outdated';
+    createdAt: string;
+    exercise: LanguonKnowledgeGetKnowledgeNextSentenceExerciseResponse1Exercise;
+    id: LanguonWireIdentifier;
+    referenceTranslation: string;
+    sessionId: LanguonWireIdentifier;
+};
+
+export type LanguonKnowledgeGetKnowledgeShareResponse = {
+    key: string;
+    locator: string;
+};
+
+export type LanguonKnowledgeGetSharedKnowledgeNoteResponse = {
+    note: LanguonKnowledgeGetSharedWorkbookResponseWorkbookNotesEntry;
+};
+
+export type LanguonKnowledgeGetSharedWorkbookResponse = {
+    workbook: LanguonKnowledgeGetSharedWorkbookResponseWorkbook;
+};
+
+export type LanguonKnowledgeGetSharedWorkbookResponseWorkbook = {
+    createdAt: string;
+    id: LanguonWireIdentifier;
+    notes: Array<LanguonKnowledgeGetSharedWorkbookResponseWorkbookNotesEntry>;
+    title: string;
+    updatedAt: string;
+    version: number;
+};
+
+export type LanguonKnowledgeGetSharedWorkbookResponseWorkbookNotesEntry = {
+    body: LanguonKnowledgeGetSharedWorkbookResponseWorkbookNotesEntryBody;
+    categories: Array<LanguonKnowledgeGetSharedWorkbookResponseWorkbookNotesEntryCategoriesEntry>;
+    createdAt: string;
+    explanationLanguage: LanguonKnowledgeGetSharedWorkbookResponseWorkbookNotesEntryExplanationLanguage | null;
+    id: LanguonWireIdentifier;
+    studiedLanguage: LanguonKnowledgeGetSharedWorkbookResponseWorkbookNotesEntryExplanationLanguage | null;
+    summary: string;
+    title: string;
+    updatedAt: string;
+    version: number;
+};
+
+export type LanguonKnowledgeGetSharedWorkbookResponseWorkbookNotesEntryBody = {
+    document: unknown;
+    schemaVersion: 2;
+};
+
+export type LanguonKnowledgeGetSharedWorkbookResponseWorkbookNotesEntryCategoriesEntry = 'grammar' | 'vocabulary' | 'usage' | 'pronunciation' | 'etymology' | 'culture' | 'learning-tips';
+
+export type LanguonKnowledgeGetSharedWorkbookResponseWorkbookNotesEntryExplanationLanguage = string;
+
+export type LanguonKnowledgeGetWorkbookProgressResponse = {
+    completedNotes: number;
+    totalNotes: number;
+    updatedSinceCompletion: number;
+    workbookId: LanguonWireIdentifier;
+    workbookVersion: number;
+};
+
+export type LanguonKnowledgeIssueWorkbookShareResponse = {
+    key: string;
+    locator: string;
+};
+
+export type LanguonKnowledgeKnowledgeError = {
+    code: LanguonKnowledgeKnowledgeErrorCode;
+    correlationId: string;
+    message: string;
+};
+
+export type LanguonKnowledgeKnowledgeErrorCode = 'invalid_request' | 'authentication_required' | 'invalid_origin' | 'knowledge_not_found' | 'version_conflict' | 'idempotency_conflict' | 'deletion_busy' | 'draft_not_saveable' | 'working_conflict' | 'rate_limited' | 'service_unavailable' | 'internal_error';
+
+export type LanguonKnowledgeKnowledgeErrorResponse = {
+    error: LanguonKnowledgeKnowledgeError;
+};
+
+export type LanguonKnowledgeKnowledgeMediaAsset = {
+    byteLength: number;
+    durationMs: number;
+    id: LanguonWireIdentifier;
+    mimeType: 'audio/wav' | 'audio/mpeg';
+};
+
+export type LanguonKnowledgeKnowledgeMediaBytes = Blob | File;
+
+export type LanguonKnowledgeKnowledgeMediaUpload = {
+    asset: LanguonKnowledgeKnowledgeMediaAsset;
+};
+
+export type LanguonKnowledgeKnowledgeRevisionSummary = {
+    content: LanguonKnowledgeCreateKnowledgeNoteRequestContent;
+    createdAt: string;
+    noteId: LanguonWireIdentifier;
+    version: number;
+};
+
+export type LanguonKnowledgeKnowledgeWorkspace = {
+    workspace: LanguonKnowledgeKnowledgeWorkspaceWorkspace;
+};
+
+export type LanguonKnowledgeKnowledgeWorkspaceSummary = {
+    hasUnsavedChanges: boolean;
+    id: LanguonWireIdentifier;
+    status: 'draft' | 'saved';
+    title: string;
+    updatedAt: string;
+};
+
+export type LanguonKnowledgeKnowledgeWorkspaceWorkspace = {
+    branches: Array<LanguonKnowledgeCopyKnowledgeBlocksResponseBranch>;
+    limits: LanguonKnowledgeKnowledgeWorkspaceWorkspaceLimits;
+    noteId: LanguonWireIdentifier;
+    preferredBranchId: LanguonWireIdentifier;
+    published: LanguonKnowledgeGetSharedWorkbookResponseWorkbookNotesEntry | null;
+    shareEnabled: boolean;
+    status: 'draft' | 'saved';
+};
+
+export type LanguonKnowledgeKnowledgeWorkspaceWorkspaceLimits = {
+    editorChars: number;
+    referenceChars: number;
+};
+
+export type LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse = {
+    error: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponseError;
+};
+
+export type LanguonKnowledgeListKnowledgeLearningEntriesErrorResponseError = {
+    code: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponseErrorCode;
+    correlationId: string;
+    message: string;
+    retryAfterSeconds?: number;
+};
+
+export type LanguonKnowledgeListKnowledgeLearningEntriesErrorResponseErrorCode = 'authentication_required' | 'dictionary_not_found' | 'source_not_found' | 'shared_dictionary_not_found' | 'entry_not_found' | 'invalid_request' | 'version_conflict' | 'idempotency_conflict' | 'learning_version_conflict' | 'undo_conflict' | 'rate_limited' | 'service_unavailable' | 'internal_error';
+
+export type LanguonKnowledgeListKnowledgeLearningEntriesResponse = {
+    entries: Array<LanguonKnowledgeListKnowledgeLearningEntriesResponseEntriesEntry>;
+    nextCursor: LanguonKnowledgeListKnowledgeSentenceAttemptsResponseNextCursor | null;
+};
+
+export type LanguonKnowledgeListKnowledgeLearningEntriesResponseEntriesEntry = {
+    entryId: LanguonWireIdentifier;
+    source: string;
+    translation: string;
+};
+
+export type LanguonKnowledgeListKnowledgeNotesResponse = {
+    limit: number;
+    notes: Array<LanguonKnowledgeGetSharedWorkbookResponseWorkbookNotesEntry>;
+    offset: number;
+    total: number;
+};
+
+export type LanguonKnowledgeListKnowledgeRevisionsResponse = {
+    revisions: Array<LanguonKnowledgeKnowledgeRevisionSummary>;
+};
+
+export type LanguonKnowledgeListKnowledgeSentenceAttemptsResponse = {
+    attempts: Array<LanguonKnowledgeGetKnowledgeNextSentenceExerciseResponse2JobResult2Attempt>;
+    nextCursor: LanguonKnowledgeListKnowledgeSentenceAttemptsResponseNextCursor | null;
+};
+
+export type LanguonKnowledgeListKnowledgeSentenceAttemptsResponseNextCursor = string;
+
+export type LanguonKnowledgeListKnowledgeSentenceReviewsResponse = {
+    nextCursor: LanguonKnowledgeListKnowledgeSentenceAttemptsResponseNextCursor | null;
+    reviews: Array<LanguonKnowledgeGetKnowledgeSentenceReferenceAnswerResponseReview>;
+};
+
+export type LanguonKnowledgeListKnowledgeWorkspacesOffset = number;
+
+export type LanguonKnowledgeListKnowledgeWorkspacesResponse = {
+    limit: number;
+    offset: number;
+    total: number;
+    workspaces: Array<LanguonKnowledgeKnowledgeWorkspaceSummary>;
+};
+
+export type LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse = {
+    error: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponseError;
+};
+
+export type LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponseError = {
+    code: string;
+    correlationId: LanguonWireIdentifier;
+    message: string;
+};
+
+export type LanguonKnowledgeListPrivateKnowledgeTranslationsResponse = {
+    translations: Array<LanguonKnowledgeListPrivateKnowledgeTranslationsResponseTranslationsEntry>;
+};
+
+export type LanguonKnowledgeListPrivateKnowledgeTranslationsResponseTranslationsEntry = {
+    blockId: LanguonWireIdentifier;
+    noteId: LanguonWireIdentifier;
+    segments: Array<LanguonKnowledgeListPrivateKnowledgeTranslationsResponseTranslationsEntrySegmentsEntry>;
+    sourceFingerprint: string;
+    targetLanguage: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionRequestField1SourceLanguage;
+    updatedAt: string;
+};
+
+export type LanguonKnowledgeListPrivateKnowledgeTranslationsResponseTranslationsEntrySegmentsEntry = {
+    sourceSegmentId: LanguonWireIdentifier;
+    text: string;
+};
+
+export type LanguonKnowledgeListWorkbooksResponse = {
+    nextCursor: LanguonKnowledgeListWorkbooksResponseNextCursor | null;
+    workbooks: Array<LanguonKnowledgeWorkbookSummary>;
+};
+
+export type LanguonKnowledgeListWorkbooksResponseNextCursor = string;
+
+export type LanguonKnowledgePrepareKnowledgeFlashcardsRequest = {
+    configuration: LanguonKnowledgeGetKnowledgeFlashcardPreferencesResponseConfiguration;
+    scope: LanguonKnowledgePrepareKnowledgeFlashcardsRequestScope;
+};
+
+export type LanguonKnowledgePrepareKnowledgeFlashcardsRequestScope = LanguonKnowledgePrepareKnowledgeSentencePracticeRequestScope1 | LanguonKnowledgePrepareKnowledgeFlashcardsRequestScope2;
+
+export type LanguonKnowledgePrepareKnowledgeFlashcardsRequestScope2 = {
+    type: 'manual';
+    entryIds: Array<LanguonKnowledgeReplaceWorkbookNotesRequestNoteIdsEntry>;
+};
+
+export type LanguonKnowledgePrepareKnowledgeFlashcardsResponse = {
+    eligibleCount: number;
+    entryIds: Array<LanguonKnowledgeReplaceWorkbookNotesRequestNoteIdsEntry>;
+    fallbackCount: number;
+    skippedCount: number;
+};
+
+export type LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse = {
+    error: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponseError;
+};
+
+export type LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponseError = {
+    code: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponseErrorCode;
+    correlationId: string;
+    details?: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponseErrorDetails;
+    message: string;
+    retryAfterSeconds?: number;
+};
+
+export type LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponseErrorCode = 'authentication_required' | 'dictionary_not_found' | 'source_not_found' | 'shared_dictionary_not_found' | 'entry_not_found' | 'invalid_request' | 'version_conflict' | 'idempotency_conflict' | 'learning_version_conflict' | 'undo_conflict' | 'rate_limited' | 'service_unavailable' | 'internal_error' | 'action_confirmation_required' | 'model_unavailable' | 'capacity_unavailable' | 'ai_credits_exhausted' | 'feature_disabled' | 'stale_content' | 'job_not_found';
+
+export type LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponseErrorDetails = {
+    quote: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponseErrorDetailsQuote;
+};
+
+export type LanguonKnowledgePrepareKnowledgeSentencePracticeRequest = {
+    direction: 'source-to-target' | 'target-to-source';
+    mode: 'saved-first' | 'new-only' | 'review-only';
+    scope: LanguonKnowledgePrepareKnowledgeSentencePracticeRequestScope;
+    explanationLanguage?: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionRequestField1SourceLanguage;
+    preparedBatchId?: LanguonWireIdentifier;
+    confirmedQuoteId?: LanguonWireIdentifier;
+    replayExerciseIds?: Array<LanguonKnowledgeReplaceWorkbookNotesRequestNoteIdsEntry>;
+};
+
+export type LanguonKnowledgePrepareKnowledgeSentencePracticeRequestScope = LanguonKnowledgePrepareKnowledgeSentencePracticeRequestScope1 | LanguonKnowledgePrepareKnowledgeSentencePracticeRequestScope2;
+
+export type LanguonKnowledgePrepareKnowledgeSentencePracticeRequestScope1 = {
+    type: 'all';
+};
+
+export type LanguonKnowledgePrepareKnowledgeSentencePracticeRequestScope2 = {
+    type: 'manual';
+    entryIds: Array<LanguonKnowledgeReplaceWorkbookNotesRequestNoteIdsEntry>;
+};
+
+export type LanguonKnowledgePrepareKnowledgeSentencePracticeResponse = {
+    direction: 'source-to-target' | 'target-to-source';
+    eligibleCount: number;
+    explanationLanguage: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionRequestField1SourceLanguage;
+    mode: 'saved-first' | 'new-only' | 'review-only';
+    remainingCount: number;
+    savedReviewCount: number;
+    savedUncheckedCount: number;
+    skippedCount: number;
+    sourceLanguage: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionRequestField1SourceLanguage;
+    targetLanguage: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionRequestField1SourceLanguage;
+    usedCount: number;
+};
+
+export type LanguonKnowledgePreviewTextLibraryCopyRequest = {
+    operationId: LanguonWireIdentifier;
+    noteId: LanguonWireIdentifier;
+    noteVersion?: number;
+    workingSource?: LanguonKnowledgePreviewVocabularyLibraryCopyRequestWorkingSource;
+    blockId: LanguonWireIdentifier;
+    translationLanguage: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionRequestField1SourceLanguage;
+    privateTranslation?: LanguonKnowledgePreviewTextLibraryCopyRequestPrivateTranslation;
+    destination: LanguonKnowledgePreviewTextLibraryCopyRequestDestination;
+};
+
+export type LanguonKnowledgePreviewTextLibraryCopyRequestDestination = LanguonKnowledgePreviewTextLibraryCopyRequestDestination1 | LanguonKnowledgePreviewTextLibraryCopyRequestDestination2;
+
+export type LanguonKnowledgePreviewTextLibraryCopyRequestDestination1 = {
+    kind: 'new';
+    title: string;
+};
+
+export type LanguonKnowledgePreviewTextLibraryCopyRequestDestination2 = {
+    kind: 'existing';
+    textId: LanguonWireIdentifier;
+    expectedVersion: number;
+};
+
+export type LanguonKnowledgePreviewTextLibraryCopyRequestPrivateTranslation = {
+    sourceFingerprint: string;
+    updatedAt: string;
+};
+
+export type LanguonKnowledgePreviewTextLibraryCopyResponse = {
+    isNew: boolean;
+    text: LanguonKnowledgePreviewTextLibraryCopyResponseText;
+};
+
+export type LanguonKnowledgePreviewTextLibraryCopyResponseText = {
+    alignment: LanguonKnowledgeEnqueuePrivateKnowledgeTranslationResponseJobResult2Alignment | null;
+    sourceLanguage: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionRequestField1SourceLanguage;
+    sourceText: string;
+    targetLanguage: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionRequestField1SourceLanguage;
+    title: string;
+};
+
+export type LanguonKnowledgePreviewVocabularyLibraryCopyRequest = {
+    operationId: LanguonWireIdentifier;
+    noteId: LanguonWireIdentifier;
+    noteVersion?: number;
+    workingSource?: LanguonKnowledgePreviewVocabularyLibraryCopyRequestWorkingSource;
+    blockId: LanguonWireIdentifier;
+    entryIds: Array<LanguonKnowledgeReplaceWorkbookNotesRequestNoteIdsEntry>;
+    destination: LanguonKnowledgePreviewVocabularyLibraryCopyRequestDestination;
+};
+
+export type LanguonKnowledgePreviewVocabularyLibraryCopyRequestDestination = LanguonKnowledgePreviewVocabularyLibraryCopyRequestDestination1 | LanguonKnowledgePreviewVocabularyLibraryCopyRequestDestination2;
+
+export type LanguonKnowledgePreviewVocabularyLibraryCopyRequestDestination1 = {
+    description?: string | null;
+    kind: 'new';
+    name: string;
+    sourceLanguage: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionRequestField1SourceLanguage;
+    targetLanguage: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionRequestField1SourceLanguage;
+};
+
+export type LanguonKnowledgePreviewVocabularyLibraryCopyRequestDestination2 = {
+    dictionaryId: LanguonWireIdentifier;
+    expectedDictionaryVersion: number;
+    expectedSettingsVersion: number;
+    kind: 'existing';
+};
+
+export type LanguonKnowledgePreviewVocabularyLibraryCopyRequestWorkingSource = {
+    branchId: LanguonWireIdentifier;
+    expectedVersion: number;
+};
+
+export type LanguonKnowledgePreviewVocabularyLibraryCopyResponse = {
+    entries: Array<LanguonKnowledgePreviewVocabularyLibraryCopyResponseEntriesEntry>;
+    remainingRows: number;
+};
+
+export type LanguonKnowledgePreviewVocabularyLibraryCopyResponseEntriesEntry = {
+    definition?: string;
+    example?: string;
+    exampleTranslation?: string;
+    id: LanguonWireIdentifier;
+    pronunciation?: string;
+    term: string;
+    translation: string;
+};
+
+export type LanguonKnowledgeRecordKnowledgeLearningEventRequest = {
+    id: LanguonWireIdentifier;
+    noteVersion: number;
+    blockId: LanguonWireIdentifier;
+    exerciseRevision?: string;
+    kind: 'hint-used' | 'answer-revealed' | 'transcript-revealed';
+};
+
+export type LanguonKnowledgeRecordKnowledgeLearningEventResponse = {
+    event: LanguonKnowledgeGetKnowledgeLearningResponseEventsEntry;
+};
+
+export type LanguonKnowledgeReplaceWorkbookNotesRequest = {
+    expectedVersion: number;
+    noteIds: Array<LanguonKnowledgeReplaceWorkbookNotesRequestNoteIdsEntry>;
+    acknowledgeSharedAddition?: boolean;
+};
+
+export type LanguonKnowledgeReplaceWorkbookNotesRequestNoteIdsEntry = string;
+
+export type LanguonKnowledgeResetKnowledgeLearningRequest = LanguonKnowledgeResetKnowledgeLearningRequest1 | LanguonKnowledgeResetKnowledgeLearningRequest2;
+
+export type LanguonKnowledgeResetKnowledgeLearningRequest1 = {
+    scope: 'exercise';
+    id: LanguonWireIdentifier;
+    noteVersion: number;
+    exerciseId: LanguonWireIdentifier;
+};
+
+export type LanguonKnowledgeResetKnowledgeLearningRequest2 = {
+    scope: 'document';
+    id: LanguonWireIdentifier;
+    noteVersion: number;
+};
+
+export type LanguonKnowledgeResetKnowledgeLearningResponse = {
+    reset: true;
+};
+
+export type LanguonKnowledgeResolveKnowledgeWorkingEditionRequest = {
+    operationId: LanguonWireIdentifier;
+    keepBranchId: LanguonWireIdentifier;
+    keepVersion: number;
+    discardBranches: Array<LanguonKnowledgeResolveKnowledgeWorkingEditionRequestDiscardBranchesEntry>;
+};
+
+export type LanguonKnowledgeResolveKnowledgeWorkingEditionRequestDiscardBranchesEntry = {
+    id: LanguonWireIdentifier;
+    expectedVersion: number;
+};
+
+export type LanguonKnowledgeRestoreKnowledgeRevisionRequest = {
+    operationId: LanguonWireIdentifier;
+    expectedVersion: number;
+    revisionVersion: number;
+};
+
+export type LanguonKnowledgeRevokeWorkbookShareResponse = {
+    disabled: true;
+};
+
+export type LanguonKnowledgeSaveKnowledgeFlashcardPreferencesRequest = {
+    configuration: LanguonKnowledgeGetKnowledgeFlashcardPreferencesResponseConfiguration;
+    shuffle: boolean;
+    expectedVersion: number;
+};
+
+export type LanguonKnowledgeSaveKnowledgeMediaFromSpeechRequest = {
+    playbackId: LanguonWireIdentifier;
+};
+
+export type LanguonKnowledgeSaveKnowledgeMediaFromSpeechResponse = {
+    asset: LanguonKnowledgeKnowledgeMediaAsset;
+    language: string;
+    sourceText: string;
+};
+
+export type LanguonKnowledgeSaveKnowledgeNoteCopyRequest = {
+    operationId: LanguonWireIdentifier;
+    branchId: LanguonWireIdentifier;
+    expectedVersion: number;
+};
+
+export type LanguonKnowledgeSaveKnowledgeNoteRequest = {
+    operationId: LanguonWireIdentifier;
+    branchId: LanguonWireIdentifier;
+    expectedVersion: number;
+    expectedPublishedVersion: number;
+};
+
+export type LanguonKnowledgeSubmitKnowledgeFlashcardAttemptRequest = {
+    operationId: LanguonWireIdentifier;
+    sessionId: LanguonWireIdentifier;
+    entryId: LanguonWireIdentifier;
+    expectedLearningVersion: number;
+    round: number;
+    rating: 'known' | 'again';
+    configuration: LanguonKnowledgeGetKnowledgeFlashcardPreferencesResponseConfiguration;
+};
+
+export type LanguonKnowledgeSubmitKnowledgeFlashcardAttemptResponse = {
+    attemptId: LanguonWireIdentifier;
+    entryId: LanguonWireIdentifier;
+    learningVersion: number;
+    rating: 'known' | 'again';
+};
+
+export type LanguonKnowledgeSubmitKnowledgeLearningAttemptRequest = {
+    id: LanguonWireIdentifier;
+    noteVersion: number;
+    exerciseId: LanguonWireIdentifier;
+    exerciseRevision: string;
+    answer: LanguonKnowledgeGetKnowledgeLearningResponseAttemptsEntryAnswer;
+};
+
+export type LanguonKnowledgeSubmitKnowledgeLearningAttemptResponse = {
+    attempt: LanguonKnowledgeGetKnowledgeLearningResponseAttemptsEntry;
+};
+
+export type LanguonKnowledgeUndoKnowledgeFlashcardAttemptResponse = {
+    attemptId: LanguonWireIdentifier;
+    entryId: LanguonWireIdentifier;
+    learningVersion: number;
+    rating: 'known' | 'again' | null;
+};
+
+export type LanguonKnowledgeUpdateKnowledgeNoteRequest = {
+    operationId: LanguonWireIdentifier;
+    content: LanguonKnowledgeCreateKnowledgeNoteRequestContent;
+    expectedVersion: number;
+};
+
+export type LanguonKnowledgeUpdateKnowledgeWorkingEditionRequest = {
+    operationId: LanguonWireIdentifier;
+    branchId: LanguonWireIdentifier;
+    expectedVersion: number;
+    content: LanguonKnowledgeCopyKnowledgeBlocksResponseBranchContent;
+};
+
+export type LanguonKnowledgeUpdateKnowledgeWorkingEditionResponse = {
+    branch: LanguonKnowledgeCopyKnowledgeBlocksResponseBranch;
+    branches: Array<LanguonKnowledgeCopyKnowledgeBlocksResponseBranch>;
+    conflict: boolean;
+};
+
+export type LanguonKnowledgeUpdateWorkbookRequest = {
+    expectedVersion: number;
+    title: string;
+};
+
+export type LanguonKnowledgeWorkbookSummary = {
+    createdAt: string;
+    id: LanguonWireIdentifier;
+    notes: Array<LanguonKnowledgeWorkbookSummaryNotesEntry>;
+    shared: boolean;
+    title: string;
+    updatedAt: string;
+    version: number;
+};
+
+export type LanguonKnowledgeWorkbookSummaryNotesEntry = {
+    id: LanguonWireIdentifier;
+    status: 'draft' | 'saved';
+    title: string;
+};
+
 export type LanguonLearnerCreditsBalance = LanguonLearnerCreditsLimitedBalance | LanguonLearnerCreditsUnlimitedBalance;
 
 export type LanguonLearnerCreditsLimitedBalance = {
@@ -109,6 +3722,775 @@ export type LanguonLearnerCreditsLimitedBalance = {
 export type LanguonLearnerCreditsUnlimitedBalance = {
     mode: 'unlimited';
     availableCredits: null;
+};
+
+export type LanguonLearnerPortraitsApprovePortraitRequest = {
+    expectedVersion: number;
+    expectedApprovedVersion: number;
+};
+
+export type LanguonLearnerPortraitsApprovedPortrait = {
+    items: LanguonLearnerPortraitsPortraitItems;
+    locale: 'en' | 'ru' | 'fr' | 'es';
+    summary: string;
+    updatedAt: string;
+};
+
+export type LanguonLearnerPortraitsDeleteLearnerPortraitRequest = {
+    expectedVersion: number;
+    confirmed: true;
+};
+
+export type LanguonLearnerPortraitsDiscardPortraitInterviewRequest = {
+    expectedVersion: number;
+};
+
+export type LanguonLearnerPortraitsPortraitActiveOperation = {
+    billing?: LanguonLearnerPortraitsPortraitOperationBilling;
+    errorCode: unknown | null;
+    id: LanguonWireIdentifier;
+    interviewId: LanguonWireIdentifier;
+    result: unknown | null;
+    state: 'queued' | 'running' | 'cancelled';
+};
+
+export type LanguonLearnerPortraitsPortraitAgeRange = 'under-18' | '18-34' | '35-54' | '55+' | 'prefer-not-to-say';
+
+export type LanguonLearnerPortraitsPortraitCompletedOperation = {
+    baseGeneration: number;
+    baseVersion: number;
+    billing?: LanguonLearnerPortraitsPortraitOperationBilling;
+    errorCode: unknown | null;
+    id: LanguonWireIdentifier;
+    interviewId: LanguonWireIdentifier;
+    result: LanguonLearnerPortraitsPortraitInterviewerOutput;
+    stale: boolean;
+    state: 'succeeded';
+};
+
+export type LanguonLearnerPortraitsPortraitDetail = string;
+
+export type LanguonLearnerPortraitsPortraitDraft = {
+    baseApprovedVersion: number;
+    expiresAt: string;
+    items: LanguonLearnerPortraitsPortraitItems;
+    locale: 'en' | 'ru' | 'fr' | 'es';
+    summary: string;
+    updatedAt: string;
+};
+
+export type LanguonLearnerPortraitsPortraitHttpError = {
+    code: string;
+    correlationId: LanguonWireIdentifier;
+    message: string;
+};
+
+export type LanguonLearnerPortraitsPortraitHttpErrorResponse = {
+    error: LanguonLearnerPortraitsPortraitHttpError;
+};
+
+export type LanguonLearnerPortraitsPortraitInterview = {
+    expiresAt: string;
+    id: LanguonWireIdentifier;
+    locale: 'en' | 'ru' | 'fr' | 'es';
+};
+
+export type LanguonLearnerPortraitsPortraitInterviewAnswer = {
+    kind: 'answer';
+    topic: LanguonLearnerPortraitsPortraitTopic;
+    requestedLocale?: 'en' | 'ru' | 'fr' | 'es';
+    text?: string;
+    selected?: Array<LanguonLearnerPortraitsPortraitDetail>;
+};
+
+export type LanguonLearnerPortraitsPortraitInterviewInput = LanguonLearnerPortraitsPortraitInterviewAnswer | LanguonLearnerPortraitsPortraitInterviewMessage | LanguonLearnerPortraitsPortraitInterviewSkip;
+
+export type LanguonLearnerPortraitsPortraitInterviewMessage = {
+    kind: 'chat';
+    topic: LanguonLearnerPortraitsPortraitTopic;
+    requestedLocale?: 'en' | 'ru' | 'fr' | 'es';
+    text: string;
+};
+
+export type LanguonLearnerPortraitsPortraitInterviewOperation = {
+    billing?: LanguonLearnerPortraitsPortraitOperationBilling;
+    errorCode: string | null;
+    id: LanguonWireIdentifier;
+    interviewId: LanguonWireIdentifier;
+    result: LanguonLearnerPortraitsPortraitInterviewerOutput | null;
+    state: LanguonLearnerPortraitsPortraitOperationState;
+};
+
+export type LanguonLearnerPortraitsPortraitInterviewSkip = {
+    kind: 'skip';
+    topic: LanguonLearnerPortraitsPortraitTopic;
+    requestedLocale?: 'en' | 'ru' | 'fr' | 'es';
+};
+
+export type LanguonLearnerPortraitsPortraitInterviewerOutput = {
+    answerSummary?: string;
+    locale?: 'en' | 'ru' | 'fr' | 'es';
+    message: string;
+    multiSelect: boolean;
+    options: Array<LanguonLearnerPortraitsPortraitQuestionOption>;
+    proposedItems?: LanguonLearnerPortraitsPortraitItems;
+    redirect?: '/knowledge';
+    topic: LanguonLearnerPortraitsPortraitTopic;
+};
+
+export type LanguonLearnerPortraitsPortraitItems = {
+    accommodations?: Array<LanguonLearnerPortraitsPortraitDetail>;
+    ageRange?: LanguonLearnerPortraitsPortraitAgeRange;
+    approach?: 'examples-first' | 'theory-first' | 'balanced';
+    detail?: 'concise' | 'detailed';
+    explanationLanguages?: Array<LanguonLearnerPortraitsPortraitLanguageTag>;
+    goals?: Array<LanguonLearnerPortraitsPortraitDetail>;
+    hobbies?: Array<LanguonLearnerPortraitsPortraitDetail>;
+    languages?: Array<LanguonLearnerPortraitsPortraitLanguage>;
+    mixedLanguage?: boolean;
+    mixedLanguageFrequency?: 'helpful' | 'sometimes' | 'avoid';
+    mixingNote?: string;
+    notes?: Array<LanguonLearnerPortraitsPortraitNote>;
+    tone?: 'friendly' | 'balanced' | 'formal';
+    wording?: 'simple' | 'balanced' | 'academic';
+};
+
+export type LanguonLearnerPortraitsPortraitLanguage = {
+    clarification?: string;
+    language: string;
+    learning: boolean;
+    level?: LanguonLearnerPortraitsPortraitLanguageLevel;
+};
+
+export type LanguonLearnerPortraitsPortraitLanguageLevel = 'just-starting' | 'basic' | 'intermediate' | 'advanced' | 'fluent' | 'native' | 'unsure';
+
+export type LanguonLearnerPortraitsPortraitLanguageTag = string;
+
+export type LanguonLearnerPortraitsPortraitNote = {
+    id: LanguonWireIdentifier;
+    text: string;
+    topic: LanguonLearnerPortraitsPortraitTopic;
+};
+
+export type LanguonLearnerPortraitsPortraitOperationBilling = {
+    chargedCredits: string | null;
+    heldCredits: string;
+    measurement: 'measured' | 'estimated' | 'unknown' | null;
+    state: 'held' | 'charged' | 'released' | 'free';
+};
+
+export type LanguonLearnerPortraitsPortraitOperationState = 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled';
+
+export type LanguonLearnerPortraitsPortraitQuestionOption = {
+    id: string;
+    label: string;
+};
+
+export type LanguonLearnerPortraitsPortraitState = {
+    approved: LanguonLearnerPortraitsApprovedPortrait | null;
+    approvedVersion: number;
+    draft: LanguonLearnerPortraitsPortraitDraft | null;
+    generation: number;
+    useEnabled: boolean;
+    version: number;
+};
+
+export type LanguonLearnerPortraitsPortraitTopic = 'languages' | 'explanation-languages' | 'goals' | 'style' | 'accommodations' | 'hobbies' | 'age' | 'update';
+
+export type LanguonLearnerPortraitsReadPortraitInterviewStatusResponse = {
+    creditsBypass: boolean;
+    interview: LanguonLearnerPortraitsPortraitInterview | null;
+};
+
+export type LanguonLearnerPortraitsSavePortraitDraftRequest = {
+    expectedVersion: number;
+    baseApprovedVersion: number;
+    items: LanguonLearnerPortraitsPortraitItems;
+    locale: 'en' | 'ru' | 'fr' | 'es';
+};
+
+export type LanguonLearnerPortraitsSetPortraitInterviewLocaleRequest = {
+    expectedVersion: number;
+    locale: 'en' | 'ru' | 'fr' | 'es';
+    interviewId: LanguonWireIdentifier;
+};
+
+export type LanguonLearnerPortraitsSetPortraitInterviewLocaleResponse = {
+    context?: unknown | null;
+    expiresAt: string;
+    interviewId: LanguonWireIdentifier;
+};
+
+export type LanguonLearnerPortraitsSetPortraitUseRequest = {
+    expectedVersion: number;
+    enabled: boolean;
+};
+
+export type LanguonLearnerPortraitsStartPortraitInterviewRequest = {
+    expectedVersion: number;
+    locale: 'en' | 'ru' | 'fr' | 'es';
+};
+
+export type LanguonLearnerPortraitsStartPortraitInterviewResponse = {
+    activeOperation?: LanguonLearnerPortraitsPortraitActiveOperation;
+    context?: unknown | null;
+    creditsBypass: boolean;
+    expiresAt: string;
+    initialQuestion: LanguonLearnerPortraitsPortraitInterviewerOutput;
+    interviewId: LanguonWireIdentifier;
+    latestCompletedOperation?: LanguonLearnerPortraitsPortraitCompletedOperation;
+};
+
+export type LanguonLearnerPortraitsSubmitPortraitInterviewRequest = {
+    confirmedQuoteId?: LanguonWireIdentifier;
+    interviewId: LanguonWireIdentifier;
+    expectedVersion: number;
+    expectedGeneration: number;
+    idempotencyKey: LanguonWireIdentifier;
+    paidAcknowledged?: boolean;
+    input: LanguonLearnerPortraitsPortraitInterviewInput;
+};
+
+export type LanguonLearningCheckOwnerSentenceExerciseRequest = {
+    confirmedQuoteId?: LanguonWireIdentifier;
+    operationId: LanguonWireIdentifier;
+    sessionId: LanguonWireIdentifier;
+    answer: string;
+    explanationLanguage: LanguonLearningSentenceLibraryEntrySourceLanguage;
+    revealedHintIds: Array<LanguonLearningGetOwnerNextSentenceExerciseResponse2JobResult2AttemptRevealedHintIdsEntry>;
+};
+
+export type LanguonLearningCommandOwnerSentencePreparationRequest = {
+    operationId: LanguonWireIdentifier;
+    action: 'stop' | 'resume' | 'continue';
+    confirmedQuoteId?: LanguonWireIdentifier;
+};
+
+export type LanguonLearningCreateOwnerSentencePreparationRequest = {
+    operationId: LanguonWireIdentifier;
+    direction: 'source-to-target' | 'target-to-source';
+    mode: 'saved-first' | 'new-only' | 'review-only';
+    initialRoundScope: LanguonLearningCreateOwnerSentencePreparationRequestInitialRoundScope;
+    explanationLanguage?: LanguonLearningSentenceLibraryEntrySourceLanguage;
+    confirmedQuoteId?: LanguonWireIdentifier;
+};
+
+export type LanguonLearningCreateOwnerSentencePreparationRequestInitialRoundScope = LanguonLearningCreateOwnerSentencePreparationRequestInitialRoundScope1 | LanguonLearningCreateOwnerSentencePreparationRequestInitialRoundScope2;
+
+export type LanguonLearningCreateOwnerSentencePreparationRequestInitialRoundScope1 = {
+    type: 'all';
+};
+
+export type LanguonLearningCreateOwnerSentencePreparationRequestInitialRoundScope2 = {
+    type: 'manual';
+    entryIds: Array<LanguonLearningSentenceExerciseDictionaryId>;
+};
+
+export type LanguonLearningCreateOwnerSentencePreparationResponse = {
+    preparation: LanguonLearningCreateOwnerSentencePreparationResponsePreparation;
+};
+
+export type LanguonLearningCreateOwnerSentencePreparationResponsePreparation = {
+    activeJobId: LanguonLearningSentenceExerciseDictionaryId | null;
+    batchCount: number;
+    billing?: LanguonLearningCreateOwnerSentencePreparationResponsePreparationBilling;
+    createdAt: string;
+    dictionaryId: LanguonWireIdentifier;
+    direction: 'source-to-target' | 'target-to-source';
+    eligibleCount: number;
+    generatedExerciseCount: number;
+    id: LanguonWireIdentifier;
+    initialBatch: LanguonLearningCreateOwnerSentencePreparationResponsePreparationInitialBatch | null;
+    mode: 'saved-first' | 'new-only' | 'review-only';
+    pauseReason: LanguonLearningCreateOwnerSentencePreparationResponsePreparationPauseReason | null;
+    preparedCount: number;
+    remainingOutputTokens?: number;
+    requiresNewBudget?: boolean;
+    reusedExerciseCount: number;
+    state: LanguonLearningCreateOwnerSentencePreparationResponsePreparationState;
+    updatedAt: string;
+};
+
+export type LanguonLearningCreateOwnerSentencePreparationResponsePreparationBilling = {
+    chargedCredits: string | null;
+    heldCredits: string;
+    measurement: 'measured' | 'estimated' | 'unknown' | null;
+    state: 'held' | 'charged' | 'released' | 'free';
+};
+
+export type LanguonLearningCreateOwnerSentencePreparationResponsePreparationInitialBatch = {
+    entryIds: Array<LanguonLearningSentenceExerciseDictionaryId>;
+    exerciseIds: Array<LanguonLearningSentenceExerciseDictionaryId>;
+    id: LanguonWireIdentifier;
+    preparedEntryIds: Array<LanguonLearningSentenceExerciseDictionaryId>;
+    state: 'pending' | 'ready' | 'partial';
+};
+
+export type LanguonLearningCreateOwnerSentencePreparationResponsePreparationPauseReason = 'user' | 'credits' | 'budget' | 'capacity' | 'model' | 'provider' | 'stale' | 'access';
+
+export type LanguonLearningCreateOwnerSentencePreparationResponsePreparationState = 'queued' | 'running' | 'stopping' | 'paused' | 'completed' | 'failed';
+
+export type LanguonLearningCreateOwnerSentenceSnapshotRequest = {
+    operation: 'archive' | 'restore';
+    query: LanguonLearningCreateOwnerSentenceSnapshotRequestQuery;
+};
+
+export type LanguonLearningCreateOwnerSentenceSnapshotRequestQuery = {
+    direction?: 'source-to-target' | 'target-to-source';
+    personalArchive?: 'active' | 'archived' | 'all';
+    globalArchive?: 'active' | 'archived' | 'all';
+    contentState?: 'current' | 'outdated' | 'all';
+};
+
+export type LanguonLearningCreateOwnerSentenceSnapshotResponse = {
+    expiresAt: string;
+    matchingCount: number;
+    snapshotToken: string;
+};
+
+export type LanguonLearningGetLearningCapabilitiesResponse = {
+    flashcardsEnabled: boolean;
+};
+
+export type LanguonLearningGetOwnerFlashcardItemsRequest = {
+    configuration: LanguonLearningGetOwnerFlashcardPreferencesResponseConfiguration;
+    entryIds: Array<LanguonLearningSentenceExerciseDictionaryId>;
+};
+
+export type LanguonLearningGetOwnerFlashcardItemsResponse = {
+    items: Array<LanguonLearningGetOwnerFlashcardItemsResponseItemsEntry>;
+    unavailableEntryIds: Array<LanguonLearningSentenceExerciseDictionaryId>;
+};
+
+export type LanguonLearningGetOwnerFlashcardItemsResponseItemsEntry = {
+    back: Array<LanguonLearningGetOwnerFlashcardItemsResponseItemsEntryBackEntry>;
+    entryId: LanguonWireIdentifier;
+    front: Array<LanguonLearningGetOwnerFlashcardItemsResponseItemsEntryBackEntry>;
+    learningVersion: number;
+};
+
+export type LanguonLearningGetOwnerFlashcardItemsResponseItemsEntryBackEntry = {
+    direction: 'ltr' | 'rtl';
+    fallback: boolean;
+    field: LanguonLearningGetOwnerFlashcardPreferencesResponseConfigurationBackEntry;
+    language: LanguonLearningSentenceLibraryEntrySourceLanguage;
+    requestedFields: Array<LanguonLearningGetOwnerFlashcardPreferencesResponseConfigurationBackEntry>;
+    text: string;
+};
+
+export type LanguonLearningGetOwnerFlashcardPreferencesResponse = {
+    configuration: LanguonLearningGetOwnerFlashcardPreferencesResponseConfiguration;
+    shuffle: boolean;
+    version: number;
+};
+
+export type LanguonLearningGetOwnerFlashcardPreferencesResponseConfiguration = {
+    back: Array<LanguonLearningGetOwnerFlashcardPreferencesResponseConfigurationBackEntry>;
+    front: Array<LanguonLearningGetOwnerFlashcardPreferencesResponseConfigurationBackEntry>;
+};
+
+export type LanguonLearningGetOwnerFlashcardPreferencesResponseConfigurationBackEntry = 'source' | 'translation' | 'transcription' | 'definition' | 'sourceExample' | 'targetExample';
+
+export type LanguonLearningGetOwnerFlashcardProgressResponse = {
+    again: number;
+    known: number;
+    total: number;
+    unstudied: number;
+};
+
+export type LanguonLearningGetOwnerNextSentenceExerciseRequest = {
+    direction: 'source-to-target' | 'target-to-source';
+    mode: 'saved-first' | 'new-only' | 'review-only';
+    scope: LanguonLearningCreateOwnerSentencePreparationRequestInitialRoundScope;
+    explanationLanguage?: LanguonLearningSentenceLibraryEntrySourceLanguage;
+    preparedBatchId?: LanguonWireIdentifier;
+    confirmedQuoteId?: LanguonWireIdentifier;
+    operationId: LanguonWireIdentifier;
+    sessionId: LanguonWireIdentifier;
+    visitedExerciseIds: Array<LanguonLearningSentenceExerciseDictionaryId>;
+    replayExerciseId?: LanguonWireIdentifier;
+};
+
+export type LanguonLearningGetOwnerNextSentenceExerciseResponse = LanguonLearningGetOwnerNextSentenceExerciseResponse1 | LanguonLearningGetOwnerNextSentenceExerciseResponse2 | LanguonLearningGetOwnerNextSentenceExerciseResponse3;
+
+export type LanguonLearningGetOwnerNextSentenceExerciseResponse1 = {
+    exercise: LanguonLearningSentenceExercise;
+    kind: 'exercise';
+};
+
+export type LanguonLearningGetOwnerNextSentenceExerciseResponse2 = {
+    job: LanguonLearningGetOwnerNextSentenceExerciseResponse2Job;
+    kind: 'job';
+};
+
+export type LanguonLearningGetOwnerNextSentenceExerciseResponse2Job = {
+    attemptCount: number;
+    billing?: LanguonLearningCreateOwnerSentencePreparationResponsePreparationBilling;
+    cancellationRequested: boolean;
+    createdAt: string;
+    failureCode: LanguonLearningGetOwnerNextSentenceExerciseResponse2JobFailureCode | null;
+    id: LanguonWireIdentifier;
+    kind: 'sentence-generation' | 'sentence-check';
+    result: LanguonLearningGetOwnerNextSentenceExerciseResponse2JobResult;
+    state: LanguonLearningGetOwnerNextSentenceExerciseResponse2JobState;
+    updatedAt: string;
+};
+
+export type LanguonLearningGetOwnerNextSentenceExerciseResponse2JobFailureCode = 'invalid_model_output' | 'provider_unavailable' | 'provider_timeout' | 'provider_rate_limited' | 'ai_credits_exhausted' | 'model_unavailable' | 'capacity_unavailable' | 'stale_content' | 'access_revoked';
+
+export type LanguonLearningGetOwnerNextSentenceExerciseResponse2JobResult = LanguonLearningGetOwnerNextSentenceExerciseResponse1 | LanguonLearningGetOwnerNextSentenceExerciseResponse2JobResult2 | unknown | null;
+
+export type LanguonLearningGetOwnerNextSentenceExerciseResponse2JobResult2 = {
+    attempt: LanguonLearningGetOwnerNextSentenceExerciseResponse2JobResult2Attempt;
+    kind: 'attempt';
+};
+
+export type LanguonLearningGetOwnerNextSentenceExerciseResponse2JobResult2Attempt = {
+    answer: string;
+    assisted: boolean;
+    contentState: 'current' | 'outdated';
+    createdAt: string;
+    exercise: LanguonLearningSentenceExercise;
+    explanationLanguage: LanguonLearningSentenceLibraryEntrySourceLanguage;
+    feedback: LanguonLearningGetOwnerNextSentenceExerciseResponse2JobResult2AttemptFeedback;
+    id: LanguonWireIdentifier;
+    referenceRevealed: boolean;
+    revealedHintIds: Array<LanguonLearningGetOwnerNextSentenceExerciseResponse2JobResult2AttemptRevealedHintIdsEntry>;
+    sessionId: LanguonWireIdentifier;
+};
+
+export type LanguonLearningGetOwnerNextSentenceExerciseResponse2JobResult2AttemptFeedback = {
+    explanation: string;
+    grammar: 'correct' | 'minor-errors' | 'substantive-errors';
+    improvedTranslation: string;
+    issues: Array<LanguonLearningGetOwnerNextSentenceExerciseResponse2JobResult2AttemptFeedbackIssuesEntry>;
+    meaning: 'correct' | 'partial' | 'incorrect';
+    percentage: number;
+    rating: 'perfect' | 'good' | 'not-bad' | 'practise-again-later';
+    targets: Array<LanguonLearningGetOwnerNextSentenceExerciseResponse2JobResult2AttemptFeedbackTargetsEntry>;
+};
+
+export type LanguonLearningGetOwnerNextSentenceExerciseResponse2JobResult2AttemptFeedbackIssuesEntry = {
+    correction: string | null;
+    explanation: string;
+    id: string;
+    kind: 'meaning' | 'grammar' | 'target';
+    severity: 'minor' | 'substantive';
+    span: LanguonLearningGetOwnerNextSentenceExerciseResponse2JobResult2AttemptFeedbackIssuesEntrySpan | null;
+};
+
+export type LanguonLearningGetOwnerNextSentenceExerciseResponse2JobResult2AttemptFeedbackIssuesEntrySpan = {
+    end: number;
+    quote: string;
+    start: number;
+};
+
+export type LanguonLearningGetOwnerNextSentenceExerciseResponse2JobResult2AttemptFeedbackTargetsEntry = {
+    entryId: LanguonWireIdentifier;
+    explanation: string;
+    status: 'used' | 'missing';
+};
+
+export type LanguonLearningGetOwnerNextSentenceExerciseResponse2JobResult2AttemptRevealedHintIdsEntry = string;
+
+export type LanguonLearningGetOwnerNextSentenceExerciseResponse2JobState = 'queued' | 'running' | 'completed' | 'failed' | 'cancelled';
+
+export type LanguonLearningGetOwnerNextSentenceExerciseResponse3 = {
+    kind: 'empty';
+    reason: 'no-eligible-entries' | 'review-exhausted';
+};
+
+export type LanguonLearningGetOwnerSentenceProgressResponse = {
+    assistedCheckCount: number;
+    completedCheckCount: number;
+    direction: 'source-to-target' | 'target-to-source';
+    eligibleCount: number;
+    manualReviewCount: number;
+    ratings: LanguonLearningGetOwnerSentenceProgressResponseRatings;
+    remainingCount: number;
+    usedCount: number;
+};
+
+export type LanguonLearningGetOwnerSentenceProgressResponseRatings = {
+    good: number;
+    notBad: number;
+    perfect: number;
+    practiseAgainLater: number;
+};
+
+export type LanguonLearningGetOwnerSentenceReferenceAnswerRequest = {
+    operationId: LanguonWireIdentifier;
+    sessionId: LanguonWireIdentifier;
+};
+
+export type LanguonLearningGetOwnerSentenceReferenceAnswerResponse = {
+    review: LanguonLearningGetOwnerSentenceReferenceAnswerResponseReview;
+};
+
+export type LanguonLearningGetOwnerSentenceReferenceAnswerResponseReview = {
+    contentState: 'current' | 'outdated';
+    createdAt: string;
+    exercise: LanguonLearningSentenceExercise;
+    id: LanguonWireIdentifier;
+    referenceTranslation: string;
+    sessionId: LanguonWireIdentifier;
+};
+
+export type LanguonLearningGetSentencePracticeCapabilitiesResponse = {
+    sentencesEnabled: boolean;
+};
+
+export type LanguonLearningLearningError = {
+    code: LanguonLearningLearningErrorCode;
+    correlationId: string;
+    message: string;
+    retryAfterSeconds?: number;
+};
+
+export type LanguonLearningLearningErrorCode = 'authentication_required' | 'dictionary_not_found' | 'source_not_found' | 'shared_dictionary_not_found' | 'entry_not_found' | 'invalid_request' | 'version_conflict' | 'idempotency_conflict' | 'learning_version_conflict' | 'undo_conflict' | 'rate_limited' | 'service_unavailable' | 'internal_error';
+
+export type LanguonLearningLearningErrorResponse = {
+    error: LanguonLearningLearningError;
+};
+
+export type LanguonLearningListOwnerLearningEntriesResponse = {
+    entries: Array<LanguonLearningListOwnerLearningEntriesResponseEntriesEntry>;
+    nextCursor: LanguonLearningSentenceLibraryCursor | null;
+};
+
+export type LanguonLearningListOwnerLearningEntriesResponseEntriesEntry = {
+    entryId: LanguonWireIdentifier;
+    source: string;
+    translation: string;
+};
+
+export type LanguonLearningListOwnerSentenceAttemptsResponse = {
+    attempts: Array<LanguonLearningGetOwnerNextSentenceExerciseResponse2JobResult2Attempt>;
+    nextCursor: LanguonLearningSentenceLibraryCursor | null;
+};
+
+export type LanguonLearningListOwnerSentencePreparationBatchesOffset = number;
+
+export type LanguonLearningListOwnerSentencePreparationBatchesResponse = {
+    items: Array<LanguonLearningCreateOwnerSentencePreparationResponsePreparationInitialBatch>;
+    nextOffset: LanguonLearningListOwnerSentencePreparationBatchesOffset | null;
+};
+
+export type LanguonLearningListOwnerSentenceReviewsResponse = {
+    nextCursor: LanguonLearningSentenceLibraryCursor | null;
+    reviews: Array<LanguonLearningGetOwnerSentenceReferenceAnswerResponseReview>;
+};
+
+export type LanguonLearningListOwnerSentencesResponse = {
+    items: Array<LanguonLearningSentenceLibraryEntry>;
+    nextCursor: LanguonLearningSentenceLibraryCursor | null;
+};
+
+export type LanguonLearningMutateOwnerSentencesRequest = {
+    operationId: LanguonWireIdentifier;
+    operation: 'archive' | 'restore';
+    selection: LanguonLearningMutateOwnerSentencesRequestSelection;
+};
+
+export type LanguonLearningMutateOwnerSentencesRequestSelection = LanguonLearningMutateOwnerSentencesRequestSelection1 | LanguonLearningMutateOwnerSentencesRequestSelection2;
+
+export type LanguonLearningMutateOwnerSentencesRequestSelection1 = {
+    type: 'selected';
+    items: Array<LanguonLearningMutateOwnerSentencesRequestSelection1ItemsEntry>;
+};
+
+export type LanguonLearningMutateOwnerSentencesRequestSelection1ItemsEntry = {
+    exerciseId: LanguonWireIdentifier;
+    expectedVersion: number;
+};
+
+export type LanguonLearningMutateOwnerSentencesRequestSelection2 = {
+    type: 'all-matching';
+    snapshotToken: string;
+};
+
+export type LanguonLearningMutateOwnerSentencesResponse = {
+    affectedCount: number;
+    operationId: LanguonWireIdentifier;
+};
+
+export type LanguonLearningPrepareOwnerFlashcardsRequest = {
+    configuration: LanguonLearningGetOwnerFlashcardPreferencesResponseConfiguration;
+    scope: LanguonLearningPrepareOwnerFlashcardsRequestScope;
+};
+
+export type LanguonLearningPrepareOwnerFlashcardsRequestScope = LanguonLearningCreateOwnerSentencePreparationRequestInitialRoundScope1 | LanguonLearningPrepareOwnerFlashcardsRequestScope2;
+
+export type LanguonLearningPrepareOwnerFlashcardsRequestScope2 = {
+    type: 'manual';
+    entryIds: Array<LanguonLearningSentenceExerciseDictionaryId>;
+};
+
+export type LanguonLearningPrepareOwnerFlashcardsResponse = {
+    eligibleCount: number;
+    entryIds: Array<LanguonLearningSentenceExerciseDictionaryId>;
+    fallbackCount: number;
+    skippedCount: number;
+};
+
+export type LanguonLearningPrepareOwnerSentencePracticeRequest = {
+    direction: 'source-to-target' | 'target-to-source';
+    mode: 'saved-first' | 'new-only' | 'review-only';
+    scope: LanguonLearningCreateOwnerSentencePreparationRequestInitialRoundScope;
+    explanationLanguage?: LanguonLearningSentenceLibraryEntrySourceLanguage;
+    preparedBatchId?: LanguonWireIdentifier;
+    confirmedQuoteId?: LanguonWireIdentifier;
+    replayExerciseIds?: Array<LanguonLearningSentenceExerciseDictionaryId>;
+};
+
+export type LanguonLearningPrepareOwnerSentencePracticeResponse = {
+    direction: 'source-to-target' | 'target-to-source';
+    eligibleCount: number;
+    explanationLanguage: LanguonLearningSentenceLibraryEntrySourceLanguage;
+    mode: 'saved-first' | 'new-only' | 'review-only';
+    remainingCount: number;
+    savedReviewCount: number;
+    savedUncheckedCount: number;
+    skippedCount: number;
+    sourceLanguage: LanguonLearningSentenceLibraryEntrySourceLanguage;
+    targetLanguage: LanguonLearningSentenceLibraryEntrySourceLanguage;
+    usedCount: number;
+};
+
+export type LanguonLearningSaveOwnerFlashcardPreferencesRequest = {
+    configuration: LanguonLearningGetOwnerFlashcardPreferencesResponseConfiguration;
+    shuffle: boolean;
+    expectedVersion: number;
+};
+
+export type LanguonLearningSentenceExercise = {
+    createdAt: string;
+    dictionaryId: LanguonLearningSentenceExerciseDictionaryId | null;
+    direction: 'source-to-target' | 'target-to-source';
+    generationPolicyVersion: LanguonLearningSentenceExerciseGenerationPolicyVersion;
+    hints: Array<LanguonLearningSentenceExerciseHintsEntry>;
+    id: LanguonWireIdentifier;
+    knowledgeSource?: LanguonLearningSentenceExerciseKnowledgeSource;
+    segments: Array<LanguonLearningSentenceExerciseSegmentsEntry>;
+    sourceLanguage: LanguonLearningSentenceLibraryEntrySourceLanguage;
+    sourceText: string;
+    targetLanguage: LanguonLearningSentenceLibraryEntrySourceLanguage;
+};
+
+export type LanguonLearningSentenceExerciseDictionaryId = string;
+
+export type LanguonLearningSentenceExerciseGenerationPolicyVersion = 1 | 2;
+
+export type LanguonLearningSentenceExerciseHintsEntry = {
+    id: string;
+    kind?: 'dictionary' | 'contextual';
+    text: string;
+};
+
+export type LanguonLearningSentenceExerciseKnowledgeSource = {
+    blockId: LanguonWireIdentifier;
+    noteId: LanguonWireIdentifier;
+};
+
+export type LanguonLearningSentenceExerciseSegmentsEntry = {
+    contextualHintId?: string;
+    end: number;
+    id: string;
+    start: number;
+    target: LanguonLearningSentenceExerciseSegmentsEntryTarget | null;
+    text: string;
+};
+
+export type LanguonLearningSentenceExerciseSegmentsEntryTarget = {
+    entryId: LanguonWireIdentifier;
+    hintId: string;
+    occurrenceId: string;
+};
+
+export type LanguonLearningSentenceLibraryCursor = string;
+
+export type LanguonLearningSentenceLibraryDetail = {
+    exercise: LanguonLearningSentenceExercise;
+    item: LanguonLearningSentenceLibraryEntry;
+    referenceTranslation: string;
+    requiredTargets: Array<LanguonLearningSentenceRequiredTarget>;
+};
+
+export type LanguonLearningSentenceLibraryEntry = {
+    contentState: 'current' | 'outdated';
+    createdAt: string;
+    dictionaryId: LanguonWireIdentifier;
+    direction: 'source-to-target' | 'target-to-source';
+    exerciseId: LanguonWireIdentifier;
+    globalArchivedAt: LanguonLearningSentenceLibraryEntryGlobalArchivedAt | null;
+    personalArchivedAt: LanguonLearningSentenceLibraryEntryGlobalArchivedAt | null;
+    sharing: 'private' | 'shared';
+    sourceLanguage: LanguonLearningSentenceLibraryEntrySourceLanguage;
+    sourceText: string;
+    targetLanguage: LanguonLearningSentenceLibraryEntrySourceLanguage;
+    version: number;
+};
+
+export type LanguonLearningSentenceLibraryEntryGlobalArchivedAt = string;
+
+export type LanguonLearningSentenceLibraryEntrySourceLanguage = 'ar' | 'de' | 'en' | 'es' | 'fr' | 'he' | 'hi' | 'it' | 'ja' | 'ko' | 'pl' | 'pt' | 'ru' | 'tr' | 'uk' | 'zh-Hans';
+
+export type LanguonLearningSentencePracticeError = {
+    code: LanguonLearningSentencePracticeErrorCode;
+    correlationId: string;
+    details?: LanguonLearningSentencePracticeErrorDetails;
+    message: string;
+    retryAfterSeconds?: number;
+};
+
+export type LanguonLearningSentencePracticeErrorCode = 'authentication_required' | 'dictionary_not_found' | 'source_not_found' | 'shared_dictionary_not_found' | 'entry_not_found' | 'invalid_request' | 'version_conflict' | 'idempotency_conflict' | 'learning_version_conflict' | 'undo_conflict' | 'rate_limited' | 'service_unavailable' | 'internal_error' | 'action_confirmation_required' | 'model_unavailable' | 'capacity_unavailable' | 'ai_credits_exhausted' | 'feature_disabled' | 'stale_content' | 'job_not_found';
+
+export type LanguonLearningSentencePracticeErrorDetails = {
+    quote: LanguonLearningSentencePracticeErrorDetailsQuote;
+};
+
+export type LanguonLearningSentencePracticeErrorDetailsQuote = {
+    approximateOutputTokens: number;
+    expiresAt: string;
+    id: LanguonWireIdentifier;
+    maximumCredits: string;
+};
+
+export type LanguonLearningSentencePracticeErrorResponse = {
+    error: LanguonLearningSentencePracticeError;
+};
+
+export type LanguonLearningSentenceRequiredTarget = {
+    entryId: LanguonWireIdentifier;
+    learningVersion: number;
+};
+
+export type LanguonLearningSubmitOwnerFlashcardAttemptRequest = {
+    operationId: LanguonWireIdentifier;
+    sessionId: LanguonWireIdentifier;
+    entryId: LanguonWireIdentifier;
+    expectedLearningVersion: number;
+    round: number;
+    rating: 'known' | 'again';
+    configuration: LanguonLearningGetOwnerFlashcardPreferencesResponseConfiguration;
+};
+
+export type LanguonLearningSubmitOwnerFlashcardAttemptResponse = {
+    attemptId: LanguonWireIdentifier;
+    entryId: LanguonWireIdentifier;
+    learningVersion: number;
+    rating: 'known' | 'again';
+};
+
+export type LanguonLearningUndoOwnerFlashcardAttemptRequest = {
+    operationId: LanguonWireIdentifier;
+};
+
+export type LanguonLearningUndoOwnerFlashcardAttemptResponse = {
+    attemptId: LanguonWireIdentifier;
+    entryId: LanguonWireIdentifier;
+    learningVersion: number;
+    rating: 'known' | 'again' | null;
 };
 
 export type LanguonNavigationNavigationErrorCode = 'invalid_request' | 'authentication_required' | 'invalid_origin' | 'resource_not_found' | 'rate_limited' | 'service_unavailable' | 'internal_error';
@@ -318,6 +4700,191 @@ export type LanguonPasswordAuthVerificationRequired = {
     verification: LanguonAccountRecoveryCodeFlow;
 };
 
+export type LanguonSpeechBilingualSelector = {
+    kind: 'bilingual';
+    segmentId?: LanguonWireIdentifier;
+};
+
+export type LanguonSpeechCheckedAnswerSpeechSource = {
+    kind: 'checked-answer';
+    access: LanguonSpeechDictionarySpeechAccess;
+    attemptId: LanguonWireIdentifier;
+};
+
+export type LanguonSpeechConfirmSpeechPlaybackRequest = {
+    quoteId: LanguonWireIdentifier;
+    operationId: LanguonWireIdentifier;
+};
+
+export type LanguonSpeechDictionaryFieldSpeechSource = {
+    kind: 'dictionary-field';
+    access: LanguonSpeechDictionarySpeechAccess;
+    cardId: LanguonWireIdentifier;
+    field: 'source' | 'translation' | 'example' | 'exampleTranslation';
+    expectedVersion?: number;
+    expectedDictionaryVersion?: number;
+    expectedSettingsVersion?: number;
+};
+
+export type LanguonSpeechDictionarySpeechAccess = LanguonSpeechOwnerDictionarySpeechAccess | LanguonSpeechSharedDictionarySpeechAccess;
+
+export type LanguonSpeechFlashcardSpeechSource = {
+    kind: 'flashcard-field';
+    access: LanguonSpeechDictionarySpeechAccess;
+    cardId: LanguonWireIdentifier;
+    field: 'source' | 'translation' | 'sourceExample' | 'targetExample';
+    expectedLearningVersion?: number;
+};
+
+export type LanguonSpeechGetSpeechAvailabilityRequest = {
+    sources: Array<LanguonSpeechSpeechSource>;
+};
+
+export type LanguonSpeechGetSpeechAvailabilityResponse = {
+    availability: Array<LanguonSpeechSpeechAvailability>;
+};
+
+export type LanguonSpeechGrammarExampleSelector = {
+    kind: 'grammar-example';
+    index: number;
+};
+
+export type LanguonSpeechKnowledgeAudioDraftSource = {
+    kind: 'knowledge-audio-draft';
+    noteId: LanguonWireIdentifier;
+    branchId: LanguonWireIdentifier;
+    blockId: LanguonWireIdentifier;
+    sourceText: string;
+    language: string;
+};
+
+export type LanguonSpeechKnowledgeBlockSource = {
+    kind: 'knowledge-block';
+    noteId: LanguonWireIdentifier;
+    branchId: LanguonWireIdentifier;
+    blockId: LanguonWireIdentifier;
+    expectedBranchVersion: number;
+};
+
+export type LanguonSpeechKnowledgeSnippetOrigin = LanguonSpeechWorkingSnippetOrigin | LanguonSpeechProposedSnippetOrigin | LanguonSpeechSavedSnippetOrigin;
+
+export type LanguonSpeechKnowledgeSnippetSelector = LanguonSpeechVocabularySelector | LanguonSpeechGrammarExampleSelector | LanguonSpeechBilingualSelector;
+
+export type LanguonSpeechKnowledgeSnippetSource = {
+    kind: 'knowledge-snippet';
+    noteId: LanguonWireIdentifier;
+    blockId: LanguonWireIdentifier;
+    origin: LanguonSpeechKnowledgeSnippetOrigin;
+    selector: LanguonSpeechKnowledgeSnippetSelector;
+};
+
+export type LanguonSpeechOwnerDictionarySpeechAccess = {
+    kind: 'owner';
+    dictionaryId: LanguonWireIdentifier;
+};
+
+export type LanguonSpeechPrepareSpeechPlaybackRequest = {
+    source: LanguonSpeechSpeechSource;
+    operationId: LanguonWireIdentifier;
+};
+
+export type LanguonSpeechProposedSnippetOrigin = {
+    kind: 'proposal';
+    conversationId: LanguonWireIdentifier;
+    proposalId: LanguonWireIdentifier;
+};
+
+export type LanguonSpeechSavedSnippetOrigin = {
+    kind: 'saved';
+    expectedNoteVersion: number;
+    access?: LanguonSpeechSharedSnippetAccess;
+};
+
+export type LanguonSpeechSentenceLibrarySpeechSource = {
+    kind: 'sentence-library';
+    access: LanguonSpeechDictionarySpeechAccess;
+    exerciseId: LanguonWireIdentifier;
+    field: 'prompt' | 'reference';
+};
+
+export type LanguonSpeechSentencePracticeSpeechSource = {
+    kind: 'sentence-practice';
+    access: LanguonSpeechDictionarySpeechAccess;
+    exerciseId: LanguonWireIdentifier;
+    sessionId: LanguonWireIdentifier;
+    field: 'prompt' | 'reference';
+};
+
+export type LanguonSpeechSharedDictionarySpeechAccess = {
+    kind: 'shared';
+    shareId: string;
+    shareKey: string;
+};
+
+export type LanguonSpeechSharedSnippetAccess = {
+    kind: 'note' | 'workbook';
+    locator: string;
+    key: string;
+};
+
+export type LanguonSpeechSpeechAudioContent = Blob | File;
+
+export type LanguonSpeechSpeechAvailability = {
+    generationAvailable: boolean;
+    playable: boolean;
+    source: LanguonSpeechSpeechSource;
+};
+
+export type LanguonSpeechSpeechError = {
+    code: string;
+    correlationId: string;
+    message: string;
+};
+
+export type LanguonSpeechSpeechErrorResponse = {
+    error: LanguonSpeechSpeechError;
+};
+
+export type LanguonSpeechSpeechNonNegativeInteger = number;
+
+export type LanguonSpeechSpeechPlaybackResponse = {
+    billingState: 'free' | 'reserved' | 'charged_success' | 'released_no_charge' | null;
+    error: string | null;
+    fixture: boolean;
+    playbackId: LanguonWireIdentifier | null;
+    quote: LanguonSpeechSpeechQuote | null;
+    requestId: LanguonWireIdentifier | null;
+    retryAfterMs: LanguonSpeechSpeechNonNegativeInteger | null;
+    state: LanguonSpeechSpeechPlaybackState;
+};
+
+export type LanguonSpeechSpeechPlaybackState = 'unavailable' | 'confirmation_required' | 'queued' | 'processing' | 'ready' | 'failed' | 'submission_unknown';
+
+export type LanguonSpeechSpeechQuote = {
+    availableCredits: string;
+    characterCount: number;
+    credits: string;
+    expiresAt: string;
+    id: LanguonWireIdentifier;
+    provisional: boolean;
+    unlimited?: boolean;
+    wordCount: number;
+};
+
+export type LanguonSpeechSpeechSource = LanguonSpeechKnowledgeAudioDraftSource | LanguonSpeechKnowledgeSnippetSource | LanguonSpeechKnowledgeBlockSource | LanguonSpeechFlashcardSpeechSource | LanguonSpeechDictionaryFieldSpeechSource | LanguonSpeechSentencePracticeSpeechSource | LanguonSpeechSentenceLibrarySpeechSource | LanguonSpeechCheckedAnswerSpeechSource;
+
+export type LanguonSpeechVocabularySelector = {
+    kind: 'vocabulary';
+    entryId: LanguonWireIdentifier;
+    field: 'term' | 'example';
+};
+
+export type LanguonSpeechWorkingSnippetOrigin = {
+    kind: 'working';
+    branchId: LanguonWireIdentifier;
+    expectedBranchVersion: number;
+};
+
 export type LanguonTextAiAutoPreferenceUpdate = {
     expectedVersion: number;
     maxCreditsPerAction?: LanguonTextAiCreditLimit;
@@ -387,6 +4954,349 @@ export type LanguonTextAiTextAiModel = {
 };
 
 export type LanguonTextAiUnavailableReason = string;
+
+export type LanguonTextsCopySharedTextFolderRequest = {
+    operationId: LanguonWireIdentifier;
+    newFolderName?: string;
+};
+
+export type LanguonTextsCopySharedTextRequest = {
+    folderId?: LanguonWireIdentifier | null;
+    sharedFolderConfirmation?: LanguonTextsSharedFolderConfirmation;
+    newFolderName?: string;
+    expectedVersion: number;
+    operationId: LanguonWireIdentifier;
+};
+
+export type LanguonTextsCopySharedTextResponse = {
+    id: LanguonWireIdentifier;
+};
+
+export type LanguonTextsCreateTextFolderRequest = {
+    name: string;
+    description?: string | null;
+};
+
+export type LanguonTextsCreateTextRequest = {
+    folderId: LanguonWireIdentifier | null;
+    sharedFolderConfirmation?: LanguonTextsSharedFolderConfirmation;
+    operationId?: LanguonWireIdentifier;
+    title?: string;
+    sourceText: string;
+    sourceLanguage: LanguonTextsTextLanguage;
+    targetLanguage: LanguonTextsTextLanguage;
+};
+
+export type LanguonTextsEnqueueTextLanguageDetectionRequest = {
+    confirmedQuoteId?: LanguonWireIdentifier;
+    folderId: LanguonWireIdentifier | null;
+    sourceText: string;
+    operationId: LanguonWireIdentifier;
+};
+
+export type LanguonTextsEnqueueTextSelectionRequest = {
+    confirmedQuoteId?: LanguonWireIdentifier;
+    operationId: LanguonWireIdentifier;
+    source: LanguonTextsTextSelectionSource;
+    selection: LanguonTextsTextSelection;
+    target: LanguonTextsTextSelectionTarget;
+    confirmDuplicate?: boolean;
+};
+
+export type LanguonTextsEnqueueTextTranslationRequest = {
+    confirmedQuoteId?: LanguonWireIdentifier;
+    folderId: LanguonWireIdentifier | null;
+    sourceText: string;
+    sourceLanguage: LanguonTextsTextLanguage;
+    targetLanguage: LanguonTextsTextLanguage;
+    operationId: LanguonWireIdentifier;
+    textId?: LanguonWireIdentifier;
+    expectedTextVersion?: number;
+};
+
+export type LanguonTextsExistingSelectionDictionary = {
+    kind: 'existing';
+    dictionaryId: LanguonWireIdentifier;
+    expectedDictionaryVersion: number;
+    expectedSettingsVersion: number;
+};
+
+export type LanguonTextsGetPendingTextAiJobResponse = {
+    job: LanguonTextsTextAiJob | null;
+};
+
+export type LanguonTextsListTextFoldersResponse = {
+    data: Array<LanguonTextsTextFolder>;
+    nextCursor: LanguonWireIdentifier | null;
+};
+
+export type LanguonTextsListTextsResponse = {
+    data: Array<LanguonTextsText>;
+    nextCursor: LanguonWireIdentifier | null;
+};
+
+export type LanguonTextsMoveTextRequest = {
+    folderId: LanguonWireIdentifier | null;
+    expectedVersion: number;
+    sharedFolderConfirmation?: LanguonTextsSharedFolderConfirmation;
+};
+
+export type LanguonTextsNewSelectionDictionary = {
+    kind: 'new';
+    name: string;
+};
+
+export type LanguonTextsOwnedTextSelectionSource = {
+    kind: 'owned-text';
+    textId: LanguonWireIdentifier;
+    expectedTextVersion: number;
+};
+
+export type LanguonTextsReadSharedTextResponse = {
+    folder: LanguonTextsTextFolder | null;
+    nextCursor: string | null;
+    texts: Array<LanguonTextsText>;
+};
+
+export type LanguonTextsSavePairedText = {
+    kind: 'edits';
+    expectedVersion: number;
+    title?: string;
+    pairs: Array<LanguonTextsTextAlignmentPair>;
+};
+
+export type LanguonTextsSaveSourceText = {
+    kind: 'draft';
+    expectedVersion: number;
+    title?: string;
+    sourceText: string;
+    sourceLanguage: LanguonTextsTextLanguage;
+    targetLanguage: LanguonTextsTextLanguage;
+};
+
+export type LanguonTextsSaveTextMetadata = {
+    kind: 'metadata';
+    expectedVersion: number;
+    title: string;
+};
+
+export type LanguonTextsSaveTextRequest = LanguonTextsSaveSourceText | LanguonTextsSaveTranslationProposal | LanguonTextsSavePairedText | LanguonTextsSaveTextMetadata;
+
+export type LanguonTextsSaveTranslationProposal = {
+    kind: 'proposal';
+    expectedVersion: number;
+    jobId: LanguonWireIdentifier;
+    title?: string;
+};
+
+export type LanguonTextsSharedFolderConfirmation = {
+    shareId: LanguonWireIdentifier;
+    shareVersion: number;
+};
+
+export type LanguonTextsSharedTextSelectionSource = {
+    kind: 'shared-text';
+    shareId: string;
+    textId: LanguonWireIdentifier;
+    expectedTextVersion: number;
+};
+
+export type LanguonTextsSourceTextSegment = {
+    endOffset: number;
+    pairId: LanguonWireIdentifier;
+    paragraphIndex: number;
+    startOffset: number;
+    text: string;
+};
+
+export type LanguonTextsText = {
+    alignment: LanguonTextsTextAlignment | null;
+    createdAt: string;
+    folderId: LanguonWireIdentifier | null;
+    id: LanguonWireIdentifier;
+    isShared?: boolean;
+    lifecycle: 'active' | 'archived';
+    sourceLanguage: LanguonTextsTextLanguage;
+    sourceText: string;
+    status: 'draft' | 'translated' | 'edited';
+    targetLanguage: LanguonTextsTextLanguage;
+    title: string;
+    updatedAt: string;
+    version: number;
+};
+
+export type LanguonTextsTextActionQuote = {
+    approximateOutputTokens: number;
+    expiresAt: string;
+    id: LanguonWireIdentifier;
+    maximumCredits: string;
+};
+
+export type LanguonTextsTextAiJob = {
+    billing?: LanguonTextsTextJobBilling;
+    completedAt: LanguonTextsTextTimestamp | null;
+    createdAt: string;
+    failureCode: LanguonTextsTextJobFailureCode | null;
+    id: LanguonWireIdentifier;
+    kind: 'text-detection' | 'text-translation';
+    result: LanguonTextsTextAiJobResult;
+    state: LanguonTextsTextAiJobState;
+};
+
+export type LanguonTextsTextAiJobResponse = {
+    job: LanguonTextsTextAiJob;
+};
+
+export type LanguonTextsTextAiJobResult = LanguonTextsTextDetectionResult | LanguonTextsTextTranslationResult | unknown | null;
+
+export type LanguonTextsTextAiJobState = 'queued' | 'running' | 'completed' | 'failed' | 'cancelled';
+
+export type LanguonTextsTextAlignment = {
+    editedPairIds: Array<LanguonWireIdentifier>;
+    source: Array<LanguonTextsSourceTextSegment>;
+    translation: Array<LanguonTextsTranslatedTextSegment>;
+};
+
+export type LanguonTextsTextAlignmentPair = {
+    pairId: LanguonWireIdentifier;
+    source: string;
+    translation: string;
+};
+
+export type LanguonTextsTextDetectionResult = {
+    confidence: 'high' | 'low' | 'unknown';
+    language: LanguonTextsTextLanguage | null;
+};
+
+export type LanguonTextsTextError = {
+    code: LanguonTextsTextErrorCode;
+    correlationId: string;
+    details?: LanguonTextsTextErrorDetails;
+    message: string;
+    retryAfterSeconds?: number;
+};
+
+export type LanguonTextsTextErrorCode = 'authentication_required' | 'text_not_found' | 'folder_not_found' | 'shared_text_not_found' | 'generation_job_not_found' | 'invalid_request' | 'model_capacity_exceeded' | 'invalid_alignment' | 'invalid_selection' | 'version_conflict' | 'shared_folder_confirmation_required' | 'text_busy' | 'idempotency_conflict' | 'generation_not_available' | 'generation_proposal_expired' | 'generation_not_reviewable' | 'ai_credits_exhausted' | 'action_confirmation_required' | 'rate_limited' | 'service_unavailable' | 'internal_error';
+
+export type LanguonTextsTextErrorDetails = {
+    quote: LanguonTextsTextActionQuote;
+};
+
+export type LanguonTextsTextErrorResponse = {
+    error: LanguonTextsTextError;
+};
+
+export type LanguonTextsTextFolder = {
+    createdAt: string;
+    description: string | null;
+    id: LanguonWireIdentifier;
+    isShared?: boolean;
+    lifecycle: 'active' | 'archived';
+    name: string;
+    shareId?: LanguonWireIdentifier | null;
+    shareVersion?: LanguonTextsTextVersion | null;
+    textCount?: number;
+    translatedCount?: number;
+    updatedAt: string;
+    version: number;
+};
+
+export type LanguonTextsTextFolderResponse = {
+    folder: LanguonTextsTextFolder;
+};
+
+export type LanguonTextsTextJobBilling = {
+    chargedCredits: string | null;
+    heldCredits: string;
+    measurement: 'measured' | 'estimated' | 'unknown' | null;
+    state: 'held' | 'charged' | 'released' | 'free';
+};
+
+export type LanguonTextsTextJobFailureCode = string;
+
+export type LanguonTextsTextLanguage = 'ar' | 'de' | 'en' | 'es' | 'fr' | 'he' | 'hi' | 'it' | 'ja' | 'ko' | 'pl' | 'pt' | 'ru' | 'tr' | 'uk' | 'zh-Hans';
+
+export type LanguonTextsTextResponse = {
+    text: LanguonTextsText;
+};
+
+export type LanguonTextsTextSelection = {
+    side: 'source' | 'translation';
+    pairId: LanguonWireIdentifier;
+    startOffset: number;
+    endOffset: number;
+};
+
+export type LanguonTextsTextSelectionError = {
+    code: string;
+    message: string;
+};
+
+export type LanguonTextsTextSelectionErrorResponse = {
+    error: LanguonTextsTextSelectionError;
+};
+
+export type LanguonTextsTextSelectionJob = {
+    billing?: LanguonTextsTextJobBilling;
+    cardId: LanguonWireIdentifier | null;
+    createdAt: string;
+    dictionaryId: LanguonWireIdentifier | null;
+    failureCode: LanguonTextsTextJobFailureCode | null;
+    id: LanguonWireIdentifier;
+    state: LanguonTextsTextAiJobState;
+    updatedAt: string;
+};
+
+export type LanguonTextsTextSelectionJobResponse = {
+    job: LanguonTextsTextSelectionJob;
+};
+
+export type LanguonTextsTextSelectionSource = LanguonTextsOwnedTextSelectionSource | LanguonTextsSharedTextSelectionSource | LanguonTextsTranslationProposalSelectionSource;
+
+export type LanguonTextsTextSelectionTarget = LanguonTextsExistingSelectionDictionary | LanguonTextsNewSelectionDictionary;
+
+export type LanguonTextsTextShareCapability = {
+    key: string;
+    shareId: string;
+};
+
+export type LanguonTextsTextShareResponse = {
+    capability: LanguonTextsTextShareCapability;
+};
+
+export type LanguonTextsTextTimestamp = string;
+
+export type LanguonTextsTextTranslationResult = {
+    alignment: LanguonTextsTextAlignment;
+    expectedTextVersion: LanguonTextsTextVersion | null;
+    id: LanguonWireIdentifier;
+    sourceLanguage: LanguonTextsTextLanguage;
+    sourceText: string;
+    targetLanguage: LanguonTextsTextLanguage;
+    textId: LanguonWireIdentifier | null;
+};
+
+export type LanguonTextsTextVersion = number;
+
+export type LanguonTextsTextVersionRequest = {
+    expectedVersion: number;
+};
+
+export type LanguonTextsTranslatedTextSegment = {
+    pairId: LanguonWireIdentifier;
+    text: string;
+};
+
+export type LanguonTextsTranslationProposalSelectionSource = {
+    kind: 'translation-proposal';
+    jobId: LanguonWireIdentifier;
+};
+
+export type LanguonTextsUpdateTextFolderRequest = {
+    expectedVersion: number;
+    name?: string;
+    description?: string | null;
+};
 
 export type LanguonUserProfileCurrentSession = {
     id: LanguonWireIdentifier;
@@ -1436,6 +6346,12905 @@ export type SignUpResponses = {
 
 export type SignUpResponse = SignUpResponses[keyof SignUpResponses];
 
+export type GetConversationSettingsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/conversation-settings';
+};
+
+export type GetConversationSettingsErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonConversationsConversationErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonConversationsConversationErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonConversationsConversationErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonConversationsConversationErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonConversationsConversationErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonConversationsConversationErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonConversationsConversationErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonConversationsConversationErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonConversationsConversationErrorResponse;
+};
+
+export type GetConversationSettingsError = GetConversationSettingsErrors[keyof GetConversationSettingsErrors];
+
+export type GetConversationSettingsResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonConversationsGetConversationSettingsResponse;
+};
+
+export type GetConversationSettingsResponse = GetConversationSettingsResponses[keyof GetConversationSettingsResponses];
+
+export type SaveConversationSettingsData = {
+    body: LanguonConversationsGetConversationSettingsResponse;
+    path?: never;
+    query?: never;
+    url: '/conversation-settings';
+};
+
+export type SaveConversationSettingsErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonConversationsConversationErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonConversationsConversationErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonConversationsConversationErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonConversationsConversationErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonConversationsConversationErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonConversationsConversationErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonConversationsConversationErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonConversationsConversationErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonConversationsConversationErrorResponse;
+};
+
+export type SaveConversationSettingsError = SaveConversationSettingsErrors[keyof SaveConversationSettingsErrors];
+
+export type SaveConversationSettingsResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonConversationsGetConversationSettingsResponse;
+};
+
+export type SaveConversationSettingsResponse = SaveConversationSettingsResponses[keyof SaveConversationSettingsResponses];
+
+export type ListConversationsData = {
+    body?: never;
+    path?: never;
+    query: {
+        sourceKind: 'dictionary' | 'text' | 'knowledge';
+        sourceId: LanguonWireIdentifier;
+        shareLocator?: string;
+        shareKind?: 'text' | 'folder';
+    };
+    url: '/conversations';
+};
+
+export type ListConversationsErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonConversationsConversationErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonConversationsConversationErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonConversationsConversationErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonConversationsConversationErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonConversationsConversationErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonConversationsConversationErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonConversationsConversationErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonConversationsConversationErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonConversationsConversationErrorResponse;
+};
+
+export type ListConversationsError = ListConversationsErrors[keyof ListConversationsErrors];
+
+export type ListConversationsResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonConversationsListConversationsResponse;
+};
+
+export type ListConversationsResponse = ListConversationsResponses[keyof ListConversationsResponses];
+
+export type CreateConversationData = {
+    body: LanguonConversationsCreateConversationRequest;
+    path?: never;
+    query?: never;
+    url: '/conversations';
+};
+
+export type CreateConversationErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonConversationsConversationErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonConversationsConversationErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonConversationsConversationErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonConversationsConversationErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonConversationsConversationErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonConversationsConversationErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonConversationsConversationErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonConversationsConversationErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonConversationsConversationErrorResponse;
+};
+
+export type CreateConversationError = CreateConversationErrors[keyof CreateConversationErrors];
+
+export type CreateConversationResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonConversationsCreateConversationResponse;
+};
+
+export type CreateConversationResponse = CreateConversationResponses[keyof CreateConversationResponses];
+
+export type DeleteConversationData = {
+    body?: never;
+    path: {
+        conversationId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/conversations/{conversationId}';
+};
+
+export type DeleteConversationErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonConversationsConversationErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonConversationsConversationErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonConversationsConversationErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonConversationsConversationErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonConversationsConversationErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonConversationsConversationErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonConversationsConversationErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonConversationsConversationErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonConversationsConversationErrorResponse;
+};
+
+export type DeleteConversationError = DeleteConversationErrors[keyof DeleteConversationErrors];
+
+export type DeleteConversationResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonConversationsDeleteConversationResponse;
+};
+
+export type DeleteConversationResponse = DeleteConversationResponses[keyof DeleteConversationResponses];
+
+export type GetConversationData = {
+    body?: never;
+    path: {
+        conversationId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/conversations/{conversationId}';
+};
+
+export type GetConversationErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonConversationsConversationErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonConversationsConversationErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonConversationsConversationErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonConversationsConversationErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonConversationsConversationErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonConversationsConversationErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonConversationsConversationErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonConversationsConversationErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonConversationsConversationErrorResponse;
+};
+
+export type GetConversationError = GetConversationErrors[keyof GetConversationErrors];
+
+export type GetConversationResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonConversationsGetConversationResponse;
+};
+
+export type GetConversationResponse = GetConversationResponses[keyof GetConversationResponses];
+
+export type UpdateConversationData = {
+    body: LanguonConversationsUpdateConversationRequest;
+    path: {
+        conversationId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/conversations/{conversationId}';
+};
+
+export type UpdateConversationErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonConversationsConversationErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonConversationsConversationErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonConversationsConversationErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonConversationsConversationErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonConversationsConversationErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonConversationsConversationErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonConversationsConversationErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonConversationsConversationErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonConversationsConversationErrorResponse;
+};
+
+export type UpdateConversationError = UpdateConversationErrors[keyof UpdateConversationErrors];
+
+export type UpdateConversationResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonConversationsCreateConversationResponse;
+};
+
+export type UpdateConversationResponse = UpdateConversationResponses[keyof UpdateConversationResponses];
+
+export type ListConversationContentProposalsData = {
+    body?: never;
+    path: {
+        conversationId: LanguonWireIdentifier;
+    };
+    query?: {
+        proposalId?: LanguonWireIdentifier;
+        before?: LanguonWireIdentifier;
+    };
+    url: '/conversations/{conversationId}/content-proposals';
+};
+
+export type ListConversationContentProposalsErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonConversationsPreviewConversationGenerationRunErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonConversationsPreviewConversationGenerationRunErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonConversationsPreviewConversationGenerationRunErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonConversationsPreviewConversationGenerationRunErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonConversationsPreviewConversationGenerationRunErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonConversationsPreviewConversationGenerationRunErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonConversationsPreviewConversationGenerationRunErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonConversationsPreviewConversationGenerationRunErrorResponse;
+};
+
+export type ListConversationContentProposalsError = ListConversationContentProposalsErrors[keyof ListConversationContentProposalsErrors];
+
+export type ListConversationContentProposalsResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonConversationsListConversationContentProposalsResponse;
+};
+
+export type ListConversationContentProposalsResponse = ListConversationContentProposalsResponses[keyof ListConversationContentProposalsResponses];
+
+export type ApplyConversationContentProposalData = {
+    body: LanguonConversationsApplyConversationContentProposalRequest;
+    path: {
+        conversationId: LanguonWireIdentifier;
+        proposalId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/conversations/{conversationId}/content-proposals/{proposalId}/apply';
+};
+
+export type ApplyConversationContentProposalErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonConversationsPreviewConversationGenerationRunErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonConversationsPreviewConversationGenerationRunErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonConversationsPreviewConversationGenerationRunErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonConversationsPreviewConversationGenerationRunErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonConversationsPreviewConversationGenerationRunErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonConversationsPreviewConversationGenerationRunErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonConversationsPreviewConversationGenerationRunErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonConversationsPreviewConversationGenerationRunErrorResponse;
+};
+
+export type ApplyConversationContentProposalError = ApplyConversationContentProposalErrors[keyof ApplyConversationContentProposalErrors];
+
+export type ApplyConversationContentProposalResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonConversationsApplyConversationContentProposalResponse;
+};
+
+export type ApplyConversationContentProposalResponse = ApplyConversationContentProposalResponses[keyof ApplyConversationContentProposalResponses];
+
+export type GetConversationContextData = {
+    body?: never;
+    path: {
+        conversationId: LanguonWireIdentifier;
+    };
+    query?: {
+        query?: string;
+    };
+    url: '/conversations/{conversationId}/context';
+};
+
+export type GetConversationContextErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonConversationsConversationErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonConversationsConversationErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonConversationsConversationErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonConversationsConversationErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonConversationsConversationErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonConversationsConversationErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonConversationsConversationErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonConversationsConversationErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonConversationsConversationErrorResponse;
+};
+
+export type GetConversationContextError = GetConversationContextErrors[keyof GetConversationContextErrors];
+
+export type GetConversationContextResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonConversationsGetConversationContextResponse;
+};
+
+export type GetConversationContextResponse = GetConversationContextResponses[keyof GetConversationContextResponses];
+
+export type ListConversationDictionarySnippetsData = {
+    body?: never;
+    path: {
+        conversationId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/conversations/{conversationId}/dictionary-snippets';
+};
+
+export type ListConversationDictionarySnippetsErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonConversationsPreviewConversationGenerationRunErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonConversationsPreviewConversationGenerationRunErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonConversationsPreviewConversationGenerationRunErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonConversationsPreviewConversationGenerationRunErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonConversationsPreviewConversationGenerationRunErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonConversationsPreviewConversationGenerationRunErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonConversationsPreviewConversationGenerationRunErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonConversationsPreviewConversationGenerationRunErrorResponse;
+};
+
+export type ListConversationDictionarySnippetsError = ListConversationDictionarySnippetsErrors[keyof ListConversationDictionarySnippetsErrors];
+
+export type ListConversationDictionarySnippetsResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonConversationsListConversationDictionarySnippetsResponse;
+};
+
+export type ListConversationDictionarySnippetsResponse = ListConversationDictionarySnippetsResponses[keyof ListConversationDictionarySnippetsResponses];
+
+export type ApplyConversationDictionarySnippetData = {
+    body: LanguonConversationsApplyConversationDictionarySnippetRequest;
+    path: {
+        conversationId: LanguonWireIdentifier;
+        snippetId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/conversations/{conversationId}/dictionary-snippets/{snippetId}/apply';
+};
+
+export type ApplyConversationDictionarySnippetErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonConversationsPreviewConversationGenerationRunErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonConversationsPreviewConversationGenerationRunErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonConversationsPreviewConversationGenerationRunErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonConversationsPreviewConversationGenerationRunErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonConversationsPreviewConversationGenerationRunErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonConversationsPreviewConversationGenerationRunErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonConversationsPreviewConversationGenerationRunErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonConversationsPreviewConversationGenerationRunErrorResponse;
+};
+
+export type ApplyConversationDictionarySnippetError = ApplyConversationDictionarySnippetErrors[keyof ApplyConversationDictionarySnippetErrors];
+
+export type ApplyConversationDictionarySnippetResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonConversationsApplyConversationDictionarySnippetResponse;
+};
+
+export type ApplyConversationDictionarySnippetResponse = ApplyConversationDictionarySnippetResponses[keyof ApplyConversationDictionarySnippetResponses];
+
+export type DeleteConversationDraftData = {
+    body?: never;
+    path: {
+        conversationId: LanguonWireIdentifier;
+        draftId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/conversations/{conversationId}/drafts/{draftId}';
+};
+
+export type DeleteConversationDraftErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonConversationsConversationErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonConversationsConversationErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonConversationsConversationErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonConversationsConversationErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonConversationsConversationErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonConversationsConversationErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonConversationsConversationErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonConversationsConversationErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonConversationsConversationErrorResponse;
+};
+
+export type DeleteConversationDraftError = DeleteConversationDraftErrors[keyof DeleteConversationDraftErrors];
+
+export type DeleteConversationDraftResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonConversationsDeleteConversationResponse;
+};
+
+export type DeleteConversationDraftResponse = DeleteConversationDraftResponses[keyof DeleteConversationDraftResponses];
+
+export type UpdateConversationDraftData = {
+    body: LanguonConversationsUpdateConversationDraftRequest;
+    path: {
+        conversationId: LanguonWireIdentifier;
+        draftId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/conversations/{conversationId}/drafts/{draftId}';
+};
+
+export type UpdateConversationDraftErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonConversationsConversationErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonConversationsConversationErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonConversationsConversationErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonConversationsConversationErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonConversationsConversationErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonConversationsConversationErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonConversationsConversationErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonConversationsConversationErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonConversationsConversationErrorResponse;
+};
+
+export type UpdateConversationDraftError = UpdateConversationDraftErrors[keyof UpdateConversationDraftErrors];
+
+export type UpdateConversationDraftResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonConversationsUpdateConversationDraftResponse;
+};
+
+export type UpdateConversationDraftResponse = UpdateConversationDraftResponses[keyof UpdateConversationDraftResponses];
+
+export type PublishConversationDraftData = {
+    body: LanguonConversationsPublishConversationDraftRequest;
+    path: {
+        conversationId: LanguonWireIdentifier;
+        draftId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/conversations/{conversationId}/drafts/{draftId}/publish';
+};
+
+export type PublishConversationDraftErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonConversationsConversationErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonConversationsConversationErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonConversationsConversationErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonConversationsConversationErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonConversationsConversationErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonConversationsConversationErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonConversationsConversationErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonConversationsConversationErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonConversationsConversationErrorResponse;
+};
+
+export type PublishConversationDraftError = PublishConversationDraftErrors[keyof PublishConversationDraftErrors];
+
+export type PublishConversationDraftResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonConversationsPublishConversationDraftResponse;
+};
+
+export type PublishConversationDraftResponse = PublishConversationDraftResponses[keyof PublishConversationDraftResponses];
+
+export type GetConversationEventsData = {
+    body?: never;
+    headers?: {
+        'last-event-id'?: LanguonConversationsConversationEventSequence | null;
+    };
+    path: {
+        conversationId: LanguonWireIdentifier;
+    };
+    query?: {
+        after?: LanguonConversationsConversationEventSequence | null;
+    };
+    url: '/conversations/{conversationId}/events';
+};
+
+export type GetConversationEventsErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonConversationsConversationErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonConversationsConversationErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonConversationsConversationErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonConversationsConversationErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonConversationsConversationErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonConversationsConversationErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonConversationsConversationErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonConversationsConversationErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonConversationsConversationErrorResponse;
+};
+
+export type GetConversationEventsError = GetConversationEventsErrors[keyof GetConversationEventsErrors];
+
+export type GetConversationEventsResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: string;
+};
+
+export type GetConversationEventsResponse = GetConversationEventsResponses[keyof GetConversationEventsResponses];
+
+export type ListConversationGenerationRunsData = {
+    body?: never;
+    path: {
+        conversationId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/conversations/{conversationId}/generation-runs';
+};
+
+export type ListConversationGenerationRunsErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonConversationsConversationErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonConversationsConversationErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonConversationsConversationErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonConversationsConversationErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonConversationsConversationErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonConversationsConversationErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonConversationsConversationErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonConversationsConversationErrorResponse;
+};
+
+export type ListConversationGenerationRunsError = ListConversationGenerationRunsErrors[keyof ListConversationGenerationRunsErrors];
+
+export type ListConversationGenerationRunsResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonConversationsListConversationGenerationRunsResponse;
+};
+
+export type ListConversationGenerationRunsResponse = ListConversationGenerationRunsResponses[keyof ListConversationGenerationRunsResponses];
+
+export type GetConversationGenerationRunData = {
+    body?: never;
+    path: {
+        conversationId: LanguonWireIdentifier;
+        runId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/conversations/{conversationId}/generation-runs/{runId}';
+};
+
+export type GetConversationGenerationRunErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonConversationsConversationErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonConversationsConversationErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonConversationsConversationErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonConversationsConversationErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonConversationsConversationErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonConversationsConversationErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonConversationsConversationErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonConversationsConversationErrorResponse;
+};
+
+export type GetConversationGenerationRunError = GetConversationGenerationRunErrors[keyof GetConversationGenerationRunErrors];
+
+export type GetConversationGenerationRunResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonConversationsConversationGenerationRunDetail;
+};
+
+export type GetConversationGenerationRunResponse = GetConversationGenerationRunResponses[keyof GetConversationGenerationRunResponses];
+
+export type ApplyConversationGenerationRevisionData = {
+    body: LanguonConversationsApplyConversationGenerationRevisionRequest;
+    path: {
+        conversationId: LanguonWireIdentifier;
+        runId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/conversations/{conversationId}/generation-runs/{runId}/apply-revision';
+};
+
+export type ApplyConversationGenerationRevisionErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonConversationsConversationErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonConversationsConversationErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonConversationsConversationErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonConversationsConversationErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonConversationsConversationErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonConversationsConversationErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonConversationsConversationErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonConversationsConversationErrorResponse;
+};
+
+export type ApplyConversationGenerationRevisionError = ApplyConversationGenerationRevisionErrors[keyof ApplyConversationGenerationRevisionErrors];
+
+export type ApplyConversationGenerationRevisionResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonConversationsConversationGenerationRunDetail;
+};
+
+export type ApplyConversationGenerationRevisionResponse = ApplyConversationGenerationRevisionResponses[keyof ApplyConversationGenerationRevisionResponses];
+
+export type ContinueConversationGenerationRunData = {
+    body: LanguonConversationsContinueConversationGenerationRunRequest;
+    path: {
+        conversationId: LanguonWireIdentifier;
+        runId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/conversations/{conversationId}/generation-runs/{runId}/continue';
+};
+
+export type ContinueConversationGenerationRunErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonConversationsConversationErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonConversationsConversationErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonConversationsConversationErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonConversationsConversationErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonConversationsConversationErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonConversationsConversationErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonConversationsConversationErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonConversationsConversationErrorResponse;
+};
+
+export type ContinueConversationGenerationRunError = ContinueConversationGenerationRunErrors[keyof ContinueConversationGenerationRunErrors];
+
+export type ContinueConversationGenerationRunResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonConversationsSubmitConversationTurnResponse;
+};
+
+export type ContinueConversationGenerationRunResponse = ContinueConversationGenerationRunResponses[keyof ContinueConversationGenerationRunResponses];
+
+export type DiscardConversationGenerationRunData = {
+    body: LanguonConversationsStopConversationGenerationRunRequest;
+    path: {
+        conversationId: LanguonWireIdentifier;
+        runId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/conversations/{conversationId}/generation-runs/{runId}/discard';
+};
+
+export type DiscardConversationGenerationRunErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonConversationsConversationErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonConversationsConversationErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonConversationsConversationErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonConversationsConversationErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonConversationsConversationErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonConversationsConversationErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonConversationsConversationErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonConversationsConversationErrorResponse;
+};
+
+export type DiscardConversationGenerationRunError = DiscardConversationGenerationRunErrors[keyof DiscardConversationGenerationRunErrors];
+
+export type DiscardConversationGenerationRunResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonConversationsConversationGenerationRunDetail;
+};
+
+export type DiscardConversationGenerationRunResponse = DiscardConversationGenerationRunResponses[keyof DiscardConversationGenerationRunResponses];
+
+export type PreviewConversationGenerationRunData = {
+    body?: never;
+    path: {
+        conversationId: LanguonWireIdentifier;
+        runId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/conversations/{conversationId}/generation-runs/{runId}/preview';
+};
+
+export type PreviewConversationGenerationRunErrors = {
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonConversationsPreviewConversationGenerationRunErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonConversationsPreviewConversationGenerationRunErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonConversationsPreviewConversationGenerationRunErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonConversationsPreviewConversationGenerationRunErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonConversationsPreviewConversationGenerationRunErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonConversationsPreviewConversationGenerationRunErrorResponse;
+};
+
+export type PreviewConversationGenerationRunError = PreviewConversationGenerationRunErrors[keyof PreviewConversationGenerationRunErrors];
+
+export type PreviewConversationGenerationRunResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonConversationsPreviewConversationGenerationRunResponse;
+};
+
+export type PreviewConversationGenerationRunResponse = PreviewConversationGenerationRunResponses[keyof PreviewConversationGenerationRunResponses];
+
+export type ResolveConversationGenerationSourceData = {
+    body: LanguonConversationsResolveConversationGenerationSourceRequest;
+    path: {
+        conversationId: LanguonWireIdentifier;
+        runId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/conversations/{conversationId}/generation-runs/{runId}/resolve-source';
+};
+
+export type ResolveConversationGenerationSourceErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonConversationsConversationErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonConversationsConversationErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonConversationsConversationErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonConversationsConversationErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonConversationsConversationErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonConversationsConversationErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonConversationsConversationErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonConversationsConversationErrorResponse;
+};
+
+export type ResolveConversationGenerationSourceError = ResolveConversationGenerationSourceErrors[keyof ResolveConversationGenerationSourceErrors];
+
+export type ResolveConversationGenerationSourceResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonConversationsConversationGenerationRunDetail;
+};
+
+export type ResolveConversationGenerationSourceResponse = ResolveConversationGenerationSourceResponses[keyof ResolveConversationGenerationSourceResponses];
+
+export type ReviseConversationGenerationRunData = {
+    body: LanguonConversationsReviseConversationGenerationRunRequest;
+    path: {
+        conversationId: LanguonWireIdentifier;
+        runId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/conversations/{conversationId}/generation-runs/{runId}/revise';
+};
+
+export type ReviseConversationGenerationRunErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonConversationsConversationErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonConversationsConversationErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonConversationsConversationErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonConversationsConversationErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonConversationsConversationErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonConversationsConversationErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonConversationsConversationErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonConversationsConversationErrorResponse;
+};
+
+export type ReviseConversationGenerationRunError = ReviseConversationGenerationRunErrors[keyof ReviseConversationGenerationRunErrors];
+
+export type ReviseConversationGenerationRunResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonConversationsSubmitConversationTurnResponse;
+};
+
+export type ReviseConversationGenerationRunResponse = ReviseConversationGenerationRunResponses[keyof ReviseConversationGenerationRunResponses];
+
+export type StopConversationGenerationRunData = {
+    body: LanguonConversationsStopConversationGenerationRunRequest;
+    path: {
+        conversationId: LanguonWireIdentifier;
+        runId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/conversations/{conversationId}/generation-runs/{runId}/stop';
+};
+
+export type StopConversationGenerationRunErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonConversationsConversationErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonConversationsConversationErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonConversationsConversationErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonConversationsConversationErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonConversationsConversationErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonConversationsConversationErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonConversationsConversationErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonConversationsConversationErrorResponse;
+};
+
+export type StopConversationGenerationRunError = StopConversationGenerationRunErrors[keyof StopConversationGenerationRunErrors];
+
+export type StopConversationGenerationRunResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonConversationsConversationGenerationRunDetail;
+};
+
+export type StopConversationGenerationRunResponse = StopConversationGenerationRunResponses[keyof StopConversationGenerationRunResponses];
+
+export type ListConversationReferencesData = {
+    body?: never;
+    path: {
+        conversationId: LanguonWireIdentifier;
+    };
+    query?: {
+        q?: string;
+    };
+    url: '/conversations/{conversationId}/references';
+};
+
+export type ListConversationReferencesErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonConversationsConversationErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonConversationsConversationErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonConversationsConversationErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonConversationsConversationErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonConversationsConversationErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonConversationsConversationErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonConversationsConversationErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonConversationsConversationErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonConversationsConversationErrorResponse;
+};
+
+export type ListConversationReferencesError = ListConversationReferencesErrors[keyof ListConversationReferencesErrors];
+
+export type ListConversationReferencesResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonConversationsListConversationReferencesResponse;
+};
+
+export type ListConversationReferencesResponse = ListConversationReferencesResponses[keyof ListConversationReferencesResponses];
+
+export type GetConversationReferenceData = {
+    body?: never;
+    path: {
+        conversationId: LanguonWireIdentifier;
+        textId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/conversations/{conversationId}/references/{textId}';
+};
+
+export type GetConversationReferenceErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonConversationsConversationErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonConversationsConversationErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonConversationsConversationErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonConversationsConversationErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonConversationsConversationErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonConversationsConversationErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonConversationsConversationErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonConversationsConversationErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonConversationsConversationErrorResponse;
+};
+
+export type GetConversationReferenceError = GetConversationReferenceErrors[keyof GetConversationReferenceErrors];
+
+export type GetConversationReferenceResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonConversationsGetConversationReferenceResponse;
+};
+
+export type GetConversationReferenceResponse = GetConversationReferenceResponses[keyof GetConversationReferenceResponses];
+
+export type SubmitConversationTurnData = {
+    body: LanguonConversationsSubmitConversationTurnRequest;
+    path: {
+        conversationId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/conversations/{conversationId}/turns';
+};
+
+export type SubmitConversationTurnErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonConversationsConversationErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonConversationsConversationErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonConversationsConversationErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonConversationsConversationErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonConversationsConversationErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonConversationsConversationErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonConversationsConversationErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonConversationsConversationErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonConversationsConversationErrorResponse;
+};
+
+export type SubmitConversationTurnError = SubmitConversationTurnErrors[keyof SubmitConversationTurnErrors];
+
+export type SubmitConversationTurnResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonConversationsSubmitConversationTurnResponse;
+};
+
+export type SubmitConversationTurnResponse = SubmitConversationTurnResponses[keyof SubmitConversationTurnResponses];
+
+export type StopConversationTurnData = {
+    body?: never;
+    path: {
+        conversationId: LanguonWireIdentifier;
+        turnId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/conversations/{conversationId}/turns/{turnId}/stop';
+};
+
+export type StopConversationTurnErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonConversationsConversationErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonConversationsConversationErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonConversationsConversationErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonConversationsConversationErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonConversationsConversationErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonConversationsConversationErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonConversationsConversationErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonConversationsConversationErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonConversationsConversationErrorResponse;
+};
+
+export type StopConversationTurnError = StopConversationTurnErrors[keyof StopConversationTurnErrors];
+
+export type StopConversationTurnResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonConversationsSubmitConversationTurnResponse;
+};
+
+export type StopConversationTurnResponse = StopConversationTurnResponses[keyof StopConversationTurnResponses];
+
+export type ListDictionariesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        cursor?: LanguonDictionariesDictionaryCursor;
+        limit?: number;
+        lifecycle?: 'active' | 'archived';
+        search?: string;
+    };
+    url: '/dictionaries';
+};
+
+export type ListDictionariesErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonDictionariesDictionaryErrorResponse;
+};
+
+export type ListDictionariesError = ListDictionariesErrors[keyof ListDictionariesErrors];
+
+export type ListDictionariesResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonDictionariesDictionaryCollection;
+};
+
+export type ListDictionariesResponse = ListDictionariesResponses[keyof ListDictionariesResponses];
+
+export type CreateDictionaryData = {
+    body: LanguonDictionariesCreateDictionaryRequest;
+    headers: {
+        'idempotency-key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/dictionaries';
+};
+
+export type CreateDictionaryErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonDictionariesDictionaryErrorResponse;
+};
+
+export type CreateDictionaryError = CreateDictionaryErrors[keyof CreateDictionaryErrors];
+
+export type CreateDictionaryResponses = {
+    /**
+     * The request has succeeded and a new resource has been created as a result.
+     */
+    201: LanguonDictionariesDictionaryResponse;
+};
+
+export type CreateDictionaryResponse = CreateDictionaryResponses[keyof CreateDictionaryResponses];
+
+export type EnqueueTextSelectionData = {
+    body: LanguonTextsEnqueueTextSelectionRequest;
+    headers?: {
+        'x-languon-share-key'?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/dictionaries/text-selections';
+};
+
+export type EnqueueTextSelectionErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonTextsTextSelectionErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonTextsTextSelectionErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonTextsTextSelectionErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonTextsTextSelectionErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonTextsTextSelectionErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonTextsTextSelectionErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonTextsTextSelectionErrorResponse;
+};
+
+export type EnqueueTextSelectionError = EnqueueTextSelectionErrors[keyof EnqueueTextSelectionErrors];
+
+export type EnqueueTextSelectionResponses = {
+    /**
+     * The request has been accepted for processing, but processing has not yet completed.
+     */
+    202: LanguonTextsTextSelectionJobResponse;
+};
+
+export type EnqueueTextSelectionResponse = EnqueueTextSelectionResponses[keyof EnqueueTextSelectionResponses];
+
+export type GetTextSelectionJobData = {
+    body?: never;
+    path: {
+        jobId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/dictionaries/text-selections/{jobId}';
+};
+
+export type GetTextSelectionJobErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonTextsTextSelectionErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonTextsTextSelectionErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonTextsTextSelectionErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonTextsTextSelectionErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonTextsTextSelectionErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonTextsTextSelectionErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonTextsTextSelectionErrorResponse;
+};
+
+export type GetTextSelectionJobError = GetTextSelectionJobErrors[keyof GetTextSelectionJobErrors];
+
+export type GetTextSelectionJobResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonTextsTextSelectionJobResponse;
+};
+
+export type GetTextSelectionJobResponse = GetTextSelectionJobResponses[keyof GetTextSelectionJobResponses];
+
+export type CancelTextSelectionJobData = {
+    body?: never;
+    path: {
+        jobId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/dictionaries/text-selections/{jobId}/cancel';
+};
+
+export type CancelTextSelectionJobErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonTextsTextSelectionErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonTextsTextSelectionErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonTextsTextSelectionErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonTextsTextSelectionErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonTextsTextSelectionErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonTextsTextSelectionErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonTextsTextSelectionErrorResponse;
+};
+
+export type CancelTextSelectionJobError = CancelTextSelectionJobErrors[keyof CancelTextSelectionJobErrors];
+
+export type CancelTextSelectionJobResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonTextsTextSelectionJobResponse;
+};
+
+export type CancelTextSelectionJobResponse = CancelTextSelectionJobResponses[keyof CancelTextSelectionJobResponses];
+
+export type ReadDictionaryData = {
+    body?: never;
+    path: {
+        dictionaryId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/dictionaries/{dictionaryId}';
+};
+
+export type ReadDictionaryErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonDictionariesDictionaryErrorResponse;
+};
+
+export type ReadDictionaryError = ReadDictionaryErrors[keyof ReadDictionaryErrors];
+
+export type ReadDictionaryResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonDictionariesDictionaryResponse;
+};
+
+export type ReadDictionaryResponse = ReadDictionaryResponses[keyof ReadDictionaryResponses];
+
+export type UpdateDictionaryData = {
+    body: LanguonDictionariesUpdateDictionaryRequest;
+    path: {
+        dictionaryId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/dictionaries/{dictionaryId}';
+};
+
+export type UpdateDictionaryErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonDictionariesDictionaryErrorResponse;
+};
+
+export type UpdateDictionaryError = UpdateDictionaryErrors[keyof UpdateDictionaryErrors];
+
+export type UpdateDictionaryResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonDictionariesDictionaryResponse;
+};
+
+export type UpdateDictionaryResponse = UpdateDictionaryResponses[keyof UpdateDictionaryResponses];
+
+export type ArchiveDictionaryData = {
+    body: LanguonDictionariesDictionaryLifecycleRequest;
+    path: {
+        dictionaryId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/dictionaries/{dictionaryId}/archive';
+};
+
+export type ArchiveDictionaryErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonDictionariesDictionaryErrorResponse;
+};
+
+export type ArchiveDictionaryError = ArchiveDictionaryErrors[keyof ArchiveDictionaryErrors];
+
+export type ArchiveDictionaryResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonDictionariesDictionaryResponse;
+};
+
+export type ArchiveDictionaryResponse = ArchiveDictionaryResponses[keyof ArchiveDictionaryResponses];
+
+export type EnqueueDictionaryPastedTermsData = {
+    body: LanguonDictionariesEnqueueDictionaryPastedTermsRequest;
+    headers: {
+        'idempotency-key': string;
+    };
+    path: {
+        dictionaryId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/dictionaries/{dictionaryId}/batch-generations';
+};
+
+export type EnqueueDictionaryPastedTermsErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonDictionariesDictionaryErrorResponse;
+};
+
+export type EnqueueDictionaryPastedTermsError = EnqueueDictionaryPastedTermsErrors[keyof EnqueueDictionaryPastedTermsErrors];
+
+export type EnqueueDictionaryPastedTermsResponses = {
+    /**
+     * The request has been accepted for processing, but processing has not yet completed.
+     */
+    202: LanguonDictionariesEnqueueDictionaryPastedTermsResponse;
+};
+
+export type EnqueueDictionaryPastedTermsResponse = EnqueueDictionaryPastedTermsResponses[keyof EnqueueDictionaryPastedTermsResponses];
+
+export type EnqueueDictionaryCardAuthoringData = {
+    body: LanguonDictionariesEnqueueDictionaryCardAuthoringRequest;
+    headers: {
+        'idempotency-key': string;
+    };
+    path: {
+        dictionaryId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/dictionaries/{dictionaryId}/card-authoring-generations';
+};
+
+export type EnqueueDictionaryCardAuthoringErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonDictionariesDictionaryErrorResponse;
+};
+
+export type EnqueueDictionaryCardAuthoringError = EnqueueDictionaryCardAuthoringErrors[keyof EnqueueDictionaryCardAuthoringErrors];
+
+export type EnqueueDictionaryCardAuthoringResponses = {
+    /**
+     * The request has been accepted for processing, but processing has not yet completed.
+     */
+    202: LanguonDictionariesCardAuthoringResponse;
+};
+
+export type EnqueueDictionaryCardAuthoringResponse = EnqueueDictionaryCardAuthoringResponses[keyof EnqueueDictionaryCardAuthoringResponses];
+
+export type DeleteDictionaryCardsData = {
+    body: LanguonDictionariesDeleteDictionaryCardsRequest;
+    headers: {
+        'idempotency-key': string;
+    };
+    path: {
+        dictionaryId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/dictionaries/{dictionaryId}/card-deletions';
+};
+
+export type DeleteDictionaryCardsErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonDictionariesDictionaryErrorResponse;
+};
+
+export type DeleteDictionaryCardsError = DeleteDictionaryCardsErrors[keyof DeleteDictionaryCardsErrors];
+
+export type DeleteDictionaryCardsResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonDictionariesDictionaryDeletionReceipt;
+};
+
+export type DeleteDictionaryCardsResponse = DeleteDictionaryCardsResponses[keyof DeleteDictionaryCardsResponses];
+
+export type PreviewDictionaryCardDeletionData = {
+    body?: never;
+    path: {
+        dictionaryId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/dictionaries/{dictionaryId}/card-deletions/preview';
+};
+
+export type PreviewDictionaryCardDeletionErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonDictionariesDictionaryErrorResponse;
+};
+
+export type PreviewDictionaryCardDeletionError = PreviewDictionaryCardDeletionErrors[keyof PreviewDictionaryCardDeletionErrors];
+
+export type PreviewDictionaryCardDeletionResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonDictionariesDictionaryDeletionPreview;
+};
+
+export type PreviewDictionaryCardDeletionResponse = PreviewDictionaryCardDeletionResponses[keyof PreviewDictionaryCardDeletionResponses];
+
+export type ListDictionaryCardsData = {
+    body?: never;
+    path: {
+        dictionaryId: LanguonWireIdentifier;
+    };
+    query?: {
+        cursor?: string;
+        limit?: number;
+        lifecycle?: 'active' | 'archived';
+        search?: string;
+    };
+    url: '/dictionaries/{dictionaryId}/cards';
+};
+
+export type ListDictionaryCardsErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonDictionariesDictionaryErrorResponse;
+};
+
+export type ListDictionaryCardsError = ListDictionaryCardsErrors[keyof ListDictionaryCardsErrors];
+
+export type ListDictionaryCardsResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonDictionariesListDictionaryCardsResponse;
+};
+
+export type ListDictionaryCardsResponse = ListDictionaryCardsResponses[keyof ListDictionaryCardsResponses];
+
+export type CreateDictionaryCardData = {
+    body: LanguonDictionariesCreateDictionaryCardRequest;
+    path: {
+        dictionaryId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/dictionaries/{dictionaryId}/cards';
+};
+
+export type CreateDictionaryCardErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonDictionariesDictionaryErrorResponse;
+};
+
+export type CreateDictionaryCardError = CreateDictionaryCardErrors[keyof CreateDictionaryCardErrors];
+
+export type CreateDictionaryCardResponses = {
+    /**
+     * The request has succeeded and a new resource has been created as a result.
+     */
+    201: LanguonDictionariesDictionaryCardResponse;
+};
+
+export type CreateDictionaryCardResponse = CreateDictionaryCardResponses[keyof CreateDictionaryCardResponses];
+
+export type ReorderDictionaryCardsData = {
+    body: LanguonDictionariesReorderDictionaryCardsRequest;
+    path: {
+        dictionaryId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/dictionaries/{dictionaryId}/cards/reorder';
+};
+
+export type ReorderDictionaryCardsErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonDictionariesDictionaryErrorResponse;
+};
+
+export type ReorderDictionaryCardsError = ReorderDictionaryCardsErrors[keyof ReorderDictionaryCardsErrors];
+
+export type ReorderDictionaryCardsResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonDictionariesReorderDictionaryCardsResponse;
+};
+
+export type ReorderDictionaryCardsResponse = ReorderDictionaryCardsResponses[keyof ReorderDictionaryCardsResponses];
+
+export type ReadDictionaryCardData = {
+    body?: never;
+    path: {
+        dictionaryId: LanguonWireIdentifier;
+        cardId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/dictionaries/{dictionaryId}/cards/{cardId}';
+};
+
+export type ReadDictionaryCardErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonDictionariesDictionaryErrorResponse;
+};
+
+export type ReadDictionaryCardError = ReadDictionaryCardErrors[keyof ReadDictionaryCardErrors];
+
+export type ReadDictionaryCardResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonDictionariesDictionaryCardResponse;
+};
+
+export type ReadDictionaryCardResponse = ReadDictionaryCardResponses[keyof ReadDictionaryCardResponses];
+
+export type UpdateDictionaryCardData = {
+    body: LanguonDictionariesUpdateDictionaryCardRequest;
+    path: {
+        dictionaryId: LanguonWireIdentifier;
+        cardId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/dictionaries/{dictionaryId}/cards/{cardId}';
+};
+
+export type UpdateDictionaryCardErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonDictionariesDictionaryErrorResponse;
+};
+
+export type UpdateDictionaryCardError = UpdateDictionaryCardErrors[keyof UpdateDictionaryCardErrors];
+
+export type UpdateDictionaryCardResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonDictionariesDictionaryCardResponse;
+};
+
+export type UpdateDictionaryCardResponse = UpdateDictionaryCardResponses[keyof UpdateDictionaryCardResponses];
+
+export type ArchiveDictionaryCardData = {
+    body: LanguonDictionariesArchiveDictionaryCardRequest;
+    path: {
+        dictionaryId: LanguonWireIdentifier;
+        cardId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/dictionaries/{dictionaryId}/cards/{cardId}/archive';
+};
+
+export type ArchiveDictionaryCardErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonDictionariesDictionaryErrorResponse;
+};
+
+export type ArchiveDictionaryCardError = ArchiveDictionaryCardErrors[keyof ArchiveDictionaryCardErrors];
+
+export type ArchiveDictionaryCardResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonDictionariesDictionaryCardResponse;
+};
+
+export type ArchiveDictionaryCardResponse = ArchiveDictionaryCardResponses[keyof ArchiveDictionaryCardResponses];
+
+export type EnqueueDictionaryCardAuthoringUpdateData = {
+    body: LanguonDictionariesEnqueueDictionaryCardAuthoringUpdateRequest;
+    headers: {
+        'idempotency-key': string;
+    };
+    path: {
+        dictionaryId: LanguonWireIdentifier;
+        cardId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/dictionaries/{dictionaryId}/cards/{cardId}/card-authoring-generations';
+};
+
+export type EnqueueDictionaryCardAuthoringUpdateErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonDictionariesDictionaryErrorResponse;
+};
+
+export type EnqueueDictionaryCardAuthoringUpdateError = EnqueueDictionaryCardAuthoringUpdateErrors[keyof EnqueueDictionaryCardAuthoringUpdateErrors];
+
+export type EnqueueDictionaryCardAuthoringUpdateResponses = {
+    /**
+     * The request has been accepted for processing, but processing has not yet completed.
+     */
+    202: LanguonDictionariesCardAuthoringResponse;
+};
+
+export type EnqueueDictionaryCardAuthoringUpdateResponse = EnqueueDictionaryCardAuthoringUpdateResponses[keyof EnqueueDictionaryCardAuthoringUpdateResponses];
+
+export type EnqueueDictionaryCardGenerationData = {
+    body: LanguonDictionariesEnqueueDictionaryCardGenerationRequest;
+    headers: {
+        'idempotency-key': string;
+    };
+    path: {
+        dictionaryId: LanguonWireIdentifier;
+        cardId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/dictionaries/{dictionaryId}/cards/{cardId}/generations';
+};
+
+export type EnqueueDictionaryCardGenerationErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonDictionariesDictionaryErrorResponse;
+};
+
+export type EnqueueDictionaryCardGenerationError = EnqueueDictionaryCardGenerationErrors[keyof EnqueueDictionaryCardGenerationErrors];
+
+export type EnqueueDictionaryCardGenerationResponses = {
+    /**
+     * The request has been accepted for processing, but processing has not yet completed.
+     */
+    202: LanguonDictionariesEnqueueDictionaryCardGenerationResponse;
+};
+
+export type EnqueueDictionaryCardGenerationResponse = EnqueueDictionaryCardGenerationResponses[keyof EnqueueDictionaryCardGenerationResponses];
+
+export type ReadLatestDictionaryCardGenerationData = {
+    body?: never;
+    path: {
+        dictionaryId: LanguonWireIdentifier;
+        cardId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/dictionaries/{dictionaryId}/cards/{cardId}/generations/latest';
+};
+
+export type ReadLatestDictionaryCardGenerationErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonDictionariesDictionaryErrorResponse;
+};
+
+export type ReadLatestDictionaryCardGenerationError = ReadLatestDictionaryCardGenerationErrors[keyof ReadLatestDictionaryCardGenerationErrors];
+
+export type ReadLatestDictionaryCardGenerationResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonDictionariesReadLatestDictionaryCardGenerationResponse;
+};
+
+export type ReadLatestDictionaryCardGenerationResponse = ReadLatestDictionaryCardGenerationResponses[keyof ReadLatestDictionaryCardGenerationResponses];
+
+export type RestoreDictionaryCardData = {
+    body: LanguonDictionariesArchiveDictionaryCardRequest;
+    path: {
+        dictionaryId: LanguonWireIdentifier;
+        cardId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/dictionaries/{dictionaryId}/cards/{cardId}/restore';
+};
+
+export type RestoreDictionaryCardErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonDictionariesDictionaryErrorResponse;
+};
+
+export type RestoreDictionaryCardError = RestoreDictionaryCardErrors[keyof RestoreDictionaryCardErrors];
+
+export type RestoreDictionaryCardResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonDictionariesDictionaryCardResponse;
+};
+
+export type RestoreDictionaryCardResponse = RestoreDictionaryCardResponses[keyof RestoreDictionaryCardResponses];
+
+export type CreateDictionaryDocumentUploadData = {
+    body: LanguonDictionariesCreateDocumentUploadRequest;
+    headers: {
+        'idempotency-key': string;
+    };
+    path: {
+        dictionaryId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/dictionaries/{dictionaryId}/document-uploads';
+};
+
+export type CreateDictionaryDocumentUploadErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonDictionariesDictionaryErrorResponse;
+};
+
+export type CreateDictionaryDocumentUploadError = CreateDictionaryDocumentUploadErrors[keyof CreateDictionaryDocumentUploadErrors];
+
+export type CreateDictionaryDocumentUploadResponses = {
+    /**
+     * The request has been accepted for processing, but processing has not yet completed.
+     */
+    202: LanguonDictionariesCreateDocumentUploadResponse;
+};
+
+export type CreateDictionaryDocumentUploadResponse = CreateDictionaryDocumentUploadResponses[keyof CreateDictionaryDocumentUploadResponses];
+
+export type ExportDictionaryData = {
+    body?: never;
+    path: {
+        dictionaryId: LanguonWireIdentifier;
+    };
+    query: {
+        format: 'quizlet-text' | 'quizlet-csv' | 'languon-csv:v1';
+    };
+    url: '/dictionaries/{dictionaryId}/export';
+};
+
+export type ExportDictionaryErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonDictionariesDictionaryErrorResponse;
+};
+
+export type ExportDictionaryError = ExportDictionaryErrors[keyof ExportDictionaryErrors];
+
+export type ExportDictionaryResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonDictionariesDictionaryExportContent;
+};
+
+export type ExportDictionaryResponse = ExportDictionaryResponses[keyof ExportDictionaryResponses];
+
+export type RestoreDictionaryData = {
+    body: LanguonDictionariesDictionaryLifecycleRequest;
+    path: {
+        dictionaryId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/dictionaries/{dictionaryId}/restore';
+};
+
+export type RestoreDictionaryErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonDictionariesDictionaryErrorResponse;
+};
+
+export type RestoreDictionaryError = RestoreDictionaryErrors[keyof RestoreDictionaryErrors];
+
+export type RestoreDictionaryResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonDictionariesDictionaryResponse;
+};
+
+export type RestoreDictionaryResponse = RestoreDictionaryResponses[keyof RestoreDictionaryResponses];
+
+export type RotateDictionaryShareKeyData = {
+    body: LanguonDictionariesRotateDictionaryShareKeyRequest;
+    path: {
+        dictionaryId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/dictionaries/{dictionaryId}/share-key/rotate';
+};
+
+export type RotateDictionaryShareKeyErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonDictionariesDictionaryErrorResponse;
+};
+
+export type RotateDictionaryShareKeyError = RotateDictionaryShareKeyErrors[keyof RotateDictionaryShareKeyErrors];
+
+export type RotateDictionaryShareKeyResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonDictionariesRotateDictionaryShareKeyResponse;
+};
+
+export type RotateDictionaryShareKeyResponse = RotateDictionaryShareKeyResponses[keyof RotateDictionaryShareKeyResponses];
+
+export type DeleteDictionariesData = {
+    body: LanguonDictionariesDeleteDictionariesRequest;
+    headers: {
+        'idempotency-key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/dictionary-deletions';
+};
+
+export type DeleteDictionariesErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonDictionariesDictionaryErrorResponse;
+};
+
+export type DeleteDictionariesError = DeleteDictionariesErrors[keyof DeleteDictionariesErrors];
+
+export type DeleteDictionariesResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonDictionariesDictionaryDeletionReceipt;
+};
+
+export type DeleteDictionariesResponse = DeleteDictionariesResponses[keyof DeleteDictionariesResponses];
+
+export type PreviewDictionaryDeletionData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/dictionary-deletions/preview';
+};
+
+export type PreviewDictionaryDeletionErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonDictionariesDictionaryErrorResponse;
+};
+
+export type PreviewDictionaryDeletionError = PreviewDictionaryDeletionErrors[keyof PreviewDictionaryDeletionErrors];
+
+export type PreviewDictionaryDeletionResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonDictionariesDictionaryDeletionPreview;
+};
+
+export type PreviewDictionaryDeletionResponse = PreviewDictionaryDeletionResponses[keyof PreviewDictionaryDeletionResponses];
+
+export type CompleteDictionaryDocumentUploadData = {
+    body: LanguonDictionariesCompleteDocumentUploadRequest;
+    path: {
+        uploadId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/dictionary-document-uploads/{uploadId}/complete';
+};
+
+export type CompleteDictionaryDocumentUploadErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonDictionariesDictionaryErrorResponse;
+};
+
+export type CompleteDictionaryDocumentUploadError = CompleteDictionaryDocumentUploadErrors[keyof CompleteDictionaryDocumentUploadErrors];
+
+export type CompleteDictionaryDocumentUploadResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonDictionariesCompleteDocumentUploadResponse;
+};
+
+export type CompleteDictionaryDocumentUploadResponse = CompleteDictionaryDocumentUploadResponses[keyof CompleteDictionaryDocumentUploadResponses];
+
+export type ReadDictionaryGenerationCapabilitiesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/dictionary-generation-capabilities';
+};
+
+export type ReadDictionaryGenerationCapabilitiesErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonDictionariesDictionaryErrorResponse;
+};
+
+export type ReadDictionaryGenerationCapabilitiesError = ReadDictionaryGenerationCapabilitiesErrors[keyof ReadDictionaryGenerationCapabilitiesErrors];
+
+export type ReadDictionaryGenerationCapabilitiesResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonDictionariesReadDictionaryGenerationCapabilitiesResponse;
+};
+
+export type ReadDictionaryGenerationCapabilitiesResponse = ReadDictionaryGenerationCapabilitiesResponses[keyof ReadDictionaryGenerationCapabilitiesResponses];
+
+export type ReadDictionaryGenerationJobData = {
+    body?: never;
+    path: {
+        jobId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/dictionary-generation-jobs/{jobId}';
+};
+
+export type ReadDictionaryGenerationJobErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonDictionariesDictionaryErrorResponse;
+};
+
+export type ReadDictionaryGenerationJobError = ReadDictionaryGenerationJobErrors[keyof ReadDictionaryGenerationJobErrors];
+
+export type ReadDictionaryGenerationJobResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonDictionariesReadDictionaryGenerationJobResponse;
+};
+
+export type ReadDictionaryGenerationJobResponse = ReadDictionaryGenerationJobResponses[keyof ReadDictionaryGenerationJobResponses];
+
+export type AcceptDictionaryGenerationJobData = {
+    body: LanguonDictionariesAcceptDictionaryGenerationJobRequest;
+    path: {
+        jobId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/dictionary-generation-jobs/{jobId}/accept';
+};
+
+export type AcceptDictionaryGenerationJobErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonDictionariesDictionaryErrorResponse;
+};
+
+export type AcceptDictionaryGenerationJobError = AcceptDictionaryGenerationJobErrors[keyof AcceptDictionaryGenerationJobErrors];
+
+export type AcceptDictionaryGenerationJobResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonDictionariesAcceptDictionaryGenerationJobResponse;
+};
+
+export type AcceptDictionaryGenerationJobResponse = AcceptDictionaryGenerationJobResponses[keyof AcceptDictionaryGenerationJobResponses];
+
+export type CancelDictionaryGenerationJobData = {
+    body: LanguonDictionariesCancelDictionaryGenerationJobRequest;
+    path: {
+        jobId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/dictionary-generation-jobs/{jobId}/cancel';
+};
+
+export type CancelDictionaryGenerationJobErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonDictionariesDictionaryErrorResponse;
+};
+
+export type CancelDictionaryGenerationJobError = CancelDictionaryGenerationJobErrors[keyof CancelDictionaryGenerationJobErrors];
+
+export type CancelDictionaryGenerationJobResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonDictionariesReadDictionaryGenerationJobResponse;
+};
+
+export type CancelDictionaryGenerationJobResponse = CancelDictionaryGenerationJobResponses[keyof CancelDictionaryGenerationJobResponses];
+
+export type DiscardDictionaryGenerationJobData = {
+    body: LanguonDictionariesCancelDictionaryGenerationJobRequest;
+    path: {
+        jobId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/dictionary-generation-jobs/{jobId}/discard';
+};
+
+export type DiscardDictionaryGenerationJobErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonDictionariesDictionaryErrorResponse;
+};
+
+export type DiscardDictionaryGenerationJobError = DiscardDictionaryGenerationJobErrors[keyof DiscardDictionaryGenerationJobErrors];
+
+export type DiscardDictionaryGenerationJobResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonDictionariesReadDictionaryGenerationJobResponse;
+};
+
+export type DiscardDictionaryGenerationJobResponse = DiscardDictionaryGenerationJobResponses[keyof DiscardDictionaryGenerationJobResponses];
+
+export type RegenerateDictionaryGenerationJobData = {
+    body: LanguonDictionariesEnqueueDictionaryCardGenerationRequest;
+    headers: {
+        'idempotency-key': string;
+    };
+    path: {
+        jobId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/dictionary-generation-jobs/{jobId}/regenerate';
+};
+
+export type RegenerateDictionaryGenerationJobErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonDictionariesDictionaryErrorResponse;
+};
+
+export type RegenerateDictionaryGenerationJobError = RegenerateDictionaryGenerationJobErrors[keyof RegenerateDictionaryGenerationJobErrors];
+
+export type RegenerateDictionaryGenerationJobResponses = {
+    /**
+     * The request has been accepted for processing, but processing has not yet completed.
+     */
+    202: LanguonDictionariesReadDictionaryGenerationJobResponse;
+};
+
+export type RegenerateDictionaryGenerationJobResponse = RegenerateDictionaryGenerationJobResponses[keyof RegenerateDictionaryGenerationJobResponses];
+
+export type RegenerateDictionaryCardAuthoringData = {
+    body: LanguonDictionariesRegenerateDictionaryCardAuthoringRequest;
+    headers: {
+        'idempotency-key': string;
+    };
+    path: {
+        jobId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/dictionary-generation-jobs/{jobId}/regenerate-card-authoring';
+};
+
+export type RegenerateDictionaryCardAuthoringErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonDictionariesDictionaryErrorResponse;
+};
+
+export type RegenerateDictionaryCardAuthoringError = RegenerateDictionaryCardAuthoringErrors[keyof RegenerateDictionaryCardAuthoringErrors];
+
+export type RegenerateDictionaryCardAuthoringResponses = {
+    /**
+     * The request has been accepted for processing, but processing has not yet completed.
+     */
+    202: LanguonDictionariesCardAuthoringResponse;
+};
+
+export type RegenerateDictionaryCardAuthoringResponse = RegenerateDictionaryCardAuthoringResponses[keyof RegenerateDictionaryCardAuthoringResponses];
+
+export type RetryDictionaryDocumentTermsData = {
+    body: LanguonDictionariesRetryDictionaryPastedTermsRequest;
+    headers: {
+        'idempotency-key': string;
+    };
+    path: {
+        jobId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/dictionary-generation-jobs/{jobId}/retry-document-terms';
+};
+
+export type RetryDictionaryDocumentTermsErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonDictionariesDictionaryErrorResponse;
+};
+
+export type RetryDictionaryDocumentTermsError = RetryDictionaryDocumentTermsErrors[keyof RetryDictionaryDocumentTermsErrors];
+
+export type RetryDictionaryDocumentTermsResponses = {
+    /**
+     * The request has been accepted for processing, but processing has not yet completed.
+     */
+    202: LanguonDictionariesEnqueueDictionaryPastedTermsResponse;
+};
+
+export type RetryDictionaryDocumentTermsResponse = RetryDictionaryDocumentTermsResponses[keyof RetryDictionaryDocumentTermsResponses];
+
+export type RetryDictionaryImportPairsData = {
+    body: LanguonDictionariesRetryDictionaryImportPairsRequest;
+    headers: {
+        'idempotency-key': string;
+    };
+    path: {
+        jobId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/dictionary-generation-jobs/{jobId}/retry-import-pairs';
+};
+
+export type RetryDictionaryImportPairsErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonDictionariesDictionaryErrorResponse;
+};
+
+export type RetryDictionaryImportPairsError = RetryDictionaryImportPairsErrors[keyof RetryDictionaryImportPairsErrors];
+
+export type RetryDictionaryImportPairsResponses = {
+    /**
+     * The request has been accepted for processing, but processing has not yet completed.
+     */
+    202: LanguonDictionariesRetryDictionaryImportPairsResponse;
+};
+
+export type RetryDictionaryImportPairsResponse = RetryDictionaryImportPairsResponses[keyof RetryDictionaryImportPairsResponses];
+
+export type RetryDictionaryPastedTermsData = {
+    body: LanguonDictionariesRetryDictionaryPastedTermsRequest;
+    headers: {
+        'idempotency-key': string;
+    };
+    path: {
+        jobId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/dictionary-generation-jobs/{jobId}/retry-pasted-terms';
+};
+
+export type RetryDictionaryPastedTermsErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonDictionariesDictionaryErrorResponse;
+};
+
+export type RetryDictionaryPastedTermsError = RetryDictionaryPastedTermsErrors[keyof RetryDictionaryPastedTermsErrors];
+
+export type RetryDictionaryPastedTermsResponses = {
+    /**
+     * The request has been accepted for processing, but processing has not yet completed.
+     */
+    202: LanguonDictionariesEnqueueDictionaryPastedTermsResponse;
+};
+
+export type RetryDictionaryPastedTermsResponse = RetryDictionaryPastedTermsResponses[keyof RetryDictionaryPastedTermsResponses];
+
+export type ImportDictionaryData = {
+    body: LanguonDictionariesImportDictionaryRequest;
+    headers: {
+        'idempotency-key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/dictionary-imports';
+};
+
+export type ImportDictionaryErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonDictionariesDictionaryErrorResponse;
+};
+
+export type ImportDictionaryError = ImportDictionaryErrors[keyof ImportDictionaryErrors];
+
+export type ImportDictionaryResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonDictionariesImportDictionaryResponse;
+};
+
+export type ImportDictionaryResponse = ImportDictionaryResponses[keyof ImportDictionaryResponses];
+
+export type PreviewDictionaryImportData = {
+    body: LanguonDictionariesPreviewDictionaryImportRequest;
+    path?: never;
+    query?: never;
+    url: '/dictionary-imports/preview';
+};
+
+export type PreviewDictionaryImportErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonDictionariesDictionaryErrorResponse;
+};
+
+export type PreviewDictionaryImportError = PreviewDictionaryImportErrors[keyof PreviewDictionaryImportErrors];
+
+export type PreviewDictionaryImportResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonDictionariesPreviewDictionaryImportResponse;
+};
+
+export type PreviewDictionaryImportResponse = PreviewDictionaryImportResponses[keyof PreviewDictionaryImportResponses];
+
+export type ListKnowledgeNotesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        q?: string;
+        category?: LanguonKnowledgeGetSharedWorkbookResponseWorkbookNotesEntryCategoriesEntry;
+        studiedLanguage?: string;
+        offset?: LanguonKnowledgeListKnowledgeWorkspacesOffset | null;
+        limit?: number;
+    };
+    url: '/knowledge';
+};
+
+export type ListKnowledgeNotesErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeKnowledgeErrorResponse;
+};
+
+export type ListKnowledgeNotesError = ListKnowledgeNotesErrors[keyof ListKnowledgeNotesErrors];
+
+export type ListKnowledgeNotesResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeListKnowledgeNotesResponse;
+};
+
+export type ListKnowledgeNotesResponse = ListKnowledgeNotesResponses[keyof ListKnowledgeNotesResponses];
+
+export type CreateKnowledgeNoteData = {
+    body: LanguonKnowledgeCreateKnowledgeNoteRequest;
+    path?: never;
+    query?: never;
+    url: '/knowledge';
+};
+
+export type CreateKnowledgeNoteErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeKnowledgeErrorResponse;
+};
+
+export type CreateKnowledgeNoteError = CreateKnowledgeNoteErrors[keyof CreateKnowledgeNoteErrors];
+
+export type CreateKnowledgeNoteResponses = {
+    /**
+     * The request has succeeded and a new resource has been created as a result.
+     */
+    201: LanguonKnowledgeGetSharedKnowledgeNoteResponse;
+};
+
+export type CreateKnowledgeNoteResponse = CreateKnowledgeNoteResponses[keyof CreateKnowledgeNoteResponses];
+
+export type CreateKnowledgeDraftData = {
+    body: LanguonKnowledgeCreateKnowledgeDraftRequest;
+    path?: never;
+    query?: never;
+    url: '/knowledge/drafts';
+};
+
+export type CreateKnowledgeDraftErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeKnowledgeErrorResponse;
+};
+
+export type CreateKnowledgeDraftError = CreateKnowledgeDraftErrors[keyof CreateKnowledgeDraftErrors];
+
+export type CreateKnowledgeDraftResponses = {
+    /**
+     * The request has succeeded and a new resource has been created as a result.
+     */
+    201: LanguonKnowledgeKnowledgeWorkspace;
+};
+
+export type CreateKnowledgeDraftResponse = CreateKnowledgeDraftResponses[keyof CreateKnowledgeDraftResponses];
+
+export type CopyTextFromLibraryData = {
+    body: LanguonKnowledgePreviewTextLibraryCopyRequest;
+    headers?: {
+        'x-languon-share-kind'?: 'note' | 'workbook';
+        'x-languon-share-locator'?: string;
+        'x-languon-share-key'?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/knowledge/library/text/copy';
+};
+
+export type CopyTextFromLibraryErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeKnowledgeErrorResponse;
+};
+
+export type CopyTextFromLibraryError = CopyTextFromLibraryErrors[keyof CopyTextFromLibraryErrors];
+
+export type CopyTextFromLibraryResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeCopyTextFromLibraryResponse;
+};
+
+export type CopyTextFromLibraryResponse = CopyTextFromLibraryResponses[keyof CopyTextFromLibraryResponses];
+
+export type PreviewTextLibraryCopyData = {
+    body: LanguonKnowledgePreviewTextLibraryCopyRequest;
+    headers?: {
+        'x-languon-share-kind'?: 'note' | 'workbook';
+        'x-languon-share-locator'?: string;
+        'x-languon-share-key'?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/knowledge/library/text/preview';
+};
+
+export type PreviewTextLibraryCopyErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeKnowledgeErrorResponse;
+};
+
+export type PreviewTextLibraryCopyError = PreviewTextLibraryCopyErrors[keyof PreviewTextLibraryCopyErrors];
+
+export type PreviewTextLibraryCopyResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgePreviewTextLibraryCopyResponse;
+};
+
+export type PreviewTextLibraryCopyResponse = PreviewTextLibraryCopyResponses[keyof PreviewTextLibraryCopyResponses];
+
+export type CopyVocabularyFromLibraryData = {
+    body: LanguonKnowledgePreviewVocabularyLibraryCopyRequest;
+    headers?: {
+        'x-languon-share-kind'?: 'note' | 'workbook';
+        'x-languon-share-locator'?: string;
+        'x-languon-share-key'?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/knowledge/library/vocabulary/copy';
+};
+
+export type CopyVocabularyFromLibraryErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeKnowledgeErrorResponse;
+};
+
+export type CopyVocabularyFromLibraryError = CopyVocabularyFromLibraryErrors[keyof CopyVocabularyFromLibraryErrors];
+
+export type CopyVocabularyFromLibraryResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeCopyVocabularyFromLibraryResponse;
+};
+
+export type CopyVocabularyFromLibraryResponse = CopyVocabularyFromLibraryResponses[keyof CopyVocabularyFromLibraryResponses];
+
+export type PreviewVocabularyLibraryCopyData = {
+    body: LanguonKnowledgePreviewVocabularyLibraryCopyRequest;
+    headers?: {
+        'x-languon-share-kind'?: 'note' | 'workbook';
+        'x-languon-share-locator'?: string;
+        'x-languon-share-key'?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/knowledge/library/vocabulary/preview';
+};
+
+export type PreviewVocabularyLibraryCopyErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeKnowledgeErrorResponse;
+};
+
+export type PreviewVocabularyLibraryCopyError = PreviewVocabularyLibraryCopyErrors[keyof PreviewVocabularyLibraryCopyErrors];
+
+export type PreviewVocabularyLibraryCopyResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgePreviewVocabularyLibraryCopyResponse;
+};
+
+export type PreviewVocabularyLibraryCopyResponse = PreviewVocabularyLibraryCopyResponses[keyof PreviewVocabularyLibraryCopyResponses];
+
+export type CopyKnowledgeBlocksData = {
+    body: LanguonKnowledgeCopyKnowledgeBlocksRequest;
+    path: {
+        noteId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/notes/{noteId}/blocks/copy';
+};
+
+export type CopyKnowledgeBlocksErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeKnowledgeErrorResponse;
+};
+
+export type CopyKnowledgeBlocksError = CopyKnowledgeBlocksErrors[keyof CopyKnowledgeBlocksErrors];
+
+export type CopyKnowledgeBlocksResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeCopyKnowledgeBlocksResponse;
+};
+
+export type CopyKnowledgeBlocksResponse = CopyKnowledgeBlocksResponses[keyof CopyKnowledgeBlocksResponses];
+
+export type UploadKnowledgeMediaData = {
+    body: LanguonKnowledgeKnowledgeMediaBytes;
+    path: {
+        noteId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/notes/{noteId}/media';
+};
+
+export type UploadKnowledgeMediaErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeKnowledgeErrorResponse;
+};
+
+export type UploadKnowledgeMediaError = UploadKnowledgeMediaErrors[keyof UploadKnowledgeMediaErrors];
+
+export type UploadKnowledgeMediaResponses = {
+    /**
+     * The request has succeeded and a new resource has been created as a result.
+     */
+    201: LanguonKnowledgeKnowledgeMediaUpload;
+};
+
+export type UploadKnowledgeMediaResponse = UploadKnowledgeMediaResponses[keyof UploadKnowledgeMediaResponses];
+
+export type SaveKnowledgeMediaFromSpeechData = {
+    body: LanguonKnowledgeSaveKnowledgeMediaFromSpeechRequest;
+    path: {
+        noteId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/notes/{noteId}/media/from-speech';
+};
+
+export type SaveKnowledgeMediaFromSpeechErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeKnowledgeErrorResponse;
+};
+
+export type SaveKnowledgeMediaFromSpeechError = SaveKnowledgeMediaFromSpeechErrors[keyof SaveKnowledgeMediaFromSpeechErrors];
+
+export type SaveKnowledgeMediaFromSpeechResponses = {
+    /**
+     * The request has succeeded and a new resource has been created as a result.
+     */
+    201: LanguonKnowledgeSaveKnowledgeMediaFromSpeechResponse;
+};
+
+export type SaveKnowledgeMediaFromSpeechResponse = SaveKnowledgeMediaFromSpeechResponses[keyof SaveKnowledgeMediaFromSpeechResponses];
+
+export type GetKnowledgeMediaData = {
+    body?: never;
+    path: {
+        noteId: LanguonWireIdentifier;
+        assetId: LanguonWireIdentifier;
+    };
+    query?: {
+        kind?: 'note' | 'workbook';
+        locator?: string;
+    };
+    url: '/knowledge/notes/{noteId}/media/{assetId}';
+};
+
+export type GetKnowledgeMediaErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeKnowledgeErrorResponse;
+};
+
+export type GetKnowledgeMediaError = GetKnowledgeMediaErrors[keyof GetKnowledgeMediaErrors];
+
+export type GetKnowledgeMediaResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeKnowledgeMediaBytes;
+};
+
+export type GetKnowledgeMediaResponse = GetKnowledgeMediaResponses[keyof GetKnowledgeMediaResponses];
+
+export type GetSharedKnowledgeNoteData = {
+    body?: never;
+    path: {
+        locator: string;
+    };
+    query?: never;
+    url: '/knowledge/shared/{locator}';
+};
+
+export type GetSharedKnowledgeNoteErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeKnowledgeErrorResponse;
+};
+
+export type GetSharedKnowledgeNoteError = GetSharedKnowledgeNoteErrors[keyof GetSharedKnowledgeNoteErrors];
+
+export type GetSharedKnowledgeNoteResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeGetSharedKnowledgeNoteResponse;
+};
+
+export type GetSharedKnowledgeNoteResponse = GetSharedKnowledgeNoteResponses[keyof GetSharedKnowledgeNoteResponses];
+
+export type CopySharedKnowledgeNoteData = {
+    body: LanguonKnowledgeCopySharedKnowledgeNoteRequest;
+    path: {
+        locator: string;
+    };
+    query?: never;
+    url: '/knowledge/shared/{locator}/copy';
+};
+
+export type CopySharedKnowledgeNoteErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeKnowledgeErrorResponse;
+};
+
+export type CopySharedKnowledgeNoteError = CopySharedKnowledgeNoteErrors[keyof CopySharedKnowledgeNoteErrors];
+
+export type CopySharedKnowledgeNoteResponses = {
+    /**
+     * The request has succeeded and a new resource has been created as a result.
+     */
+    201: LanguonKnowledgeGetSharedKnowledgeNoteResponse;
+};
+
+export type CopySharedKnowledgeNoteResponse = CopySharedKnowledgeNoteResponses[keyof CopySharedKnowledgeNoteResponses];
+
+export type ListWorkbooksData = {
+    body?: never;
+    path?: never;
+    query?: {
+        cursor?: string;
+        limit?: number;
+    };
+    url: '/knowledge/workbooks';
+};
+
+export type ListWorkbooksErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeKnowledgeErrorResponse;
+};
+
+export type ListWorkbooksError = ListWorkbooksErrors[keyof ListWorkbooksErrors];
+
+export type ListWorkbooksResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeListWorkbooksResponse;
+};
+
+export type ListWorkbooksResponse = ListWorkbooksResponses[keyof ListWorkbooksResponses];
+
+export type CreateWorkbookData = {
+    body: LanguonKnowledgeCreateWorkbookRequest;
+    path?: never;
+    query?: never;
+    url: '/knowledge/workbooks';
+};
+
+export type CreateWorkbookErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeKnowledgeErrorResponse;
+};
+
+export type CreateWorkbookError = CreateWorkbookErrors[keyof CreateWorkbookErrors];
+
+export type CreateWorkbookResponses = {
+    /**
+     * The request has succeeded and a new resource has been created as a result.
+     */
+    201: LanguonKnowledgeCreateWorkbookResponse;
+};
+
+export type CreateWorkbookResponse = CreateWorkbookResponses[keyof CreateWorkbookResponses];
+
+export type GetSharedWorkbookData = {
+    body?: never;
+    path: {
+        locator: string;
+    };
+    query?: never;
+    url: '/knowledge/workbooks/shared/{locator}';
+};
+
+export type GetSharedWorkbookErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeKnowledgeErrorResponse;
+};
+
+export type GetSharedWorkbookError = GetSharedWorkbookErrors[keyof GetSharedWorkbookErrors];
+
+export type GetSharedWorkbookResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeGetSharedWorkbookResponse;
+};
+
+export type GetSharedWorkbookResponse = GetSharedWorkbookResponses[keyof GetSharedWorkbookResponses];
+
+export type CopySharedWorkbookData = {
+    body: LanguonKnowledgeCreateWorkbookRequest;
+    path: {
+        locator: string;
+    };
+    query?: never;
+    url: '/knowledge/workbooks/shared/{locator}/copy';
+};
+
+export type CopySharedWorkbookErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeKnowledgeErrorResponse;
+};
+
+export type CopySharedWorkbookError = CopySharedWorkbookErrors[keyof CopySharedWorkbookErrors];
+
+export type CopySharedWorkbookResponses = {
+    /**
+     * The request has succeeded and a new resource has been created as a result.
+     */
+    201: LanguonKnowledgeCreateWorkbookResponse;
+};
+
+export type CopySharedWorkbookResponse = CopySharedWorkbookResponses[keyof CopySharedWorkbookResponses];
+
+export type DeleteWorkbookData = {
+    body: LanguonKnowledgeDeleteWorkbookRequest;
+    path: {
+        workbookId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/workbooks/{workbookId}';
+};
+
+export type DeleteWorkbookErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeKnowledgeErrorResponse;
+};
+
+export type DeleteWorkbookError = DeleteWorkbookErrors[keyof DeleteWorkbookErrors];
+
+export type DeleteWorkbookResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeDeleteWorkbookResponse;
+};
+
+export type DeleteWorkbookResponse = DeleteWorkbookResponses[keyof DeleteWorkbookResponses];
+
+export type GetWorkbookData = {
+    body?: never;
+    path: {
+        workbookId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/workbooks/{workbookId}';
+};
+
+export type GetWorkbookErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeKnowledgeErrorResponse;
+};
+
+export type GetWorkbookError = GetWorkbookErrors[keyof GetWorkbookErrors];
+
+export type GetWorkbookResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeCreateWorkbookResponse;
+};
+
+export type GetWorkbookResponse = GetWorkbookResponses[keyof GetWorkbookResponses];
+
+export type UpdateWorkbookData = {
+    body: LanguonKnowledgeUpdateWorkbookRequest;
+    path: {
+        workbookId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/workbooks/{workbookId}';
+};
+
+export type UpdateWorkbookErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeKnowledgeErrorResponse;
+};
+
+export type UpdateWorkbookError = UpdateWorkbookErrors[keyof UpdateWorkbookErrors];
+
+export type UpdateWorkbookResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeCreateWorkbookResponse;
+};
+
+export type UpdateWorkbookResponse = UpdateWorkbookResponses[keyof UpdateWorkbookResponses];
+
+export type CopyWorkbookData = {
+    body: LanguonKnowledgeCopyWorkbookRequest;
+    path: {
+        workbookId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/workbooks/{workbookId}/copy';
+};
+
+export type CopyWorkbookErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeKnowledgeErrorResponse;
+};
+
+export type CopyWorkbookError = CopyWorkbookErrors[keyof CopyWorkbookErrors];
+
+export type CopyWorkbookResponses = {
+    /**
+     * The request has succeeded and a new resource has been created as a result.
+     */
+    201: LanguonKnowledgeCreateWorkbookResponse;
+};
+
+export type CopyWorkbookResponse = CopyWorkbookResponses[keyof CopyWorkbookResponses];
+
+export type ReplaceWorkbookNotesData = {
+    body: LanguonKnowledgeReplaceWorkbookNotesRequest;
+    path: {
+        workbookId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/workbooks/{workbookId}/notes';
+};
+
+export type ReplaceWorkbookNotesErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeKnowledgeErrorResponse;
+};
+
+export type ReplaceWorkbookNotesError = ReplaceWorkbookNotesErrors[keyof ReplaceWorkbookNotesErrors];
+
+export type ReplaceWorkbookNotesResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeCreateWorkbookResponse;
+};
+
+export type ReplaceWorkbookNotesResponse = ReplaceWorkbookNotesResponses[keyof ReplaceWorkbookNotesResponses];
+
+export type GetWorkbookProgressData = {
+    body?: never;
+    headers?: {
+        'x-languon-share-kind'?: 'note' | 'workbook';
+        'x-languon-share-locator'?: string;
+        'x-languon-share-key'?: string;
+    };
+    path: {
+        workbookId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/workbooks/{workbookId}/progress';
+};
+
+export type GetWorkbookProgressErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeKnowledgeErrorResponse;
+};
+
+export type GetWorkbookProgressError = GetWorkbookProgressErrors[keyof GetWorkbookProgressErrors];
+
+export type GetWorkbookProgressResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeGetWorkbookProgressResponse;
+};
+
+export type GetWorkbookProgressResponse = GetWorkbookProgressResponses[keyof GetWorkbookProgressResponses];
+
+export type RevokeWorkbookShareData = {
+    body: LanguonKnowledgeDeleteWorkbookRequest;
+    path: {
+        workbookId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/workbooks/{workbookId}/share';
+};
+
+export type RevokeWorkbookShareErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeKnowledgeErrorResponse;
+};
+
+export type RevokeWorkbookShareError = RevokeWorkbookShareErrors[keyof RevokeWorkbookShareErrors];
+
+export type RevokeWorkbookShareResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeRevokeWorkbookShareResponse;
+};
+
+export type RevokeWorkbookShareResponse = RevokeWorkbookShareResponses[keyof RevokeWorkbookShareResponses];
+
+export type IssueWorkbookShareData = {
+    body: LanguonKnowledgeDeleteWorkbookRequest;
+    path: {
+        workbookId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/workbooks/{workbookId}/share';
+};
+
+export type IssueWorkbookShareErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeKnowledgeErrorResponse;
+};
+
+export type IssueWorkbookShareError = IssueWorkbookShareErrors[keyof IssueWorkbookShareErrors];
+
+export type IssueWorkbookShareResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeIssueWorkbookShareResponse;
+};
+
+export type IssueWorkbookShareResponse = IssueWorkbookShareResponses[keyof IssueWorkbookShareResponses];
+
+export type ListKnowledgeWorkspacesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        q?: string;
+        category?: LanguonKnowledgeGetSharedWorkbookResponseWorkbookNotesEntryCategoriesEntry;
+        studiedLanguage?: string;
+        offset?: LanguonKnowledgeListKnowledgeWorkspacesOffset | null;
+        limit?: number;
+    };
+    url: '/knowledge/workspaces';
+};
+
+export type ListKnowledgeWorkspacesErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeKnowledgeErrorResponse;
+};
+
+export type ListKnowledgeWorkspacesError = ListKnowledgeWorkspacesErrors[keyof ListKnowledgeWorkspacesErrors];
+
+export type ListKnowledgeWorkspacesResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeListKnowledgeWorkspacesResponse;
+};
+
+export type ListKnowledgeWorkspacesResponse = ListKnowledgeWorkspacesResponses[keyof ListKnowledgeWorkspacesResponses];
+
+export type DeleteKnowledgeNoteData = {
+    body: LanguonKnowledgeDeleteKnowledgeNoteRequest;
+    path: {
+        noteId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/{noteId}';
+};
+
+export type DeleteKnowledgeNoteErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeKnowledgeErrorResponse;
+};
+
+export type DeleteKnowledgeNoteError = DeleteKnowledgeNoteErrors[keyof DeleteKnowledgeNoteErrors];
+
+export type DeleteKnowledgeNoteResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeDeleteWorkbookResponse;
+};
+
+export type DeleteKnowledgeNoteResponse = DeleteKnowledgeNoteResponses[keyof DeleteKnowledgeNoteResponses];
+
+export type GetKnowledgeNoteData = {
+    body?: never;
+    path: {
+        noteId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/{noteId}';
+};
+
+export type GetKnowledgeNoteErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeKnowledgeErrorResponse;
+};
+
+export type GetKnowledgeNoteError = GetKnowledgeNoteErrors[keyof GetKnowledgeNoteErrors];
+
+export type GetKnowledgeNoteResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeGetSharedKnowledgeNoteResponse;
+};
+
+export type GetKnowledgeNoteResponse = GetKnowledgeNoteResponses[keyof GetKnowledgeNoteResponses];
+
+export type UpdateKnowledgeNoteData = {
+    body: LanguonKnowledgeUpdateKnowledgeNoteRequest;
+    path: {
+        noteId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/{noteId}';
+};
+
+export type UpdateKnowledgeNoteErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeKnowledgeErrorResponse;
+};
+
+export type UpdateKnowledgeNoteError = UpdateKnowledgeNoteErrors[keyof UpdateKnowledgeNoteErrors];
+
+export type UpdateKnowledgeNoteResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeGetSharedKnowledgeNoteResponse;
+};
+
+export type UpdateKnowledgeNoteResponse = UpdateKnowledgeNoteResponses[keyof UpdateKnowledgeNoteResponses];
+
+export type EnqueueKnowledgeBlockFieldActionData = {
+    body: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionRequest;
+    path: {
+        noteId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/{noteId}/block-field-actions';
+};
+
+export type EnqueueKnowledgeBlockFieldActionErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+};
+
+export type EnqueueKnowledgeBlockFieldActionError = EnqueueKnowledgeBlockFieldActionErrors[keyof EnqueueKnowledgeBlockFieldActionErrors];
+
+export type EnqueueKnowledgeBlockFieldActionResponses = {
+    /**
+     * The request has been accepted for processing, but processing has not yet completed.
+     */
+    202: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionResponse;
+};
+
+export type EnqueueKnowledgeBlockFieldActionResponse = EnqueueKnowledgeBlockFieldActionResponses[keyof EnqueueKnowledgeBlockFieldActionResponses];
+
+export type GetKnowledgeBlockFieldJobData = {
+    body?: never;
+    path: {
+        noteId: LanguonWireIdentifier;
+        jobId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/{noteId}/block-field-actions/{jobId}';
+};
+
+export type GetKnowledgeBlockFieldJobErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+};
+
+export type GetKnowledgeBlockFieldJobError = GetKnowledgeBlockFieldJobErrors[keyof GetKnowledgeBlockFieldJobErrors];
+
+export type GetKnowledgeBlockFieldJobResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionResponse;
+};
+
+export type GetKnowledgeBlockFieldJobResponse = GetKnowledgeBlockFieldJobResponses[keyof GetKnowledgeBlockFieldJobResponses];
+
+export type CancelKnowledgeBlockFieldJobData = {
+    body?: never;
+    path: {
+        noteId: LanguonWireIdentifier;
+        jobId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/{noteId}/block-field-actions/{jobId}/cancel';
+};
+
+export type CancelKnowledgeBlockFieldJobErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+};
+
+export type CancelKnowledgeBlockFieldJobError = CancelKnowledgeBlockFieldJobErrors[keyof CancelKnowledgeBlockFieldJobErrors];
+
+export type CancelKnowledgeBlockFieldJobResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionResponse;
+};
+
+export type CancelKnowledgeBlockFieldJobResponse = CancelKnowledgeBlockFieldJobResponses[keyof CancelKnowledgeBlockFieldJobResponses];
+
+export type ListPrivateKnowledgeTranslationsData = {
+    body?: never;
+    path: {
+        noteId: LanguonWireIdentifier;
+        blockId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/{noteId}/blocks/{blockId}/private-translations';
+};
+
+export type ListPrivateKnowledgeTranslationsErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+};
+
+export type ListPrivateKnowledgeTranslationsError = ListPrivateKnowledgeTranslationsErrors[keyof ListPrivateKnowledgeTranslationsErrors];
+
+export type ListPrivateKnowledgeTranslationsResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeListPrivateKnowledgeTranslationsResponse;
+};
+
+export type ListPrivateKnowledgeTranslationsResponse = ListPrivateKnowledgeTranslationsResponses[keyof ListPrivateKnowledgeTranslationsResponses];
+
+export type EnqueuePrivateKnowledgeTranslationData = {
+    body: LanguonKnowledgeEnqueuePrivateKnowledgeTranslationRequest;
+    path: {
+        noteId: LanguonWireIdentifier;
+        blockId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/{noteId}/blocks/{blockId}/private-translations';
+};
+
+export type EnqueuePrivateKnowledgeTranslationErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+};
+
+export type EnqueuePrivateKnowledgeTranslationError = EnqueuePrivateKnowledgeTranslationErrors[keyof EnqueuePrivateKnowledgeTranslationErrors];
+
+export type EnqueuePrivateKnowledgeTranslationResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeEnqueuePrivateKnowledgeTranslationResponse;
+};
+
+export type EnqueuePrivateKnowledgeTranslationResponse = EnqueuePrivateKnowledgeTranslationResponses[keyof EnqueuePrivateKnowledgeTranslationResponses];
+
+export type GetPrivateKnowledgeTranslationJobData = {
+    body?: never;
+    path: {
+        noteId: LanguonWireIdentifier;
+        blockId: LanguonWireIdentifier;
+        jobId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/{noteId}/blocks/{blockId}/private-translations/jobs/{jobId}';
+};
+
+export type GetPrivateKnowledgeTranslationJobErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+};
+
+export type GetPrivateKnowledgeTranslationJobError = GetPrivateKnowledgeTranslationJobErrors[keyof GetPrivateKnowledgeTranslationJobErrors];
+
+export type GetPrivateKnowledgeTranslationJobResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeEnqueuePrivateKnowledgeTranslationResponse;
+};
+
+export type GetPrivateKnowledgeTranslationJobResponse = GetPrivateKnowledgeTranslationJobResponses[keyof GetPrivateKnowledgeTranslationJobResponses];
+
+export type CancelPrivateKnowledgeTranslationJobData = {
+    body?: never;
+    path: {
+        noteId: LanguonWireIdentifier;
+        blockId: LanguonWireIdentifier;
+        jobId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/{noteId}/blocks/{blockId}/private-translations/jobs/{jobId}/cancel';
+};
+
+export type CancelPrivateKnowledgeTranslationJobErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+};
+
+export type CancelPrivateKnowledgeTranslationJobError = CancelPrivateKnowledgeTranslationJobErrors[keyof CancelPrivateKnowledgeTranslationJobErrors];
+
+export type CancelPrivateKnowledgeTranslationJobResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeEnqueuePrivateKnowledgeTranslationResponse;
+};
+
+export type CancelPrivateKnowledgeTranslationJobResponse = CancelPrivateKnowledgeTranslationJobResponses[keyof CancelPrivateKnowledgeTranslationJobResponses];
+
+export type GetKnowledgeLearningData = {
+    body?: never;
+    headers?: {
+        'x-languon-share-kind'?: 'note' | 'workbook';
+        'x-languon-share-locator'?: string;
+        'x-languon-share-key'?: string;
+    };
+    path: {
+        noteId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/{noteId}/learning';
+};
+
+export type GetKnowledgeLearningErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeKnowledgeErrorResponse;
+};
+
+export type GetKnowledgeLearningError = GetKnowledgeLearningErrors[keyof GetKnowledgeLearningErrors];
+
+export type GetKnowledgeLearningResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeGetKnowledgeLearningResponse;
+};
+
+export type GetKnowledgeLearningResponse = GetKnowledgeLearningResponses[keyof GetKnowledgeLearningResponses];
+
+export type SubmitKnowledgeLearningAttemptData = {
+    body: LanguonKnowledgeSubmitKnowledgeLearningAttemptRequest;
+    headers?: {
+        'x-languon-share-kind'?: 'note' | 'workbook';
+        'x-languon-share-locator'?: string;
+        'x-languon-share-key'?: string;
+    };
+    path: {
+        noteId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/{noteId}/learning/attempts';
+};
+
+export type SubmitKnowledgeLearningAttemptErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeKnowledgeErrorResponse;
+};
+
+export type SubmitKnowledgeLearningAttemptError = SubmitKnowledgeLearningAttemptErrors[keyof SubmitKnowledgeLearningAttemptErrors];
+
+export type SubmitKnowledgeLearningAttemptResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeSubmitKnowledgeLearningAttemptResponse;
+};
+
+export type SubmitKnowledgeLearningAttemptResponse = SubmitKnowledgeLearningAttemptResponses[keyof SubmitKnowledgeLearningAttemptResponses];
+
+export type CompleteKnowledgeLearningData = {
+    body: LanguonKnowledgeCompleteKnowledgeLearningRequest;
+    headers?: {
+        'x-languon-share-kind'?: 'note' | 'workbook';
+        'x-languon-share-locator'?: string;
+        'x-languon-share-key'?: string;
+    };
+    path: {
+        noteId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/{noteId}/learning/completion';
+};
+
+export type CompleteKnowledgeLearningErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeKnowledgeErrorResponse;
+};
+
+export type CompleteKnowledgeLearningError = CompleteKnowledgeLearningErrors[keyof CompleteKnowledgeLearningErrors];
+
+export type CompleteKnowledgeLearningResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeCompleteKnowledgeLearningResponse;
+};
+
+export type CompleteKnowledgeLearningResponse = CompleteKnowledgeLearningResponses[keyof CompleteKnowledgeLearningResponses];
+
+export type EnqueueKnowledgeExerciseEvaluationData = {
+    body: LanguonKnowledgeEnqueueKnowledgeExerciseEvaluationRequest;
+    path: {
+        noteId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/{noteId}/learning/evaluations';
+};
+
+export type EnqueueKnowledgeExerciseEvaluationErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+};
+
+export type EnqueueKnowledgeExerciseEvaluationError = EnqueueKnowledgeExerciseEvaluationErrors[keyof EnqueueKnowledgeExerciseEvaluationErrors];
+
+export type EnqueueKnowledgeExerciseEvaluationResponses = {
+    /**
+     * The request has been accepted for processing, but processing has not yet completed.
+     */
+    202: LanguonKnowledgeEnqueueKnowledgeExerciseEvaluationResponse;
+};
+
+export type EnqueueKnowledgeExerciseEvaluationResponse = EnqueueKnowledgeExerciseEvaluationResponses[keyof EnqueueKnowledgeExerciseEvaluationResponses];
+
+export type GetKnowledgeExerciseEvaluationData = {
+    body?: never;
+    path: {
+        noteId: LanguonWireIdentifier;
+        jobId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/{noteId}/learning/evaluations/{jobId}';
+};
+
+export type GetKnowledgeExerciseEvaluationErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+};
+
+export type GetKnowledgeExerciseEvaluationError = GetKnowledgeExerciseEvaluationErrors[keyof GetKnowledgeExerciseEvaluationErrors];
+
+export type GetKnowledgeExerciseEvaluationResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeEnqueueKnowledgeExerciseEvaluationResponse;
+};
+
+export type GetKnowledgeExerciseEvaluationResponse = GetKnowledgeExerciseEvaluationResponses[keyof GetKnowledgeExerciseEvaluationResponses];
+
+export type CancelKnowledgeExerciseEvaluationData = {
+    body?: never;
+    path: {
+        noteId: LanguonWireIdentifier;
+        jobId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/{noteId}/learning/evaluations/{jobId}/cancel';
+};
+
+export type CancelKnowledgeExerciseEvaluationErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeEnqueueKnowledgeBlockFieldActionErrorResponse;
+};
+
+export type CancelKnowledgeExerciseEvaluationError = CancelKnowledgeExerciseEvaluationErrors[keyof CancelKnowledgeExerciseEvaluationErrors];
+
+export type CancelKnowledgeExerciseEvaluationResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeEnqueueKnowledgeExerciseEvaluationResponse;
+};
+
+export type CancelKnowledgeExerciseEvaluationResponse = CancelKnowledgeExerciseEvaluationResponses[keyof CancelKnowledgeExerciseEvaluationResponses];
+
+export type RecordKnowledgeLearningEventData = {
+    body: LanguonKnowledgeRecordKnowledgeLearningEventRequest;
+    headers?: {
+        'x-languon-share-kind'?: 'note' | 'workbook';
+        'x-languon-share-locator'?: string;
+        'x-languon-share-key'?: string;
+    };
+    path: {
+        noteId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/{noteId}/learning/events';
+};
+
+export type RecordKnowledgeLearningEventErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeKnowledgeErrorResponse;
+};
+
+export type RecordKnowledgeLearningEventError = RecordKnowledgeLearningEventErrors[keyof RecordKnowledgeLearningEventErrors];
+
+export type RecordKnowledgeLearningEventResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeRecordKnowledgeLearningEventResponse;
+};
+
+export type RecordKnowledgeLearningEventResponse = RecordKnowledgeLearningEventResponses[keyof RecordKnowledgeLearningEventResponses];
+
+export type ResetKnowledgeLearningData = {
+    body: LanguonKnowledgeResetKnowledgeLearningRequest;
+    headers?: {
+        'x-languon-share-kind'?: 'note' | 'workbook';
+        'x-languon-share-locator'?: string;
+        'x-languon-share-key'?: string;
+    };
+    path: {
+        noteId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/{noteId}/learning/reset';
+};
+
+export type ResetKnowledgeLearningErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeKnowledgeErrorResponse;
+};
+
+export type ResetKnowledgeLearningError = ResetKnowledgeLearningErrors[keyof ResetKnowledgeLearningErrors];
+
+export type ResetKnowledgeLearningResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeResetKnowledgeLearningResponse;
+};
+
+export type ResetKnowledgeLearningResponse = ResetKnowledgeLearningResponses[keyof ResetKnowledgeLearningResponses];
+
+export type ResolveKnowledgeWorkingEditionData = {
+    body: LanguonKnowledgeResolveKnowledgeWorkingEditionRequest;
+    path: {
+        noteId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/{noteId}/resolve-working';
+};
+
+export type ResolveKnowledgeWorkingEditionErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeKnowledgeErrorResponse;
+};
+
+export type ResolveKnowledgeWorkingEditionError = ResolveKnowledgeWorkingEditionErrors[keyof ResolveKnowledgeWorkingEditionErrors];
+
+export type ResolveKnowledgeWorkingEditionResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeKnowledgeWorkspace;
+};
+
+export type ResolveKnowledgeWorkingEditionResponse = ResolveKnowledgeWorkingEditionResponses[keyof ResolveKnowledgeWorkingEditionResponses];
+
+export type RestoreKnowledgeRevisionData = {
+    body: LanguonKnowledgeRestoreKnowledgeRevisionRequest;
+    path: {
+        noteId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/{noteId}/restore';
+};
+
+export type RestoreKnowledgeRevisionErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeKnowledgeErrorResponse;
+};
+
+export type RestoreKnowledgeRevisionError = RestoreKnowledgeRevisionErrors[keyof RestoreKnowledgeRevisionErrors];
+
+export type RestoreKnowledgeRevisionResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeGetSharedKnowledgeNoteResponse;
+};
+
+export type RestoreKnowledgeRevisionResponse = RestoreKnowledgeRevisionResponses[keyof RestoreKnowledgeRevisionResponses];
+
+export type ListKnowledgeRevisionsData = {
+    body?: never;
+    path: {
+        noteId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/{noteId}/revisions';
+};
+
+export type ListKnowledgeRevisionsErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeKnowledgeErrorResponse;
+};
+
+export type ListKnowledgeRevisionsError = ListKnowledgeRevisionsErrors[keyof ListKnowledgeRevisionsErrors];
+
+export type ListKnowledgeRevisionsResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeListKnowledgeRevisionsResponse;
+};
+
+export type ListKnowledgeRevisionsResponse = ListKnowledgeRevisionsResponses[keyof ListKnowledgeRevisionsResponses];
+
+export type SaveKnowledgeNoteData = {
+    body: LanguonKnowledgeSaveKnowledgeNoteRequest;
+    path: {
+        noteId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/{noteId}/save';
+};
+
+export type SaveKnowledgeNoteErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeKnowledgeErrorResponse;
+};
+
+export type SaveKnowledgeNoteError = SaveKnowledgeNoteErrors[keyof SaveKnowledgeNoteErrors];
+
+export type SaveKnowledgeNoteResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeGetSharedKnowledgeNoteResponse;
+};
+
+export type SaveKnowledgeNoteResponse = SaveKnowledgeNoteResponses[keyof SaveKnowledgeNoteResponses];
+
+export type SaveKnowledgeNoteCopyData = {
+    body: LanguonKnowledgeSaveKnowledgeNoteCopyRequest;
+    path: {
+        noteId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/{noteId}/save-copy';
+};
+
+export type SaveKnowledgeNoteCopyErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeKnowledgeErrorResponse;
+};
+
+export type SaveKnowledgeNoteCopyError = SaveKnowledgeNoteCopyErrors[keyof SaveKnowledgeNoteCopyErrors];
+
+export type SaveKnowledgeNoteCopyResponses = {
+    /**
+     * The request has succeeded and a new resource has been created as a result.
+     */
+    201: LanguonKnowledgeGetSharedKnowledgeNoteResponse;
+};
+
+export type SaveKnowledgeNoteCopyResponse = SaveKnowledgeNoteCopyResponses[keyof SaveKnowledgeNoteCopyResponses];
+
+export type RevokeKnowledgeShareData = {
+    body?: never;
+    path: {
+        noteId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/{noteId}/share';
+};
+
+export type RevokeKnowledgeShareErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeKnowledgeErrorResponse;
+};
+
+export type RevokeKnowledgeShareError = RevokeKnowledgeShareErrors[keyof RevokeKnowledgeShareErrors];
+
+export type RevokeKnowledgeShareResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeRevokeWorkbookShareResponse;
+};
+
+export type RevokeKnowledgeShareResponse = RevokeKnowledgeShareResponses[keyof RevokeKnowledgeShareResponses];
+
+export type GetKnowledgeShareData = {
+    body?: never;
+    path: {
+        noteId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/{noteId}/share';
+};
+
+export type GetKnowledgeShareErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeKnowledgeErrorResponse;
+};
+
+export type GetKnowledgeShareError = GetKnowledgeShareErrors[keyof GetKnowledgeShareErrors];
+
+export type GetKnowledgeShareResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeGetKnowledgeShareResponse;
+};
+
+export type GetKnowledgeShareResponse = GetKnowledgeShareResponses[keyof GetKnowledgeShareResponses];
+
+export type IssueKnowledgeShareData = {
+    body?: never;
+    path: {
+        noteId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/{noteId}/share';
+};
+
+export type IssueKnowledgeShareErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeKnowledgeErrorResponse;
+};
+
+export type IssueKnowledgeShareError = IssueKnowledgeShareErrors[keyof IssueKnowledgeShareErrors];
+
+export type IssueKnowledgeShareResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeGetKnowledgeShareResponse;
+};
+
+export type IssueKnowledgeShareResponse = IssueKnowledgeShareResponses[keyof IssueKnowledgeShareResponses];
+
+export type EnqueueKnowledgeTranscriptionData = {
+    body: LanguonKnowledgeEnqueueKnowledgeTranscriptionRequest;
+    path: {
+        noteId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/{noteId}/transcriptions';
+};
+
+export type EnqueueKnowledgeTranscriptionErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+};
+
+export type EnqueueKnowledgeTranscriptionError = EnqueueKnowledgeTranscriptionErrors[keyof EnqueueKnowledgeTranscriptionErrors];
+
+export type EnqueueKnowledgeTranscriptionResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeEnqueueKnowledgeTranscriptionResponse;
+};
+
+export type EnqueueKnowledgeTranscriptionResponse = EnqueueKnowledgeTranscriptionResponses[keyof EnqueueKnowledgeTranscriptionResponses];
+
+export type GetKnowledgeTranscriptionData = {
+    body?: never;
+    path: {
+        noteId: LanguonWireIdentifier;
+        operationId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/{noteId}/transcriptions/{operationId}';
+};
+
+export type GetKnowledgeTranscriptionErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+};
+
+export type GetKnowledgeTranscriptionError = GetKnowledgeTranscriptionErrors[keyof GetKnowledgeTranscriptionErrors];
+
+export type GetKnowledgeTranscriptionResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeEnqueueKnowledgeTranscriptionResponse;
+};
+
+export type GetKnowledgeTranscriptionResponse = GetKnowledgeTranscriptionResponses[keyof GetKnowledgeTranscriptionResponses];
+
+export type CancelKnowledgeTranscriptionData = {
+    body?: never;
+    path: {
+        noteId: LanguonWireIdentifier;
+        operationId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/{noteId}/transcriptions/{operationId}/cancel';
+};
+
+export type CancelKnowledgeTranscriptionErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeListPrivateKnowledgeTranslationsErrorResponse;
+};
+
+export type CancelKnowledgeTranscriptionError = CancelKnowledgeTranscriptionErrors[keyof CancelKnowledgeTranscriptionErrors];
+
+export type CancelKnowledgeTranscriptionResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeEnqueueKnowledgeTranscriptionResponse;
+};
+
+export type CancelKnowledgeTranscriptionResponse = CancelKnowledgeTranscriptionResponses[keyof CancelKnowledgeTranscriptionResponses];
+
+export type SubmitKnowledgeFlashcardAttemptData = {
+    body: LanguonKnowledgeSubmitKnowledgeFlashcardAttemptRequest;
+    headers?: {
+        'x-languon-share-kind'?: 'note' | 'workbook';
+        'x-languon-share-locator'?: string;
+        'x-languon-share-key'?: string;
+    };
+    path: {
+        noteId: LanguonWireIdentifier;
+        blockId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/{noteId}/vocabulary/{blockId}/learning/attempts';
+};
+
+export type SubmitKnowledgeFlashcardAttemptErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+};
+
+export type SubmitKnowledgeFlashcardAttemptError = SubmitKnowledgeFlashcardAttemptErrors[keyof SubmitKnowledgeFlashcardAttemptErrors];
+
+export type SubmitKnowledgeFlashcardAttemptResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeSubmitKnowledgeFlashcardAttemptResponse;
+};
+
+export type SubmitKnowledgeFlashcardAttemptResponse = SubmitKnowledgeFlashcardAttemptResponses[keyof SubmitKnowledgeFlashcardAttemptResponses];
+
+export type UndoKnowledgeFlashcardAttemptData = {
+    body: LanguonKnowledgeCreateKnowledgeDraftRequest;
+    headers?: {
+        'x-languon-share-kind'?: 'note' | 'workbook';
+        'x-languon-share-locator'?: string;
+        'x-languon-share-key'?: string;
+    };
+    path: {
+        noteId: LanguonWireIdentifier;
+        blockId: LanguonWireIdentifier;
+        attemptId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/{noteId}/vocabulary/{blockId}/learning/attempts/{attemptId}/undo';
+};
+
+export type UndoKnowledgeFlashcardAttemptErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+};
+
+export type UndoKnowledgeFlashcardAttemptError = UndoKnowledgeFlashcardAttemptErrors[keyof UndoKnowledgeFlashcardAttemptErrors];
+
+export type UndoKnowledgeFlashcardAttemptResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeUndoKnowledgeFlashcardAttemptResponse;
+};
+
+export type UndoKnowledgeFlashcardAttemptResponse = UndoKnowledgeFlashcardAttemptResponses[keyof UndoKnowledgeFlashcardAttemptResponses];
+
+export type GetKnowledgeFlashcardCapabilitiesData = {
+    body?: never;
+    headers?: {
+        'x-languon-share-kind'?: 'note' | 'workbook';
+        'x-languon-share-locator'?: string;
+        'x-languon-share-key'?: string;
+    };
+    path: {
+        noteId: LanguonWireIdentifier;
+        blockId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/{noteId}/vocabulary/{blockId}/learning/capabilities';
+};
+
+export type GetKnowledgeFlashcardCapabilitiesErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+};
+
+export type GetKnowledgeFlashcardCapabilitiesError = GetKnowledgeFlashcardCapabilitiesErrors[keyof GetKnowledgeFlashcardCapabilitiesErrors];
+
+export type GetKnowledgeFlashcardCapabilitiesResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeGetKnowledgeFlashcardCapabilitiesResponse;
+};
+
+export type GetKnowledgeFlashcardCapabilitiesResponse = GetKnowledgeFlashcardCapabilitiesResponses[keyof GetKnowledgeFlashcardCapabilitiesResponses];
+
+export type ListKnowledgeLearningEntriesData = {
+    body?: never;
+    headers?: {
+        'x-languon-share-kind'?: 'note' | 'workbook';
+        'x-languon-share-locator'?: string;
+        'x-languon-share-key'?: string;
+    };
+    path: {
+        noteId: LanguonWireIdentifier;
+        blockId: LanguonWireIdentifier;
+    };
+    query?: {
+        cursor?: string;
+        search?: string;
+        limit?: number;
+    };
+    url: '/knowledge/{noteId}/vocabulary/{blockId}/learning/entries';
+};
+
+export type ListKnowledgeLearningEntriesErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+};
+
+export type ListKnowledgeLearningEntriesError = ListKnowledgeLearningEntriesErrors[keyof ListKnowledgeLearningEntriesErrors];
+
+export type ListKnowledgeLearningEntriesResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeListKnowledgeLearningEntriesResponse;
+};
+
+export type ListKnowledgeLearningEntriesResponse = ListKnowledgeLearningEntriesResponses[keyof ListKnowledgeLearningEntriesResponses];
+
+export type GetKnowledgeFlashcardItemsData = {
+    body: LanguonKnowledgeGetKnowledgeFlashcardItemsRequest;
+    headers?: {
+        'x-languon-share-kind'?: 'note' | 'workbook';
+        'x-languon-share-locator'?: string;
+        'x-languon-share-key'?: string;
+    };
+    path: {
+        noteId: LanguonWireIdentifier;
+        blockId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/{noteId}/vocabulary/{blockId}/learning/items';
+};
+
+export type GetKnowledgeFlashcardItemsErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+};
+
+export type GetKnowledgeFlashcardItemsError = GetKnowledgeFlashcardItemsErrors[keyof GetKnowledgeFlashcardItemsErrors];
+
+export type GetKnowledgeFlashcardItemsResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeGetKnowledgeFlashcardItemsResponse;
+};
+
+export type GetKnowledgeFlashcardItemsResponse = GetKnowledgeFlashcardItemsResponses[keyof GetKnowledgeFlashcardItemsResponses];
+
+export type GetKnowledgeFlashcardPreferencesData = {
+    body?: never;
+    headers?: {
+        'x-languon-share-kind'?: 'note' | 'workbook';
+        'x-languon-share-locator'?: string;
+        'x-languon-share-key'?: string;
+    };
+    path: {
+        noteId: LanguonWireIdentifier;
+        blockId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/{noteId}/vocabulary/{blockId}/learning/preferences';
+};
+
+export type GetKnowledgeFlashcardPreferencesErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+};
+
+export type GetKnowledgeFlashcardPreferencesError = GetKnowledgeFlashcardPreferencesErrors[keyof GetKnowledgeFlashcardPreferencesErrors];
+
+export type GetKnowledgeFlashcardPreferencesResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeGetKnowledgeFlashcardPreferencesResponse;
+};
+
+export type GetKnowledgeFlashcardPreferencesResponse = GetKnowledgeFlashcardPreferencesResponses[keyof GetKnowledgeFlashcardPreferencesResponses];
+
+export type SaveKnowledgeFlashcardPreferencesData = {
+    body: LanguonKnowledgeSaveKnowledgeFlashcardPreferencesRequest;
+    headers?: {
+        'x-languon-share-kind'?: 'note' | 'workbook';
+        'x-languon-share-locator'?: string;
+        'x-languon-share-key'?: string;
+    };
+    path: {
+        noteId: LanguonWireIdentifier;
+        blockId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/{noteId}/vocabulary/{blockId}/learning/preferences';
+};
+
+export type SaveKnowledgeFlashcardPreferencesErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+};
+
+export type SaveKnowledgeFlashcardPreferencesError = SaveKnowledgeFlashcardPreferencesErrors[keyof SaveKnowledgeFlashcardPreferencesErrors];
+
+export type SaveKnowledgeFlashcardPreferencesResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeGetKnowledgeFlashcardPreferencesResponse;
+};
+
+export type SaveKnowledgeFlashcardPreferencesResponse = SaveKnowledgeFlashcardPreferencesResponses[keyof SaveKnowledgeFlashcardPreferencesResponses];
+
+export type PrepareKnowledgeFlashcardsData = {
+    body: LanguonKnowledgePrepareKnowledgeFlashcardsRequest;
+    headers?: {
+        'x-languon-share-kind'?: 'note' | 'workbook';
+        'x-languon-share-locator'?: string;
+        'x-languon-share-key'?: string;
+    };
+    path: {
+        noteId: LanguonWireIdentifier;
+        blockId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/{noteId}/vocabulary/{blockId}/learning/prepare';
+};
+
+export type PrepareKnowledgeFlashcardsErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+};
+
+export type PrepareKnowledgeFlashcardsError = PrepareKnowledgeFlashcardsErrors[keyof PrepareKnowledgeFlashcardsErrors];
+
+export type PrepareKnowledgeFlashcardsResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgePrepareKnowledgeFlashcardsResponse;
+};
+
+export type PrepareKnowledgeFlashcardsResponse = PrepareKnowledgeFlashcardsResponses[keyof PrepareKnowledgeFlashcardsResponses];
+
+export type GetKnowledgeFlashcardProgressData = {
+    body?: never;
+    headers?: {
+        'x-languon-share-kind'?: 'note' | 'workbook';
+        'x-languon-share-locator'?: string;
+        'x-languon-share-key'?: string;
+    };
+    path: {
+        noteId: LanguonWireIdentifier;
+        blockId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/{noteId}/vocabulary/{blockId}/learning/progress';
+};
+
+export type GetKnowledgeFlashcardProgressErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeListKnowledgeLearningEntriesErrorResponse;
+};
+
+export type GetKnowledgeFlashcardProgressError = GetKnowledgeFlashcardProgressErrors[keyof GetKnowledgeFlashcardProgressErrors];
+
+export type GetKnowledgeFlashcardProgressResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeGetKnowledgeFlashcardProgressResponse;
+};
+
+export type GetKnowledgeFlashcardProgressResponse = GetKnowledgeFlashcardProgressResponses[keyof GetKnowledgeFlashcardProgressResponses];
+
+export type ListKnowledgeSentenceAttemptsData = {
+    body?: never;
+    headers?: {
+        'x-languon-share-kind'?: 'note' | 'workbook';
+        'x-languon-share-locator'?: string;
+        'x-languon-share-key'?: string;
+    };
+    path: {
+        noteId: LanguonWireIdentifier;
+        blockId: LanguonWireIdentifier;
+    };
+    query?: {
+        direction?: 'source-to-target' | 'target-to-source';
+        exerciseId?: LanguonWireIdentifier;
+        cursor?: string;
+        limit?: number;
+    };
+    url: '/knowledge/{noteId}/vocabulary/{blockId}/sentences/attempts';
+};
+
+export type ListKnowledgeSentenceAttemptsErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+};
+
+export type ListKnowledgeSentenceAttemptsError = ListKnowledgeSentenceAttemptsErrors[keyof ListKnowledgeSentenceAttemptsErrors];
+
+export type ListKnowledgeSentenceAttemptsResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeListKnowledgeSentenceAttemptsResponse;
+    /**
+     * The request has been accepted for processing, but processing has not yet completed.
+     */
+    202: LanguonKnowledgeListKnowledgeSentenceAttemptsResponse;
+};
+
+export type ListKnowledgeSentenceAttemptsResponse = ListKnowledgeSentenceAttemptsResponses[keyof ListKnowledgeSentenceAttemptsResponses];
+
+export type GetKnowledgeSentenceCapabilitiesData = {
+    body?: never;
+    headers?: {
+        'x-languon-share-kind'?: 'note' | 'workbook';
+        'x-languon-share-locator'?: string;
+        'x-languon-share-key'?: string;
+    };
+    path: {
+        noteId: LanguonWireIdentifier;
+        blockId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/{noteId}/vocabulary/{blockId}/sentences/capabilities';
+};
+
+export type GetKnowledgeSentenceCapabilitiesErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+};
+
+export type GetKnowledgeSentenceCapabilitiesError = GetKnowledgeSentenceCapabilitiesErrors[keyof GetKnowledgeSentenceCapabilitiesErrors];
+
+export type GetKnowledgeSentenceCapabilitiesResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeGetKnowledgeSentenceCapabilitiesResponse;
+    /**
+     * The request has been accepted for processing, but processing has not yet completed.
+     */
+    202: LanguonKnowledgeGetKnowledgeSentenceCapabilitiesResponse;
+};
+
+export type GetKnowledgeSentenceCapabilitiesResponse = GetKnowledgeSentenceCapabilitiesResponses[keyof GetKnowledgeSentenceCapabilitiesResponses];
+
+export type CheckKnowledgeSentenceExerciseData = {
+    body: LanguonKnowledgeCheckKnowledgeSentenceExerciseRequest;
+    headers?: {
+        'x-languon-share-kind'?: 'note' | 'workbook';
+        'x-languon-share-locator'?: string;
+        'x-languon-share-key'?: string;
+    };
+    path: {
+        noteId: LanguonWireIdentifier;
+        blockId: LanguonWireIdentifier;
+        exerciseId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/{noteId}/vocabulary/{blockId}/sentences/exercises/{exerciseId}/checks';
+};
+
+export type CheckKnowledgeSentenceExerciseErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+};
+
+export type CheckKnowledgeSentenceExerciseError = CheckKnowledgeSentenceExerciseErrors[keyof CheckKnowledgeSentenceExerciseErrors];
+
+export type CheckKnowledgeSentenceExerciseResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeGetKnowledgeNextSentenceExerciseResponse2Job;
+    /**
+     * The request has been accepted for processing, but processing has not yet completed.
+     */
+    202: LanguonKnowledgeGetKnowledgeNextSentenceExerciseResponse2Job;
+};
+
+export type CheckKnowledgeSentenceExerciseResponse = CheckKnowledgeSentenceExerciseResponses[keyof CheckKnowledgeSentenceExerciseResponses];
+
+export type GetKnowledgeSentenceReferenceAnswerData = {
+    body: LanguonKnowledgeGetKnowledgeSentenceReferenceAnswerRequest;
+    headers?: {
+        'x-languon-share-kind'?: 'note' | 'workbook';
+        'x-languon-share-locator'?: string;
+        'x-languon-share-key'?: string;
+    };
+    path: {
+        noteId: LanguonWireIdentifier;
+        blockId: LanguonWireIdentifier;
+        exerciseId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/{noteId}/vocabulary/{blockId}/sentences/exercises/{exerciseId}/reference-answer';
+};
+
+export type GetKnowledgeSentenceReferenceAnswerErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+};
+
+export type GetKnowledgeSentenceReferenceAnswerError = GetKnowledgeSentenceReferenceAnswerErrors[keyof GetKnowledgeSentenceReferenceAnswerErrors];
+
+export type GetKnowledgeSentenceReferenceAnswerResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeGetKnowledgeSentenceReferenceAnswerResponse;
+    /**
+     * The request has been accepted for processing, but processing has not yet completed.
+     */
+    202: LanguonKnowledgeGetKnowledgeSentenceReferenceAnswerResponse;
+};
+
+export type GetKnowledgeSentenceReferenceAnswerResponse = GetKnowledgeSentenceReferenceAnswerResponses[keyof GetKnowledgeSentenceReferenceAnswerResponses];
+
+export type GetKnowledgeSentenceJobData = {
+    body?: never;
+    headers?: {
+        'x-languon-share-kind'?: 'note' | 'workbook';
+        'x-languon-share-locator'?: string;
+        'x-languon-share-key'?: string;
+    };
+    path: {
+        noteId: LanguonWireIdentifier;
+        blockId: LanguonWireIdentifier;
+        jobId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/{noteId}/vocabulary/{blockId}/sentences/jobs/{jobId}';
+};
+
+export type GetKnowledgeSentenceJobErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+};
+
+export type GetKnowledgeSentenceJobError = GetKnowledgeSentenceJobErrors[keyof GetKnowledgeSentenceJobErrors];
+
+export type GetKnowledgeSentenceJobResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeGetKnowledgeNextSentenceExerciseResponse2Job;
+    /**
+     * The request has been accepted for processing, but processing has not yet completed.
+     */
+    202: LanguonKnowledgeGetKnowledgeNextSentenceExerciseResponse2Job;
+};
+
+export type GetKnowledgeSentenceJobResponse = GetKnowledgeSentenceJobResponses[keyof GetKnowledgeSentenceJobResponses];
+
+export type CancelKnowledgeSentenceJobData = {
+    body?: never;
+    headers?: {
+        'x-languon-share-kind'?: 'note' | 'workbook';
+        'x-languon-share-locator'?: string;
+        'x-languon-share-key'?: string;
+    };
+    path: {
+        noteId: LanguonWireIdentifier;
+        blockId: LanguonWireIdentifier;
+        jobId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/{noteId}/vocabulary/{blockId}/sentences/jobs/{jobId}/cancel';
+};
+
+export type CancelKnowledgeSentenceJobErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+};
+
+export type CancelKnowledgeSentenceJobError = CancelKnowledgeSentenceJobErrors[keyof CancelKnowledgeSentenceJobErrors];
+
+export type CancelKnowledgeSentenceJobResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeGetKnowledgeNextSentenceExerciseResponse2Job;
+    /**
+     * The request has been accepted for processing, but processing has not yet completed.
+     */
+    202: LanguonKnowledgeGetKnowledgeNextSentenceExerciseResponse2Job;
+};
+
+export type CancelKnowledgeSentenceJobResponse = CancelKnowledgeSentenceJobResponses[keyof CancelKnowledgeSentenceJobResponses];
+
+export type GetKnowledgeNextSentenceExerciseData = {
+    body: LanguonKnowledgeGetKnowledgeNextSentenceExerciseRequest;
+    headers?: {
+        'x-languon-share-kind'?: 'note' | 'workbook';
+        'x-languon-share-locator'?: string;
+        'x-languon-share-key'?: string;
+    };
+    path: {
+        noteId: LanguonWireIdentifier;
+        blockId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/{noteId}/vocabulary/{blockId}/sentences/next';
+};
+
+export type GetKnowledgeNextSentenceExerciseErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+};
+
+export type GetKnowledgeNextSentenceExerciseError = GetKnowledgeNextSentenceExerciseErrors[keyof GetKnowledgeNextSentenceExerciseErrors];
+
+export type GetKnowledgeNextSentenceExerciseResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeGetKnowledgeNextSentenceExerciseResponse;
+    /**
+     * The request has been accepted for processing, but processing has not yet completed.
+     */
+    202: LanguonKnowledgeGetKnowledgeNextSentenceExerciseResponse;
+};
+
+export type GetKnowledgeNextSentenceExerciseResponse = GetKnowledgeNextSentenceExerciseResponses[keyof GetKnowledgeNextSentenceExerciseResponses];
+
+export type PrepareKnowledgeSentencePracticeData = {
+    body: LanguonKnowledgePrepareKnowledgeSentencePracticeRequest;
+    headers?: {
+        'x-languon-share-kind'?: 'note' | 'workbook';
+        'x-languon-share-locator'?: string;
+        'x-languon-share-key'?: string;
+    };
+    path: {
+        noteId: LanguonWireIdentifier;
+        blockId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/{noteId}/vocabulary/{blockId}/sentences/prepare';
+};
+
+export type PrepareKnowledgeSentencePracticeErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+};
+
+export type PrepareKnowledgeSentencePracticeError = PrepareKnowledgeSentencePracticeErrors[keyof PrepareKnowledgeSentencePracticeErrors];
+
+export type PrepareKnowledgeSentencePracticeResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgePrepareKnowledgeSentencePracticeResponse;
+    /**
+     * The request has been accepted for processing, but processing has not yet completed.
+     */
+    202: LanguonKnowledgePrepareKnowledgeSentencePracticeResponse;
+};
+
+export type PrepareKnowledgeSentencePracticeResponse = PrepareKnowledgeSentencePracticeResponses[keyof PrepareKnowledgeSentencePracticeResponses];
+
+export type GetKnowledgeSentenceProgressData = {
+    body?: never;
+    headers?: {
+        'x-languon-share-kind'?: 'note' | 'workbook';
+        'x-languon-share-locator'?: string;
+        'x-languon-share-key'?: string;
+    };
+    path: {
+        noteId: LanguonWireIdentifier;
+        blockId: LanguonWireIdentifier;
+    };
+    query: {
+        direction: 'source-to-target' | 'target-to-source';
+    };
+    url: '/knowledge/{noteId}/vocabulary/{blockId}/sentences/progress';
+};
+
+export type GetKnowledgeSentenceProgressErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+};
+
+export type GetKnowledgeSentenceProgressError = GetKnowledgeSentenceProgressErrors[keyof GetKnowledgeSentenceProgressErrors];
+
+export type GetKnowledgeSentenceProgressResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeGetKnowledgeSentenceProgressResponse;
+    /**
+     * The request has been accepted for processing, but processing has not yet completed.
+     */
+    202: LanguonKnowledgeGetKnowledgeSentenceProgressResponse;
+};
+
+export type GetKnowledgeSentenceProgressResponse = GetKnowledgeSentenceProgressResponses[keyof GetKnowledgeSentenceProgressResponses];
+
+export type ListKnowledgeSentenceReviewsData = {
+    body?: never;
+    headers?: {
+        'x-languon-share-kind'?: 'note' | 'workbook';
+        'x-languon-share-locator'?: string;
+        'x-languon-share-key'?: string;
+    };
+    path: {
+        noteId: LanguonWireIdentifier;
+        blockId: LanguonWireIdentifier;
+    };
+    query?: {
+        direction?: 'source-to-target' | 'target-to-source';
+        exerciseId?: LanguonWireIdentifier;
+        cursor?: string;
+        limit?: number;
+    };
+    url: '/knowledge/{noteId}/vocabulary/{blockId}/sentences/reviews';
+};
+
+export type ListKnowledgeSentenceReviewsErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgePrepareKnowledgeSentencePracticeErrorResponse;
+};
+
+export type ListKnowledgeSentenceReviewsError = ListKnowledgeSentenceReviewsErrors[keyof ListKnowledgeSentenceReviewsErrors];
+
+export type ListKnowledgeSentenceReviewsResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeListKnowledgeSentenceReviewsResponse;
+    /**
+     * The request has been accepted for processing, but processing has not yet completed.
+     */
+    202: LanguonKnowledgeListKnowledgeSentenceReviewsResponse;
+};
+
+export type ListKnowledgeSentenceReviewsResponse = ListKnowledgeSentenceReviewsResponses[keyof ListKnowledgeSentenceReviewsResponses];
+
+export type UpdateKnowledgeWorkingEditionData = {
+    body: LanguonKnowledgeUpdateKnowledgeWorkingEditionRequest;
+    path: {
+        noteId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/{noteId}/working';
+};
+
+export type UpdateKnowledgeWorkingEditionErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeKnowledgeErrorResponse;
+};
+
+export type UpdateKnowledgeWorkingEditionError = UpdateKnowledgeWorkingEditionErrors[keyof UpdateKnowledgeWorkingEditionErrors];
+
+export type UpdateKnowledgeWorkingEditionResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeUpdateKnowledgeWorkingEditionResponse;
+};
+
+export type UpdateKnowledgeWorkingEditionResponse = UpdateKnowledgeWorkingEditionResponses[keyof UpdateKnowledgeWorkingEditionResponses];
+
+export type GetKnowledgeWorkspaceData = {
+    body?: never;
+    path: {
+        noteId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/knowledge/{noteId}/workspace';
+};
+
+export type GetKnowledgeWorkspaceErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonKnowledgeKnowledgeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonKnowledgeKnowledgeErrorResponse;
+};
+
+export type GetKnowledgeWorkspaceError = GetKnowledgeWorkspaceErrors[keyof GetKnowledgeWorkspaceErrors];
+
+export type GetKnowledgeWorkspaceResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonKnowledgeKnowledgeWorkspace;
+};
+
+export type GetKnowledgeWorkspaceResponse = GetKnowledgeWorkspaceResponses[keyof GetKnowledgeWorkspaceResponses];
+
+export type ListLanguagesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/languages';
+};
+
+export type ListLanguagesErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonDictionariesDictionaryErrorResponse;
+};
+
+export type ListLanguagesError = ListLanguagesErrors[keyof ListLanguagesErrors];
+
+export type ListLanguagesResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonDictionariesLanguageCatalog;
+};
+
+export type ListLanguagesResponse = ListLanguagesResponses[keyof ListLanguagesResponses];
+
+export type DeleteLearnerPortraitData = {
+    body: LanguonLearnerPortraitsDeleteLearnerPortraitRequest;
+    path?: never;
+    query?: never;
+    url: '/learner-portrait';
+};
+
+export type DeleteLearnerPortraitErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Client error
+     */
+    422: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+};
+
+export type DeleteLearnerPortraitError = DeleteLearnerPortraitErrors[keyof DeleteLearnerPortraitErrors];
+
+export type DeleteLearnerPortraitResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearnerPortraitsPortraitState;
+};
+
+export type DeleteLearnerPortraitResponse = DeleteLearnerPortraitResponses[keyof DeleteLearnerPortraitResponses];
+
+export type ReadLearnerPortraitData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/learner-portrait';
+};
+
+export type ReadLearnerPortraitErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Client error
+     */
+    422: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+};
+
+export type ReadLearnerPortraitError = ReadLearnerPortraitErrors[keyof ReadLearnerPortraitErrors];
+
+export type ReadLearnerPortraitResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearnerPortraitsPortraitState;
+};
+
+export type ReadLearnerPortraitResponse = ReadLearnerPortraitResponses[keyof ReadLearnerPortraitResponses];
+
+export type ApprovePortraitData = {
+    body: LanguonLearnerPortraitsApprovePortraitRequest;
+    path?: never;
+    query?: never;
+    url: '/learner-portrait/approve';
+};
+
+export type ApprovePortraitErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Client error
+     */
+    422: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+};
+
+export type ApprovePortraitError = ApprovePortraitErrors[keyof ApprovePortraitErrors];
+
+export type ApprovePortraitResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearnerPortraitsPortraitState;
+};
+
+export type ApprovePortraitResponse = ApprovePortraitResponses[keyof ApprovePortraitResponses];
+
+export type SavePortraitDraftData = {
+    body: LanguonLearnerPortraitsSavePortraitDraftRequest;
+    path?: never;
+    query?: never;
+    url: '/learner-portrait/draft';
+};
+
+export type SavePortraitDraftErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Client error
+     */
+    422: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+};
+
+export type SavePortraitDraftError = SavePortraitDraftErrors[keyof SavePortraitDraftErrors];
+
+export type SavePortraitDraftResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearnerPortraitsPortraitState;
+};
+
+export type SavePortraitDraftResponse = SavePortraitDraftResponses[keyof SavePortraitDraftResponses];
+
+export type StartPortraitInterviewData = {
+    body: LanguonLearnerPortraitsStartPortraitInterviewRequest;
+    path?: never;
+    query?: never;
+    url: '/learner-portrait/interview';
+};
+
+export type StartPortraitInterviewErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Client error
+     */
+    422: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+};
+
+export type StartPortraitInterviewError = StartPortraitInterviewErrors[keyof StartPortraitInterviewErrors];
+
+export type StartPortraitInterviewResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearnerPortraitsStartPortraitInterviewResponse;
+};
+
+export type StartPortraitInterviewResponse = StartPortraitInterviewResponses[keyof StartPortraitInterviewResponses];
+
+export type DiscardPortraitInterviewData = {
+    body: LanguonLearnerPortraitsDiscardPortraitInterviewRequest;
+    path?: never;
+    query?: never;
+    url: '/learner-portrait/interview/discard';
+};
+
+export type DiscardPortraitInterviewErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Client error
+     */
+    422: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+};
+
+export type DiscardPortraitInterviewError = DiscardPortraitInterviewErrors[keyof DiscardPortraitInterviewErrors];
+
+export type DiscardPortraitInterviewResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearnerPortraitsPortraitState;
+};
+
+export type DiscardPortraitInterviewResponse = DiscardPortraitInterviewResponses[keyof DiscardPortraitInterviewResponses];
+
+export type SetPortraitInterviewLocaleData = {
+    body: LanguonLearnerPortraitsSetPortraitInterviewLocaleRequest;
+    path?: never;
+    query?: never;
+    url: '/learner-portrait/interview/locale';
+};
+
+export type SetPortraitInterviewLocaleErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Client error
+     */
+    422: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+};
+
+export type SetPortraitInterviewLocaleError = SetPortraitInterviewLocaleErrors[keyof SetPortraitInterviewLocaleErrors];
+
+export type SetPortraitInterviewLocaleResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearnerPortraitsSetPortraitInterviewLocaleResponse;
+};
+
+export type SetPortraitInterviewLocaleResponse = SetPortraitInterviewLocaleResponses[keyof SetPortraitInterviewLocaleResponses];
+
+export type SubmitPortraitInterviewData = {
+    body: LanguonLearnerPortraitsSubmitPortraitInterviewRequest;
+    path?: never;
+    query?: never;
+    url: '/learner-portrait/interview/responses';
+};
+
+export type SubmitPortraitInterviewErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Client error
+     */
+    422: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+};
+
+export type SubmitPortraitInterviewError = SubmitPortraitInterviewErrors[keyof SubmitPortraitInterviewErrors];
+
+export type SubmitPortraitInterviewResponses = {
+    /**
+     * The request has been accepted for processing, but processing has not yet completed.
+     */
+    202: LanguonLearnerPortraitsPortraitInterviewOperation;
+};
+
+export type SubmitPortraitInterviewResponse = SubmitPortraitInterviewResponses[keyof SubmitPortraitInterviewResponses];
+
+export type ReadPortraitInterviewOperationData = {
+    body?: never;
+    path: {
+        operationId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/learner-portrait/interview/responses/{operationId}';
+};
+
+export type ReadPortraitInterviewOperationErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Client error
+     */
+    422: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+};
+
+export type ReadPortraitInterviewOperationError = ReadPortraitInterviewOperationErrors[keyof ReadPortraitInterviewOperationErrors];
+
+export type ReadPortraitInterviewOperationResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearnerPortraitsPortraitInterviewOperation;
+};
+
+export type ReadPortraitInterviewOperationResponse = ReadPortraitInterviewOperationResponses[keyof ReadPortraitInterviewOperationResponses];
+
+export type StopPortraitInterviewOperationData = {
+    body?: never;
+    path: {
+        operationId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/learner-portrait/interview/responses/{operationId}/stop';
+};
+
+export type StopPortraitInterviewOperationErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Client error
+     */
+    422: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+};
+
+export type StopPortraitInterviewOperationError = StopPortraitInterviewOperationErrors[keyof StopPortraitInterviewOperationErrors];
+
+export type StopPortraitInterviewOperationResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearnerPortraitsPortraitInterviewOperation;
+};
+
+export type StopPortraitInterviewOperationResponse = StopPortraitInterviewOperationResponses[keyof StopPortraitInterviewOperationResponses];
+
+export type ReadPortraitInterviewStatusData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/learner-portrait/interview/status';
+};
+
+export type ReadPortraitInterviewStatusErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Client error
+     */
+    422: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+};
+
+export type ReadPortraitInterviewStatusError = ReadPortraitInterviewStatusErrors[keyof ReadPortraitInterviewStatusErrors];
+
+export type ReadPortraitInterviewStatusResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearnerPortraitsReadPortraitInterviewStatusResponse;
+};
+
+export type ReadPortraitInterviewStatusResponse = ReadPortraitInterviewStatusResponses[keyof ReadPortraitInterviewStatusResponses];
+
+export type SetPortraitUseData = {
+    body: LanguonLearnerPortraitsSetPortraitUseRequest;
+    path?: never;
+    query?: never;
+    url: '/learner-portrait/use';
+};
+
+export type SetPortraitUseErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Client error
+     */
+    422: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearnerPortraitsPortraitHttpErrorResponse;
+};
+
+export type SetPortraitUseError = SetPortraitUseErrors[keyof SetPortraitUseErrors];
+
+export type SetPortraitUseResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearnerPortraitsPortraitState;
+};
+
+export type SetPortraitUseResponse = SetPortraitUseResponses[keyof SetPortraitUseResponses];
+
+export type GetLearningCapabilitiesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/learning/capabilities';
+};
+
+export type GetLearningCapabilitiesErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearningLearningErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearningLearningErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearningLearningErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearningLearningErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearningLearningErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearningLearningErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearningLearningErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearningLearningErrorResponse;
+};
+
+export type GetLearningCapabilitiesError = GetLearningCapabilitiesErrors[keyof GetLearningCapabilitiesErrors];
+
+export type GetLearningCapabilitiesResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearningGetLearningCapabilitiesResponse;
+};
+
+export type GetLearningCapabilitiesResponse = GetLearningCapabilitiesResponses[keyof GetLearningCapabilitiesResponses];
+
+export type ListOwnerLearningEntriesData = {
+    body?: never;
+    path: {
+        dictionaryId: LanguonWireIdentifier;
+    };
+    query?: {
+        cursor?: string;
+        search?: string;
+        limit?: number;
+    };
+    url: '/learning/dictionaries/{dictionaryId}/entries';
+};
+
+export type ListOwnerLearningEntriesErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearningLearningErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearningLearningErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearningLearningErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearningLearningErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearningLearningErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearningLearningErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearningLearningErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearningLearningErrorResponse;
+};
+
+export type ListOwnerLearningEntriesError = ListOwnerLearningEntriesErrors[keyof ListOwnerLearningEntriesErrors];
+
+export type ListOwnerLearningEntriesResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearningListOwnerLearningEntriesResponse;
+};
+
+export type ListOwnerLearningEntriesResponse = ListOwnerLearningEntriesResponses[keyof ListOwnerLearningEntriesResponses];
+
+export type SubmitOwnerFlashcardAttemptData = {
+    body: LanguonLearningSubmitOwnerFlashcardAttemptRequest;
+    path: {
+        dictionaryId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/learning/dictionaries/{dictionaryId}/flashcards/attempts';
+};
+
+export type SubmitOwnerFlashcardAttemptErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearningLearningErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearningLearningErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearningLearningErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearningLearningErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearningLearningErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearningLearningErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearningLearningErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearningLearningErrorResponse;
+};
+
+export type SubmitOwnerFlashcardAttemptError = SubmitOwnerFlashcardAttemptErrors[keyof SubmitOwnerFlashcardAttemptErrors];
+
+export type SubmitOwnerFlashcardAttemptResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearningSubmitOwnerFlashcardAttemptResponse;
+};
+
+export type SubmitOwnerFlashcardAttemptResponse = SubmitOwnerFlashcardAttemptResponses[keyof SubmitOwnerFlashcardAttemptResponses];
+
+export type UndoOwnerFlashcardAttemptData = {
+    body: LanguonLearningUndoOwnerFlashcardAttemptRequest;
+    path: {
+        dictionaryId: LanguonWireIdentifier;
+        attemptId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/learning/dictionaries/{dictionaryId}/flashcards/attempts/{attemptId}/undo';
+};
+
+export type UndoOwnerFlashcardAttemptErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearningLearningErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearningLearningErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearningLearningErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearningLearningErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearningLearningErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearningLearningErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearningLearningErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearningLearningErrorResponse;
+};
+
+export type UndoOwnerFlashcardAttemptError = UndoOwnerFlashcardAttemptErrors[keyof UndoOwnerFlashcardAttemptErrors];
+
+export type UndoOwnerFlashcardAttemptResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearningUndoOwnerFlashcardAttemptResponse;
+};
+
+export type UndoOwnerFlashcardAttemptResponse = UndoOwnerFlashcardAttemptResponses[keyof UndoOwnerFlashcardAttemptResponses];
+
+export type GetOwnerFlashcardItemsData = {
+    body: LanguonLearningGetOwnerFlashcardItemsRequest;
+    path: {
+        dictionaryId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/learning/dictionaries/{dictionaryId}/flashcards/items';
+};
+
+export type GetOwnerFlashcardItemsErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearningLearningErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearningLearningErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearningLearningErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearningLearningErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearningLearningErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearningLearningErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearningLearningErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearningLearningErrorResponse;
+};
+
+export type GetOwnerFlashcardItemsError = GetOwnerFlashcardItemsErrors[keyof GetOwnerFlashcardItemsErrors];
+
+export type GetOwnerFlashcardItemsResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearningGetOwnerFlashcardItemsResponse;
+};
+
+export type GetOwnerFlashcardItemsResponse = GetOwnerFlashcardItemsResponses[keyof GetOwnerFlashcardItemsResponses];
+
+export type GetOwnerFlashcardPreferencesData = {
+    body?: never;
+    path: {
+        dictionaryId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/learning/dictionaries/{dictionaryId}/flashcards/preferences';
+};
+
+export type GetOwnerFlashcardPreferencesErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearningLearningErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearningLearningErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearningLearningErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearningLearningErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearningLearningErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearningLearningErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearningLearningErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearningLearningErrorResponse;
+};
+
+export type GetOwnerFlashcardPreferencesError = GetOwnerFlashcardPreferencesErrors[keyof GetOwnerFlashcardPreferencesErrors];
+
+export type GetOwnerFlashcardPreferencesResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearningGetOwnerFlashcardPreferencesResponse;
+};
+
+export type GetOwnerFlashcardPreferencesResponse = GetOwnerFlashcardPreferencesResponses[keyof GetOwnerFlashcardPreferencesResponses];
+
+export type SaveOwnerFlashcardPreferencesData = {
+    body: LanguonLearningSaveOwnerFlashcardPreferencesRequest;
+    path: {
+        dictionaryId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/learning/dictionaries/{dictionaryId}/flashcards/preferences';
+};
+
+export type SaveOwnerFlashcardPreferencesErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearningLearningErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearningLearningErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearningLearningErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearningLearningErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearningLearningErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearningLearningErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearningLearningErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearningLearningErrorResponse;
+};
+
+export type SaveOwnerFlashcardPreferencesError = SaveOwnerFlashcardPreferencesErrors[keyof SaveOwnerFlashcardPreferencesErrors];
+
+export type SaveOwnerFlashcardPreferencesResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearningGetOwnerFlashcardPreferencesResponse;
+};
+
+export type SaveOwnerFlashcardPreferencesResponse = SaveOwnerFlashcardPreferencesResponses[keyof SaveOwnerFlashcardPreferencesResponses];
+
+export type PrepareOwnerFlashcardsData = {
+    body: LanguonLearningPrepareOwnerFlashcardsRequest;
+    path: {
+        dictionaryId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/learning/dictionaries/{dictionaryId}/flashcards/prepare';
+};
+
+export type PrepareOwnerFlashcardsErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearningLearningErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearningLearningErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearningLearningErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearningLearningErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearningLearningErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearningLearningErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearningLearningErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearningLearningErrorResponse;
+};
+
+export type PrepareOwnerFlashcardsError = PrepareOwnerFlashcardsErrors[keyof PrepareOwnerFlashcardsErrors];
+
+export type PrepareOwnerFlashcardsResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearningPrepareOwnerFlashcardsResponse;
+};
+
+export type PrepareOwnerFlashcardsResponse = PrepareOwnerFlashcardsResponses[keyof PrepareOwnerFlashcardsResponses];
+
+export type GetOwnerFlashcardProgressData = {
+    body?: never;
+    path: {
+        dictionaryId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/learning/dictionaries/{dictionaryId}/flashcards/progress';
+};
+
+export type GetOwnerFlashcardProgressErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearningLearningErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearningLearningErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearningLearningErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearningLearningErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearningLearningErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearningLearningErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearningLearningErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearningLearningErrorResponse;
+};
+
+export type GetOwnerFlashcardProgressError = GetOwnerFlashcardProgressErrors[keyof GetOwnerFlashcardProgressErrors];
+
+export type GetOwnerFlashcardProgressResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearningGetOwnerFlashcardProgressResponse;
+};
+
+export type GetOwnerFlashcardProgressResponse = GetOwnerFlashcardProgressResponses[keyof GetOwnerFlashcardProgressResponses];
+
+export type ListOwnerSentenceAttemptsData = {
+    body?: never;
+    path: {
+        dictionaryId: LanguonWireIdentifier;
+    };
+    query?: {
+        direction?: 'source-to-target' | 'target-to-source';
+        exerciseId?: LanguonWireIdentifier;
+        cursor?: string;
+        limit?: number;
+    };
+    url: '/learning/dictionaries/{dictionaryId}/sentences/attempts';
+};
+
+export type ListOwnerSentenceAttemptsErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearningSentencePracticeErrorResponse;
+};
+
+export type ListOwnerSentenceAttemptsError = ListOwnerSentenceAttemptsErrors[keyof ListOwnerSentenceAttemptsErrors];
+
+export type ListOwnerSentenceAttemptsResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearningListOwnerSentenceAttemptsResponse;
+};
+
+export type ListOwnerSentenceAttemptsResponse = ListOwnerSentenceAttemptsResponses[keyof ListOwnerSentenceAttemptsResponses];
+
+export type CheckOwnerSentenceExerciseData = {
+    body: LanguonLearningCheckOwnerSentenceExerciseRequest;
+    path: {
+        dictionaryId: LanguonWireIdentifier;
+        exerciseId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/learning/dictionaries/{dictionaryId}/sentences/exercises/{exerciseId}/checks';
+};
+
+export type CheckOwnerSentenceExerciseErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearningSentencePracticeErrorResponse;
+};
+
+export type CheckOwnerSentenceExerciseError = CheckOwnerSentenceExerciseErrors[keyof CheckOwnerSentenceExerciseErrors];
+
+export type CheckOwnerSentenceExerciseResponses = {
+    /**
+     * The request has been accepted for processing, but processing has not yet completed.
+     */
+    202: LanguonLearningGetOwnerNextSentenceExerciseResponse2Job;
+};
+
+export type CheckOwnerSentenceExerciseResponse = CheckOwnerSentenceExerciseResponses[keyof CheckOwnerSentenceExerciseResponses];
+
+export type GetOwnerSentenceReferenceAnswerData = {
+    body: LanguonLearningGetOwnerSentenceReferenceAnswerRequest;
+    path: {
+        dictionaryId: LanguonWireIdentifier;
+        exerciseId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/learning/dictionaries/{dictionaryId}/sentences/exercises/{exerciseId}/reference-answer';
+};
+
+export type GetOwnerSentenceReferenceAnswerErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearningSentencePracticeErrorResponse;
+};
+
+export type GetOwnerSentenceReferenceAnswerError = GetOwnerSentenceReferenceAnswerErrors[keyof GetOwnerSentenceReferenceAnswerErrors];
+
+export type GetOwnerSentenceReferenceAnswerResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearningGetOwnerSentenceReferenceAnswerResponse;
+};
+
+export type GetOwnerSentenceReferenceAnswerResponse = GetOwnerSentenceReferenceAnswerResponses[keyof GetOwnerSentenceReferenceAnswerResponses];
+
+export type GetOwnerSentenceJobData = {
+    body?: never;
+    path: {
+        dictionaryId: LanguonWireIdentifier;
+        jobId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/learning/dictionaries/{dictionaryId}/sentences/jobs/{jobId}';
+};
+
+export type GetOwnerSentenceJobErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearningSentencePracticeErrorResponse;
+};
+
+export type GetOwnerSentenceJobError = GetOwnerSentenceJobErrors[keyof GetOwnerSentenceJobErrors];
+
+export type GetOwnerSentenceJobResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearningGetOwnerNextSentenceExerciseResponse2Job;
+};
+
+export type GetOwnerSentenceJobResponse = GetOwnerSentenceJobResponses[keyof GetOwnerSentenceJobResponses];
+
+export type CancelOwnerSentenceJobData = {
+    body?: never;
+    path: {
+        dictionaryId: LanguonWireIdentifier;
+        jobId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/learning/dictionaries/{dictionaryId}/sentences/jobs/{jobId}/cancel';
+};
+
+export type CancelOwnerSentenceJobErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearningSentencePracticeErrorResponse;
+};
+
+export type CancelOwnerSentenceJobError = CancelOwnerSentenceJobErrors[keyof CancelOwnerSentenceJobErrors];
+
+export type CancelOwnerSentenceJobResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearningGetOwnerNextSentenceExerciseResponse2Job;
+};
+
+export type CancelOwnerSentenceJobResponse = CancelOwnerSentenceJobResponses[keyof CancelOwnerSentenceJobResponses];
+
+export type ListOwnerSentencesData = {
+    body?: never;
+    path: {
+        dictionaryId: LanguonWireIdentifier;
+    };
+    query?: {
+        direction?: 'source-to-target' | 'target-to-source';
+        personalArchive?: 'active' | 'archived' | 'all';
+        globalArchive?: 'active' | 'archived' | 'all';
+        contentState?: 'current' | 'outdated' | 'all';
+        cursor?: string;
+        limit?: number;
+    };
+    url: '/learning/dictionaries/{dictionaryId}/sentences/library';
+};
+
+export type ListOwnerSentencesErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearningSentencePracticeErrorResponse;
+};
+
+export type ListOwnerSentencesError = ListOwnerSentencesErrors[keyof ListOwnerSentencesErrors];
+
+export type ListOwnerSentencesResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearningListOwnerSentencesResponse;
+};
+
+export type ListOwnerSentencesResponse = ListOwnerSentencesResponses[keyof ListOwnerSentencesResponses];
+
+export type MutateOwnerSentencesData = {
+    body: LanguonLearningMutateOwnerSentencesRequest;
+    path: {
+        dictionaryId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/learning/dictionaries/{dictionaryId}/sentences/library/mutations';
+};
+
+export type MutateOwnerSentencesErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearningSentencePracticeErrorResponse;
+};
+
+export type MutateOwnerSentencesError = MutateOwnerSentencesErrors[keyof MutateOwnerSentencesErrors];
+
+export type MutateOwnerSentencesResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearningMutateOwnerSentencesResponse;
+};
+
+export type MutateOwnerSentencesResponse = MutateOwnerSentencesResponses[keyof MutateOwnerSentencesResponses];
+
+export type CreateOwnerSentenceSnapshotData = {
+    body: LanguonLearningCreateOwnerSentenceSnapshotRequest;
+    path: {
+        dictionaryId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/learning/dictionaries/{dictionaryId}/sentences/library/snapshots';
+};
+
+export type CreateOwnerSentenceSnapshotErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearningSentencePracticeErrorResponse;
+};
+
+export type CreateOwnerSentenceSnapshotError = CreateOwnerSentenceSnapshotErrors[keyof CreateOwnerSentenceSnapshotErrors];
+
+export type CreateOwnerSentenceSnapshotResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearningCreateOwnerSentenceSnapshotResponse;
+};
+
+export type CreateOwnerSentenceSnapshotResponse = CreateOwnerSentenceSnapshotResponses[keyof CreateOwnerSentenceSnapshotResponses];
+
+export type GetOwnerSentenceData = {
+    body?: never;
+    path: {
+        dictionaryId: LanguonWireIdentifier;
+        exerciseId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/learning/dictionaries/{dictionaryId}/sentences/library/{exerciseId}';
+};
+
+export type GetOwnerSentenceErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearningSentencePracticeErrorResponse;
+};
+
+export type GetOwnerSentenceError = GetOwnerSentenceErrors[keyof GetOwnerSentenceErrors];
+
+export type GetOwnerSentenceResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearningSentenceLibraryDetail;
+};
+
+export type GetOwnerSentenceResponse = GetOwnerSentenceResponses[keyof GetOwnerSentenceResponses];
+
+export type GetOwnerNextSentenceExerciseData = {
+    body: LanguonLearningGetOwnerNextSentenceExerciseRequest;
+    path: {
+        dictionaryId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/learning/dictionaries/{dictionaryId}/sentences/next';
+};
+
+export type GetOwnerNextSentenceExerciseErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearningSentencePracticeErrorResponse;
+};
+
+export type GetOwnerNextSentenceExerciseError = GetOwnerNextSentenceExerciseErrors[keyof GetOwnerNextSentenceExerciseErrors];
+
+export type GetOwnerNextSentenceExerciseResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearningGetOwnerNextSentenceExerciseResponse;
+    /**
+     * The request has been accepted for processing, but processing has not yet completed.
+     */
+    202: LanguonLearningGetOwnerNextSentenceExerciseResponse;
+};
+
+export type GetOwnerNextSentenceExerciseResponse = GetOwnerNextSentenceExerciseResponses[keyof GetOwnerNextSentenceExerciseResponses];
+
+export type CreateOwnerSentencePreparationData = {
+    body: LanguonLearningCreateOwnerSentencePreparationRequest;
+    path: {
+        dictionaryId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/learning/dictionaries/{dictionaryId}/sentences/preparations';
+};
+
+export type CreateOwnerSentencePreparationErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearningSentencePracticeErrorResponse;
+};
+
+export type CreateOwnerSentencePreparationError = CreateOwnerSentencePreparationErrors[keyof CreateOwnerSentencePreparationErrors];
+
+export type CreateOwnerSentencePreparationResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearningCreateOwnerSentencePreparationResponse;
+};
+
+export type CreateOwnerSentencePreparationResponse = CreateOwnerSentencePreparationResponses[keyof CreateOwnerSentencePreparationResponses];
+
+export type GetOwnerSentencePreparationData = {
+    body?: never;
+    path: {
+        dictionaryId: LanguonWireIdentifier;
+        preparationId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/learning/dictionaries/{dictionaryId}/sentences/preparations/{preparationId}';
+};
+
+export type GetOwnerSentencePreparationErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearningSentencePracticeErrorResponse;
+};
+
+export type GetOwnerSentencePreparationError = GetOwnerSentencePreparationErrors[keyof GetOwnerSentencePreparationErrors];
+
+export type GetOwnerSentencePreparationResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearningCreateOwnerSentencePreparationResponse;
+};
+
+export type GetOwnerSentencePreparationResponse = GetOwnerSentencePreparationResponses[keyof GetOwnerSentencePreparationResponses];
+
+export type ListOwnerSentencePreparationBatchesData = {
+    body?: never;
+    path: {
+        dictionaryId: LanguonWireIdentifier;
+        preparationId: LanguonWireIdentifier;
+    };
+    query?: {
+        offset?: LanguonLearningListOwnerSentencePreparationBatchesOffset | null;
+        limit?: number;
+    };
+    url: '/learning/dictionaries/{dictionaryId}/sentences/preparations/{preparationId}/batches';
+};
+
+export type ListOwnerSentencePreparationBatchesErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearningSentencePracticeErrorResponse;
+};
+
+export type ListOwnerSentencePreparationBatchesError = ListOwnerSentencePreparationBatchesErrors[keyof ListOwnerSentencePreparationBatchesErrors];
+
+export type ListOwnerSentencePreparationBatchesResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearningListOwnerSentencePreparationBatchesResponse;
+};
+
+export type ListOwnerSentencePreparationBatchesResponse = ListOwnerSentencePreparationBatchesResponses[keyof ListOwnerSentencePreparationBatchesResponses];
+
+export type CommandOwnerSentencePreparationData = {
+    body: LanguonLearningCommandOwnerSentencePreparationRequest;
+    path: {
+        dictionaryId: LanguonWireIdentifier;
+        preparationId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/learning/dictionaries/{dictionaryId}/sentences/preparations/{preparationId}/commands';
+};
+
+export type CommandOwnerSentencePreparationErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearningSentencePracticeErrorResponse;
+};
+
+export type CommandOwnerSentencePreparationError = CommandOwnerSentencePreparationErrors[keyof CommandOwnerSentencePreparationErrors];
+
+export type CommandOwnerSentencePreparationResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearningCreateOwnerSentencePreparationResponse;
+};
+
+export type CommandOwnerSentencePreparationResponse = CommandOwnerSentencePreparationResponses[keyof CommandOwnerSentencePreparationResponses];
+
+export type PrepareOwnerSentencePracticeData = {
+    body: LanguonLearningPrepareOwnerSentencePracticeRequest;
+    path: {
+        dictionaryId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/learning/dictionaries/{dictionaryId}/sentences/prepare';
+};
+
+export type PrepareOwnerSentencePracticeErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearningSentencePracticeErrorResponse;
+};
+
+export type PrepareOwnerSentencePracticeError = PrepareOwnerSentencePracticeErrors[keyof PrepareOwnerSentencePracticeErrors];
+
+export type PrepareOwnerSentencePracticeResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearningPrepareOwnerSentencePracticeResponse;
+};
+
+export type PrepareOwnerSentencePracticeResponse = PrepareOwnerSentencePracticeResponses[keyof PrepareOwnerSentencePracticeResponses];
+
+export type GetOwnerPreparedSentenceBatchData = {
+    body?: never;
+    path: {
+        dictionaryId: LanguonWireIdentifier;
+        batchId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/learning/dictionaries/{dictionaryId}/sentences/prepared-batches/{batchId}';
+};
+
+export type GetOwnerPreparedSentenceBatchErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearningSentencePracticeErrorResponse;
+};
+
+export type GetOwnerPreparedSentenceBatchError = GetOwnerPreparedSentenceBatchErrors[keyof GetOwnerPreparedSentenceBatchErrors];
+
+export type GetOwnerPreparedSentenceBatchResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearningCreateOwnerSentencePreparationResponsePreparationInitialBatch;
+};
+
+export type GetOwnerPreparedSentenceBatchResponse = GetOwnerPreparedSentenceBatchResponses[keyof GetOwnerPreparedSentenceBatchResponses];
+
+export type GetOwnerSentenceProgressData = {
+    body?: never;
+    path: {
+        dictionaryId: LanguonWireIdentifier;
+    };
+    query: {
+        direction: 'source-to-target' | 'target-to-source';
+    };
+    url: '/learning/dictionaries/{dictionaryId}/sentences/progress';
+};
+
+export type GetOwnerSentenceProgressErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearningSentencePracticeErrorResponse;
+};
+
+export type GetOwnerSentenceProgressError = GetOwnerSentenceProgressErrors[keyof GetOwnerSentenceProgressErrors];
+
+export type GetOwnerSentenceProgressResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearningGetOwnerSentenceProgressResponse;
+};
+
+export type GetOwnerSentenceProgressResponse = GetOwnerSentenceProgressResponses[keyof GetOwnerSentenceProgressResponses];
+
+export type ListOwnerSentenceReviewsData = {
+    body?: never;
+    path: {
+        dictionaryId: LanguonWireIdentifier;
+    };
+    query?: {
+        direction?: 'source-to-target' | 'target-to-source';
+        exerciseId?: LanguonWireIdentifier;
+        cursor?: string;
+        limit?: number;
+    };
+    url: '/learning/dictionaries/{dictionaryId}/sentences/reviews';
+};
+
+export type ListOwnerSentenceReviewsErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearningSentencePracticeErrorResponse;
+};
+
+export type ListOwnerSentenceReviewsError = ListOwnerSentenceReviewsErrors[keyof ListOwnerSentenceReviewsErrors];
+
+export type ListOwnerSentenceReviewsResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearningListOwnerSentenceReviewsResponse;
+};
+
+export type ListOwnerSentenceReviewsResponse = ListOwnerSentenceReviewsResponses[keyof ListOwnerSentenceReviewsResponses];
+
+export type GetSentencePracticeCapabilitiesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/learning/sentences/capabilities';
+};
+
+export type GetSentencePracticeCapabilitiesErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearningSentencePracticeErrorResponse;
+};
+
+export type GetSentencePracticeCapabilitiesError = GetSentencePracticeCapabilitiesErrors[keyof GetSentencePracticeCapabilitiesErrors];
+
+export type GetSentencePracticeCapabilitiesResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearningGetSentencePracticeCapabilitiesResponse;
+};
+
+export type GetSentencePracticeCapabilitiesResponse = GetSentencePracticeCapabilitiesResponses[keyof GetSentencePracticeCapabilitiesResponses];
+
+export type ListSharedLearningEntriesData = {
+    body?: never;
+    headers: {
+        'x-languon-share-key': string;
+    };
+    path: {
+        shareId: string;
+    };
+    query?: {
+        cursor?: string;
+        search?: string;
+        limit?: number;
+    };
+    url: '/learning/shared-dictionaries/{shareId}/entries';
+};
+
+export type ListSharedLearningEntriesErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearningLearningErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearningLearningErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearningLearningErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearningLearningErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearningLearningErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearningLearningErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearningLearningErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearningLearningErrorResponse;
+};
+
+export type ListSharedLearningEntriesError = ListSharedLearningEntriesErrors[keyof ListSharedLearningEntriesErrors];
+
+export type ListSharedLearningEntriesResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearningListOwnerLearningEntriesResponse;
+};
+
+export type ListSharedLearningEntriesResponse = ListSharedLearningEntriesResponses[keyof ListSharedLearningEntriesResponses];
+
+export type SubmitSharedFlashcardAttemptData = {
+    body: LanguonLearningSubmitOwnerFlashcardAttemptRequest;
+    headers: {
+        'x-languon-share-key': string;
+    };
+    path: {
+        shareId: string;
+    };
+    query?: never;
+    url: '/learning/shared-dictionaries/{shareId}/flashcards/attempts';
+};
+
+export type SubmitSharedFlashcardAttemptErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearningLearningErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearningLearningErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearningLearningErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearningLearningErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearningLearningErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearningLearningErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearningLearningErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearningLearningErrorResponse;
+};
+
+export type SubmitSharedFlashcardAttemptError = SubmitSharedFlashcardAttemptErrors[keyof SubmitSharedFlashcardAttemptErrors];
+
+export type SubmitSharedFlashcardAttemptResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearningSubmitOwnerFlashcardAttemptResponse;
+};
+
+export type SubmitSharedFlashcardAttemptResponse = SubmitSharedFlashcardAttemptResponses[keyof SubmitSharedFlashcardAttemptResponses];
+
+export type UndoSharedFlashcardAttemptData = {
+    body: LanguonLearningUndoOwnerFlashcardAttemptRequest;
+    headers: {
+        'x-languon-share-key': string;
+    };
+    path: {
+        shareId: string;
+        attemptId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/learning/shared-dictionaries/{shareId}/flashcards/attempts/{attemptId}/undo';
+};
+
+export type UndoSharedFlashcardAttemptErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearningLearningErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearningLearningErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearningLearningErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearningLearningErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearningLearningErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearningLearningErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearningLearningErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearningLearningErrorResponse;
+};
+
+export type UndoSharedFlashcardAttemptError = UndoSharedFlashcardAttemptErrors[keyof UndoSharedFlashcardAttemptErrors];
+
+export type UndoSharedFlashcardAttemptResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearningUndoOwnerFlashcardAttemptResponse;
+};
+
+export type UndoSharedFlashcardAttemptResponse = UndoSharedFlashcardAttemptResponses[keyof UndoSharedFlashcardAttemptResponses];
+
+export type GetSharedFlashcardItemsData = {
+    body: LanguonLearningGetOwnerFlashcardItemsRequest;
+    headers: {
+        'x-languon-share-key': string;
+    };
+    path: {
+        shareId: string;
+    };
+    query?: never;
+    url: '/learning/shared-dictionaries/{shareId}/flashcards/items';
+};
+
+export type GetSharedFlashcardItemsErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearningLearningErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearningLearningErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearningLearningErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearningLearningErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearningLearningErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearningLearningErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearningLearningErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearningLearningErrorResponse;
+};
+
+export type GetSharedFlashcardItemsError = GetSharedFlashcardItemsErrors[keyof GetSharedFlashcardItemsErrors];
+
+export type GetSharedFlashcardItemsResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearningGetOwnerFlashcardItemsResponse;
+};
+
+export type GetSharedFlashcardItemsResponse = GetSharedFlashcardItemsResponses[keyof GetSharedFlashcardItemsResponses];
+
+export type GetSharedFlashcardPreferencesData = {
+    body?: never;
+    headers: {
+        'x-languon-share-key': string;
+    };
+    path: {
+        shareId: string;
+    };
+    query?: never;
+    url: '/learning/shared-dictionaries/{shareId}/flashcards/preferences';
+};
+
+export type GetSharedFlashcardPreferencesErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearningLearningErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearningLearningErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearningLearningErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearningLearningErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearningLearningErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearningLearningErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearningLearningErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearningLearningErrorResponse;
+};
+
+export type GetSharedFlashcardPreferencesError = GetSharedFlashcardPreferencesErrors[keyof GetSharedFlashcardPreferencesErrors];
+
+export type GetSharedFlashcardPreferencesResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearningGetOwnerFlashcardPreferencesResponse;
+};
+
+export type GetSharedFlashcardPreferencesResponse = GetSharedFlashcardPreferencesResponses[keyof GetSharedFlashcardPreferencesResponses];
+
+export type SaveSharedFlashcardPreferencesData = {
+    body: LanguonLearningSaveOwnerFlashcardPreferencesRequest;
+    headers: {
+        'x-languon-share-key': string;
+    };
+    path: {
+        shareId: string;
+    };
+    query?: never;
+    url: '/learning/shared-dictionaries/{shareId}/flashcards/preferences';
+};
+
+export type SaveSharedFlashcardPreferencesErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearningLearningErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearningLearningErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearningLearningErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearningLearningErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearningLearningErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearningLearningErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearningLearningErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearningLearningErrorResponse;
+};
+
+export type SaveSharedFlashcardPreferencesError = SaveSharedFlashcardPreferencesErrors[keyof SaveSharedFlashcardPreferencesErrors];
+
+export type SaveSharedFlashcardPreferencesResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearningGetOwnerFlashcardPreferencesResponse;
+};
+
+export type SaveSharedFlashcardPreferencesResponse = SaveSharedFlashcardPreferencesResponses[keyof SaveSharedFlashcardPreferencesResponses];
+
+export type PrepareSharedFlashcardsData = {
+    body: LanguonLearningPrepareOwnerFlashcardsRequest;
+    headers: {
+        'x-languon-share-key': string;
+    };
+    path: {
+        shareId: string;
+    };
+    query?: never;
+    url: '/learning/shared-dictionaries/{shareId}/flashcards/prepare';
+};
+
+export type PrepareSharedFlashcardsErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearningLearningErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearningLearningErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearningLearningErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearningLearningErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearningLearningErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearningLearningErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearningLearningErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearningLearningErrorResponse;
+};
+
+export type PrepareSharedFlashcardsError = PrepareSharedFlashcardsErrors[keyof PrepareSharedFlashcardsErrors];
+
+export type PrepareSharedFlashcardsResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearningPrepareOwnerFlashcardsResponse;
+};
+
+export type PrepareSharedFlashcardsResponse = PrepareSharedFlashcardsResponses[keyof PrepareSharedFlashcardsResponses];
+
+export type GetSharedFlashcardProgressData = {
+    body?: never;
+    headers: {
+        'x-languon-share-key': string;
+    };
+    path: {
+        shareId: string;
+    };
+    query?: never;
+    url: '/learning/shared-dictionaries/{shareId}/flashcards/progress';
+};
+
+export type GetSharedFlashcardProgressErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearningLearningErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearningLearningErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearningLearningErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearningLearningErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearningLearningErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearningLearningErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearningLearningErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearningLearningErrorResponse;
+};
+
+export type GetSharedFlashcardProgressError = GetSharedFlashcardProgressErrors[keyof GetSharedFlashcardProgressErrors];
+
+export type GetSharedFlashcardProgressResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearningGetOwnerFlashcardProgressResponse;
+};
+
+export type GetSharedFlashcardProgressResponse = GetSharedFlashcardProgressResponses[keyof GetSharedFlashcardProgressResponses];
+
+export type ListSharedSentenceAttemptsData = {
+    body?: never;
+    headers: {
+        'x-languon-share-key': string;
+    };
+    path: {
+        shareId: string;
+    };
+    query?: {
+        direction?: 'source-to-target' | 'target-to-source';
+        exerciseId?: LanguonWireIdentifier;
+        cursor?: string;
+        limit?: number;
+    };
+    url: '/learning/shared-dictionaries/{shareId}/sentences/attempts';
+};
+
+export type ListSharedSentenceAttemptsErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearningSentencePracticeErrorResponse;
+};
+
+export type ListSharedSentenceAttemptsError = ListSharedSentenceAttemptsErrors[keyof ListSharedSentenceAttemptsErrors];
+
+export type ListSharedSentenceAttemptsResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearningListOwnerSentenceAttemptsResponse;
+};
+
+export type ListSharedSentenceAttemptsResponse = ListSharedSentenceAttemptsResponses[keyof ListSharedSentenceAttemptsResponses];
+
+export type CheckSharedSentenceExerciseData = {
+    body: LanguonLearningCheckOwnerSentenceExerciseRequest;
+    headers: {
+        'x-languon-share-key': string;
+    };
+    path: {
+        shareId: string;
+        exerciseId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/learning/shared-dictionaries/{shareId}/sentences/exercises/{exerciseId}/checks';
+};
+
+export type CheckSharedSentenceExerciseErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearningSentencePracticeErrorResponse;
+};
+
+export type CheckSharedSentenceExerciseError = CheckSharedSentenceExerciseErrors[keyof CheckSharedSentenceExerciseErrors];
+
+export type CheckSharedSentenceExerciseResponses = {
+    /**
+     * The request has been accepted for processing, but processing has not yet completed.
+     */
+    202: LanguonLearningGetOwnerNextSentenceExerciseResponse2Job;
+};
+
+export type CheckSharedSentenceExerciseResponse = CheckSharedSentenceExerciseResponses[keyof CheckSharedSentenceExerciseResponses];
+
+export type GetSharedSentenceReferenceAnswerData = {
+    body: LanguonLearningGetOwnerSentenceReferenceAnswerRequest;
+    headers: {
+        'x-languon-share-key': string;
+    };
+    path: {
+        shareId: string;
+        exerciseId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/learning/shared-dictionaries/{shareId}/sentences/exercises/{exerciseId}/reference-answer';
+};
+
+export type GetSharedSentenceReferenceAnswerErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearningSentencePracticeErrorResponse;
+};
+
+export type GetSharedSentenceReferenceAnswerError = GetSharedSentenceReferenceAnswerErrors[keyof GetSharedSentenceReferenceAnswerErrors];
+
+export type GetSharedSentenceReferenceAnswerResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearningGetOwnerSentenceReferenceAnswerResponse;
+};
+
+export type GetSharedSentenceReferenceAnswerResponse = GetSharedSentenceReferenceAnswerResponses[keyof GetSharedSentenceReferenceAnswerResponses];
+
+export type GetSharedSentenceJobData = {
+    body?: never;
+    headers: {
+        'x-languon-share-key': string;
+    };
+    path: {
+        shareId: string;
+        jobId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/learning/shared-dictionaries/{shareId}/sentences/jobs/{jobId}';
+};
+
+export type GetSharedSentenceJobErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearningSentencePracticeErrorResponse;
+};
+
+export type GetSharedSentenceJobError = GetSharedSentenceJobErrors[keyof GetSharedSentenceJobErrors];
+
+export type GetSharedSentenceJobResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearningGetOwnerNextSentenceExerciseResponse2Job;
+};
+
+export type GetSharedSentenceJobResponse = GetSharedSentenceJobResponses[keyof GetSharedSentenceJobResponses];
+
+export type CancelSharedSentenceJobData = {
+    body?: never;
+    headers: {
+        'x-languon-share-key': string;
+    };
+    path: {
+        shareId: string;
+        jobId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/learning/shared-dictionaries/{shareId}/sentences/jobs/{jobId}/cancel';
+};
+
+export type CancelSharedSentenceJobErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearningSentencePracticeErrorResponse;
+};
+
+export type CancelSharedSentenceJobError = CancelSharedSentenceJobErrors[keyof CancelSharedSentenceJobErrors];
+
+export type CancelSharedSentenceJobResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearningGetOwnerNextSentenceExerciseResponse2Job;
+};
+
+export type CancelSharedSentenceJobResponse = CancelSharedSentenceJobResponses[keyof CancelSharedSentenceJobResponses];
+
+export type ListSharedSentencesData = {
+    body?: never;
+    headers: {
+        'x-languon-share-key': string;
+    };
+    path: {
+        shareId: string;
+    };
+    query?: {
+        direction?: 'source-to-target' | 'target-to-source';
+        personalArchive?: 'active' | 'archived' | 'all';
+        globalArchive?: 'active' | 'archived' | 'all';
+        contentState?: 'current' | 'outdated' | 'all';
+        cursor?: string;
+        limit?: number;
+    };
+    url: '/learning/shared-dictionaries/{shareId}/sentences/library';
+};
+
+export type ListSharedSentencesErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearningSentencePracticeErrorResponse;
+};
+
+export type ListSharedSentencesError = ListSharedSentencesErrors[keyof ListSharedSentencesErrors];
+
+export type ListSharedSentencesResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearningListOwnerSentencesResponse;
+};
+
+export type ListSharedSentencesResponse = ListSharedSentencesResponses[keyof ListSharedSentencesResponses];
+
+export type MutateSharedSentencesData = {
+    body: LanguonLearningMutateOwnerSentencesRequest;
+    headers: {
+        'x-languon-share-key': string;
+    };
+    path: {
+        shareId: string;
+    };
+    query?: never;
+    url: '/learning/shared-dictionaries/{shareId}/sentences/library/mutations';
+};
+
+export type MutateSharedSentencesErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearningSentencePracticeErrorResponse;
+};
+
+export type MutateSharedSentencesError = MutateSharedSentencesErrors[keyof MutateSharedSentencesErrors];
+
+export type MutateSharedSentencesResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearningMutateOwnerSentencesResponse;
+};
+
+export type MutateSharedSentencesResponse = MutateSharedSentencesResponses[keyof MutateSharedSentencesResponses];
+
+export type CreateSharedSentenceSnapshotData = {
+    body: LanguonLearningCreateOwnerSentenceSnapshotRequest;
+    headers: {
+        'x-languon-share-key': string;
+    };
+    path: {
+        shareId: string;
+    };
+    query?: never;
+    url: '/learning/shared-dictionaries/{shareId}/sentences/library/snapshots';
+};
+
+export type CreateSharedSentenceSnapshotErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearningSentencePracticeErrorResponse;
+};
+
+export type CreateSharedSentenceSnapshotError = CreateSharedSentenceSnapshotErrors[keyof CreateSharedSentenceSnapshotErrors];
+
+export type CreateSharedSentenceSnapshotResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearningCreateOwnerSentenceSnapshotResponse;
+};
+
+export type CreateSharedSentenceSnapshotResponse = CreateSharedSentenceSnapshotResponses[keyof CreateSharedSentenceSnapshotResponses];
+
+export type GetSharedSentenceData = {
+    body?: never;
+    headers: {
+        'x-languon-share-key': string;
+    };
+    path: {
+        shareId: string;
+        exerciseId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/learning/shared-dictionaries/{shareId}/sentences/library/{exerciseId}';
+};
+
+export type GetSharedSentenceErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearningSentencePracticeErrorResponse;
+};
+
+export type GetSharedSentenceError = GetSharedSentenceErrors[keyof GetSharedSentenceErrors];
+
+export type GetSharedSentenceResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearningSentenceLibraryDetail;
+};
+
+export type GetSharedSentenceResponse = GetSharedSentenceResponses[keyof GetSharedSentenceResponses];
+
+export type GetSharedNextSentenceExerciseData = {
+    body: LanguonLearningGetOwnerNextSentenceExerciseRequest;
+    headers: {
+        'x-languon-share-key': string;
+    };
+    path: {
+        shareId: string;
+    };
+    query?: never;
+    url: '/learning/shared-dictionaries/{shareId}/sentences/next';
+};
+
+export type GetSharedNextSentenceExerciseErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearningSentencePracticeErrorResponse;
+};
+
+export type GetSharedNextSentenceExerciseError = GetSharedNextSentenceExerciseErrors[keyof GetSharedNextSentenceExerciseErrors];
+
+export type GetSharedNextSentenceExerciseResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearningGetOwnerNextSentenceExerciseResponse;
+    /**
+     * The request has been accepted for processing, but processing has not yet completed.
+     */
+    202: LanguonLearningGetOwnerNextSentenceExerciseResponse;
+};
+
+export type GetSharedNextSentenceExerciseResponse = GetSharedNextSentenceExerciseResponses[keyof GetSharedNextSentenceExerciseResponses];
+
+export type CreateSharedSentencePreparationData = {
+    body: LanguonLearningCreateOwnerSentencePreparationRequest;
+    headers: {
+        'x-languon-share-key': string;
+    };
+    path: {
+        shareId: string;
+    };
+    query?: never;
+    url: '/learning/shared-dictionaries/{shareId}/sentences/preparations';
+};
+
+export type CreateSharedSentencePreparationErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearningSentencePracticeErrorResponse;
+};
+
+export type CreateSharedSentencePreparationError = CreateSharedSentencePreparationErrors[keyof CreateSharedSentencePreparationErrors];
+
+export type CreateSharedSentencePreparationResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearningCreateOwnerSentencePreparationResponse;
+};
+
+export type CreateSharedSentencePreparationResponse = CreateSharedSentencePreparationResponses[keyof CreateSharedSentencePreparationResponses];
+
+export type GetSharedSentencePreparationData = {
+    body?: never;
+    headers: {
+        'x-languon-share-key': string;
+    };
+    path: {
+        shareId: string;
+        preparationId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/learning/shared-dictionaries/{shareId}/sentences/preparations/{preparationId}';
+};
+
+export type GetSharedSentencePreparationErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearningSentencePracticeErrorResponse;
+};
+
+export type GetSharedSentencePreparationError = GetSharedSentencePreparationErrors[keyof GetSharedSentencePreparationErrors];
+
+export type GetSharedSentencePreparationResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearningCreateOwnerSentencePreparationResponse;
+};
+
+export type GetSharedSentencePreparationResponse = GetSharedSentencePreparationResponses[keyof GetSharedSentencePreparationResponses];
+
+export type ListSharedSentencePreparationBatchesData = {
+    body?: never;
+    headers: {
+        'x-languon-share-key': string;
+    };
+    path: {
+        shareId: string;
+        preparationId: LanguonWireIdentifier;
+    };
+    query?: {
+        offset?: LanguonLearningListOwnerSentencePreparationBatchesOffset | null;
+        limit?: number;
+    };
+    url: '/learning/shared-dictionaries/{shareId}/sentences/preparations/{preparationId}/batches';
+};
+
+export type ListSharedSentencePreparationBatchesErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearningSentencePracticeErrorResponse;
+};
+
+export type ListSharedSentencePreparationBatchesError = ListSharedSentencePreparationBatchesErrors[keyof ListSharedSentencePreparationBatchesErrors];
+
+export type ListSharedSentencePreparationBatchesResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearningListOwnerSentencePreparationBatchesResponse;
+};
+
+export type ListSharedSentencePreparationBatchesResponse = ListSharedSentencePreparationBatchesResponses[keyof ListSharedSentencePreparationBatchesResponses];
+
+export type CommandSharedSentencePreparationData = {
+    body: LanguonLearningCommandOwnerSentencePreparationRequest;
+    headers: {
+        'x-languon-share-key': string;
+    };
+    path: {
+        shareId: string;
+        preparationId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/learning/shared-dictionaries/{shareId}/sentences/preparations/{preparationId}/commands';
+};
+
+export type CommandSharedSentencePreparationErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearningSentencePracticeErrorResponse;
+};
+
+export type CommandSharedSentencePreparationError = CommandSharedSentencePreparationErrors[keyof CommandSharedSentencePreparationErrors];
+
+export type CommandSharedSentencePreparationResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearningCreateOwnerSentencePreparationResponse;
+};
+
+export type CommandSharedSentencePreparationResponse = CommandSharedSentencePreparationResponses[keyof CommandSharedSentencePreparationResponses];
+
+export type PrepareSharedSentencePracticeData = {
+    body: LanguonLearningPrepareOwnerSentencePracticeRequest;
+    headers: {
+        'x-languon-share-key': string;
+    };
+    path: {
+        shareId: string;
+    };
+    query?: never;
+    url: '/learning/shared-dictionaries/{shareId}/sentences/prepare';
+};
+
+export type PrepareSharedSentencePracticeErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearningSentencePracticeErrorResponse;
+};
+
+export type PrepareSharedSentencePracticeError = PrepareSharedSentencePracticeErrors[keyof PrepareSharedSentencePracticeErrors];
+
+export type PrepareSharedSentencePracticeResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearningPrepareOwnerSentencePracticeResponse;
+};
+
+export type PrepareSharedSentencePracticeResponse = PrepareSharedSentencePracticeResponses[keyof PrepareSharedSentencePracticeResponses];
+
+export type GetSharedPreparedSentenceBatchData = {
+    body?: never;
+    headers: {
+        'x-languon-share-key': string;
+    };
+    path: {
+        shareId: string;
+        batchId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/learning/shared-dictionaries/{shareId}/sentences/prepared-batches/{batchId}';
+};
+
+export type GetSharedPreparedSentenceBatchErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearningSentencePracticeErrorResponse;
+};
+
+export type GetSharedPreparedSentenceBatchError = GetSharedPreparedSentenceBatchErrors[keyof GetSharedPreparedSentenceBatchErrors];
+
+export type GetSharedPreparedSentenceBatchResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearningCreateOwnerSentencePreparationResponsePreparationInitialBatch;
+};
+
+export type GetSharedPreparedSentenceBatchResponse = GetSharedPreparedSentenceBatchResponses[keyof GetSharedPreparedSentenceBatchResponses];
+
+export type GetSharedSentenceProgressData = {
+    body?: never;
+    headers: {
+        'x-languon-share-key': string;
+    };
+    path: {
+        shareId: string;
+    };
+    query: {
+        direction: 'source-to-target' | 'target-to-source';
+    };
+    url: '/learning/shared-dictionaries/{shareId}/sentences/progress';
+};
+
+export type GetSharedSentenceProgressErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearningSentencePracticeErrorResponse;
+};
+
+export type GetSharedSentenceProgressError = GetSharedSentenceProgressErrors[keyof GetSharedSentenceProgressErrors];
+
+export type GetSharedSentenceProgressResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearningGetOwnerSentenceProgressResponse;
+};
+
+export type GetSharedSentenceProgressResponse = GetSharedSentenceProgressResponses[keyof GetSharedSentenceProgressResponses];
+
+export type ListSharedSentenceReviewsData = {
+    body?: never;
+    headers: {
+        'x-languon-share-key': string;
+    };
+    path: {
+        shareId: string;
+    };
+    query?: {
+        direction?: 'source-to-target' | 'target-to-source';
+        exerciseId?: LanguonWireIdentifier;
+        cursor?: string;
+        limit?: number;
+    };
+    url: '/learning/shared-dictionaries/{shareId}/sentences/reviews';
+};
+
+export type ListSharedSentenceReviewsErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonLearningSentencePracticeErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonLearningSentencePracticeErrorResponse;
+};
+
+export type ListSharedSentenceReviewsError = ListSharedSentenceReviewsErrors[keyof ListSharedSentenceReviewsErrors];
+
+export type ListSharedSentenceReviewsResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonLearningListOwnerSentenceReviewsResponse;
+};
+
+export type ListSharedSentenceReviewsResponse = ListSharedSentenceReviewsResponses[keyof ListSharedSentenceReviewsResponses];
+
 export type GetRecentNavigationResourcesData = {
     body?: never;
     path?: never;
@@ -1661,6 +19470,730 @@ export type SetNavigationResourcePinResponses = {
 
 export type SetNavigationResourcePinResponse = SetNavigationResourcePinResponses[keyof SetNavigationResourcePinResponses];
 
+export type ReadSharedTextFolderData = {
+    body?: never;
+    headers: {
+        'x-languon-share-key': string;
+    };
+    path: {
+        shareId: string;
+    };
+    query?: {
+        cursor?: LanguonWireIdentifier;
+        limit?: number;
+        lifecycle?: 'active' | 'archived';
+    };
+    url: '/shared-text-folders/{shareId}';
+};
+
+export type ReadSharedTextFolderErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonTextsTextErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonTextsTextErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonTextsTextErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonTextsTextErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonTextsTextErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonTextsTextErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonTextsTextErrorResponse;
+};
+
+export type ReadSharedTextFolderError = ReadSharedTextFolderErrors[keyof ReadSharedTextFolderErrors];
+
+export type ReadSharedTextFolderResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonTextsReadSharedTextResponse;
+};
+
+export type ReadSharedTextFolderResponse = ReadSharedTextFolderResponses[keyof ReadSharedTextFolderResponses];
+
+export type CopySharedTextFolderData = {
+    body: LanguonTextsCopySharedTextFolderRequest;
+    headers: {
+        'x-languon-share-key': string;
+    };
+    path: {
+        shareId: string;
+    };
+    query?: never;
+    url: '/shared-text-folders/{shareId}/copy';
+};
+
+export type CopySharedTextFolderErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonTextsTextErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonTextsTextErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonTextsTextErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonTextsTextErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonTextsTextErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonTextsTextErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonTextsTextErrorResponse;
+};
+
+export type CopySharedTextFolderError = CopySharedTextFolderErrors[keyof CopySharedTextFolderErrors];
+
+export type CopySharedTextFolderResponses = {
+    /**
+     * The request has succeeded and a new resource has been created as a result.
+     */
+    201: LanguonTextsCopySharedTextResponse;
+};
+
+export type CopySharedTextFolderResponse = CopySharedTextFolderResponses[keyof CopySharedTextFolderResponses];
+
+export type CopySharedFolderTextData = {
+    body: LanguonTextsCopySharedTextRequest;
+    headers: {
+        'x-languon-share-key': string;
+    };
+    path: {
+        shareId: string;
+        textId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/shared-text-folders/{shareId}/texts/{textId}/copy';
+};
+
+export type CopySharedFolderTextErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonTextsTextErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonTextsTextErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonTextsTextErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonTextsTextErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonTextsTextErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonTextsTextErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonTextsTextErrorResponse;
+};
+
+export type CopySharedFolderTextError = CopySharedFolderTextErrors[keyof CopySharedFolderTextErrors];
+
+export type CopySharedFolderTextResponses = {
+    /**
+     * The request has succeeded and a new resource has been created as a result.
+     */
+    201: LanguonTextsCopySharedTextResponse;
+};
+
+export type CopySharedFolderTextResponse = CopySharedFolderTextResponses[keyof CopySharedFolderTextResponses];
+
+export type ReadSharedTextData = {
+    body?: never;
+    headers: {
+        'x-languon-share-key': string;
+    };
+    path: {
+        shareId: string;
+    };
+    query?: {
+        cursor?: LanguonWireIdentifier;
+        limit?: number;
+        lifecycle?: 'active' | 'archived';
+    };
+    url: '/shared-texts/{shareId}';
+};
+
+export type ReadSharedTextErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonTextsTextErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonTextsTextErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonTextsTextErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonTextsTextErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonTextsTextErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonTextsTextErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonTextsTextErrorResponse;
+};
+
+export type ReadSharedTextError = ReadSharedTextErrors[keyof ReadSharedTextErrors];
+
+export type ReadSharedTextResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonTextsReadSharedTextResponse;
+};
+
+export type ReadSharedTextResponse = ReadSharedTextResponses[keyof ReadSharedTextResponses];
+
+export type CopySharedTextData = {
+    body: LanguonTextsCopySharedTextRequest;
+    headers: {
+        'x-languon-share-key': string;
+    };
+    path: {
+        shareId: string;
+    };
+    query?: never;
+    url: '/shared-texts/{shareId}/copy';
+};
+
+export type CopySharedTextErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonTextsTextErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonTextsTextErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonTextsTextErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonTextsTextErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonTextsTextErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonTextsTextErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonTextsTextErrorResponse;
+};
+
+export type CopySharedTextError = CopySharedTextErrors[keyof CopySharedTextErrors];
+
+export type CopySharedTextResponses = {
+    /**
+     * The request has succeeded and a new resource has been created as a result.
+     */
+    201: LanguonTextsCopySharedTextResponse;
+};
+
+export type CopySharedTextResponse = CopySharedTextResponses[keyof CopySharedTextResponses];
+
+export type ReadSharedDictionaryData = {
+    body?: never;
+    headers?: {
+        'x-languon-share-key'?: string;
+    };
+    path: {
+        shareId: string;
+    };
+    query?: {
+        cursor?: string;
+        limit?: number;
+    };
+    url: '/shared/dictionaries/{shareId}';
+};
+
+export type ReadSharedDictionaryErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonDictionariesDictionaryErrorResponse;
+};
+
+export type ReadSharedDictionaryError = ReadSharedDictionaryErrors[keyof ReadSharedDictionaryErrors];
+
+export type ReadSharedDictionaryResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonDictionariesReadSharedDictionaryResponse;
+};
+
+export type ReadSharedDictionaryResponse = ReadSharedDictionaryResponses[keyof ReadSharedDictionaryResponses];
+
+export type ForkSharedDictionaryData = {
+    body: LanguonDictionariesForkSharedDictionaryRequest;
+    headers: {
+        'x-languon-share-key'?: string;
+        'idempotency-key': string;
+    };
+    path: {
+        shareId: string;
+    };
+    query?: never;
+    url: '/shared/dictionaries/{shareId}/fork';
+};
+
+export type ForkSharedDictionaryErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonDictionariesDictionaryErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonDictionariesDictionaryErrorResponse;
+};
+
+export type ForkSharedDictionaryError = ForkSharedDictionaryErrors[keyof ForkSharedDictionaryErrors];
+
+export type ForkSharedDictionaryResponses = {
+    /**
+     * The request has succeeded and a new resource has been created as a result.
+     */
+    201: LanguonDictionariesDictionaryResponse;
+};
+
+export type ForkSharedDictionaryResponse = ForkSharedDictionaryResponses[keyof ForkSharedDictionaryResponses];
+
+export type GetSpeechAvailabilityData = {
+    body: LanguonSpeechGetSpeechAvailabilityRequest;
+    path?: never;
+    query?: never;
+    url: '/speech/availability';
+};
+
+export type GetSpeechAvailabilityErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonSpeechSpeechErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonSpeechSpeechErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonSpeechSpeechErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonSpeechSpeechErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonSpeechSpeechErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonSpeechSpeechErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonSpeechSpeechErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonSpeechSpeechErrorResponse;
+};
+
+export type GetSpeechAvailabilityError = GetSpeechAvailabilityErrors[keyof GetSpeechAvailabilityErrors];
+
+export type GetSpeechAvailabilityResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonSpeechGetSpeechAvailabilityResponse;
+};
+
+export type GetSpeechAvailabilityResponse = GetSpeechAvailabilityResponses[keyof GetSpeechAvailabilityResponses];
+
+export type ConfirmSpeechPlaybackData = {
+    body: LanguonSpeechConfirmSpeechPlaybackRequest;
+    path?: never;
+    query?: never;
+    url: '/speech/confirm';
+};
+
+export type ConfirmSpeechPlaybackErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonSpeechSpeechErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonSpeechSpeechErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonSpeechSpeechErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonSpeechSpeechErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonSpeechSpeechErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonSpeechSpeechErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonSpeechSpeechErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonSpeechSpeechErrorResponse;
+};
+
+export type ConfirmSpeechPlaybackError = ConfirmSpeechPlaybackErrors[keyof ConfirmSpeechPlaybackErrors];
+
+export type ConfirmSpeechPlaybackResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonSpeechSpeechPlaybackResponse;
+    /**
+     * The request has been accepted for processing, but processing has not yet completed.
+     */
+    202: LanguonSpeechSpeechPlaybackResponse;
+};
+
+export type ConfirmSpeechPlaybackResponse = ConfirmSpeechPlaybackResponses[keyof ConfirmSpeechPlaybackResponses];
+
+export type GetSpeechPlaybackContentData = {
+    body?: never;
+    path: {
+        id: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/speech/playbacks/{id}/content';
+};
+
+export type GetSpeechPlaybackContentErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonSpeechSpeechErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonSpeechSpeechErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonSpeechSpeechErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonSpeechSpeechErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonSpeechSpeechErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonSpeechSpeechErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonSpeechSpeechErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonSpeechSpeechErrorResponse;
+};
+
+export type GetSpeechPlaybackContentError = GetSpeechPlaybackContentErrors[keyof GetSpeechPlaybackContentErrors];
+
+export type GetSpeechPlaybackContentResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonSpeechSpeechAudioContent;
+};
+
+export type GetSpeechPlaybackContentResponse = GetSpeechPlaybackContentResponses[keyof GetSpeechPlaybackContentResponses];
+
+export type PrepareSpeechPlaybackData = {
+    body: LanguonSpeechPrepareSpeechPlaybackRequest;
+    path?: never;
+    query?: never;
+    url: '/speech/prepare';
+};
+
+export type PrepareSpeechPlaybackErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonSpeechSpeechErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonSpeechSpeechErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonSpeechSpeechErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonSpeechSpeechErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonSpeechSpeechErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonSpeechSpeechErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonSpeechSpeechErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonSpeechSpeechErrorResponse;
+};
+
+export type PrepareSpeechPlaybackError = PrepareSpeechPlaybackErrors[keyof PrepareSpeechPlaybackErrors];
+
+export type PrepareSpeechPlaybackResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonSpeechSpeechPlaybackResponse;
+    /**
+     * The request has been accepted for processing, but processing has not yet completed.
+     */
+    202: LanguonSpeechSpeechPlaybackResponse;
+};
+
+export type PrepareSpeechPlaybackResponse = PrepareSpeechPlaybackResponses[keyof PrepareSpeechPlaybackResponses];
+
+export type GetSpeechRequestData = {
+    body?: never;
+    path: {
+        id: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/speech/requests/{id}';
+};
+
+export type GetSpeechRequestErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonSpeechSpeechErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonSpeechSpeechErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonSpeechSpeechErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonSpeechSpeechErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonSpeechSpeechErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonSpeechSpeechErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonSpeechSpeechErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonSpeechSpeechErrorResponse;
+};
+
+export type GetSpeechRequestError = GetSpeechRequestErrors[keyof GetSpeechRequestErrors];
+
+export type GetSpeechRequestResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonSpeechSpeechPlaybackResponse;
+};
+
+export type GetSpeechRequestResponse = GetSpeechRequestResponses[keyof GetSpeechRequestResponses];
+
 export type GetTextAiModelsData = {
     body?: never;
     path?: never;
@@ -1709,6 +20242,1320 @@ export type GetTextAiModelsResponses = {
 };
 
 export type GetTextAiModelsResponse = GetTextAiModelsResponses[keyof GetTextAiModelsResponses];
+
+export type ListTextFoldersData = {
+    body?: never;
+    path?: never;
+    query?: {
+        cursor?: LanguonWireIdentifier;
+        limit?: number;
+        lifecycle?: 'active' | 'archived';
+    };
+    url: '/text-folders';
+};
+
+export type ListTextFoldersErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonTextsTextErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonTextsTextErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonTextsTextErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonTextsTextErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonTextsTextErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonTextsTextErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonTextsTextErrorResponse;
+};
+
+export type ListTextFoldersError = ListTextFoldersErrors[keyof ListTextFoldersErrors];
+
+export type ListTextFoldersResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonTextsListTextFoldersResponse;
+};
+
+export type ListTextFoldersResponse = ListTextFoldersResponses[keyof ListTextFoldersResponses];
+
+export type CreateTextFolderData = {
+    body: LanguonTextsCreateTextFolderRequest;
+    path?: never;
+    query?: never;
+    url: '/text-folders';
+};
+
+export type CreateTextFolderErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonTextsTextErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonTextsTextErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonTextsTextErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonTextsTextErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonTextsTextErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonTextsTextErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonTextsTextErrorResponse;
+};
+
+export type CreateTextFolderError = CreateTextFolderErrors[keyof CreateTextFolderErrors];
+
+export type CreateTextFolderResponses = {
+    /**
+     * The request has succeeded and a new resource has been created as a result.
+     */
+    201: LanguonTextsTextFolderResponse;
+};
+
+export type CreateTextFolderResponse = CreateTextFolderResponses[keyof CreateTextFolderResponses];
+
+export type UpdateTextFolderData = {
+    body: LanguonTextsUpdateTextFolderRequest;
+    path: {
+        folderId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/text-folders/{folderId}';
+};
+
+export type UpdateTextFolderErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonTextsTextErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonTextsTextErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonTextsTextErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonTextsTextErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonTextsTextErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonTextsTextErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonTextsTextErrorResponse;
+};
+
+export type UpdateTextFolderError = UpdateTextFolderErrors[keyof UpdateTextFolderErrors];
+
+export type UpdateTextFolderResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonTextsTextFolderResponse;
+};
+
+export type UpdateTextFolderResponse = UpdateTextFolderResponses[keyof UpdateTextFolderResponses];
+
+export type ArchiveTextFolderData = {
+    body: LanguonTextsTextVersionRequest;
+    path: {
+        folderId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/text-folders/{folderId}/archive';
+};
+
+export type ArchiveTextFolderErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonTextsTextErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonTextsTextErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonTextsTextErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonTextsTextErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonTextsTextErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonTextsTextErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonTextsTextErrorResponse;
+};
+
+export type ArchiveTextFolderError = ArchiveTextFolderErrors[keyof ArchiveTextFolderErrors];
+
+export type ArchiveTextFolderResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonTextsTextFolderResponse;
+};
+
+export type ArchiveTextFolderResponse = ArchiveTextFolderResponses[keyof ArchiveTextFolderResponses];
+
+export type RestoreTextFolderData = {
+    body: LanguonTextsTextVersionRequest;
+    path: {
+        folderId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/text-folders/{folderId}/restore';
+};
+
+export type RestoreTextFolderErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonTextsTextErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonTextsTextErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonTextsTextErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonTextsTextErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonTextsTextErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonTextsTextErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonTextsTextErrorResponse;
+};
+
+export type RestoreTextFolderError = RestoreTextFolderErrors[keyof RestoreTextFolderErrors];
+
+export type RestoreTextFolderResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonTextsTextFolderResponse;
+};
+
+export type RestoreTextFolderResponse = RestoreTextFolderResponses[keyof RestoreTextFolderResponses];
+
+export type ListTextFolderTextsData = {
+    body?: never;
+    path: {
+        folderId: LanguonWireIdentifier;
+    };
+    query?: {
+        cursor?: LanguonWireIdentifier;
+        limit?: number;
+        lifecycle?: 'active' | 'archived';
+    };
+    url: '/text-folders/{folderId}/texts';
+};
+
+export type ListTextFolderTextsErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonTextsTextErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonTextsTextErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonTextsTextErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonTextsTextErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonTextsTextErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonTextsTextErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonTextsTextErrorResponse;
+};
+
+export type ListTextFolderTextsError = ListTextFolderTextsErrors[keyof ListTextFolderTextsErrors];
+
+export type ListTextFolderTextsResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonTextsListTextsResponse;
+};
+
+export type ListTextFolderTextsResponse = ListTextFolderTextsResponses[keyof ListTextFolderTextsResponses];
+
+export type RevokeTextFolderShareData = {
+    body: LanguonTextsTextVersionRequest;
+    path: {
+        id: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/text-folders/{id}/share';
+};
+
+export type RevokeTextFolderShareErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonTextsTextErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonTextsTextErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonTextsTextErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonTextsTextErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonTextsTextErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonTextsTextErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonTextsTextErrorResponse;
+};
+
+export type RevokeTextFolderShareError = RevokeTextFolderShareErrors[keyof RevokeTextFolderShareErrors];
+
+export type RevokeTextFolderShareResponses = {
+    /**
+     * There is no content to send for this request, but the headers may be useful.
+     */
+    204: void;
+};
+
+export type RevokeTextFolderShareResponse = RevokeTextFolderShareResponses[keyof RevokeTextFolderShareResponses];
+
+export type IssueTextFolderShareData = {
+    body: LanguonTextsTextVersionRequest;
+    path: {
+        id: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/text-folders/{id}/share';
+};
+
+export type IssueTextFolderShareErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonTextsTextErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonTextsTextErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonTextsTextErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonTextsTextErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonTextsTextErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonTextsTextErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonTextsTextErrorResponse;
+};
+
+export type IssueTextFolderShareError = IssueTextFolderShareErrors[keyof IssueTextFolderShareErrors];
+
+export type IssueTextFolderShareResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonTextsTextShareResponse;
+};
+
+export type IssueTextFolderShareResponse = IssueTextFolderShareResponses[keyof IssueTextFolderShareResponses];
+
+export type ListIndependentTextsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        cursor?: LanguonWireIdentifier;
+        limit?: number;
+        lifecycle?: 'active' | 'archived';
+    };
+    url: '/texts';
+};
+
+export type ListIndependentTextsErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonTextsTextErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonTextsTextErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonTextsTextErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonTextsTextErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonTextsTextErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonTextsTextErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonTextsTextErrorResponse;
+};
+
+export type ListIndependentTextsError = ListIndependentTextsErrors[keyof ListIndependentTextsErrors];
+
+export type ListIndependentTextsResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonTextsListTextsResponse;
+};
+
+export type ListIndependentTextsResponse = ListIndependentTextsResponses[keyof ListIndependentTextsResponses];
+
+export type CreateTextData = {
+    body: LanguonTextsCreateTextRequest;
+    path?: never;
+    query?: never;
+    url: '/texts';
+};
+
+export type CreateTextErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonTextsTextErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonTextsTextErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonTextsTextErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonTextsTextErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonTextsTextErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonTextsTextErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonTextsTextErrorResponse;
+};
+
+export type CreateTextError = CreateTextErrors[keyof CreateTextErrors];
+
+export type CreateTextResponses = {
+    /**
+     * The request has succeeded and a new resource has been created as a result.
+     */
+    201: LanguonTextsTextResponse;
+};
+
+export type CreateTextResponse = CreateTextResponses[keyof CreateTextResponses];
+
+export type EnqueueTextLanguageDetectionData = {
+    body: LanguonTextsEnqueueTextLanguageDetectionRequest;
+    path?: never;
+    query?: never;
+    url: '/texts/ai/detection';
+};
+
+export type EnqueueTextLanguageDetectionErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonTextsTextErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonTextsTextErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonTextsTextErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonTextsTextErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonTextsTextErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonTextsTextErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonTextsTextErrorResponse;
+};
+
+export type EnqueueTextLanguageDetectionError = EnqueueTextLanguageDetectionErrors[keyof EnqueueTextLanguageDetectionErrors];
+
+export type EnqueueTextLanguageDetectionResponses = {
+    /**
+     * The request has been accepted for processing, but processing has not yet completed.
+     */
+    202: LanguonTextsTextAiJobResponse;
+};
+
+export type EnqueueTextLanguageDetectionResponse = EnqueueTextLanguageDetectionResponses[keyof EnqueueTextLanguageDetectionResponses];
+
+export type GetTextAiJobData = {
+    body?: never;
+    path: {
+        jobId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/texts/ai/jobs/{jobId}';
+};
+
+export type GetTextAiJobErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonTextsTextErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonTextsTextErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonTextsTextErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonTextsTextErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonTextsTextErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonTextsTextErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonTextsTextErrorResponse;
+};
+
+export type GetTextAiJobError = GetTextAiJobErrors[keyof GetTextAiJobErrors];
+
+export type GetTextAiJobResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonTextsTextAiJobResponse;
+};
+
+export type GetTextAiJobResponse = GetTextAiJobResponses[keyof GetTextAiJobResponses];
+
+export type CancelTextAiJobData = {
+    body?: never;
+    path: {
+        jobId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/texts/ai/jobs/{jobId}/cancel';
+};
+
+export type CancelTextAiJobErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonTextsTextErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonTextsTextErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonTextsTextErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonTextsTextErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonTextsTextErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonTextsTextErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonTextsTextErrorResponse;
+};
+
+export type CancelTextAiJobError = CancelTextAiJobErrors[keyof CancelTextAiJobErrors];
+
+export type CancelTextAiJobResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonTextsTextAiJobResponse;
+};
+
+export type CancelTextAiJobResponse = CancelTextAiJobResponses[keyof CancelTextAiJobResponses];
+
+export type EnqueueTextTranslationData = {
+    body: LanguonTextsEnqueueTextTranslationRequest;
+    path?: never;
+    query?: never;
+    url: '/texts/ai/translation';
+};
+
+export type EnqueueTextTranslationErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonTextsTextErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    402: LanguonTextsTextErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonTextsTextErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonTextsTextErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonTextsTextErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonTextsTextErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonTextsTextErrorResponse;
+};
+
+export type EnqueueTextTranslationError = EnqueueTextTranslationErrors[keyof EnqueueTextTranslationErrors];
+
+export type EnqueueTextTranslationResponses = {
+    /**
+     * The request has been accepted for processing, but processing has not yet completed.
+     */
+    202: LanguonTextsTextAiJobResponse;
+};
+
+export type EnqueueTextTranslationResponse = EnqueueTextTranslationResponses[keyof EnqueueTextTranslationResponses];
+
+export type RevokeTextShareData = {
+    body: LanguonTextsTextVersionRequest;
+    path: {
+        id: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/texts/{id}/share';
+};
+
+export type RevokeTextShareErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonTextsTextErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonTextsTextErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonTextsTextErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonTextsTextErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonTextsTextErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonTextsTextErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonTextsTextErrorResponse;
+};
+
+export type RevokeTextShareError = RevokeTextShareErrors[keyof RevokeTextShareErrors];
+
+export type RevokeTextShareResponses = {
+    /**
+     * There is no content to send for this request, but the headers may be useful.
+     */
+    204: void;
+};
+
+export type RevokeTextShareResponse = RevokeTextShareResponses[keyof RevokeTextShareResponses];
+
+export type IssueTextShareData = {
+    body: LanguonTextsTextVersionRequest;
+    path: {
+        id: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/texts/{id}/share';
+};
+
+export type IssueTextShareErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonTextsTextErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonTextsTextErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonTextsTextErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonTextsTextErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonTextsTextErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonTextsTextErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonTextsTextErrorResponse;
+};
+
+export type IssueTextShareError = IssueTextShareErrors[keyof IssueTextShareErrors];
+
+export type IssueTextShareResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonTextsTextShareResponse;
+};
+
+export type IssueTextShareResponse = IssueTextShareResponses[keyof IssueTextShareResponses];
+
+export type GetTextData = {
+    body?: never;
+    path: {
+        textId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/texts/{textId}';
+};
+
+export type GetTextErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonTextsTextErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonTextsTextErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonTextsTextErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonTextsTextErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonTextsTextErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonTextsTextErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonTextsTextErrorResponse;
+};
+
+export type GetTextError = GetTextErrors[keyof GetTextErrors];
+
+export type GetTextResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonTextsTextResponse;
+};
+
+export type GetTextResponse = GetTextResponses[keyof GetTextResponses];
+
+export type SaveTextData = {
+    body: LanguonTextsSaveTextRequest;
+    path: {
+        textId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/texts/{textId}';
+};
+
+export type SaveTextErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonTextsTextErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonTextsTextErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonTextsTextErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonTextsTextErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonTextsTextErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonTextsTextErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonTextsTextErrorResponse;
+};
+
+export type SaveTextError = SaveTextErrors[keyof SaveTextErrors];
+
+export type SaveTextResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonTextsTextResponse;
+};
+
+export type SaveTextResponse = SaveTextResponses[keyof SaveTextResponses];
+
+export type ArchiveTextData = {
+    body: LanguonTextsTextVersionRequest;
+    path: {
+        textId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/texts/{textId}/archive';
+};
+
+export type ArchiveTextErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonTextsTextErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonTextsTextErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonTextsTextErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonTextsTextErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonTextsTextErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonTextsTextErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonTextsTextErrorResponse;
+};
+
+export type ArchiveTextError = ArchiveTextErrors[keyof ArchiveTextErrors];
+
+export type ArchiveTextResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonTextsTextResponse;
+};
+
+export type ArchiveTextResponse = ArchiveTextResponses[keyof ArchiveTextResponses];
+
+export type MoveTextData = {
+    body: LanguonTextsMoveTextRequest;
+    path: {
+        textId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/texts/{textId}/folder';
+};
+
+export type MoveTextErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonTextsTextErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonTextsTextErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonTextsTextErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonTextsTextErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonTextsTextErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonTextsTextErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonTextsTextErrorResponse;
+};
+
+export type MoveTextError = MoveTextErrors[keyof MoveTextErrors];
+
+export type MoveTextResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonTextsTextResponse;
+};
+
+export type MoveTextResponse = MoveTextResponses[keyof MoveTextResponses];
+
+export type GetPendingTextAiJobData = {
+    body?: never;
+    path: {
+        textId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/texts/{textId}/pending-job';
+};
+
+export type GetPendingTextAiJobErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonTextsTextErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonTextsTextErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonTextsTextErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonTextsTextErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonTextsTextErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonTextsTextErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonTextsTextErrorResponse;
+};
+
+export type GetPendingTextAiJobError = GetPendingTextAiJobErrors[keyof GetPendingTextAiJobErrors];
+
+export type GetPendingTextAiJobResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonTextsGetPendingTextAiJobResponse;
+};
+
+export type GetPendingTextAiJobResponse = GetPendingTextAiJobResponses[keyof GetPendingTextAiJobResponses];
+
+export type RestoreTextData = {
+    body: LanguonTextsTextVersionRequest;
+    path: {
+        textId: LanguonWireIdentifier;
+    };
+    query?: never;
+    url: '/texts/{textId}/restore';
+};
+
+export type RestoreTextErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: LanguonTextsTextErrorResponse;
+    /**
+     * Access is unauthorized.
+     */
+    401: LanguonTextsTextErrorResponse;
+    /**
+     * Access is forbidden.
+     */
+    403: LanguonTextsTextErrorResponse;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: LanguonTextsTextErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    413: LanguonTextsTextErrorResponse;
+    /**
+     * Client error
+     */
+    429: LanguonTextsTextErrorResponse;
+    /**
+     * Server error
+     */
+    500: LanguonTextsTextErrorResponse;
+    /**
+     * Service unavailable.
+     */
+    503: LanguonTextsTextErrorResponse;
+};
+
+export type RestoreTextError = RestoreTextErrors[keyof RestoreTextErrors];
+
+export type RestoreTextResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: LanguonTextsTextResponse;
+};
+
+export type RestoreTextResponse = RestoreTextResponses[keyof RestoreTextResponses];
 
 export type GetCurrentUserData = {
     body?: never;

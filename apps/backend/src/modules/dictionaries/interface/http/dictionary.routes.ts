@@ -3,50 +3,35 @@ import {
     type AuthenticateDictionaryActor,
 } from './dictionary-actor';
 import { createModuleApp } from '../../../../interface/http/module-app';
+import { typeSpecRoute } from '../../../../interface/http/typespec-route';
 import {
     actionAllowanceRequestMiddleware,
     actionAllowanceErrorResponse,
 } from '../../../ai-credits/interface/http/action-allowance';
 import { randomUUID } from 'node:crypto';
 
-import type { OpenAPIHono } from '@hono/zod-openapi';
-import { createRoute, z } from '@hono/zod-openapi';
+import type { OpenAPIHono, z } from '@hono/zod-openapi';
 import {
     CreateDictionaryCardRequestSchema,
     CreateDictionaryRequestSchema,
     DeleteDictionariesRequestSchema,
     DeleteDictionaryCardsRequestSchema,
-    DictionaryDeletionPreviewResponseSchema,
-    DictionaryDeletionReceiptResponseSchema,
     DictionaryCardIdParamsSchema,
     DictionaryCardLifecycleMutationRequestSchema,
-    DictionaryCardResponseSchema,
-    DictionaryErrorResponseSchema,
     ExportDictionaryQuerySchema,
-    ExportDictionaryResponseHeadersSchema,
     ImportDictionaryRequestSchema,
-    ImportDictionaryResponseSchema,
     DictionaryIdempotencyHeadersSchema,
     DictionaryIdParamsSchema,
     DictionaryLifecycleMutationRequestSchema,
-    DictionaryResponseSchema,
     DictionaryShareKeyHeadersSchema,
     ForkSharedDictionaryRequestSchema,
-    ForkSharedDictionaryResponseSchema,
-    LanguagesResponseSchema,
     ListDictionariesQuerySchema,
-    ListDictionariesResponseSchema,
     ListDictionaryCardsQuerySchema,
-    ListDictionaryCardsResponseSchema,
     ListSharedDictionaryQuerySchema,
     PreviewDictionaryImportRequestSchema,
-    PreviewDictionaryImportResponseSchema,
     ReorderDictionaryCardsRequestSchema,
-    ReorderDictionaryCardsResponseSchema,
     RotateDictionaryShareKeyRequestSchema,
-    RotateDictionaryShareKeyResponseSchema,
     SharedDictionaryParamsSchema,
-    SharedDictionaryResponseSchema,
     UpdateDictionaryCardRequestSchema,
     UpdateDictionaryRequestSchema,
 } from '@languon/contracts';
@@ -58,29 +43,8 @@ import { requestMetadata } from '../../../../interface/http/request-metadata';
 import { DictionaryHttpError } from './dictionary-http-error';
 import { mapDictionaryHttpError } from './dictionary-http-error-mapping';
 
-const errorResponse = {
-    content: { 'application/json': { schema: DictionaryErrorResponseSchema } },
-    description: 'Dictionary request failed.',
-} as const;
-const errors = {
-    400: errorResponse,
-    401: errorResponse,
-    402: errorResponse,
-    404: errorResponse,
-    409: errorResponse,
-    413: errorResponse,
-    429: errorResponse,
-    500: errorResponse,
-    503: errorResponse,
-} as const;
-const bearerSecurity = [{ bearerAuth: [] as string[] }];
-
 function requestBody(schema: z.ZodType) {
     return { content: { 'application/json': { schema } }, required: true };
-}
-
-function jsonResponse(schema: z.ZodType, description: string) {
-    return { content: { 'application/json': { schema } }, description };
 }
 
 function correlationId(value: string | undefined): string {
@@ -193,18 +157,7 @@ export function createDictionaryRoutes({
     const actor = dictionaryActorGuard(policy, authenticate);
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/dictionary-deletions/preview',
-            responses: {
-                200: jsonResponse(
-                    DictionaryDeletionPreviewResponseSchema,
-                    'Exact archived dictionary deletion preview.',
-                ),
-                ...errors,
-            },
-            security: bearerSecurity,
-        }),
+        typeSpecRoute(app, 'previewDictionaryDeletion', {}),
         async (context) =>
             context.json(
                 await service.previewDictionaryDeletion(
@@ -216,21 +169,9 @@ export function createDictionaryRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/dictionary-deletions',
-            request: {
-                body: requestBody(DeleteDictionariesRequestSchema),
-                headers: DictionaryIdempotencyHeadersSchema,
-            },
-            responses: {
-                200: jsonResponse(
-                    DictionaryDeletionReceiptResponseSchema,
-                    'Archived dictionaries permanently deleted.',
-                ),
-                ...errors,
-            },
-            security: bearerSecurity,
+        typeSpecRoute(app, 'deleteDictionaries', {
+            body: requestBody(DeleteDictionariesRequestSchema),
+            headers: DictionaryIdempotencyHeadersSchema,
         }),
         async (context) =>
             context.json(
@@ -245,18 +186,8 @@ export function createDictionaryRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/dictionaries/{dictionaryId}/card-deletions/preview',
-            request: { params: DictionaryIdParamsSchema },
-            responses: {
-                200: jsonResponse(
-                    DictionaryDeletionPreviewResponseSchema,
-                    'Exact archived card deletion preview.',
-                ),
-                ...errors,
-            },
-            security: bearerSecurity,
+        typeSpecRoute(app, 'previewDictionaryCardDeletion', {
+            params: DictionaryIdParamsSchema,
         }),
         async (context) =>
             context.json(
@@ -270,22 +201,10 @@ export function createDictionaryRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/dictionaries/{dictionaryId}/card-deletions',
-            request: {
-                params: DictionaryIdParamsSchema,
-                body: requestBody(DeleteDictionaryCardsRequestSchema),
-                headers: DictionaryIdempotencyHeadersSchema,
-            },
-            responses: {
-                200: jsonResponse(
-                    DictionaryDeletionReceiptResponseSchema,
-                    'Archived cards permanently deleted.',
-                ),
-                ...errors,
-            },
-            security: bearerSecurity,
+        typeSpecRoute(app, 'deleteDictionaryCards', {
+            params: DictionaryIdParamsSchema,
+            body: requestBody(DeleteDictionaryCardsRequestSchema),
+            headers: DictionaryIdempotencyHeadersSchema,
         }),
         async (context) =>
             context.json(
@@ -301,20 +220,8 @@ export function createDictionaryRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/dictionary-imports/preview',
-            request: {
-                body: requestBody(PreviewDictionaryImportRequestSchema),
-            },
-            responses: {
-                200: jsonResponse(
-                    PreviewDictionaryImportResponseSchema,
-                    'Dictionary import preview.',
-                ),
-                ...errors,
-            },
-            security: bearerSecurity,
+        typeSpecRoute(app, 'previewDictionaryImport', {
+            body: requestBody(PreviewDictionaryImportRequestSchema),
         }),
         async (context) =>
             context.json(
@@ -328,21 +235,9 @@ export function createDictionaryRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/dictionary-imports',
-            request: {
-                body: requestBody(ImportDictionaryRequestSchema),
-                headers: DictionaryIdempotencyHeadersSchema,
-            },
-            responses: {
-                200: jsonResponse(
-                    ImportDictionaryResponseSchema,
-                    'Dictionary import committed.',
-                ),
-                ...errors,
-            },
-            security: bearerSecurity,
+        typeSpecRoute(app, 'importDictionary', {
+            body: requestBody(ImportDictionaryRequestSchema),
+            headers: DictionaryIdempotencyHeadersSchema,
         }),
         async (context) =>
             context.json(
@@ -357,29 +252,9 @@ export function createDictionaryRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/dictionaries/{dictionaryId}/export',
-            request: {
-                params: DictionaryIdParamsSchema,
-                query: ExportDictionaryQuerySchema,
-            },
-            responses: {
-                200: {
-                    content: {
-                        'text/csv': {
-                            schema: z.string().openapi({ format: 'binary' }),
-                        },
-                        'text/plain': {
-                            schema: z.string().openapi({ format: 'binary' }),
-                        },
-                    },
-                    description: 'Dictionary export attachment.',
-                    headers: ExportDictionaryResponseHeadersSchema,
-                },
-                ...errors,
-            },
-            security: bearerSecurity,
+        typeSpecRoute(app, 'exportDictionary', {
+            params: DictionaryIdParamsSchema,
+            query: ExportDictionaryQuerySchema,
         }),
         async (context) => {
             const result = await service.exportDictionary(
@@ -431,36 +306,13 @@ export function createDictionaryRoutes({
         });
     }
 
-    app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/languages',
-            responses: {
-                200: jsonResponse(
-                    LanguagesResponseSchema,
-                    'Supported languages.',
-                ),
-                ...errors,
-            },
-            tags: ['Dictionaries'],
-        }),
-        (context) => context.json(service.languages(), 200),
+    app.openapi(typeSpecRoute(app, 'listLanguages', {}), (context) =>
+        context.json(service.languages(), 200),
     );
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/dictionaries',
-            request: { query: ListDictionariesQuerySchema },
-            responses: {
-                200: jsonResponse(
-                    ListDictionariesResponseSchema,
-                    'Owner dictionaries.',
-                ),
-                ...errors,
-            },
-            security: bearerSecurity,
-            tags: ['Dictionaries'],
+        typeSpecRoute(app, 'listDictionaries', {
+            query: ListDictionariesQuerySchema,
         }),
         async (context) =>
             context.json(
@@ -474,22 +326,9 @@ export function createDictionaryRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/dictionaries',
-            request: {
-                headers: DictionaryIdempotencyHeadersSchema.passthrough(),
-                body: requestBody(CreateDictionaryRequestSchema),
-            },
-            responses: {
-                201: jsonResponse(
-                    DictionaryResponseSchema,
-                    'Dictionary created.',
-                ),
-                ...errors,
-            },
-            security: bearerSecurity,
-            tags: ['Dictionaries'],
+        typeSpecRoute(app, 'createDictionary', {
+            headers: DictionaryIdempotencyHeadersSchema.passthrough(),
+            body: requestBody(CreateDictionaryRequestSchema),
         }),
         async (context) =>
             context.json(
@@ -506,16 +345,8 @@ export function createDictionaryRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/dictionaries/{dictionaryId}',
-            request: { params: DictionaryIdParamsSchema },
-            responses: {
-                200: jsonResponse(DictionaryResponseSchema, 'Dictionary.'),
-                ...errors,
-            },
-            security: bearerSecurity,
-            tags: ['Dictionaries'],
+        typeSpecRoute(app, 'readDictionary', {
+            params: DictionaryIdParamsSchema,
         }),
         async (context) =>
             context.json(
@@ -531,22 +362,9 @@ export function createDictionaryRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'patch',
-            path: '/dictionaries/{dictionaryId}',
-            request: {
-                params: DictionaryIdParamsSchema,
-                body: requestBody(UpdateDictionaryRequestSchema),
-            },
-            responses: {
-                200: jsonResponse(
-                    DictionaryResponseSchema,
-                    'Dictionary updated.',
-                ),
-                ...errors,
-            },
-            security: bearerSecurity,
-            tags: ['Dictionaries'],
+        typeSpecRoute(app, 'updateDictionary', {
+            params: DictionaryIdParamsSchema,
+            body: requestBody(UpdateDictionaryRequestSchema),
         }),
         async (context) =>
             context.json(
@@ -563,23 +381,13 @@ export function createDictionaryRoutes({
     );
 
     for (const lifecycle of ['archive', 'restore'] as const) {
+        const operationId =
+            lifecycle === 'archive' ? 'archiveDictionary' : 'restoreDictionary';
+
         app.openapi(
-            createRoute({
-                method: 'post',
-                path: `/dictionaries/{dictionaryId}/${lifecycle}`,
-                request: {
-                    params: DictionaryIdParamsSchema,
-                    body: requestBody(DictionaryLifecycleMutationRequestSchema),
-                },
-                responses: {
-                    200: jsonResponse(
-                        DictionaryResponseSchema,
-                        `Dictionary ${lifecycle}d.`,
-                    ),
-                    ...errors,
-                },
-                security: bearerSecurity,
-                tags: ['Dictionaries'],
+            typeSpecRoute(app, operationId, {
+                params: DictionaryIdParamsSchema,
+                body: requestBody(DictionaryLifecycleMutationRequestSchema),
             }),
             async (context) => {
                 const principal = await actor(context);
@@ -606,22 +414,9 @@ export function createDictionaryRoutes({
     }
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/dictionaries/{dictionaryId}/cards',
-            request: {
-                params: DictionaryIdParamsSchema,
-                query: ListDictionaryCardsQuerySchema,
-            },
-            responses: {
-                200: jsonResponse(
-                    ListDictionaryCardsResponseSchema,
-                    'Dictionary cards.',
-                ),
-                ...errors,
-            },
-            security: bearerSecurity,
-            tags: ['Dictionary cards'],
+        typeSpecRoute(app, 'listDictionaryCards', {
+            params: DictionaryIdParamsSchema,
+            query: ListDictionaryCardsQuerySchema,
         }),
         async (context) =>
             context.json(
@@ -636,22 +431,9 @@ export function createDictionaryRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/dictionaries/{dictionaryId}/cards',
-            request: {
-                params: DictionaryIdParamsSchema,
-                body: requestBody(CreateDictionaryCardRequestSchema),
-            },
-            responses: {
-                201: jsonResponse(
-                    DictionaryCardResponseSchema,
-                    'Card created.',
-                ),
-                ...errors,
-            },
-            security: bearerSecurity,
-            tags: ['Dictionary cards'],
+        typeSpecRoute(app, 'createDictionaryCard', {
+            params: DictionaryIdParamsSchema,
+            body: requestBody(CreateDictionaryCardRequestSchema),
         }),
         async (context) =>
             context.json(
@@ -666,16 +448,8 @@ export function createDictionaryRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/dictionaries/{dictionaryId}/cards/{cardId}',
-            request: { params: DictionaryCardIdParamsSchema },
-            responses: {
-                200: jsonResponse(DictionaryCardResponseSchema, 'Card.'),
-                ...errors,
-            },
-            security: bearerSecurity,
-            tags: ['Dictionary cards'],
+        typeSpecRoute(app, 'readDictionaryCard', {
+            params: DictionaryCardIdParamsSchema,
         }),
         async (context) =>
             context.json(
@@ -690,22 +464,9 @@ export function createDictionaryRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'patch',
-            path: '/dictionaries/{dictionaryId}/cards/{cardId}',
-            request: {
-                params: DictionaryCardIdParamsSchema,
-                body: requestBody(UpdateDictionaryCardRequestSchema),
-            },
-            responses: {
-                200: jsonResponse(
-                    DictionaryCardResponseSchema,
-                    'Card updated.',
-                ),
-                ...errors,
-            },
-            security: bearerSecurity,
-            tags: ['Dictionary cards'],
+        typeSpecRoute(app, 'updateDictionaryCard', {
+            params: DictionaryCardIdParamsSchema,
+            body: requestBody(UpdateDictionaryCardRequestSchema),
         }),
         async (context) =>
             context.json(
@@ -721,25 +482,15 @@ export function createDictionaryRoutes({
     );
 
     for (const lifecycle of ['archive', 'restore'] as const) {
+        const operationId =
+            lifecycle === 'archive'
+                ? 'archiveDictionaryCard'
+                : 'restoreDictionaryCard';
+
         app.openapi(
-            createRoute({
-                method: 'post',
-                path: `/dictionaries/{dictionaryId}/cards/{cardId}/${lifecycle}`,
-                request: {
-                    params: DictionaryCardIdParamsSchema,
-                    body: requestBody(
-                        DictionaryCardLifecycleMutationRequestSchema,
-                    ),
-                },
-                responses: {
-                    200: jsonResponse(
-                        DictionaryCardResponseSchema,
-                        `Card ${lifecycle}d.`,
-                    ),
-                    ...errors,
-                },
-                security: bearerSecurity,
-                tags: ['Dictionary cards'],
+            typeSpecRoute(app, operationId, {
+                params: DictionaryCardIdParamsSchema,
+                body: requestBody(DictionaryCardLifecycleMutationRequestSchema),
             }),
             async (context) => {
                 const principal = await actor(context);
@@ -768,22 +519,9 @@ export function createDictionaryRoutes({
     }
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/dictionaries/{dictionaryId}/cards/reorder',
-            request: {
-                params: DictionaryIdParamsSchema,
-                body: requestBody(ReorderDictionaryCardsRequestSchema),
-            },
-            responses: {
-                200: jsonResponse(
-                    ReorderDictionaryCardsResponseSchema,
-                    'Cards reordered.',
-                ),
-                ...errors,
-            },
-            security: bearerSecurity,
-            tags: ['Dictionary cards'],
+        typeSpecRoute(app, 'reorderDictionaryCards', {
+            params: DictionaryIdParamsSchema,
+            body: requestBody(ReorderDictionaryCardsRequestSchema),
         }),
         async (context) =>
             context.json(
@@ -798,22 +536,9 @@ export function createDictionaryRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/dictionaries/{dictionaryId}/share-key/rotate',
-            request: {
-                params: DictionaryIdParamsSchema,
-                body: requestBody(RotateDictionaryShareKeyRequestSchema),
-            },
-            responses: {
-                200: jsonResponse(
-                    RotateDictionaryShareKeyResponseSchema,
-                    'Share capability rotated.',
-                ),
-                ...errors,
-            },
-            security: bearerSecurity,
-            tags: ['Dictionary sharing'],
+        typeSpecRoute(app, 'rotateDictionaryShareKey', {
+            params: DictionaryIdParamsSchema,
+            body: requestBody(RotateDictionaryShareKeyRequestSchema),
         }),
         async (context) =>
             context.json(
@@ -828,23 +553,10 @@ export function createDictionaryRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/shared/dictionaries/{shareId}',
-            request: {
-                params: SharedDictionaryParamsSchema,
-                headers:
-                    DictionaryShareKeyHeadersSchema.partial().passthrough(),
-                query: ListSharedDictionaryQuerySchema,
-            },
-            responses: {
-                200: jsonResponse(
-                    SharedDictionaryResponseSchema,
-                    'Shared dictionary.',
-                ),
-                ...errors,
-            },
-            tags: ['Dictionary sharing'],
+        typeSpecRoute(app, 'readSharedDictionary', {
+            params: SharedDictionaryParamsSchema,
+            headers: DictionaryShareKeyHeadersSchema.partial().passthrough(),
+            query: ListSharedDictionaryQuerySchema,
         }),
         async (context) =>
             context.json(
@@ -859,25 +571,12 @@ export function createDictionaryRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/shared/dictionaries/{shareId}/fork',
-            request: {
-                params: SharedDictionaryParamsSchema,
-                headers: DictionaryShareKeyHeadersSchema.partial()
-                    .merge(DictionaryIdempotencyHeadersSchema)
-                    .passthrough(),
-                body: requestBody(ForkSharedDictionaryRequestSchema),
-            },
-            responses: {
-                201: jsonResponse(
-                    ForkSharedDictionaryResponseSchema,
-                    'Dictionary forked.',
-                ),
-                ...errors,
-            },
-            security: bearerSecurity,
-            tags: ['Dictionary sharing'],
+        typeSpecRoute(app, 'forkSharedDictionary', {
+            params: SharedDictionaryParamsSchema,
+            headers: DictionaryShareKeyHeadersSchema.partial()
+                .merge(DictionaryIdempotencyHeadersSchema)
+                .passthrough(),
+            body: requestBody(ForkSharedDictionaryRequestSchema),
         }),
         async (context) =>
             context.json(

@@ -1,3 +1,4 @@
+import { apiRoute } from '@languon/api-client-web';
 import { shareKeyHeaders } from '@/fsd/shared/api/transport';
 import { webApiTransport } from '@/fsd/shared/api/transport';
 import {
@@ -26,6 +27,7 @@ import {
 import type { RequestWithSession, SentenceApi, TrainingTarget } from '../types';
 import { ApiError } from '../lib/api-error';
 import { createSentencePreparationApi } from './sentence-preparation-api';
+import { withApiQuery as withQuery } from '@/fsd/shared/api/transport';
 
 interface Options {
     target: TrainingTarget;
@@ -49,7 +51,7 @@ function pathId(value: string): string {
         });
     }
 
-    return encodeURIComponent(value);
+    return value;
 }
 
 function queryString(query: object): string {
@@ -67,15 +69,9 @@ function queryString(query: object): string {
 export function createSentenceApi(options: Options): SentenceApi {
     const { target, signedIn, requestWithSession } = options;
     const requestApiResponse = webApiTransport(options.baseUrl);
-    const root =
-        target.kind === 'owner'
-            ? `/learning/dictionaries/${encodeURIComponent(target.dictionaryId)}`
-            : `/learning/shared-dictionaries/${encodeURIComponent(target.shareId)}`;
-    const prefix = `${root}/sentences`;
     async function request<T>(
-        path: string,
+        route: { path: string; method: string },
         schema: Schema<T>,
-        method = 'GET',
         body?: unknown,
         publicRequest = false,
     ): Promise<T> {
@@ -112,8 +108,8 @@ export function createSentenceApi(options: Options): SentenceApi {
             const controller = new AbortController();
             const timeout = setTimeout(() => controller.abort(), 30_000);
             try {
-                const response = await requestApiResponse(path, {
-                    method,
+                const response = await requestApiResponse(route.path, {
+                    method: route.method,
                     signal: controller.signal,
                     headers: {
                         Accept: 'application/json',
@@ -181,69 +177,146 @@ export function createSentenceApi(options: Options): SentenceApi {
     }
 
     return {
-        ...createSentencePreparationApi(request, prefix, pathId),
+        ...createSentencePreparationApi(request, target, pathId),
         capabilities: () =>
             request(
-                '/learning/sentences/capabilities',
+                apiRoute('getSentencePracticeCapabilities'),
                 SentenceCapabilitiesResponseSchema,
-                'GET',
                 undefined,
                 true,
             ),
         listEntries: (input) =>
             request(
-                `${root}/entries?${queryString(LearningEntriesQuerySchema.parse(input))}`,
+                withQuery(
+                    target.kind === 'owner'
+                        ? apiRoute('listOwnerLearningEntries', {
+                              dictionaryId: target.dictionaryId,
+                          })
+                        : apiRoute('listSharedLearningEntries', {
+                              shareId: target.shareId,
+                          }),
+                    `?${queryString(LearningEntriesQuerySchema.parse(input))}`,
+                ),
                 LearningEntriesResponseSchema,
             ),
         prepare: (input) =>
             request(
-                `${prefix}/prepare`,
+                target.kind === 'owner'
+                    ? apiRoute('prepareOwnerSentencePractice', {
+                          dictionaryId: target.dictionaryId,
+                      })
+                    : apiRoute('prepareSharedSentencePractice', {
+                          shareId: target.shareId,
+                      }),
                 SentencePrepareResponseSchema,
-                'POST',
                 SentencePrepareRequestSchema.parse(input),
             ),
         next: (input) =>
             request(
-                `${prefix}/next`,
+                target.kind === 'owner'
+                    ? apiRoute('getOwnerNextSentenceExercise', {
+                          dictionaryId: target.dictionaryId,
+                      })
+                    : apiRoute('getSharedNextSentenceExercise', {
+                          shareId: target.shareId,
+                      }),
                 SentenceNextResponseSchema,
-                'POST',
                 SentenceNextRequestSchema.parse(input),
             ),
         getJob: (id) =>
-            request(`${prefix}/jobs/${pathId(id)}`, SentenceJobSchema),
+            request(
+                target.kind === 'owner'
+                    ? apiRoute('getOwnerSentenceJob', {
+                          dictionaryId: target.dictionaryId,
+                          jobId: pathId(id),
+                      })
+                    : apiRoute('getSharedSentenceJob', {
+                          shareId: target.shareId,
+                          jobId: pathId(id),
+                      }),
+                SentenceJobSchema,
+            ),
         cancelJob: (id) =>
             request(
-                `${prefix}/jobs/${pathId(id)}/cancel`,
+                target.kind === 'owner'
+                    ? apiRoute('cancelOwnerSentenceJob', {
+                          dictionaryId: target.dictionaryId,
+                          jobId: pathId(id),
+                      })
+                    : apiRoute('cancelSharedSentenceJob', {
+                          shareId: target.shareId,
+                          jobId: pathId(id),
+                      }),
                 SentenceJobSchema,
-                'POST',
             ),
         check: (id, input) =>
             request(
-                `${prefix}/exercises/${pathId(id)}/checks`,
+                target.kind === 'owner'
+                    ? apiRoute('checkOwnerSentenceExercise', {
+                          dictionaryId: target.dictionaryId,
+                          exerciseId: pathId(id),
+                      })
+                    : apiRoute('checkSharedSentenceExercise', {
+                          shareId: target.shareId,
+                          exerciseId: pathId(id),
+                      }),
                 SentenceJobSchema,
-                'POST',
                 SentenceCheckRequestSchema.parse(input),
             ),
         revealReference: (id, input) =>
             request(
-                `${prefix}/exercises/${pathId(id)}/reference-answer`,
+                target.kind === 'owner'
+                    ? apiRoute('getOwnerSentenceReferenceAnswer', {
+                          dictionaryId: target.dictionaryId,
+                          exerciseId: pathId(id),
+                      })
+                    : apiRoute('getSharedSentenceReferenceAnswer', {
+                          shareId: target.shareId,
+                          exerciseId: pathId(id),
+                      }),
                 SentenceReferenceRevealResponseSchema,
-                'POST',
                 SentenceReferenceRevealRequestSchema.parse(input),
             ),
         attempts: (input) =>
             request(
-                `${prefix}/attempts?${queryString(SentenceAttemptsQuerySchema.parse(input))}`,
+                withQuery(
+                    target.kind === 'owner'
+                        ? apiRoute('listOwnerSentenceAttempts', {
+                              dictionaryId: target.dictionaryId,
+                          })
+                        : apiRoute('listSharedSentenceAttempts', {
+                              shareId: target.shareId,
+                          }),
+                    `?${queryString(SentenceAttemptsQuerySchema.parse(input))}`,
+                ),
                 SentenceAttemptsResponseSchema,
             ),
         manualReviews: (input) =>
             request(
-                `${prefix}/reviews?${queryString(SentenceManualReviewsQuerySchema.parse(input))}`,
+                withQuery(
+                    target.kind === 'owner'
+                        ? apiRoute('listOwnerSentenceReviews', {
+                              dictionaryId: target.dictionaryId,
+                          })
+                        : apiRoute('listSharedSentenceReviews', {
+                              shareId: target.shareId,
+                          }),
+                    `?${queryString(SentenceManualReviewsQuerySchema.parse(input))}`,
+                ),
                 SentenceManualReviewsResponseSchema,
             ),
         progress: (direction) =>
             request(
-                `${prefix}/progress?${queryString(SentenceProgressQuerySchema.parse({ direction }))}`,
+                withQuery(
+                    target.kind === 'owner'
+                        ? apiRoute('getOwnerSentenceProgress', {
+                              dictionaryId: target.dictionaryId,
+                          })
+                        : apiRoute('getSharedSentenceProgress', {
+                              shareId: target.shareId,
+                          }),
+                    `?${queryString(SentenceProgressQuerySchema.parse({ direction }))}`,
+                ),
                 SentenceProgressResponseSchema,
             ),
     };

@@ -364,19 +364,30 @@ describe('dictionary HTTP routes', () => {
             openapi: '3.1.0',
         });
 
-        expect(
+        const exportResponse =
             document.paths?.['/dictionaries/{dictionaryId}/export']?.get
-                ?.responses?.['200'],
-        ).toMatchObject({
+                ?.responses?.['200'];
+        const exportSchemaName = 'Languon.Dictionaries.DictionaryExportContent';
+        const exportSchema = {
+            $ref: `#/components/schemas/${exportSchemaName}`,
+        };
+
+        expect(exportResponse).toMatchObject({
             content: {
-                'text/csv': {
-                    schema: { format: 'binary', type: 'string' },
-                },
-                'text/plain': {
-                    schema: { format: 'binary', type: 'string' },
-                },
+                'text/csv; charset=utf-8': { schema: exportSchema },
+                'text/plain; charset=utf-8': { schema: exportSchema },
             },
-            headers: expect.any(Object),
+            headers: {
+                'cache-control': expect.any(Object),
+                'content-disposition': expect.any(Object),
+                'referrer-policy': expect.any(Object),
+                'x-content-type-options': expect.any(Object),
+            },
+        });
+
+        expect(document.components?.schemas?.[exportSchemaName]).toEqual({
+            format: 'binary',
+            type: 'string',
         });
 
         await expect(response.text()).resolves.toBe('bank\tbanco');

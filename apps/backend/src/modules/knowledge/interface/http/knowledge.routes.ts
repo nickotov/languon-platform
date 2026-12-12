@@ -1,3 +1,4 @@
+import { typeSpecRoute } from '../../../../interface/http/typespec-route';
 import { mapDictionaryHttpError } from '../../../dictionaries/interface/http/dictionary-http-error-mapping';
 import { workspaceHttpError } from './workspace-http-error';
 import {
@@ -8,18 +9,13 @@ import {
     httpError,
     createModuleApp,
 } from '../../../../interface/http/module-app';
-import { createRoute, z } from '@hono/zod-openapi';
+import { z } from '@hono/zod-openapi';
 import { bodyLimit } from 'hono/body-limit';
 import {
     CreateKnowledgeNoteRequestSchema,
     DeleteKnowledgeNoteRequestSchema,
-    DeletedResponseSchema,
-    KnowledgeErrorResponseSchema,
     KnowledgeNoteIdParamsSchema,
-    KnowledgeNoteResponseSchema,
-    KnowledgeRevisionsResponseSchema,
     ListKnowledgeQuerySchema,
-    ListKnowledgeResponseSchema,
     RestoreKnowledgeNoteRequestSchema,
     UpdateKnowledgeNoteRequestSchema,
     CreateKnowledgeWorkspaceDraftRequestSchema,
@@ -28,38 +24,17 @@ import {
     SaveKnowledgeWorkspaceRequestSchema,
     SaveKnowledgeCopyRequestSchema,
     CopySharedKnowledgeRequestSchema,
-    KnowledgeWorkspaceResponseSchema,
-    ListKnowledgeWorkspacesResponseSchema,
-    UpdateKnowledgeWorkingResponseSchema,
-    KnowledgeShareResponseSchema,
-    DisabledResponseSchema,
     type KnowledgeErrorCode,
 } from '@languon/contracts';
 import type { KnowledgeService } from '../../application/knowledge-service';
 import { type AuthHttpPolicy } from '../../../../interface/http/auth-http-policy';
 import { requestMetadata } from '../../../../interface/http/request-metadata';
 
-const json = (schema: z.ZodType, description = 'Success') => ({
-    content: { 'application/json': { schema } },
-    description,
-});
 const body = <Schema extends z.ZodType>(schema: Schema) => ({
     content: { 'application/json': { schema } },
     required: true,
 });
-const failure = json(KnowledgeErrorResponseSchema, 'Request failed');
-const errors = {
-    400: failure,
-    401: failure,
-    403: failure,
-    404: failure,
-    409: failure,
-    413: failure,
-    429: failure,
-    500: failure,
-    503: failure,
-};
-const security = [{ bearerAuth: [] as string[] }];
+
 const envelope = httpError<KnowledgeErrorCode>;
 const SharedLocatorParamsSchema = z.object({
     locator: z.string().regex(/^[A-Za-z0-9_-]{32}$/),
@@ -162,15 +137,8 @@ export function createKnowledgeRoutes({
         SharedKeySchema.parse(c.req.header('X-Languon-Share-Key'));
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/knowledge/workspaces',
-            security,
-            request: { query: ListKnowledgeQuerySchema },
-            responses: {
-                200: json(ListKnowledgeWorkspacesResponseSchema),
-                ...errors,
-            },
+        typeSpecRoute(app, 'listKnowledgeWorkspaces', {
+            query: ListKnowledgeQuerySchema,
         }),
         async (c) =>
             c.json(
@@ -183,15 +151,8 @@ export function createKnowledgeRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/knowledge/drafts',
-            security,
-            request: { body: body(CreateKnowledgeWorkspaceDraftRequestSchema) },
-            responses: {
-                201: json(KnowledgeWorkspaceResponseSchema),
-                ...errors,
-            },
+        typeSpecRoute(app, 'createKnowledgeDraft', {
+            body: body(CreateKnowledgeWorkspaceDraftRequestSchema),
         }),
         async (c) =>
             c.json(
@@ -206,11 +167,8 @@ export function createKnowledgeRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/knowledge/shared/{locator}',
-            request: { params: SharedLocatorParamsSchema },
-            responses: { 200: json(KnowledgeNoteResponseSchema), ...errors },
+        typeSpecRoute(app, 'getSharedKnowledgeNote', {
+            params: SharedLocatorParamsSchema,
         }),
         async (c) =>
             c.json(
@@ -226,15 +184,9 @@ export function createKnowledgeRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/knowledge/shared/{locator}/copy',
-            security,
-            request: {
-                params: SharedLocatorParamsSchema,
-                body: body(CopySharedKnowledgeRequestSchema),
-            },
-            responses: { 201: json(KnowledgeNoteResponseSchema), ...errors },
+        typeSpecRoute(app, 'copySharedKnowledgeNote', {
+            params: SharedLocatorParamsSchema,
+            body: body(CopySharedKnowledgeRequestSchema),
         }),
         async (c) =>
             c.json(
@@ -251,12 +203,8 @@ export function createKnowledgeRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/knowledge',
-            security,
-            request: { query: ListKnowledgeQuerySchema },
-            responses: { 200: json(ListKnowledgeResponseSchema), ...errors },
+        typeSpecRoute(app, 'listKnowledgeNotes', {
+            query: ListKnowledgeQuerySchema,
         }),
         async (c) =>
             c.json(
@@ -266,12 +214,8 @@ export function createKnowledgeRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/knowledge',
-            security,
-            request: { body: body(CreateKnowledgeNoteRequestSchema) },
-            responses: { 201: json(KnowledgeNoteResponseSchema), ...errors },
+        typeSpecRoute(app, 'createKnowledgeNote', {
+            body: body(CreateKnowledgeNoteRequestSchema),
         }),
         async (c) =>
             c.json(
@@ -288,12 +232,8 @@ export function createKnowledgeRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/knowledge/{noteId}',
-            security,
-            request: { params: KnowledgeNoteIdParamsSchema },
-            responses: { 200: json(KnowledgeNoteResponseSchema), ...errors },
+        typeSpecRoute(app, 'getKnowledgeNote', {
+            params: KnowledgeNoteIdParamsSchema,
         }),
         async (c) =>
             c.json(
@@ -308,15 +248,8 @@ export function createKnowledgeRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/knowledge/{noteId}/workspace',
-            security,
-            request: { params: KnowledgeNoteIdParamsSchema },
-            responses: {
-                200: json(KnowledgeWorkspaceResponseSchema),
-                ...errors,
-            },
+        typeSpecRoute(app, 'getKnowledgeWorkspace', {
+            params: KnowledgeNoteIdParamsSchema,
         }),
         async (c) =>
             c.json(
@@ -331,18 +264,9 @@ export function createKnowledgeRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'patch',
-            path: '/knowledge/{noteId}/working',
-            security,
-            request: {
-                params: KnowledgeNoteIdParamsSchema,
-                body: body(UpdateKnowledgeWorkingRequestSchema),
-            },
-            responses: {
-                200: json(UpdateKnowledgeWorkingResponseSchema),
-                ...errors,
-            },
+        typeSpecRoute(app, 'updateKnowledgeWorkingEdition', {
+            params: KnowledgeNoteIdParamsSchema,
+            body: body(UpdateKnowledgeWorkingRequestSchema),
         }),
         async (c) =>
             c.json(
@@ -356,18 +280,9 @@ export function createKnowledgeRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/knowledge/{noteId}/resolve-working',
-            security,
-            request: {
-                params: KnowledgeNoteIdParamsSchema,
-                body: body(ResolveKnowledgeWorkingRequestSchema),
-            },
-            responses: {
-                200: json(KnowledgeWorkspaceResponseSchema),
-                ...errors,
-            },
+        typeSpecRoute(app, 'resolveKnowledgeWorkingEdition', {
+            params: KnowledgeNoteIdParamsSchema,
+            body: body(ResolveKnowledgeWorkingRequestSchema),
         }),
         async (c) =>
             c.json(
@@ -383,15 +298,9 @@ export function createKnowledgeRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/knowledge/{noteId}/save',
-            security,
-            request: {
-                params: KnowledgeNoteIdParamsSchema,
-                body: body(SaveKnowledgeWorkspaceRequestSchema),
-            },
-            responses: { 200: json(KnowledgeNoteResponseSchema), ...errors },
+        typeSpecRoute(app, 'saveKnowledgeNote', {
+            params: KnowledgeNoteIdParamsSchema,
+            body: body(SaveKnowledgeWorkspaceRequestSchema),
         }),
         async (c) =>
             c.json(
@@ -407,15 +316,9 @@ export function createKnowledgeRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/knowledge/{noteId}/save-copy',
-            security,
-            request: {
-                params: KnowledgeNoteIdParamsSchema,
-                body: body(SaveKnowledgeCopyRequestSchema),
-            },
-            responses: { 201: json(KnowledgeNoteResponseSchema), ...errors },
+        typeSpecRoute(app, 'saveKnowledgeNoteCopy', {
+            params: KnowledgeNoteIdParamsSchema,
+            body: body(SaveKnowledgeCopyRequestSchema),
         }),
         async (c) =>
             c.json(
@@ -431,12 +334,8 @@ export function createKnowledgeRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/knowledge/{noteId}/share',
-            security,
-            request: { params: KnowledgeNoteIdParamsSchema },
-            responses: { 200: json(KnowledgeShareResponseSchema), ...errors },
+        typeSpecRoute(app, 'getKnowledgeShare', {
+            params: KnowledgeNoteIdParamsSchema,
         }),
         async (c) =>
             c.json(
@@ -449,12 +348,8 @@ export function createKnowledgeRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/knowledge/{noteId}/share',
-            security,
-            request: { params: KnowledgeNoteIdParamsSchema },
-            responses: { 200: json(KnowledgeShareResponseSchema), ...errors },
+        typeSpecRoute(app, 'issueKnowledgeShare', {
+            params: KnowledgeNoteIdParamsSchema,
         }),
         async (c) =>
             c.json(
@@ -467,15 +362,8 @@ export function createKnowledgeRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'delete',
-            path: '/knowledge/{noteId}/share',
-            security,
-            request: { params: KnowledgeNoteIdParamsSchema },
-            responses: {
-                200: json(DisabledResponseSchema),
-                ...errors,
-            },
+        typeSpecRoute(app, 'revokeKnowledgeShare', {
+            params: KnowledgeNoteIdParamsSchema,
         }),
         async (c) =>
             c.json(
@@ -488,15 +376,9 @@ export function createKnowledgeRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'patch',
-            path: '/knowledge/{noteId}',
-            security,
-            request: {
-                params: KnowledgeNoteIdParamsSchema,
-                body: body(UpdateKnowledgeNoteRequestSchema),
-            },
-            responses: { 200: json(KnowledgeNoteResponseSchema), ...errors },
+        typeSpecRoute(app, 'updateKnowledgeNote', {
+            params: KnowledgeNoteIdParamsSchema,
+            body: body(UpdateKnowledgeNoteRequestSchema),
         }),
         async (c) =>
             c.json(
@@ -514,15 +396,9 @@ export function createKnowledgeRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'delete',
-            path: '/knowledge/{noteId}',
-            security,
-            request: {
-                params: KnowledgeNoteIdParamsSchema,
-                body: body(DeleteKnowledgeNoteRequestSchema),
-            },
-            responses: { 200: json(DeletedResponseSchema), ...errors },
+        typeSpecRoute(app, 'deleteKnowledgeNote', {
+            params: KnowledgeNoteIdParamsSchema,
+            body: body(DeleteKnowledgeNoteRequestSchema),
         }),
         async (c) => {
             await service.delete(
@@ -536,15 +412,8 @@ export function createKnowledgeRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/knowledge/{noteId}/revisions',
-            security,
-            request: { params: KnowledgeNoteIdParamsSchema },
-            responses: {
-                200: json(KnowledgeRevisionsResponseSchema),
-                ...errors,
-            },
+        typeSpecRoute(app, 'listKnowledgeRevisions', {
+            params: KnowledgeNoteIdParamsSchema,
         }),
         async (c) =>
             c.json(
@@ -559,15 +428,9 @@ export function createKnowledgeRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/knowledge/{noteId}/restore',
-            security,
-            request: {
-                params: KnowledgeNoteIdParamsSchema,
-                body: body(RestoreKnowledgeNoteRequestSchema),
-            },
-            responses: { 200: json(KnowledgeNoteResponseSchema), ...errors },
+        typeSpecRoute(app, 'restoreKnowledgeRevision', {
+            params: KnowledgeNoteIdParamsSchema,
+            body: body(RestoreKnowledgeNoteRequestSchema),
         }),
         async (c) =>
             c.json(

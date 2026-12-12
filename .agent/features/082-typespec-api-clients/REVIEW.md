@@ -1,6 +1,6 @@
 # Review — TypeSpec API clients
 
-Verdict: Approved for the four-operation pilot
+Verdict: Approved for the TypeSpec migration
 
 The independent implementation reviewer approved after remediation of R1–R3. Security review reported no material findings. Review covered the feature branch based on `3573b9c7`, including regenerated artifacts, real app adapters, backend route registration, public package boundaries, build outputs and the final [evidence](./EVIDENCE.md).
 
@@ -11,3 +11,11 @@ The independent implementation reviewer approved after remediation of R1–R3. S
 | R3. The compiled backend could externalize the JSON contract after stripping Node's JSON import attribute and fail to start.           | The backend build bundles the TypeSpec contract. The build runs a persistent smoke check on its compiled ESM entrypoint.                                                                                                                                 | The production backend composed and served the generated OpenAPI operation. E-3.                              |
 
 The full backend `/openapi.json` still describes admin operations. Separate SDKs limit the operations distributed in each app. Backend authorization and deployed documentation visibility are independent controls. Broadening the migration or changing public documentation visibility requires its own rollout decision. Android runtime execution and pre-existing repository gate failures are recorded in the evidence.
+
+## Rollout review
+
+The independent dictionary review verified that handlers and request validators matched the pre-rollout registration, including both archive and restore branches. D1 identified that a generated JSON call waited on a stalled non-JSON error body. The browser adapter now passes the status and headers to the SDK without reading that body. The reviewer reproduced the fix and checked that the opt-in unlabelled JSON mode still accepts plain-text JSON. D1 is closed.
+
+Independent review approved learner portraits, Texts, admin, speech and Conversations. It checked the bounded portrait reader, share scoping, cancellation, revocation without a body, admin reauthentication and no-replay mutations, and the original SSE parser. C1 is closed. Review confirmed all eight lesson run methods reject invalid run IDs before session acquisition.
+
+The final backend audit compared 262 modified registration sites against `121fc723`, with a separate comparison of the two gated upload operations. It found three missing shorthand validators in Learning and Knowledge. All three validators were restored and independently rechecked. The reviewer confirmed that the generated route helper follows the CLI guide for adapters that own their transport and that all three backend documents contain the same 331 method/path pairs. The rollout has no open review findings.

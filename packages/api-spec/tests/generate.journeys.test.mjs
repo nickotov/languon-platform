@@ -2,24 +2,38 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
+import { routes as webRoutes } from '../../api-client-web/src/generated/routes.gen.ts';
 
 const workspace = new URL('../../../', import.meta.url);
 
-// @user-flow-revision typespec-api-clients sha256:2ef8ad80f5b05390
+// @user-flow-revision typespec-api-clients sha256:c665610428f96774
 // @user-flow typespec-api-clients/reproduce-audience-packages
 test('reproduces the audience SDKs with the workspace generator', async () => {
     execFileSync('pnpm', ['api:generate', '--check'], {
         cwd: workspace,
         stdio: 'pipe',
     });
+    execFileSync('pnpm', ['api:check'], { cwd: workspace, stdio: 'pipe' });
+
+    assert.deepEqual(webRoutes.getConversationEvents, {
+        method: 'GET',
+        path: '/conversations/{conversationId}/events',
+    });
+    assert.deepEqual(webRoutes.uploadKnowledgeMedia, {
+        method: 'POST',
+        path: '/knowledge/notes/{noteId}/media',
+    });
+    assert.equal('getCurrentAdmin' in webRoutes, false);
 
     const selections = {
         web: [
             'getAuthCapabilities',
             'getNavigationResources',
             'setNavigationResourcePin',
+            'completeDictionaryDocumentUpload',
+            'getKnowledgeMedia',
         ],
-        admin: ['getCurrentAdmin'],
+        admin: ['getCurrentAdmin', 'getAdminSpeechRecordingContent'],
         mobile: ['getAuthCapabilities'],
     };
 

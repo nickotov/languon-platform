@@ -1,6 +1,27 @@
-import { getTextAiPreference } from '@languon/api-client-web';
+import {
+    getTextAiPreference,
+    apiRoute,
+    createConversation,
+    deleteConversation,
+    deleteConversationDraft,
+    getConversation,
+    getConversationContext,
+    getConversationReference,
+    getConversationSettings,
+    listConversationReferences,
+    listConversations,
+    publishConversationDraft,
+    saveConversationSettings,
+    stopConversationTurn,
+    submitConversationTurn,
+    updateConversation,
+    updateConversationDraft,
+} from '@languon/api-client-web';
 import { generatedWebApi, shareKeyHeaders } from '@/fsd/shared/api/transport';
-import { BrowserApiError } from '@languon/browser-auth';
+import {
+    BrowserApiError,
+    prepareGeneratedJsonBody,
+} from '@languon/browser-auth';
 import {
     ChatPreferencesResponseSchema,
     ConversationErrorResponseSchema,
@@ -30,7 +51,11 @@ import {
     type PublishKnowledgeDraftRequest,
     type SubmitConversationTurnRequest,
 } from '@languon/contracts';
-import { requestApiResponse, apiDeadline } from '@/fsd/shared/api/transport';
+import {
+    requestGeneratedApiResponse,
+    requestApiResponse,
+    apiDeadline,
+} from '@/fsd/shared/api/transport';
 import { readEventStream } from '../lib/read-event-stream';
 
 type Schema<T> = { parse(value: unknown): T };
@@ -79,29 +104,18 @@ function throwConversationError(response: Response, body: unknown): never {
 
 async function request<T>(
     token: string,
-    path: string,
+    operation: Parameters<typeof requestGeneratedApiResponse>[0],
     schema: Schema<T>,
     options: {
-        method?: string;
-        body?: unknown;
         shareKey?: string | undefined;
         signal?: AbortSignal | undefined;
     } = {},
 ) {
-    const response = await requestApiResponse(path, {
-        method: options.method ?? 'GET',
-        headers: {
-            ...headers(token, options.shareKey),
-            Accept: 'application/json',
-            ...(options.body === undefined
-                ? {}
-                : { 'Content-Type': 'application/json' }),
-        },
-        ...(options.body === undefined
-            ? {}
-            : { body: JSON.stringify(options.body) }),
-        signal: options.signal ?? apiDeadline(),
-    });
+    const response = await requestGeneratedApiResponse(
+        operation,
+        { ...headers(token, options.shareKey), Accept: 'application/json' },
+        options.signal ?? apiDeadline(),
+    );
 
     await assertResponse(response);
 
@@ -135,22 +149,30 @@ export const conversationApi = {
         shareKey?: string,
         signal?: AbortSignal,
     ) {
-        const query = new URLSearchParams({
+        const filters = {
             sourceKind: source.kind,
             sourceId: source.id,
-        });
+            ...(source.shareLocator
+                ? { shareLocator: source.shareLocator }
+                : {}),
+            ...(source.shareKind === 'text' || source.shareKind === 'folder'
+                ? { shareKind: source.shareKind }
+                : {}),
+        };
 
-        if (source.shareLocator) {
-            query.set('shareLocator', source.shareLocator);
-        }
-
+        const query = new URLSearchParams(filters);
         if (source.shareKind) {
             query.set('shareKind', source.shareKind);
         }
 
         return request(
             token,
-            `/conversations?${query}`,
+            (requestOptions) =>
+                listConversations({
+                    ...requestOptions,
+                    query: filters,
+                    querySerializer: () => query.toString(),
+                }),
             ListConversationsResponseSchema,
             { shareKey, signal },
         );
@@ -161,46 +183,81 @@ export const conversationApi = {
         shareKey?: string,
         preferences?: ChatPreferences,
     ) =>
-        request(token, '/conversations', ConversationResponseSchema, {
-            method: 'POST',
-            body: CreateConversationRequestSchema.parse({
-                source,
-                preferences,
-            }),
-            shareKey,
-        }),
+        request(
+            token,
+            (requestOptions) =>
+                createConversation({
+                    ...requestOptions,
+                    body: prepareGeneratedJsonBody(
+                        CreateConversationRequestSchema.parse({
+                            source,
+                            preferences,
+                        }),
+                    ),
+                }),
+            ConversationResponseSchema,
+            { shareKey },
+        ),
     detail: (
         token: string,
         id: string,
         shareKey?: string,
         signal?: AbortSignal,
     ) =>
-        request(token, `/conversations/${id}`, ConversationDetailSchema, {
-            shareKey,
-            signal,
-        }),
+        request(
+            token,
+            (requestOptions) =>
+                getConversation({
+                    ...requestOptions,
+                    path: { conversationId: id },
+                }),
+            ConversationDetailSchema,
+            { shareKey, signal },
+        ),
     update: (
         token: string,
         id: string,
         preferences: ChatPreferences,
         shareKey?: string,
     ) =>
-        request(token, `/conversations/${id}`, ConversationResponseSchema, {
-            method: 'PATCH',
-            body: UpdateConversationRequestSchema.parse({ preferences }),
-            shareKey,
-        }),
+        request(
+            token,
+            (requestOptions) =>
+                updateConversation({
+                    ...requestOptions,
+                    path: { conversationId: id },
+                    body: prepareGeneratedJsonBody(
+                        UpdateConversationRequestSchema.parse({ preferences }),
+                    ),
+                }),
+            ConversationResponseSchema,
+            { shareKey },
+        ),
     rename: (token: string, id: string, title: string, shareKey?: string) =>
-        request(token, `/conversations/${id}`, ConversationResponseSchema, {
-            method: 'PATCH',
-            body: UpdateConversationRequestSchema.parse({ title }),
-            shareKey,
-        }),
+        request(
+            token,
+            (requestOptions) =>
+                updateConversation({
+                    ...requestOptions,
+                    path: { conversationId: id },
+                    body: prepareGeneratedJsonBody(
+                        UpdateConversationRequestSchema.parse({ title }),
+                    ),
+                }),
+            ConversationResponseSchema,
+            { shareKey },
+        ),
     delete: (token: string, id: string, shareKey?: string) =>
-        request(token, `/conversations/${id}`, DeletedResponseSchema, {
-            method: 'DELETE',
-            shareKey,
-        }),
+        request(
+            token,
+            (requestOptions) =>
+                deleteConversation({
+                    ...requestOptions,
+                    path: { conversationId: id },
+                }),
+            DeletedResponseSchema,
+            { shareKey },
+        ),
     submit: (
         token: string,
         id: string,
@@ -209,20 +266,27 @@ export const conversationApi = {
     ) =>
         request(
             token,
-            `/conversations/${id}/turns`,
+            (requestOptions) =>
+                submitConversationTurn({
+                    ...requestOptions,
+                    path: { conversationId: id },
+                    body: prepareGeneratedJsonBody(
+                        SubmitConversationTurnRequestSchema.parse(body),
+                    ),
+                }),
             ConversationTurnResponseSchema,
-            {
-                method: 'POST',
-                body: SubmitConversationTurnRequestSchema.parse(body),
-                shareKey,
-            },
+            { shareKey },
         ),
     stop: (token: string, id: string, turnId: string, shareKey?: string) =>
         request(
             token,
-            `/conversations/${id}/turns/${turnId}/stop`,
+            (requestOptions) =>
+                stopConversationTurn({
+                    ...requestOptions,
+                    path: { conversationId: id, turnId },
+                }),
             ConversationTurnResponseSchema,
-            { method: 'POST', body: {}, shareKey },
+            { shareKey },
         ),
     context: (
         token: string,
@@ -233,7 +297,12 @@ export const conversationApi = {
     ) =>
         request(
             token,
-            `/conversations/${id}/context?${new URLSearchParams({ query })}`,
+            (requestOptions) =>
+                getConversationContext({
+                    ...requestOptions,
+                    path: { conversationId: id },
+                    query: { query },
+                }),
             ConversationContextResponseSchema,
             { shareKey, signal },
         ),
@@ -245,7 +314,12 @@ export const conversationApi = {
     ) =>
         request(
             token,
-            `/conversations/${conversationId}/references?${new URLSearchParams({ q: query })}`,
+            (requestOptions) =>
+                listConversationReferences({
+                    ...requestOptions,
+                    path: { conversationId },
+                    query: { q: query },
+                }),
             ConversationTextReferencesResponseSchema,
             { signal },
         ),
@@ -257,26 +331,32 @@ export const conversationApi = {
     ) =>
         request(
             token,
-            `/conversations/${conversationId}/references/${textId}`,
+            (requestOptions) =>
+                getConversationReference({
+                    ...requestOptions,
+                    path: { conversationId, textId },
+                }),
             ConversationTextReferenceResponseSchema,
             { signal },
         ),
     readDefaults: (token: string, signal?: AbortSignal) =>
         request(
             token,
-            '/conversation-settings',
+            (requestOptions) => getConversationSettings({ ...requestOptions }),
             ChatPreferencesResponseSchema,
             { signal },
         ),
     saveDefaults: (token: string, preferences: ChatPreferences) =>
         request(
             token,
-            '/conversation-settings',
+            (requestOptions) =>
+                saveConversationSettings({
+                    ...requestOptions,
+                    body: prepareGeneratedJsonBody(
+                        ChatPreferencesResponseSchema.parse({ preferences }),
+                    ),
+                }),
             ChatPreferencesResponseSchema,
-            {
-                method: 'PUT',
-                body: ChatPreferencesResponseSchema.parse({ preferences }),
-            },
         ),
     updateDraft: (
         token: string,
@@ -288,16 +368,19 @@ export const conversationApi = {
     ) =>
         request(
             token,
-            `/conversations/${id}/drafts/${draftId}`,
-            KnowledgeDraftResponseSchema,
-            {
-                method: 'PATCH',
-                body: UpdateKnowledgeDraftRequestSchema.parse({
-                    expectedVersion,
-                    content,
+            (requestOptions) =>
+                updateConversationDraft({
+                    ...requestOptions,
+                    path: { conversationId: id, draftId },
+                    body: prepareGeneratedJsonBody(
+                        UpdateKnowledgeDraftRequestSchema.parse({
+                            expectedVersion,
+                            content,
+                        }),
+                    ),
                 }),
-                shareKey,
-            },
+            KnowledgeDraftResponseSchema,
+            { shareKey },
         ),
     publishDraft: (
         token: string,
@@ -308,13 +391,16 @@ export const conversationApi = {
     ) =>
         request(
             token,
-            `/conversations/${id}/drafts/${draftId}/publish`,
+            (requestOptions) =>
+                publishConversationDraft({
+                    ...requestOptions,
+                    path: { conversationId: id, draftId },
+                    body: prepareGeneratedJsonBody(
+                        PublishKnowledgeDraftRequestSchema.parse(body),
+                    ),
+                }),
             KnowledgeNoteResponseSchema,
-            {
-                method: 'POST',
-                body: PublishKnowledgeDraftRequestSchema.parse(body),
-                shareKey,
-            },
+            { shareKey },
         ),
     deleteDraft: (
         token: string,
@@ -324,9 +410,13 @@ export const conversationApi = {
     ) =>
         request(
             token,
-            `/conversations/${id}/drafts/${draftId}`,
+            (requestOptions) =>
+                deleteConversationDraft({
+                    ...requestOptions,
+                    path: { conversationId: id, draftId },
+                }),
             DeletedResponseSchema,
-            { method: 'DELETE', shareKey },
+            { shareKey },
         ),
     async events(
         token: string,
@@ -337,9 +427,11 @@ export const conversationApi = {
         shareKey?: string,
         onHeartbeat?: () => void,
     ) {
+        const route = apiRoute('getConversationEvents', { conversationId: id });
         const response = await requestApiResponse(
-            `/conversations/${id}/events?after=${after}`,
+            `${route.path}?after=${after}`,
             {
+                method: route.method,
                 headers: {
                     ...headers(token, shareKey),
                     Accept: 'text/event-stream',
