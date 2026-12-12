@@ -384,6 +384,8 @@ options and save sourced findings in [research surveys](./docs/surveys/README.md
 The [workflow audit and rollout](./docs/agentic-workflow-audit.md) explains
 delivery/review improvements; [workflow evaluation](./docs/agentic-workflow-evaluation.md)
 provides decision probes and repair-inclusive quality/cost measurements.
+The [December 2026 engineering audit](./docs/app.audit-2.md) covers AI-only
+development, backend complexity and security follow-up, with a guide to resuming the work.
 Frontend component and state work uses the project-local
 `$frontend-development` skill.
 
