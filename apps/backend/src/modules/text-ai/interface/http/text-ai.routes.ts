@@ -1,12 +1,7 @@
 import { createModuleApp } from '../../../../interface/http/module-app';
 import type { OpenAPIHono } from '@hono/zod-openapi';
-import { createRoute } from '@hono/zod-openapi';
-import {
-    TextAiErrorResponseSchema,
-    TextAiModelsResponseSchema,
-    TextAiPreferenceResponseSchema,
-    UpdateTextAiPreferenceRequestSchema,
-} from '@languon/contracts';
+import { typeSpecRoute } from '../../../../interface/http/typespec-route';
+import { UpdateTextAiPreferenceRequestSchema } from '@languon/contracts';
 import { bodyLimit } from 'hono/body-limit';
 import type { AuthenticationService } from '../../../authentication';
 import type { AccessTokenSigner } from '../../../authentication';
@@ -145,97 +140,18 @@ export function createTextAiRoutes(
 
         return claims.userId;
     };
-    const errors = {
-        400: {
-            description: 'Invalid request.',
-            content: {
-                'application/json': { schema: TextAiErrorResponseSchema },
-            },
-        },
-        401: {
-            description: 'Authentication required.',
-            content: {
-                'application/json': { schema: TextAiErrorResponseSchema },
-            },
-        },
-        403: {
-            description: 'Request forbidden.',
-            content: {
-                'application/json': { schema: TextAiErrorResponseSchema },
-            },
-        },
-        409: {
-            description: 'Preference changed or model unavailable.',
-            content: {
-                'application/json': { schema: TextAiErrorResponseSchema },
-            },
-        },
-        413: {
-            description: 'Body too large.',
-            content: {
-                'application/json': { schema: TextAiErrorResponseSchema },
-            },
-        },
-        500: {
-            description: 'Unexpected failure.',
-            content: {
-                'application/json': { schema: TextAiErrorResponseSchema },
-            },
-        },
-        503: {
-            description: 'Service unavailable.',
-            content: {
-                'application/json': { schema: TextAiErrorResponseSchema },
-            },
-        },
-    };
 
-    app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/text-ai/models',
-            security: [{ bearerAuth: [] }],
-            tags: ['Text AI'],
-            responses: {
-                ...errors,
-                200: {
-                    description: 'No learner-selectable models.',
-                    content: {
-                        'application/json': {
-                            schema: TextAiModelsResponseSchema,
-                        },
-                    },
-                },
-            },
-        }),
-        async (context) =>
-            context.json(
-                await dependencies.preferences.models(
-                    await authenticate(context.req.header('Authorization')),
-                ),
-                200,
+    app.openapi(typeSpecRoute(app, 'getTextAiModels', {}), async (context) =>
+        context.json(
+            await dependencies.preferences.models(
+                await authenticate(context.req.header('Authorization')),
             ),
+            200,
+        ),
     );
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/users/me/ai-model-preference',
-            security: [{ bearerAuth: [] }],
-            tags: ['Text AI'],
-            responses: {
-                ...errors,
-                200: {
-                    description:
-                        'Current AI action budget; routing is managed by Languon.',
-                    content: {
-                        'application/json': {
-                            schema: TextAiPreferenceResponseSchema,
-                        },
-                    },
-                },
-            },
-        }),
+        typeSpecRoute(app, 'getTextAiPreference', {}),
         async (context) =>
             context.json(
                 await dependencies.preferences.get(
@@ -246,29 +162,12 @@ export function createTextAiRoutes(
     );
 
     app.openapi(
-        createRoute({
-            method: 'put',
-            path: '/users/me/ai-model-preference',
-            security: [{ bearerAuth: [] }],
-            tags: ['Text AI'],
-            request: {
-                body: {
-                    required: true,
-                    content: {
-                        'application/json': {
-                            schema: UpdateTextAiPreferenceRequestSchema,
-                        },
-                    },
-                },
-            },
-            responses: {
-                ...errors,
-                200: {
-                    description: 'Preference updated.',
-                    content: {
-                        'application/json': {
-                            schema: TextAiPreferenceResponseSchema,
-                        },
+        typeSpecRoute(app, 'updateTextAiPreference', {
+            body: {
+                required: true,
+                content: {
+                    'application/json': {
+                        schema: UpdateTextAiPreferenceRequestSchema,
                     },
                 },
             },

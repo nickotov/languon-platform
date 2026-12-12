@@ -1,3 +1,4 @@
+import { typeSpecRoute } from '../../../../interface/http/typespec-route';
 import {
     knowledgeActorGuard,
     type KnowledgeHttpAuthority,
@@ -6,12 +7,10 @@ import {
     httpError,
     createModuleApp,
 } from '../../../../interface/http/module-app';
-import { createRoute, z } from '@hono/zod-openapi';
+import { z } from '@hono/zod-openapi';
 import { bodyLimit } from 'hono/body-limit';
 import {
     CopyKnowledgeBlocksRequestSchema,
-    CopyKnowledgeBlocksResponseSchema,
-    KnowledgeErrorResponseSchema,
     type KnowledgeErrorCode,
 } from '@languon/contracts';
 import type { KnowledgeBlockCopyService } from '../../application/block-copy-service';
@@ -24,10 +23,6 @@ import {
 import { mapDictionaryHttpError } from '../../../dictionaries/interface/http/dictionary-http-error-mapping';
 
 const error = httpError<KnowledgeErrorCode>;
-const failed = {
-    description: 'Copy failed',
-    content: { 'application/json': { schema: KnowledgeErrorResponseSchema } },
-};
 
 export function createKnowledgeBlockCopyRoutes({
     service,
@@ -145,38 +140,15 @@ export function createKnowledgeBlockCopyRoutes({
     });
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/knowledge/notes/{noteId}/blocks/copy',
-            request: {
-                params: z.object({ noteId: z.uuid() }),
-                body: {
-                    content: {
-                        'application/json': {
-                            schema: CopyKnowledgeBlocksRequestSchema,
-                        },
-                    },
-                    required: true,
-                },
-            },
-            responses: {
-                200: {
-                    description:
-                        'Preview or copied working draft; Save remains explicit',
-                    content: {
-                        'application/json': {
-                            schema: CopyKnowledgeBlocksResponseSchema,
-                        },
+        typeSpecRoute(app, 'copyKnowledgeBlocks', {
+            params: z.object({ noteId: z.uuid() }),
+            body: {
+                content: {
+                    'application/json': {
+                        schema: CopyKnowledgeBlocksRequestSchema,
                     },
                 },
-                400: failed,
-                401: failed,
-                403: failed,
-                404: failed,
-                409: failed,
-                413: failed,
-                429: failed,
-                503: failed,
+                required: true,
             },
         }),
         async (c) => {

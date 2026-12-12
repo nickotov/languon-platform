@@ -17,6 +17,19 @@ const failure = {
     },
 };
 
+function requestAt(index = 0) {
+    const request = vi.mocked(fetch).mock.calls[index]?.[0];
+    expect(request).toBeInstanceOf(Request);
+
+    return request as Request;
+}
+
+function relativeUrl(request: Request) {
+    const { pathname, search } = new URL(request.url);
+
+    return pathname + search;
+}
+
 describe('texts API boundary', () => {
     beforeEach(() => vi.stubGlobal('fetch', vi.fn()));
     afterEach(() => vi.unstubAllGlobals());
@@ -25,7 +38,8 @@ describe('texts API boundary', () => {
             json({ data: [], nextCursor: null }),
         );
 
-        const signal = new AbortController().signal;
+        const controller = new AbortController();
+        const { signal } = controller;
         await expect(
             textsApi.listTexts(
                 'token',
@@ -35,21 +49,21 @@ describe('texts API boundary', () => {
             ),
         ).resolves.toEqual({ data: [], nextCursor: null });
 
-        const [url, init] = vi.mocked(fetch).mock.calls[0]!;
-        expect(String(url)).toBe(
+        const request = requestAt();
+        expect(relativeUrl(request)).toBe(
             `/api/text-folders/${uuid}/texts?limit=7&lifecycle=archived`,
         );
 
-        expect(init).toMatchObject({
+        expect(request).toMatchObject({
             method: 'GET',
             credentials: 'include',
             cache: 'no-store',
-            signal,
         });
 
-        expect(new Headers(init?.headers).get('authorization')).toBe(
-            'Bearer token',
-        );
+        expect(request.headers.get('authorization')).toBe('Bearer token');
+
+        controller.abort();
+        expect(request.signal.aborted).toBe(true);
     });
 
     it('recovers an owner pending job with a nullable validated result', async () => {
@@ -58,9 +72,7 @@ describe('texts API boundary', () => {
             job: null,
         });
 
-        expect(vi.mocked(fetch).mock.calls[0]![0]).toBe(
-            `/api/texts/${uuid}/pending-job`,
-        );
+        expect(relativeUrl(requestAt())).toBe(`/api/texts/${uuid}/pending-job`);
     });
 
     it('lists independent documents without a folder route and keeps lifecycle pagination', async () => {
@@ -73,7 +85,7 @@ describe('texts API boundary', () => {
             limit: 7,
         });
 
-        expect(vi.mocked(fetch).mock.calls[0]![0]).toBe(
+        expect(relativeUrl(requestAt())).toBe(
             '/api/texts?limit=7&lifecycle=archived',
         );
     });
@@ -87,10 +99,10 @@ describe('texts API boundary', () => {
             }),
         ).rejects.toBeInstanceOf(TextsApiError);
 
-        const [url, init] = vi.mocked(fetch).mock.calls[0]!;
-        expect(url).toBe(`/api/texts/${uuid}/folder`);
-        expect(init?.method).toBe('PATCH');
-        expect(JSON.parse(String(init?.body))).toEqual({
+        const request = requestAt();
+        expect(relativeUrl(request)).toBe(`/api/texts/${uuid}/folder`);
+        expect(request.method).toBe('PATCH');
+        expect(await request.json()).toEqual({
             folderId: null,
             expectedVersion: 2,
         });
@@ -117,10 +129,10 @@ describe('texts API boundary', () => {
             textsApi.translateText('token', body),
         ).rejects.toMatchObject({ detail: failure.error });
 
-        const [url, init] = vi.mocked(fetch).mock.calls[0]!;
-        expect(String(url)).toBe('/api/texts/ai/translation');
-        expect(init?.method).toBe('POST');
-        expect(JSON.parse(String(init?.body))).toEqual(body);
+        const request = requestAt();
+        expect(relativeUrl(request)).toBe('/api/texts/ai/translation');
+        expect(request.method).toBe('POST');
+        expect(await request.json()).toEqual(body);
     });
 
     it('rejects invalid identity, versions and language pairs before HTTP', () => {
@@ -159,9 +171,10 @@ describe('texts API boundary', () => {
         ).resolves.toBeUndefined();
 
         expect(
-            vi
-                .mocked(fetch)
-                .mock.calls.map(([url, init]) => [url, init?.method]),
+            [requestAt(), requestAt(1)].map((request) => [
+                relativeUrl(request),
+                request.method,
+            ]),
         ).toEqual([
             [`/api/texts/${uuid}`, 'PUT'],
             [`/api/text-folders/${uuid}/share`, 'DELETE'],
@@ -182,21 +195,15 @@ describe('texts API boundary', () => {
             operationId: uuid,
         });
 
-        for (const [url, init] of vi.mocked(fetch).mock.calls) {
-            expect(String(url)).not.toContain(key);
-            expect(String(init?.body)).not.toContain(key);
-            expect(new Headers(init?.headers).get('x-languon-share-key')).toBe(
-                key,
-            );
+        for (const request of [requestAt(), requestAt(1)]) {
+            expect(request.url).not.toContain(key);
+            expect(await request.text()).not.toContain(key);
+            expect(request.headers.get('x-languon-share-key')).toBe(key);
         }
 
-        expect(
-            new Headers(vi.mocked(fetch).mock.calls[0]![1]?.headers).get(
-                'authorization',
-            ),
-        ).toBeNull();
+        expect(requestAt().headers.get('authorization')).toBeNull();
 
-        expect(vi.mocked(fetch).mock.calls[1]![0]).toBe(
+        expect(relativeUrl(requestAt(1))).toBe(
             `/api/shared-text-folders/${shareId}/texts/${uuid}/copy`,
         );
     });
@@ -270,7 +277,7 @@ describe('texts API boundary', () => {
             nextCursor: null,
         });
 
-        expect(vi.mocked(fetch).mock.calls[0]![0]).toBe(
+        expect(relativeUrl(requestAt())).toBe(
             `/api/shared-texts/${shareId}?limit=25&lifecycle=active`,
         );
 
@@ -303,10 +310,10 @@ describe('texts API boundary', () => {
             textsApi.enqueueSelection('token', body, key),
         ).rejects.toBeInstanceOf(TextsApiError);
 
-        const [url, init] = vi.mocked(fetch).mock.calls[0]!;
-        expect(url).toBe('/api/dictionaries/text-selections');
-        expect(new Headers(init?.headers).get('x-languon-share-key')).toBe(key);
-        expect(JSON.parse(String(init?.body))).toEqual(body);
+        const request = requestAt();
+        expect(relativeUrl(request)).toBe('/api/dictionaries/text-selections');
+        expect(request.headers.get('x-languon-share-key')).toBe(key);
+        expect(await request.json()).toEqual(body);
     });
 
     it.each([200, 409])(

@@ -1,3 +1,4 @@
+import { typeSpecRoute } from '../../../../interface/http/typespec-route';
 import { createModuleApp } from '../../../../interface/http/module-app';
 import type { TextAiProbeService } from '../../../text-ai';
 import type { AdminMutationPrincipal } from '../../application/admin-mutation-principal';
@@ -6,43 +7,24 @@ import { registerAdminAiCatalogRoutes } from './admin-ai-catalog.routes';
 import { randomUUID } from 'node:crypto';
 
 import type { OpenAPIHono } from '@hono/zod-openapi';
-import { createRoute } from '@hono/zod-openapi';
+
 import {
     AdminAiSettingsMutationRequestSchema,
-    AdminAiSettingsMutationResponseSchema,
-    AdminAiSettingsResponseSchema,
     AdminAiCreditAdjustmentRequestSchema,
     AdminAiCreditPolicyMutationRequestSchema,
     AdminAiCreditsQuerySchema,
-    AdminAiCreditsResponseSchema,
     AdminAuditEventsQuerySchema,
-    AdminAuditEventsResponseSchema,
-    AdminDashboardResponseSchema,
-    AdminErrorResponseSchema,
-    AdminMeResponseSchema,
     AdminSentenceDictionaryQuerySchema,
-    AdminSentenceDictionaryResponseSchema,
     AdminSentenceLibraryQuerySchema,
     AdminSentenceLibrarySnapshotRequestSchema,
-    AdminSentenceLibrarySnapshotResponseSchema,
     AdminSentenceLibraryMutationRequestSchema,
-    AdminSentenceLibraryMutationResponseSchema,
-    AdminSentenceLibraryListResponseSchema,
-    AdminSentenceLibraryDetailSchema,
     AdminUserIdParamsSchema,
-    AdminUserResponseSchema,
     AdminUsersQuerySchema,
-    AdminUsersResponseSchema,
     AdminUserStatusMutationRequestSchema,
-    AdminUserStatusMutationResponseSchema,
-    AuthenticationSuccessResponseSchema,
     LogoutRequestSchema,
-    LogoutResponseSchema,
     PasskeyAuthenticationOptionsRequestSchema,
-    PasskeyAuthenticationOptionsResponseSchema,
     PasskeyAuthenticationVerifyRequestSchema,
     PasswordLoginRequestSchema,
-    PasswordLoginResponseSchema,
     RefreshRequestSchema,
 } from '@languon/contracts';
 import { z } from 'zod';
@@ -58,23 +40,6 @@ import type { AdministrationHttpOperations } from './administration-http-operati
 import type { AdminAiCatalogQueries } from '../../application/ports/admin-ai-catalog';
 import { AdministrationHttpError } from './administration-http-error';
 import { mapAdministrationHttpError } from './administration-http-error-mapping';
-
-const errorResponse = {
-    content: { 'application/json': { schema: AdminErrorResponseSchema } },
-    description: 'Administration request failed.',
-} as const;
-const errors = {
-    400: errorResponse,
-    401: errorResponse,
-    403: errorResponse,
-    404: errorResponse,
-    409: errorResponse,
-    413: errorResponse,
-    429: errorResponse,
-    500: errorResponse,
-    503: errorResponse,
-} as const;
-const bearerSecurity = [{ bearerAuth: [] as string[] }];
 
 export interface AdminProbeHttpOperations {
     list(): ReturnType<TextAiProbeService['list']>;
@@ -113,11 +78,13 @@ export function createAdministrationRoutes(
         ),
     );
 
-    app.openAPIRegistry.registerComponent('securitySchemes', 'AdminJWT', {
-        bearerFormat: 'JWT',
-        scheme: 'bearer',
-        type: 'http',
-    });
+    for (const scheme of ['AdminJWT', 'bearerAuth']) {
+        app.openAPIRegistry.registerComponent('securitySchemes', scheme, {
+            bearerFormat: 'JWT',
+            scheme: 'bearer',
+            type: 'http',
+        });
+    }
 
     app.use('/admin/*', authHttpBodyLimit);
     app.use('/admin/*', async (context, next) => {
@@ -188,15 +155,8 @@ export function createAdministrationRoutes(
     });
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/admin/auth/login/password',
-            request: { body: requestBody(PasswordLoginRequestSchema) },
-            responses: {
-                200: jsonResponse(PasswordLoginResponseSchema, 'Signed in.'),
-                ...errors,
-            },
-            tags: ['Admin authentication'],
+        typeSpecRoute(app, 'adminPasswordLogin', {
+            body: requestBody(PasswordLoginRequestSchema),
         }),
         async (context) => {
             assertOrigin(context.req.header('Origin'));
@@ -238,20 +198,8 @@ export function createAdministrationRoutes(
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/admin/auth/passkeys/authentication/options',
-            request: {
-                body: requestBody(PasskeyAuthenticationOptionsRequestSchema),
-            },
-            responses: {
-                200: jsonResponse(
-                    PasskeyAuthenticationOptionsResponseSchema,
-                    'Passkey authentication options.',
-                ),
-                ...errors,
-            },
-            tags: ['Admin authentication'],
+        typeSpecRoute(app, 'getAdminPasskeyAuthenticationOptions', {
+            body: requestBody(PasskeyAuthenticationOptionsRequestSchema),
         }),
         async (context) => {
             assertOrigin(context.req.header('Origin'));
@@ -266,20 +214,8 @@ export function createAdministrationRoutes(
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/admin/auth/passkeys/authentication/verify',
-            request: {
-                body: requestBody(PasskeyAuthenticationVerifyRequestSchema),
-            },
-            responses: {
-                200: jsonResponse(
-                    AuthenticationSuccessResponseSchema,
-                    'Signed in.',
-                ),
-                ...errors,
-            },
-            tags: ['Admin authentication'],
+        typeSpecRoute(app, 'verifyAdminPasskeyAuthentication', {
+            body: requestBody(PasskeyAuthenticationVerifyRequestSchema),
         }),
         async (context) => {
             assertOrigin(context.req.header('Origin'));
@@ -316,18 +252,8 @@ export function createAdministrationRoutes(
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/admin/auth/refresh',
-            request: { body: requestBody(RefreshRequestSchema) },
-            responses: {
-                200: jsonResponse(
-                    AuthenticationSuccessResponseSchema,
-                    'Refreshed.',
-                ),
-                ...errors,
-            },
-            tags: ['Admin authentication'],
+        typeSpecRoute(app, 'refreshAdminSession', {
+            body: requestBody(RefreshRequestSchema),
         }),
         async (context) => {
             assertOrigin(context.req.header('Origin'));
@@ -367,15 +293,8 @@ export function createAdministrationRoutes(
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/admin/auth/logout',
-            request: { body: requestBody(LogoutRequestSchema) },
-            responses: {
-                200: jsonResponse(LogoutResponseSchema, 'Signed out.'),
-                ...errors,
-            },
-            tags: ['Admin authentication'],
+        typeSpecRoute(app, 'signOutAdmin', {
+            body: requestBody(LogoutRequestSchema),
         }),
         async (context) => {
             assertOrigin(context.req.header('Origin'));
@@ -409,22 +328,9 @@ function registerResourceRoutes(
     bearer: (value: string | undefined) => string,
 ) {
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/admin/users/{userId}/sentence-dictionaries',
-            security: bearerSecurity,
-            tags: ['Administration'],
-            request: {
-                params: AdminUserIdParamsSchema,
-                query: AdminSentenceDictionaryQuerySchema,
-            },
-            responses: {
-                200: jsonResponse(
-                    AdminSentenceDictionaryResponseSchema,
-                    'Saved sentence dictionary discovery',
-                ),
-                ...errors,
-            },
+        typeSpecRoute(app, 'listAdminSentenceDictionaries', {
+            params: AdminUserIdParamsSchema,
+            query: AdminSentenceDictionaryQuerySchema,
         }),
         async (context) => {
             return context.json(
@@ -443,26 +349,11 @@ function registerResourceRoutes(
         userId: z.uuid(),
         dictionaryId: z.uuid(),
     });
-    const libraryPath =
-        '/admin/users/{userId}/dictionaries/{dictionaryId}/sentences';
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: libraryPath,
-            security: bearerSecurity,
-            tags: ['Administration'],
-            request: {
-                params: libraryParams,
-                query: AdminSentenceLibraryQuerySchema,
-            },
-            responses: {
-                200: jsonResponse(
-                    AdminSentenceLibraryListResponseSchema,
-                    'Saved examples',
-                ),
-                ...errors,
-            },
+        typeSpecRoute(app, 'listAdminSentences', {
+            params: libraryParams,
+            query: AdminSentenceLibraryQuerySchema,
         }),
         async (context) => {
             const { userId, dictionaryId } = context.req.valid('param');
@@ -481,19 +372,8 @@ function registerResourceRoutes(
     );
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: `${libraryPath}/{exerciseId}`,
-            security: bearerSecurity,
-            tags: ['Administration'],
-            request: { params: libraryParams.extend({ exerciseId: z.uuid() }) },
-            responses: {
-                200: jsonResponse(
-                    AdminSentenceLibraryDetailSchema,
-                    'Saved example details',
-                ),
-                ...errors,
-            },
+        typeSpecRoute(app, 'getAdminSentence', {
+            params: libraryParams.extend({ exerciseId: z.uuid() }),
         }),
         async (context) => {
             const { userId, dictionaryId, exerciseId } =
@@ -513,22 +393,9 @@ function registerResourceRoutes(
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: `${libraryPath}/snapshots`,
-            security: bearerSecurity,
-            tags: ['Administration'],
-            request: {
-                params: libraryParams,
-                body: requestBody(AdminSentenceLibrarySnapshotRequestSchema),
-            },
-            responses: {
-                200: jsonResponse(
-                    AdminSentenceLibrarySnapshotResponseSchema,
-                    'Bounded confirmation',
-                ),
-                ...errors,
-            },
+        typeSpecRoute(app, 'createAdminSentenceSnapshot', {
+            params: libraryParams,
+            body: requestBody(AdminSentenceLibrarySnapshotRequestSchema),
         }),
         async (context) => {
             const { userId, dictionaryId } = context.req.valid('param');
@@ -547,22 +414,9 @@ function registerResourceRoutes(
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: `${libraryPath}/mutations`,
-            security: bearerSecurity,
-            tags: ['Administration'],
-            request: {
-                params: libraryParams,
-                body: requestBody(AdminSentenceLibraryMutationRequestSchema),
-            },
-            responses: {
-                200: jsonResponse(
-                    AdminSentenceLibraryMutationResponseSchema,
-                    'Saved example mutation',
-                ),
-                ...errors,
-            },
+        typeSpecRoute(app, 'mutateAdminSentences', {
+            params: libraryParams,
+            body: requestBody(AdminSentenceLibraryMutationRequestSchema),
         }),
         async (context) => {
             const { userId, dictionaryId } = context.req.valid('param');
@@ -580,93 +434,38 @@ function registerResourceRoutes(
         },
     );
 
-    app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/admin/me',
-            responses: {
-                200: jsonResponse(
-                    AdminMeResponseSchema,
-                    'Current administrator.',
-                ),
-                ...errors,
-            },
-            security: bearerSecurity,
-            tags: ['Administration'],
-        }),
-        async (context) =>
-            context.json(
-                {
-                    actor: await dependencies.administration.currentActor(
-                        bearer(context.req.header('Authorization')),
-                    ),
-                },
-                200,
-            ),
-    );
-
-    app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/admin/dashboard',
-            responses: {
-                200: jsonResponse(
-                    AdminDashboardResponseSchema,
-                    'Administration summary.',
-                ),
-                ...errors,
-            },
-            security: bearerSecurity,
-            tags: ['Administration'],
-        }),
-        async (context) =>
-            context.json(
-                await dependencies.administration.dashboard(
+    app.openapi(typeSpecRoute(app, 'getCurrentAdmin', {}), async (context) =>
+        context.json(
+            {
+                actor: await dependencies.administration.currentActor(
                     bearer(context.req.header('Authorization')),
                 ),
-                200,
+            },
+            200,
+        ),
+    );
+
+    app.openapi(typeSpecRoute(app, 'getAdminDashboard', {}), async (context) =>
+        context.json(
+            await dependencies.administration.dashboard(
+                bearer(context.req.header('Authorization')),
             ),
+            200,
+        ),
+    );
+
+    app.openapi(typeSpecRoute(app, 'getAdminAiSettings', {}), async (context) =>
+        context.json(
+            await dependencies.administration.aiSettings(
+                bearer(context.req.header('Authorization')),
+            ),
+            200,
+        ),
     );
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/admin/ai-settings',
-            responses: {
-                200: jsonResponse(
-                    AdminAiSettingsResponseSchema,
-                    'Dictionary AI provider and model settings.',
-                ),
-                ...errors,
-            },
-            security: bearerSecurity,
-            tags: ['Administration'],
-        }),
-        async (context) =>
-            context.json(
-                await dependencies.administration.aiSettings(
-                    bearer(context.req.header('Authorization')),
-                ),
-                200,
-            ),
-    );
-
-    app.openapi(
-        createRoute({
-            method: 'patch',
-            path: '/admin/ai-settings',
-            request: {
-                body: requestBody(AdminAiSettingsMutationRequestSchema),
-            },
-            responses: {
-                200: jsonResponse(
-                    AdminAiSettingsMutationResponseSchema,
-                    'Dictionary AI settings updated.',
-                ),
-                ...errors,
-            },
-            security: bearerSecurity,
-            tags: ['Administration'],
+        typeSpecRoute(app, 'updateAdminAiSettings', {
+            body: requestBody(AdminAiSettingsMutationRequestSchema),
         }),
         async (context) =>
             context.json(
@@ -680,17 +479,7 @@ function registerResourceRoutes(
     );
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/admin/users',
-            request: { query: AdminUsersQuerySchema },
-            responses: {
-                200: jsonResponse(AdminUsersResponseSchema, 'Users.'),
-                ...errors,
-            },
-            security: bearerSecurity,
-            tags: ['Administration'],
-        }),
+        typeSpecRoute(app, 'listAdminUsers', { query: AdminUsersQuerySchema }),
         async (context) =>
             context.json(
                 await dependencies.administration.listUsers(
@@ -702,17 +491,7 @@ function registerResourceRoutes(
     );
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/admin/users/{userId}',
-            request: { params: AdminUserIdParamsSchema },
-            responses: {
-                200: jsonResponse(AdminUserResponseSchema, 'User detail.'),
-                ...errors,
-            },
-            security: bearerSecurity,
-            tags: ['Administration'],
-        }),
+        typeSpecRoute(app, 'getAdminUser', { params: AdminUserIdParamsSchema }),
         async (context) => {
             const user = await dependencies.administration.user(
                 bearer(context.req.header('Authorization')),
@@ -728,22 +507,9 @@ function registerResourceRoutes(
     );
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/admin/users/{userId}/ai-credits',
-            request: {
-                params: AdminUserIdParamsSchema,
-                query: AdminAiCreditsQuerySchema,
-            },
-            responses: {
-                200: jsonResponse(
-                    AdminAiCreditsResponseSchema,
-                    'User AI credit account and history.',
-                ),
-                ...errors,
-            },
-            security: bearerSecurity,
-            tags: ['Administration'],
+        typeSpecRoute(app, 'getAdminAiCredits', {
+            params: AdminUserIdParamsSchema,
+            query: AdminAiCreditsQuerySchema,
         }),
         async (context) =>
             context.json(
@@ -757,22 +523,9 @@ function registerResourceRoutes(
     );
 
     app.openapi(
-        createRoute({
-            method: 'patch',
-            path: '/admin/users/{userId}/ai-credits/policy',
-            request: {
-                params: AdminUserIdParamsSchema,
-                body: requestBody(AdminAiCreditPolicyMutationRequestSchema),
-            },
-            responses: {
-                200: jsonResponse(
-                    AdminAiCreditsResponseSchema,
-                    'User AI credit policy updated.',
-                ),
-                ...errors,
-            },
-            security: bearerSecurity,
-            tags: ['Administration'],
+        typeSpecRoute(app, 'updateAdminAiCreditPolicy', {
+            params: AdminUserIdParamsSchema,
+            body: requestBody(AdminAiCreditPolicyMutationRequestSchema),
         }),
         async (context) =>
             context.json(
@@ -787,22 +540,9 @@ function registerResourceRoutes(
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/admin/users/{userId}/ai-credits/adjustments',
-            request: {
-                params: AdminUserIdParamsSchema,
-                body: requestBody(AdminAiCreditAdjustmentRequestSchema),
-            },
-            responses: {
-                200: jsonResponse(
-                    AdminAiCreditsResponseSchema,
-                    'User AI credits adjusted.',
-                ),
-                ...errors,
-            },
-            security: bearerSecurity,
-            tags: ['Administration'],
+        typeSpecRoute(app, 'adjustAdminAiCredits', {
+            params: AdminUserIdParamsSchema,
+            body: requestBody(AdminAiCreditAdjustmentRequestSchema),
         }),
         async (context) =>
             context.json(
@@ -817,23 +557,13 @@ function registerResourceRoutes(
     );
 
     for (const operation of ['disable', 'restore'] as const) {
+        const operationId =
+            operation === 'disable' ? 'disableAdminUser' : 'restoreAdminUser';
+
         app.openapi(
-            createRoute({
-                method: 'post',
-                path: `/admin/users/{userId}/${operation}`,
-                request: {
-                    params: AdminUserIdParamsSchema,
-                    body: requestBody(AdminUserStatusMutationRequestSchema),
-                },
-                responses: {
-                    200: jsonResponse(
-                        AdminUserStatusMutationResponseSchema,
-                        `User ${operation}d.`,
-                    ),
-                    ...errors,
-                },
-                security: bearerSecurity,
-                tags: ['Administration'],
+            typeSpecRoute(app, operationId, {
+                params: AdminUserIdParamsSchema,
+                body: requestBody(AdminUserStatusMutationRequestSchema),
             }),
             async (context) => {
                 const input = context.req.valid('json');
@@ -863,22 +593,9 @@ function registerResourceRoutes(
     }
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/admin/users/{userId}/deletion/cancel',
-            request: {
-                params: AdminUserIdParamsSchema,
-                body: requestBody(AdminUserStatusMutationRequestSchema),
-            },
-            responses: {
-                200: jsonResponse(
-                    AdminUserStatusMutationResponseSchema,
-                    'Scheduled account deletion cancelled.',
-                ),
-                ...errors,
-            },
-            security: bearerSecurity,
-            tags: ['Administration'],
+        typeSpecRoute(app, 'cancelAdminUserDeletion', {
+            params: AdminUserIdParamsSchema,
+            body: requestBody(AdminUserStatusMutationRequestSchema),
         }),
         async (context) =>
             context.json(
@@ -895,19 +612,8 @@ function registerResourceRoutes(
     );
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/admin/audit-events',
-            request: { query: AdminAuditEventsQuerySchema },
-            responses: {
-                200: jsonResponse(
-                    AdminAuditEventsResponseSchema,
-                    'Administrative audit events.',
-                ),
-                ...errors,
-            },
-            security: bearerSecurity,
-            tags: ['Administration'],
+        typeSpecRoute(app, 'listAdminAuditEvents', {
+            query: AdminAuditEventsQuerySchema,
         }),
         async (context) =>
             context.json(
@@ -922,10 +628,6 @@ function registerResourceRoutes(
 
 function requestBody(schema: z.ZodType) {
     return { content: { 'application/json': { schema } }, required: true };
-}
-
-function jsonResponse(schema: z.ZodType, description: string) {
-    return { content: { 'application/json': { schema } }, description };
 }
 
 function getCookie(header: string | undefined, name: string): string | null {

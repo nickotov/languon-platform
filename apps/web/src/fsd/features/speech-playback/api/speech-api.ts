@@ -1,5 +1,15 @@
-import { requestApiResponse } from '@/fsd/shared/api/transport';
-import { BrowserApiError } from '@languon/browser-auth';
+import { requestGeneratedApiResponse } from '@/fsd/shared/api/transport';
+import {
+    confirmSpeechPlayback,
+    getSpeechAvailability,
+    getSpeechPlaybackContent,
+    getSpeechRequest,
+    prepareSpeechPlayback,
+} from '@languon/api-client-web';
+import {
+    BrowserApiError,
+    prepareGeneratedJsonBody,
+} from '@languon/browser-auth';
 import {
     SpeechAvailabilityRequestSchema,
     SpeechAvailabilityResponseSchema,
@@ -12,22 +22,15 @@ import type { RequestWithSession } from '@/fsd/entities/dictionary';
 
 async function response(
     requestWithSession: RequestWithSession,
-    path: string,
+    operation: Parameters<typeof requestGeneratedApiResponse>[0],
     signal: AbortSignal,
-    body?: unknown,
 ) {
     return requestWithSession(async (token) => {
-        const result = await requestApiResponse(`/speech${path}`, {
-            method: body === undefined ? 'GET' : 'POST',
+        const result = await requestGeneratedApiResponse(
+            operation,
+            { Authorization: `Bearer ${token}` },
             signal,
-            headers: {
-                Authorization: `Bearer ${token}`,
-                ...(body === undefined
-                    ? {}
-                    : { 'Content-Type': 'application/json' }),
-            },
-            ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-        });
+        );
 
         if (!result.ok) {
             throw new BrowserApiError(result.status, {
@@ -44,24 +47,28 @@ async function response(
 export function speechApi(requestWithSession: RequestWithSession) {
     return {
         async availability(sources: SpeechSource[], signal: AbortSignal) {
+            const body = prepareGeneratedJsonBody(
+                SpeechAvailabilityRequestSchema.parse({ sources }),
+            );
             const result = await response(
                 requestWithSession,
-                '/availability',
+                (options) => getSpeechAvailability({ ...options, body }),
                 signal,
-                SpeechAvailabilityRequestSchema.parse({ sources }),
             );
 
             return SpeechAvailabilityResponseSchema.parse(await result.json());
         },
         async prepare(source: SpeechSource, signal: AbortSignal) {
-            const result = await response(
-                requestWithSession,
-                '/prepare',
-                signal,
+            const body = prepareGeneratedJsonBody(
                 SpeechPrepareRequestSchema.parse({
                     source,
                     operationId: crypto.randomUUID(),
                 }),
+            );
+            const result = await response(
+                requestWithSession,
+                (options) => prepareSpeechPlayback({ ...options, body }),
+                signal,
             );
 
             return SpeechResponseSchema.parse(await result.json());
@@ -71,11 +78,14 @@ export function speechApi(requestWithSession: RequestWithSession) {
             operationId: string,
             signal: AbortSignal,
         ) {
+            const body = SpeechConfirmRequestSchema.parse({
+                quoteId,
+                operationId,
+            });
             const result = await response(
                 requestWithSession,
-                '/confirm',
+                (options) => confirmSpeechPlayback({ ...options, body }),
                 signal,
-                SpeechConfirmRequestSchema.parse({ quoteId, operationId }),
             );
 
             return SpeechResponseSchema.parse(await result.json());
@@ -83,7 +93,8 @@ export function speechApi(requestWithSession: RequestWithSession) {
         async status(requestId: string, signal: AbortSignal) {
             const result = await response(
                 requestWithSession,
-                `/requests/${encodeURIComponent(requestId)}`,
+                (options) =>
+                    getSpeechRequest({ ...options, path: { id: requestId } }),
                 signal,
             );
 
@@ -92,7 +103,11 @@ export function speechApi(requestWithSession: RequestWithSession) {
         async bytes(playbackId: string, signal: AbortSignal) {
             const result = await response(
                 requestWithSession,
-                `/playbacks/${encodeURIComponent(playbackId)}/content`,
+                (options) =>
+                    getSpeechPlaybackContent({
+                        ...options,
+                        path: { id: playbackId },
+                    }),
                 signal,
             );
             const blob = await result.blob();

@@ -1,3 +1,4 @@
+import { typeSpecRoute } from '../../../../interface/http/typespec-route';
 import { workbookShareAccess } from './workbook-share-access';
 import {
     knowledgeActorGuard,
@@ -7,10 +8,9 @@ import {
     httpError,
     createModuleApp,
 } from '../../../../interface/http/module-app';
-import { createRoute, z } from '@hono/zod-openapi';
+import { z } from '@hono/zod-openapi';
 import { bodyLimit } from 'hono/body-limit';
 import {
-    KnowledgeErrorResponseSchema,
     CopyKnowledgeVocabularyRequestSchema,
     CopyKnowledgeTextRequestSchema,
     CopyKnowledgeVocabularyResponseSchema,
@@ -29,28 +29,12 @@ import {
 } from '../../../../interface/http/auth-http-policy';
 import { mapDictionaryHttpError } from '../../../dictionaries/interface/http/dictionary-http-error-mapping';
 
-const json = (schema: z.ZodType, description = 'Success') => ({
-    content: { 'application/json': { schema } },
-    description,
-});
 const body = <Schema extends z.ZodType>(schema: Schema) => ({
     content: { 'application/json': { schema } },
     required: true as const,
 });
 const envelope = httpError<KnowledgeErrorCode>;
-const failure = json(KnowledgeErrorResponseSchema, 'Request failed');
-const errors = {
-    400: failure,
-    401: failure,
-    403: failure,
-    404: failure,
-    409: failure,
-    413: failure,
-    429: failure,
-    500: failure,
-    503: failure,
-};
-const security = [{ bearerAuth: [] as string[] }];
+
 const headers = z.object({
     'x-languon-share-kind': z.enum(['note', 'workbook']).optional(),
     'x-languon-share-locator': z
@@ -193,18 +177,9 @@ export function createKnowledgeLibraryCopyRoutes({
     });
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/knowledge/library/vocabulary/preview',
-            security,
-            request: {
-                headers,
-                body: body(CopyKnowledgeVocabularyRequestSchema),
-            },
-            responses: {
-                200: json(KnowledgeVocabularyPreviewSchema),
-                ...errors,
-            },
+        typeSpecRoute(app, 'previewVocabularyLibraryCopy', {
+            headers,
+            body: body(CopyKnowledgeVocabularyRequestSchema),
         }),
         async (c) => {
             const context = await auth(c);
@@ -220,18 +195,9 @@ export function createKnowledgeLibraryCopyRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/knowledge/library/vocabulary/copy',
-            security,
-            request: {
-                headers,
-                body: body(CopyKnowledgeVocabularyRequestSchema),
-            },
-            responses: {
-                200: json(CopyKnowledgeVocabularyResponseSchema),
-                ...errors,
-            },
+        typeSpecRoute(app, 'copyVocabularyFromLibrary', {
+            headers,
+            body: body(CopyKnowledgeVocabularyRequestSchema),
         }),
         async (c) => {
             const context = await auth(c);
@@ -250,15 +216,9 @@ export function createKnowledgeLibraryCopyRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/knowledge/library/text/preview',
-            security,
-            request: { headers, body: body(CopyKnowledgeTextRequestSchema) },
-            responses: {
-                200: json(KnowledgeTextLibraryPreviewSchema),
-                ...errors,
-            },
+        typeSpecRoute(app, 'previewTextLibraryCopy', {
+            headers,
+            body: body(CopyKnowledgeTextRequestSchema),
         }),
         async (c) => {
             const context = await auth(c);
@@ -274,15 +234,9 @@ export function createKnowledgeLibraryCopyRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/knowledge/library/text/copy',
-            security,
-            request: { headers, body: body(CopyKnowledgeTextRequestSchema) },
-            responses: {
-                200: json(CopyKnowledgeTextResponseSchema),
-                ...errors,
-            },
+        typeSpecRoute(app, 'copyTextFromLibrary', {
+            headers,
+            body: body(CopyKnowledgeTextRequestSchema),
         }),
         async (c) => {
             const context = await auth(c);

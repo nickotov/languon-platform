@@ -19,27 +19,18 @@ import {
 } from '../../../../interface/http/auth-http-policy';
 import { requestMetadata } from '../../../../interface/http/request-metadata';
 import type { DictionaryRateLimiter } from '../../application/ports/dictionary-rate-limiter';
-import { createRoute, z } from '@hono/zod-openapi';
-import {
-    EnqueueTextSelectionRequestSchema,
-    TextSelectionJobResponseSchema,
-} from '@languon/contracts';
+import { z } from '@hono/zod-openapi';
+import { typeSpecRoute } from '../../../../interface/http/typespec-route';
+import { EnqueueTextSelectionRequestSchema } from '@languon/contracts';
 import type { TextSelectionService } from '../../application/text-selection-service';
 import { TextSelectionError } from '../../domain/text-selection';
 import { mapDictionaryHttpError } from './dictionary-http-error-mapping';
 import { AiCreditInsufficientBalanceError } from '../../../ai-credits';
 import { DictionaryOwnerCapacityError } from '../../domain/limits';
 import { TextDomainError as TextContentError } from '../../../texts';
-const response = (schema: z.ZodType, description: string) => ({
-    content: { 'application/json': { schema } },
-    description,
-});
 const body = (schema: z.ZodType) => ({
     required: true,
     content: { 'application/json': { schema } },
-});
-const errorSchema = z.object({
-    error: z.object({ code: z.string(), message: z.string() }),
 });
 
 export function createTextSelectionRoutes(dependencies: {
@@ -279,37 +270,14 @@ export function createTextSelectionRoutes(dependencies: {
         return context.json(mapped.response(randomUUID()), mapped.status);
     });
 
-    const responses = {
-        400: response(errorSchema, 'Invalid request'),
-        401: response(errorSchema, 'Authentication required'),
-        402: response(errorSchema, 'Credits exhausted'),
-        404: response(errorSchema, 'Unavailable'),
-        409: response(errorSchema, 'Conflict'),
-        429: response(errorSchema, 'Capacity exceeded'),
-        503: response(errorSchema, 'Unavailable'),
-    };
-
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/dictionaries/text-selections',
-            tags: ['Dictionaries'],
-            security: [{ JWT: [] }],
-            request: {
-                body: body(EnqueueTextSelectionRequestSchema),
-                headers: z
-                    .object({
-                        'x-languon-share-key': z.string().max(512).optional(),
-                    })
-                    .passthrough(),
-            },
-            responses: {
-                202: response(
-                    TextSelectionJobResponseSchema,
-                    'Vocabulary generation admitted',
-                ),
-                ...responses,
-            },
+        typeSpecRoute(app, 'enqueueTextSelection', {
+            body: body(EnqueueTextSelectionRequestSchema),
+            headers: z
+                .object({
+                    'x-languon-share-key': z.string().max(512).optional(),
+                })
+                .passthrough(),
         }),
         async (c) =>
             c.json(
@@ -327,23 +295,14 @@ export function createTextSelectionRoutes(dependencies: {
     );
 
     for (const action of ['read', 'cancel'] as const) {
+        const operationId =
+            action === 'read'
+                ? 'getTextSelectionJob'
+                : 'cancelTextSelectionJob';
+
         app.openapi(
-            createRoute({
-                method: action === 'read' ? 'get' : 'post',
-                path:
-                    action === 'read'
-                        ? '/dictionaries/text-selections/{jobId}'
-                        : '/dictionaries/text-selections/{jobId}/cancel',
-                tags: ['Dictionaries'],
-                security: [{ JWT: [] }],
-                request: { params: z.object({ jobId: z.uuid() }) },
-                responses: {
-                    200: response(
-                        TextSelectionJobResponseSchema,
-                        'Vocabulary job status',
-                    ),
-                    ...responses,
-                },
+            typeSpecRoute(app, operationId, {
+                params: z.object({ jobId: z.uuid() }),
             }),
             async (c) => {
                 c.header('Cache-Control', 'private, no-store');

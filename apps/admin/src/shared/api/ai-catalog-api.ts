@@ -3,19 +3,24 @@ import {
     AdminAiCatalogListResponseSchema,
     type AdminAiCatalogReference,
 } from '@languon/contracts';
-import { authorized } from './admin-api';
+import { authorizedGenerated } from './admin-api';
 
 export const aiCatalogApi = {
     list: (signal?: AbortSignal) =>
-        authorized(
-            '/admin/ai-catalog',
+        authorizedGenerated(
+            listAdminAiCatalog,
             AdminAiCatalogListResponseSchema,
             signal,
         ),
     detail: (reference: AdminAiCatalogReference, signal?: AbortSignal) =>
-        authorized(
-            `/admin/ai-catalog/${reference.kind}/${encodeURIComponent(reference.id)}`,
+        authorizedGenerated(
+            (options) =>
+                getAdminAiCatalogEntry({ ...options, path: reference }),
             AdminAiCatalogDetailResponseSchema,
             signal,
         ),
 };
+import {
+    getAdminAiCatalogEntry,
+    listAdminAiCatalog,
+} from '@languon/api-client-admin';

@@ -199,6 +199,42 @@ describe('Navigation HTTP and orchestration', () => {
         ).toEqual(['Latest']);
     });
 
+    it('pins the requested resource through the authenticated PUT route', async () => {
+        const f = fixture();
+        const resource = entry('dictionary', 'Pinned');
+        f.read
+            .mockResolvedValueOnce([resource])
+            .mockResolvedValueOnce([{ ...resource, pinned: true }]);
+
+        const response = await f.app.request(
+            `/navigation/resources/dictionary/${resource.id}/pin`,
+            {
+                headers: { ...headers, 'Content-Type': 'application/json' },
+                method: 'PUT',
+                body: JSON.stringify({ pinned: true }),
+            },
+        );
+
+        expect(response.status).toBe(200);
+        expect(await response.json()).toEqual({
+            resource: {
+                id: resource.id,
+                kind: 'dictionary',
+                title: 'Pinned',
+                href: '/dictionary/Pinned',
+                pinned: true,
+                lastOpenedAt: null,
+            },
+        });
+
+        expect(f.record).toHaveBeenCalledWith(
+            f.owner,
+            'dictionary',
+            resource.id,
+            { pinned: true },
+        );
+    });
+
     it('writes metadata only after a live owner read, and rejects stale references', async () => {
         const f = fixture();
         const resource = entry('dictionary', 'Live');

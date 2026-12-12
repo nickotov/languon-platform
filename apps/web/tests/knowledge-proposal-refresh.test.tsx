@@ -1,3 +1,4 @@
+import { stubApiFetch } from './stub-api-fetch';
 import { proposalBody } from './proposal-body-fixture';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -37,7 +38,7 @@ function fixture(strict = false) {
 
 it('coalesces initial reads and refreshes only successful publication, explicit Apply or reconnect', async () => {
     const fetch = vi.fn(async () => Response.json({ proposals: [] }));
-    vi.stubGlobal('fetch', fetch);
+    stubApiFetch(fetch);
     const { Wrapper } = fixture(true);
     const { result, rerender } = renderHook(
         ({ completionKey, reconciliationKey }) =>
@@ -88,7 +89,7 @@ it('waits for an earlier history snapshot before one completion reconciliation',
         )
         .mockImplementation(async () => Response.json({ proposals: [] }));
 
-    vi.stubGlobal('fetch', fetch);
+    stubApiFetch(fetch);
     const { Wrapper } = fixture();
     const { result, rerender } = renderHook(
         ({ completionKey }) =>
@@ -112,7 +113,7 @@ it('waits for an earlier history snapshot before one completion reconciliation',
 
 it('isolates proposal caches by actor even for the same conversation ID', async () => {
     const fetch = vi.fn(async () => Response.json({ proposals: [] }));
-    vi.stubGlobal('fetch', fetch);
+    stubApiFetch(fetch);
     const { Wrapper, client } = fixture();
     const { rerender } = renderHook(
         ({ actorId }) =>
@@ -184,7 +185,7 @@ it.each([false, true])(
                 Response.json({ proposals: [proposal, sibling] }),
             );
 
-        vi.stubGlobal('fetch', fetch);
+        stubApiFetch(fetch);
         const { Wrapper } = fixture();
         const { result, rerender } = renderHook(
             ({ completionKey, reconciliationKey }) =>
@@ -323,7 +324,7 @@ it('fetches the next proposal page only on request and keeps the first page in t
         ),
     );
 
-    vi.stubGlobal('fetch', fetch);
+    stubApiFetch(fetch);
     const { Wrapper } = fixture();
     const { result } = renderHook(
         () =>

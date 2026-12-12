@@ -1,3 +1,15 @@
+import {
+    copySharedFolderText,
+    copySharedText,
+    copySharedTextFolder,
+    issueTextFolderShare,
+    issueTextShare,
+    readSharedText,
+    readSharedTextFolder,
+    revokeTextFolderShare,
+    revokeTextShare,
+} from '@languon/api-client-web';
+import { prepareGeneratedJsonBody } from '@languon/browser-auth';
 import * as c from '@languon/contracts';
 import {
     copyResponseSchema,
@@ -17,12 +29,14 @@ function issue(
     body: Version,
     signal?: AbortSignal,
 ) {
+    const operation = kind === 'text' ? issueTextShare : issueTextFolderShare;
+    const path = { id: id(resourceId) };
+    const payload = c.TextVersionRequestSchema.parse(body);
+
     return request(
-        `/${kind === 'text' ? 'texts' : 'text-folders'}/${id(resourceId)}/share`,
+        (options) => operation({ ...options, path, body: payload }),
         c.TextShareResponseSchema,
         { accessToken, signal },
-        'POST',
-        c.TextVersionRequestSchema.parse(body),
     );
 }
 
@@ -33,12 +47,14 @@ function revoke(
     body: Version,
     signal?: AbortSignal,
 ) {
+    const operation = kind === 'text' ? revokeTextShare : revokeTextFolderShare;
+    const path = { id: id(resourceId) };
+    const payload = c.TextVersionRequestSchema.parse(body);
+
     return request(
-        `/${kind === 'text' ? 'texts' : 'text-folders'}/${id(resourceId)}/share`,
+        (options) => operation({ ...options, path, body: payload }),
         voidSchema,
         { accessToken, signal },
-        'DELETE',
-        c.TextVersionRequestSchema.parse(body),
     );
 }
 
@@ -49,12 +65,23 @@ function read(
     values: Partial<c.ListTextsQuery> = {},
     signal?: AbortSignal,
 ) {
-    const capability = share(shareId, key, kind);
+    const operation = kind === 'text' ? readSharedText : readSharedTextFolder;
+    const capability = share(shareId, key);
+    const filters = query(values);
 
     return request(
-        `${capability.path}${query(values)}`,
+        (options) =>
+            operation({
+                ...options,
+                path: { shareId: capability.shareId },
+                query: filters,
+                headers: {
+                    ...options.headers,
+                    'x-languon-share-key': capability.key,
+                },
+            }),
         c.SharedTextResponseSchema,
-        { headers: capability.headers, signal },
+        { signal },
     );
 }
 
@@ -114,14 +141,24 @@ export const sharingApi = {
         body: CopyText,
         signal?: AbortSignal,
     ) => {
-        const capability = share(shareId, key, 'text');
+        const capability = share(shareId, key);
+        const payload = prepareGeneratedJsonBody(
+            c.CopySharedTextRequestSchema.parse(body),
+        );
 
         return request(
-            `${capability.path}/copy`,
+            (options) =>
+                copySharedText({
+                    ...options,
+                    path: { shareId: capability.shareId },
+                    body: payload,
+                    headers: {
+                        ...options.headers,
+                        'x-languon-share-key': capability.key,
+                    },
+                }),
             copyResponseSchema,
-            { accessToken, signal, headers: capability.headers },
-            'POST',
-            c.CopySharedTextRequestSchema.parse(body),
+            { accessToken, signal },
         );
     },
     copySharedFolder: (
@@ -131,14 +168,24 @@ export const sharingApi = {
         body: CopyFolder,
         signal?: AbortSignal,
     ) => {
-        const capability = share(shareId, key, 'folder');
+        const capability = share(shareId, key);
+        const payload = prepareGeneratedJsonBody(
+            c.CopySharedTextFolderRequestSchema.parse(body),
+        );
 
         return request(
-            `${capability.path}/copy`,
+            (options) =>
+                copySharedTextFolder({
+                    ...options,
+                    path: { shareId: capability.shareId },
+                    body: payload,
+                    headers: {
+                        ...options.headers,
+                        'x-languon-share-key': capability.key,
+                    },
+                }),
             copyResponseSchema,
-            { accessToken, signal, headers: capability.headers },
-            'POST',
-            c.CopySharedTextFolderRequestSchema.parse(body),
+            { accessToken, signal },
         );
     },
     copySharedFolderText: (
@@ -149,14 +196,25 @@ export const sharingApi = {
         body: CopyText,
         signal?: AbortSignal,
     ) => {
-        const capability = share(shareId, key, 'folder');
+        const capability = share(shareId, key);
+        const path = { shareId: capability.shareId, textId: id(textId) };
+        const payload = prepareGeneratedJsonBody(
+            c.CopySharedTextRequestSchema.parse(body),
+        );
 
         return request(
-            `${capability.path}/texts/${id(textId)}/copy`,
+            (options) =>
+                copySharedFolderText({
+                    ...options,
+                    path,
+                    body: payload,
+                    headers: {
+                        ...options.headers,
+                        'x-languon-share-key': capability.key,
+                    },
+                }),
             copyResponseSchema,
-            { accessToken, signal, headers: capability.headers },
-            'POST',
-            c.CopySharedTextRequestSchema.parse(body),
+            { accessToken, signal },
         );
     },
 };

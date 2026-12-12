@@ -1,17 +1,13 @@
+import { typeSpecRoute } from '../../../../interface/http/typespec-route';
 import {
     createModuleApp,
     bearerToken,
     assertRequestOrigin,
 } from '../../../../interface/http/module-app';
 import { randomUUID } from 'node:crypto';
-import { createRoute } from '@hono/zod-openapi';
+
 import { bodyLimit } from 'hono/body-limit';
-import {
-    ProviderPricePublishRequestSchema,
-    ProviderPriceSchema,
-    ProviderPricesResponseSchema,
-    AdminErrorResponseSchema,
-} from '@languon/contracts';
+import { ProviderPricePublishRequestSchema } from '@languon/contracts';
 import type { ProviderPriceStore } from '../../application/provider-price-store';
 import { AccountingConflictError } from '../../domain/accounting';
 import type { AdministrationHttpOperations } from '../../../administration';
@@ -68,60 +64,8 @@ export function createProviderPriceRoutes(options: {
         return c.json(mapped.response(randomUUID()), mapped.status);
     });
 
-    const errors = {
-        400: {
-            content: {
-                'application/json': { schema: AdminErrorResponseSchema },
-            },
-            description: 'Invalid rates.',
-        },
-        401: {
-            content: {
-                'application/json': { schema: AdminErrorResponseSchema },
-            },
-            description: 'Authentication required.',
-        },
-        403: {
-            content: {
-                'application/json': { schema: AdminErrorResponseSchema },
-            },
-            description: 'Owner or recent authentication required.',
-        },
-        409: {
-            content: {
-                'application/json': { schema: AdminErrorResponseSchema },
-            },
-            description: 'Revision conflict.',
-        },
-        413: {
-            content: {
-                'application/json': { schema: AdminErrorResponseSchema },
-            },
-            description:
-                'Request exceeds the bounded provider-price payload size.',
-        },
-    };
-    const tags = ['Administration'];
-    const security = [{ bearerAuth: [] }];
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/admin/ai/accounting/provider-prices',
-            tags,
-            security,
-            responses: {
-                200: {
-                    content: {
-                        'application/json': {
-                            schema: ProviderPricesResponseSchema,
-                        },
-                    },
-                    description:
-                        'Latest admin-reviewed provider USD rate revisions.',
-                },
-                ...errors,
-            },
-        }),
+        typeSpecRoute(app, 'listAdminProviderPrices', {}),
         async (c) => {
             await options.administration.authorizeOperation(
                 bearerToken(c, options.policy),
@@ -133,36 +77,20 @@ export function createProviderPriceRoutes(options: {
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/admin/ai/accounting/provider-prices',
-            tags,
-            security,
-            request: {
-                body: {
-                    required: true,
-                    content: {
-                        'application/json': {
-                            schema: ProviderPricePublishRequestSchema.refine(
-                                (price) => !price.nativeRules,
-                                {
-                                    message:
-                                        'Native prices require the scoped MCP publication action.',
-                                },
-                            ),
-                        },
+        typeSpecRoute(app, 'publishAdminProviderPrice', {
+            body: {
+                required: true,
+                content: {
+                    'application/json': {
+                        schema: ProviderPricePublishRequestSchema.refine(
+                            (price) => !price.nativeRules,
+                            {
+                                message:
+                                    'Native prices require the scoped MCP publication action.',
+                            },
+                        ),
                     },
                 },
-            },
-            responses: {
-                200: {
-                    content: {
-                        'application/json': { schema: ProviderPriceSchema },
-                    },
-                    description:
-                        'New immutable provider USD revision. Existing actions keep their pinned rate.',
-                },
-                ...errors,
             },
         }),
         async (c) => {

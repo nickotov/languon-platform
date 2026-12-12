@@ -6,11 +6,11 @@ import {
     type KnowledgeTranscriptionAdminPreviewRequest,
     type KnowledgeTranscriptionAdminApplyRequest,
 } from '@languon/contracts';
-import { authorized, authorizedSingleRequest } from './admin-api';
+import { authorizedGenerated } from './admin-api';
 export const transcriptionAdminApi = {
     read: (signal?: AbortSignal) =>
-        authorized(
-            '/admin/ai/transcription',
+        authorizedGenerated(
+            getAdminTranscription,
             KnowledgeTranscriptionAdminStateSchema,
             signal,
         ),
@@ -18,22 +18,42 @@ export const transcriptionAdminApi = {
         input: KnowledgeTranscriptionAdminPreviewRequest,
         signal?: AbortSignal,
     ) =>
-        authorizedSingleRequest(
-            '/admin/ai/transcription/preview',
-            input,
-            KnowledgeTranscriptionAdminPreviewRequestSchema,
+        authorizedGenerated(
+            (options) =>
+                previewAdminTranscription({
+                    ...options,
+                    body: prepareGeneratedJsonBody(
+                        KnowledgeTranscriptionAdminPreviewRequestSchema.parse(
+                            input,
+                        ),
+                    ),
+                }),
             KnowledgeTranscriptionAdminPreviewSchema,
             signal,
+            false,
         ),
     apply: (
         input: KnowledgeTranscriptionAdminApplyRequest,
         signal?: AbortSignal,
     ) =>
-        authorizedSingleRequest(
-            '/admin/ai/transcription/apply',
-            input,
-            KnowledgeTranscriptionAdminApplyRequestSchema,
+        authorizedGenerated(
+            (options) =>
+                applyAdminTranscription({
+                    ...options,
+                    body: prepareGeneratedJsonBody(
+                        KnowledgeTranscriptionAdminApplyRequestSchema.parse(
+                            input,
+                        ),
+                    ),
+                }),
             KnowledgeTranscriptionAdminStateSchema,
             signal,
+            false,
         ),
 };
+import {
+    applyAdminTranscription,
+    getAdminTranscription,
+    previewAdminTranscription,
+} from '@languon/api-client-admin';
+import { prepareGeneratedJsonBody } from '@languon/browser-auth';

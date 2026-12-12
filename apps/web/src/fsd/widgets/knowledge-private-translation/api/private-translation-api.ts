@@ -1,3 +1,4 @@
+import { apiRoute } from '@languon/api-client-web';
 import { BrowserApiError } from '@languon/browser-auth';
 import { z } from 'zod';
 import {
@@ -16,18 +17,21 @@ export class PrivateTranslationApiError extends BrowserApiError<
     z.infer<typeof WorkbookLearningErrorResponseSchema>['error']
 > {}
 export function privateTranslationApi(props: KnowledgePrivateTranslationProps) {
-    const path = `/knowledge/${z.uuid().parse(props.noteId)}/blocks/${z.uuid().parse(props.block.id)}/private-translations`;
+    const path = {
+        noteId: z.uuid().parse(props.noteId),
+        blockId: z.uuid().parse(props.block.id),
+    };
+
     async function call<T>(
-        suffix: string,
+        route: { path: string; method: string },
         schema: { parse(value: unknown): T },
         signal: AbortSignal,
         input?: RequestKnowledgeTranslation,
-        method = 'GET',
     ): Promise<T> {
         return props.requestWithSession(async (token) => {
             const access = props.access;
-            const response = await requestApiResponse(`${path}${suffix}`, {
-                method,
+            const response = await requestApiResponse(route.path, {
+                method: route.method,
                 signal,
                 headers: {
                     Authorization: `Bearer ${token}`,
@@ -66,28 +70,36 @@ export function privateTranslationApi(props: KnowledgePrivateTranslationProps) {
 
     return {
         list: (signal: AbortSignal) =>
-            call('', KnowledgePrivateTranslationsResponseSchema, signal),
+            call(
+                apiRoute('listPrivateKnowledgeTranslations', path),
+                KnowledgePrivateTranslationsResponseSchema,
+                signal,
+            ),
         request: (input: RequestKnowledgeTranslation, signal: AbortSignal) =>
             call(
-                '',
+                apiRoute('enqueuePrivateKnowledgeTranslation', path),
                 KnowledgeTranslationJobResponseSchema,
                 signal,
                 input,
-                'POST',
             ),
         job: (id: string, signal: AbortSignal) =>
             call(
-                `/jobs/${z.uuid().parse(id)}`,
+                apiRoute('getPrivateKnowledgeTranslationJob', {
+                    ...path,
+                    jobId: z.uuid().parse(id),
+                }),
                 KnowledgeTranslationJobResponseSchema,
                 signal,
             ),
         cancel: (id: string, signal: AbortSignal) =>
             call(
-                `/jobs/${z.uuid().parse(id)}/cancel`,
+                apiRoute('cancelPrivateKnowledgeTranslationJob', {
+                    ...path,
+                    jobId: z.uuid().parse(id),
+                }),
                 KnowledgeTranslationJobResponseSchema,
                 signal,
                 undefined,
-                'POST',
             ),
     };
 }

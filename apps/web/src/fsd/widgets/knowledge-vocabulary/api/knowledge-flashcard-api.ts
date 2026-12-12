@@ -1,3 +1,5 @@
+import { withApiQuery } from '@/fsd/shared/api/transport';
+import { apiRoute } from '@languon/api-client-web';
 import { shareAccessHeaders } from '@/fsd/shared/api/transport';
 import { webApiTransport } from '@/fsd/shared/api/transport';
 import {
@@ -49,20 +51,21 @@ export function createKnowledgeFlashcardApi(options: Options): LearningApi {
             ? undefined
             : WorkbookLearningShareAccessSchema.parse(options.access);
     const requestApiResponse = webApiTransport(options.baseUrl);
-    const prefix = `/knowledge/${encodeURIComponent(source.noteId)}/vocabulary/${encodeURIComponent(source.blockId)}/learning`;
 
     async function request<T>(
-        path: string,
+        route: {
+            path: string;
+            method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+        },
         schema: Schema<T>,
-        method = 'GET',
         body?: unknown,
     ): Promise<T> {
         const execute = async (token?: string): Promise<T> => {
             const controller = new AbortController();
             const timeout = setTimeout(() => controller.abort(), 30_000);
             try {
-                const response = await requestApiResponse(path, {
-                    method,
+                const response = await requestApiResponse(route.path, {
+                    method: route.method,
                     signal: controller.signal,
                     headers: {
                         Accept: 'application/json',
@@ -130,32 +133,46 @@ export function createKnowledgeFlashcardApi(options: Options): LearningApi {
     return {
         capabilities: () =>
             request(
-                `${prefix}/capabilities`,
+                apiRoute('getKnowledgeFlashcardCapabilities', {
+                    noteId: source.noteId,
+                    blockId: source.blockId,
+                }),
                 LearningCapabilitiesResponseSchema,
-                'GET',
                 undefined,
             ),
         getPreferences: () =>
-            request(`${prefix}/preferences`, FlashcardPreferencesSchema),
+            request(
+                apiRoute('getKnowledgeFlashcardPreferences', {
+                    noteId: source.noteId,
+                    blockId: source.blockId,
+                }),
+                FlashcardPreferencesSchema,
+            ),
         putPreferences: (input) =>
             request(
-                `${prefix}/preferences`,
+                apiRoute('saveKnowledgeFlashcardPreferences', {
+                    noteId: source.noteId,
+                    blockId: source.blockId,
+                }),
                 FlashcardPreferencesSchema,
-                'PUT',
                 FlashcardPreferencesPutRequestSchema.parse(input),
             ),
         prepare: (input) =>
             request(
-                `${prefix}/prepare`,
+                apiRoute('prepareKnowledgeFlashcards', {
+                    noteId: source.noteId,
+                    blockId: source.blockId,
+                }),
                 FlashcardPrepareResponseSchema,
-                'POST',
                 FlashcardPrepareRequestSchema.parse(input),
             ),
         getItems: (input) =>
             request(
-                `${prefix}/items`,
+                apiRoute('getKnowledgeFlashcardItems', {
+                    noteId: source.noteId,
+                    blockId: source.blockId,
+                }),
                 FlashcardItemsResponseSchema,
-                'POST',
                 FlashcardItemsRequestSchema.parse(input),
             ),
         listEntries: (input) => {
@@ -173,17 +190,31 @@ export function createKnowledgeFlashcardApi(options: Options): LearningApi {
             }
 
             return request(
-                `${prefix}/entries?${parameters}`,
+                withApiQuery(
+                    apiRoute('listKnowledgeLearningEntries', {
+                        noteId: source.noteId,
+                        blockId: source.blockId,
+                    }),
+                    `?${parameters}`,
+                ),
                 LearningEntriesResponseSchema,
             );
         },
         getProgress: () =>
-            request(`${prefix}/progress`, FlashcardProgressResponseSchema),
+            request(
+                apiRoute('getKnowledgeFlashcardProgress', {
+                    noteId: source.noteId,
+                    blockId: source.blockId,
+                }),
+                FlashcardProgressResponseSchema,
+            ),
         rate: (input) =>
             request(
-                `${prefix}/attempts`,
+                apiRoute('submitKnowledgeFlashcardAttempt', {
+                    noteId: source.noteId,
+                    blockId: source.blockId,
+                }),
                 FlashcardAttemptResponseSchema,
-                'POST',
                 FlashcardAttemptRequestSchema.parse(input),
             ),
         undo: (attemptId, operationId) => {
@@ -194,9 +225,12 @@ export function createKnowledgeFlashcardApi(options: Options): LearningApi {
             }
 
             return request(
-                `${prefix}/attempts/${encodeURIComponent(attemptId)}/undo`,
+                apiRoute('undoKnowledgeFlashcardAttempt', {
+                    noteId: source.noteId,
+                    blockId: source.blockId,
+                    attemptId: attemptId,
+                }),
                 FlashcardUndoResponseSchema,
-                'POST',
                 FlashcardUndoRequestSchema.parse({ operationId }),
             );
         },

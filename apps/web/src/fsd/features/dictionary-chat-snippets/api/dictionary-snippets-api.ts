@@ -1,4 +1,9 @@
 import {
+    applyConversationDictionarySnippet,
+    listConversationDictionarySnippets,
+} from '@languon/api-client-web';
+import { prepareGeneratedJsonBody } from '@languon/browser-auth';
+import {
     ApplyDictionaryChatSnippetRequestSchema,
     ApplyDictionaryChatSnippetResponseSchema,
     ConversationErrorResponseSchema,
@@ -9,14 +14,21 @@ import {
 } from '@languon/contracts';
 import { ConversationApiError } from '@/fsd/entities/conversation';
 import { DictionaryApiError } from '@/fsd/entities/dictionary';
-import { requestApiResponse, apiDeadline } from '@/fsd/shared/api/transport';
+import {
+    requestGeneratedApiResponse,
+    apiDeadline,
+} from '@/fsd/shared/api/transport';
 import type { DictionarySnippetContext } from '../types';
 
 async function request<T>(
     context: DictionarySnippetContext,
-    suffix: string,
+    operation: (
+        options: Parameters<
+            Parameters<typeof requestGeneratedApiResponse>[0]
+        >[0],
+        conversationId: string,
+    ) => Promise<{ error?: unknown }>,
     schema: { parse(value: unknown): T },
-    body?: ApplyDictionaryChatSnippetRequest,
     signal?: AbortSignal,
 ) {
     const conversationId =
@@ -25,18 +37,10 @@ async function request<T>(
         );
 
     return context.requestWithSession(async (token) => {
-        const response = await requestApiResponse(
-            `/conversations/${conversationId}/dictionary-snippets${suffix}`,
-            {
-                method: body ? 'POST' : 'GET',
-                signal: signal ?? apiDeadline(),
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                    Accept: 'application/json',
-                    ...(body ? { 'Content-Type': 'application/json' } : {}),
-                },
-                ...(body ? { body: JSON.stringify(body) } : {}),
-            },
+        const response = await requestGeneratedApiResponse(
+            (options) => operation(options, conversationId),
+            { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+            signal ?? apiDeadline(),
         );
         const payload: unknown = await response.json().catch(() => null);
         if (!response.ok) {
@@ -83,23 +87,33 @@ export const dictionarySnippetsApi = {
     list: (context: DictionarySnippetContext, signal?: AbortSignal) =>
         request(
             context,
-            '',
+            (options, conversationId) =>
+                listConversationDictionarySnippets({
+                    ...options,
+                    path: { conversationId },
+                }),
             DictionaryChatSnippetsResponseSchema,
-            undefined,
             signal,
         ),
     apply: (
         context: DictionarySnippetContext,
         snippetId: string,
-        body: ApplyDictionaryChatSnippetRequest,
+        input: ApplyDictionaryChatSnippetRequest,
     ) => {
         const id = DictionaryChatSnippetSchema.shape.id.parse(snippetId);
+        const body = prepareGeneratedJsonBody(
+            ApplyDictionaryChatSnippetRequestSchema.parse(input),
+        );
 
         return request(
             context,
-            `/${id}/apply`,
+            (options, conversationId) =>
+                applyConversationDictionarySnippet({
+                    ...options,
+                    path: { conversationId, snippetId: id },
+                    body,
+                }),
             ApplyDictionaryChatSnippetResponseSchema,
-            ApplyDictionaryChatSnippetRequestSchema.parse(body),
         );
     },
 };

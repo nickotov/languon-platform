@@ -1,12 +1,10 @@
+import { typeSpecRoute } from '../../../../interface/http/typespec-route';
 import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
-import { createRoute, type OpenAPIHono } from '@hono/zod-openapi';
+import { type OpenAPIHono } from '@hono/zod-openapi';
 import {
-    AdminErrorResponseSchema,
     TextAiProbeRequestSchema,
     TextAiProbeRecoveryRequestSchema,
-    TextAiProbeSchema,
-    TextAiProbesResponseSchema,
 } from '@languon/contracts';
 import type { AdministrationRouteDependencies } from './administration.routes';
 import { AdministrationHttpError } from './administration-http-error';
@@ -15,18 +13,6 @@ export function registerAdminTextAiProbeRoutes(
     app: OpenAPIHono,
     dependencies: AdministrationRouteDependencies,
 ) {
-    const error = {
-        content: { 'application/json': { schema: AdminErrorResponseSchema } },
-        description: 'Probe request rejected.',
-    };
-    const responses = {
-        400: error,
-        401: error,
-        403: error,
-        409: error,
-        429: error,
-        503: error,
-    } as const;
     const authorize = async (
         header: string | undefined,
         id: string,
@@ -53,23 +39,7 @@ export function registerAdminTextAiProbeRoutes(
     };
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/admin/ai-settings/probes',
-            tags: ['Administration'],
-            security: [{ bearerAuth: [] }],
-            responses: {
-                200: {
-                    content: {
-                        'application/json': {
-                            schema: TextAiProbesResponseSchema,
-                        },
-                    },
-                    description: 'Recent bounded model checks.',
-                },
-                ...responses,
-            },
-        }),
+        typeSpecRoute(app, 'listAdminTextAiProbes', {}),
         async (context) => {
             await authorize(
                 context.req.header('Authorization'),
@@ -82,29 +52,14 @@ export function registerAdminTextAiProbeRoutes(
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/admin/ai-settings/probes',
-            tags: ['Administration'],
-            security: [{ bearerAuth: [] }],
-            request: {
-                body: {
-                    required: true,
-                    content: {
-                        'application/json': {
-                            schema: TextAiProbeRequestSchema,
-                        },
+        typeSpecRoute(app, 'runAdminTextAiProbe', {
+            body: {
+                required: true,
+                content: {
+                    'application/json': {
+                        schema: TextAiProbeRequestSchema,
                     },
                 },
-            },
-            responses: {
-                200: {
-                    content: {
-                        'application/json': { schema: TextAiProbeSchema },
-                    },
-                    description: 'Synthetic operator-funded model check.',
-                },
-                ...responses,
             },
         }),
         async (context) => {
@@ -136,31 +91,15 @@ export function registerAdminTextAiProbeRoutes(
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/admin/ai-settings/probes/{probeId}/recover',
-            tags: ['Administration'],
-            security: [{ bearerAuth: [] }],
-            request: {
-                params: z.object({ probeId: z.uuid() }),
-                body: {
-                    required: true,
-                    content: {
-                        'application/json': {
-                            schema: TextAiProbeRecoveryRequestSchema,
-                        },
+        typeSpecRoute(app, 'recoverAdminTextAiProbe', {
+            params: z.object({ probeId: z.uuid() }),
+            body: {
+                required: true,
+                content: {
+                    'application/json': {
+                        schema: TextAiProbeRecoveryRequestSchema,
                     },
                 },
-            },
-            responses: {
-                200: {
-                    content: {
-                        'application/json': { schema: TextAiProbeSchema },
-                    },
-                    description:
-                        'Audited recovery without another provider request.',
-                },
-                ...responses,
             },
         }),
         async (context) => {

@@ -11,6 +11,8 @@ evidence with a repeatable manual/browser/API/device recipe.
 
 ## Guide index
 
+- [Generate audience-specific API clients](./typespec-api-clients.md) — regenerate and verify the web, admin and mobile SDKs.
+
 - [Engineering delivery records and scaffolds](./application-audit-remediation.md) — create, locate and verify active repository work.
 
 - [Workbook guide](./workbook-guide.md) — public instructions, twenty-two local exercise examples and copyable generation recipes.

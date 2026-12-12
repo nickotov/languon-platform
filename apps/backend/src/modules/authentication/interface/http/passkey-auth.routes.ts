@@ -1,21 +1,13 @@
+import { typeSpecRoute } from '../../../../interface/http/typespec-route';
 import { createModuleApp } from '../../../../interface/http/module-app';
 import type { OpenAPIHono } from '@hono/zod-openapi';
-import { createRoute } from '@hono/zod-openapi';
 import {
-    AuthErrorResponseSchema,
     PasskeyAuthenticationOptionsRequestSchema,
-    PasskeyAuthenticationOptionsResponseSchema,
     PasskeyAuthenticationVerifyRequestSchema,
-    PasskeyAuthenticationVerifyResponseSchema,
     PasskeyIdParamsSchema,
-    PasskeyListResponseSchema,
     PasskeyRegistrationOptionsRequestSchema,
-    PasskeyRegistrationOptionsResponseSchema,
     PasskeyRegistrationVerifyRequestSchema,
-    PasskeyRegistrationVerifyResponseSchema,
     RenamePasskeyRequestSchema,
-    RenamePasskeyResponseSchema,
-    RevokePasskeyResponseSchema,
 } from '@languon/contracts';
 import type { z } from 'zod';
 
@@ -26,29 +18,9 @@ import type { AuthHttpPolicy } from '../../../../interface/http/auth-http-policy
 import { requestMetadata } from '../../../../interface/http/request-metadata';
 import type { PasskeyHttpOperations } from './passkey-http-operations';
 
-const errorResponse = {
-    content: { 'application/json': { schema: AuthErrorResponseSchema } },
-    description: 'Passkey request failed.',
-} as const;
-const errors = {
-    400: errorResponse,
-    401: errorResponse,
-    403: errorResponse,
-    404: errorResponse,
-    409: errorResponse,
-    413: errorResponse,
-    429: errorResponse,
-    500: errorResponse,
-    503: errorResponse,
-} as const;
-const bearerSecurity = [{ bearerAuth: [] as string[] }];
 const body = (schema: z.ZodType) => ({
     content: { 'application/json': { schema } },
     required: true,
-});
-const response = (schema: z.ZodType, description: string) => ({
-    content: { 'application/json': { schema } },
-    description,
 });
 
 export function createPasskeyAuthRoutes(input: {
@@ -115,19 +87,8 @@ export function createPasskeyAuthRoutes(input: {
     app.use('/auth/*', authHttpBodyLimit);
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/auth/passkeys/registration/options',
-            request: { body: body(PasskeyRegistrationOptionsRequestSchema) },
-            responses: {
-                200: response(
-                    PasskeyRegistrationOptionsResponseSchema,
-                    'Passkey registration options.',
-                ),
-                ...errors,
-            },
-            security: bearerSecurity,
-            tags: ['Authentication'],
+        typeSpecRoute(app, 'getPasskeyRegistrationOptions', {
+            body: body(PasskeyRegistrationOptionsRequestSchema),
         }),
         async (context) => {
             assertOrigin(context.req.header('Origin'));
@@ -143,19 +104,8 @@ export function createPasskeyAuthRoutes(input: {
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/auth/passkeys/registration/verify',
-            request: { body: body(PasskeyRegistrationVerifyRequestSchema) },
-            responses: {
-                200: response(
-                    PasskeyRegistrationVerifyResponseSchema,
-                    'Passkey registered.',
-                ),
-                ...errors,
-            },
-            security: bearerSecurity,
-            tags: ['Authentication'],
+        typeSpecRoute(app, 'verifyPasskeyRegistration', {
+            body: body(PasskeyRegistrationVerifyRequestSchema),
         }),
         async (context) => {
             assertOrigin(context.req.header('Origin'));
@@ -172,18 +122,8 @@ export function createPasskeyAuthRoutes(input: {
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/auth/passkeys/authentication/options',
-            request: { body: body(PasskeyAuthenticationOptionsRequestSchema) },
-            responses: {
-                200: response(
-                    PasskeyAuthenticationOptionsResponseSchema,
-                    'Discoverable passkey options.',
-                ),
-                ...errors,
-            },
-            tags: ['Authentication'],
+        typeSpecRoute(app, 'getPasskeyAuthenticationOptions', {
+            body: body(PasskeyAuthenticationOptionsRequestSchema),
         }),
         async (context) => {
             assertOrigin(context.req.header('Origin'));
@@ -198,18 +138,8 @@ export function createPasskeyAuthRoutes(input: {
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/auth/passkeys/authentication/verify',
-            request: { body: body(PasskeyAuthenticationVerifyRequestSchema) },
-            responses: {
-                200: response(
-                    PasskeyAuthenticationVerifyResponseSchema,
-                    'Passkey authenticated.',
-                ),
-                ...errors,
-            },
-            tags: ['Authentication'],
+        typeSpecRoute(app, 'verifyPasskeyAuthentication', {
+            body: body(PasskeyAuthenticationVerifyRequestSchema),
         }),
         async (context) => {
             assertOrigin(context.req.header('Origin'));
@@ -241,44 +171,20 @@ function registerManagementRoutes(
     bearer: (authorization: string | undefined) => string,
     assertOrigin: (origin: string | undefined) => void,
 ): void {
-    app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/auth/passkeys',
-            responses: {
-                200: response(
-                    PasskeyListResponseSchema,
-                    'Safe passkey metadata.',
-                ),
-                ...errors,
-            },
-            security: bearerSecurity,
-            tags: ['Authentication'],
-        }),
-        async (context) =>
-            context.json(
-                await input.operations.list(
-                    bearer(context.req.header('Authorization')),
-                    requestMetadata(context, input.policy),
-                ),
-                200,
+    app.openapi(typeSpecRoute(app, 'listPasskeys', {}), async (context) =>
+        context.json(
+            await input.operations.list(
+                bearer(context.req.header('Authorization')),
+                requestMetadata(context, input.policy),
             ),
+            200,
+        ),
     );
 
     app.openapi(
-        createRoute({
-            method: 'patch',
-            path: '/auth/passkeys/{passkeyId}',
-            request: {
-                body: body(RenamePasskeyRequestSchema),
-                params: PasskeyIdParamsSchema,
-            },
-            responses: {
-                200: response(RenamePasskeyResponseSchema, 'Passkey renamed.'),
-                ...errors,
-            },
-            security: bearerSecurity,
-            tags: ['Authentication'],
+        typeSpecRoute(app, 'renamePasskey', {
+            params: PasskeyIdParamsSchema,
+            body: body(RenamePasskeyRequestSchema),
         }),
         async (context) => {
             assertOrigin(context.req.header('Origin'));
@@ -296,17 +202,7 @@ function registerManagementRoutes(
     );
 
     app.openapi(
-        createRoute({
-            method: 'delete',
-            path: '/auth/passkeys/{passkeyId}',
-            request: { params: PasskeyIdParamsSchema },
-            responses: {
-                200: response(RevokePasskeyResponseSchema, 'Passkey revoked.'),
-                ...errors,
-            },
-            security: bearerSecurity,
-            tags: ['Authentication'],
-        }),
+        typeSpecRoute(app, 'revokePasskey', { params: PasskeyIdParamsSchema }),
         async (context) => {
             assertOrigin(context.req.header('Origin'));
 

@@ -48,9 +48,10 @@ it('shows attributed audit activity and retrieves subsequent pages', async () =>
         occurredAt: '2026-10-27T00:00:00.000Z',
     };
     const fetcher = vi.fn<typeof fetch>().mockImplementation(async (url) => {
-        const page = new URL(String(url), 'http://localhost').searchParams.get(
-            'page',
-        );
+        const page = new URL(
+            (url as Request).url,
+            'http://localhost',
+        ).searchParams.get('page');
 
         return new Response(
             JSON.stringify({
@@ -72,5 +73,7 @@ it('shows attributed audit activity and retrieves subsequent pages', async () =>
     expect(screen.getByText(/"version": 4/)).toBeInTheDocument();
     fireEvent.click(screen.getByTitle('Next Page'));
     await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2));
-    expect(String(fetcher.mock.calls[1]?.[0])).toContain('page=2&pageSize=25');
+    expect((fetcher.mock.calls[1]?.[0] as Request).url).toContain(
+        'page=2&pageSize=25',
+    );
 }, 20_000);

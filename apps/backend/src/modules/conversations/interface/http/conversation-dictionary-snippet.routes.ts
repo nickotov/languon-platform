@@ -1,58 +1,23 @@
+import { typeSpecRoute } from '../../../../interface/http/typespec-route';
 import { randomUUID } from 'node:crypto';
 import { mapDictionaryHttpError } from '../../../dictionaries/interface/http/dictionary-http-error-mapping';
-import { createRoute, z, type OpenAPIHono } from '@hono/zod-openapi';
+import { z, type OpenAPIHono } from '@hono/zod-openapi';
 import type { Context } from 'hono';
-import {
-    ApplyDictionaryChatSnippetRequestSchema,
-    ApplyDictionaryChatSnippetResponseSchema,
-    DictionaryChatSnippetsResponseSchema,
-} from '@languon/contracts';
+import { ApplyDictionaryChatSnippetRequestSchema } from '@languon/contracts';
 import type {
     ConversationStore,
     ConversationAccess,
 } from '../../application/ports/conversation-store';
 import { ConversationError } from '../../domain/conversation';
 
-const json = (schema: z.ZodType, description = 'Success') => ({
-    description,
-    content: { 'application/json': { schema } },
-});
-const failure = json(
-    z.object({
-        error: z.object({
-            code: z.string(),
-            message: z.string(),
-            requestId: z.string(),
-        }),
-    }),
-    'Request failed',
-);
-const errors = {
-    400: failure,
-    401: failure,
-    403: failure,
-    404: failure,
-    409: failure,
-    429: failure,
-    500: failure,
-    503: failure,
-};
-const security = [{ bearerAuth: [] as string[] }];
 export function registerConversationDictionarySnippetRoutes(
     app: OpenAPIHono,
     store: ConversationStore,
     access: (context: Context) => Promise<ConversationAccess>,
 ) {
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/conversations/{conversationId}/dictionary-snippets',
-            security,
-            request: { params: z.object({ conversationId: z.uuid() }) },
-            responses: {
-                200: json(DictionaryChatSnippetsResponseSchema),
-                ...errors,
-            },
+        typeSpecRoute(app, 'listConversationDictionarySnippets', {
+            params: z.object({ conversationId: z.uuid() }),
         }),
         async (c) => {
             if (!store.listDictionarySnippets) {
@@ -73,27 +38,18 @@ export function registerConversationDictionarySnippetRoutes(
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/conversations/{conversationId}/dictionary-snippets/{snippetId}/apply',
-            security,
-            request: {
-                params: z.object({
-                    conversationId: z.uuid(),
-                    snippetId: z.uuid(),
-                }),
-                body: {
-                    required: true,
-                    content: {
-                        'application/json': {
-                            schema: ApplyDictionaryChatSnippetRequestSchema,
-                        },
+        typeSpecRoute(app, 'applyConversationDictionarySnippet', {
+            params: z.object({
+                conversationId: z.uuid(),
+                snippetId: z.uuid(),
+            }),
+            body: {
+                required: true,
+                content: {
+                    'application/json': {
+                        schema: ApplyDictionaryChatSnippetRequestSchema,
                     },
                 },
-            },
-            responses: {
-                200: json(ApplyDictionaryChatSnippetResponseSchema),
-                ...errors,
             },
         }),
         async (c) => {

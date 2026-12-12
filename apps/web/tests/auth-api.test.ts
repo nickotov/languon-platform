@@ -69,12 +69,14 @@ describe('auth API boundary', () => {
         );
 
         await authApi.capabilities();
-        expect(fetchMock).toHaveBeenCalledWith(
-            '/api/auth/capabilities',
-            expect.objectContaining({ credentials: 'include' }),
-        );
-
-        expect(String(fetchMock.mock.calls[0]?.[0])).not.toContain('token');
+        expect(fetchMock).toHaveBeenCalledOnce();
+        const [request] = fetchMock.mock.calls[0]!;
+        expect(request).toBeInstanceOf(Request);
+        expect(request).toMatchObject({
+            url: new URL('/api/auth/capabilities', window.location.origin).href,
+            credentials: 'include',
+            cache: 'no-store',
+        });
     });
 
     it("uses the backend's canonical sign-up route", async () => {
@@ -100,7 +102,8 @@ describe('auth API boundary', () => {
             password: 'a very secure password',
         });
 
-        expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/auth/sign-up');
+        const request = fetchMock.mock.calls[0]![0] as Request;
+        expect(new URL(request.url).pathname).toBe('/api/auth/sign-up');
     });
 
     it('renders safe retry metadata for throttled operations', () => {
@@ -114,6 +117,38 @@ describe('auth API boundary', () => {
         expect(authErrorMessage(error)).toBe(
             'Too many attempts. Try again in 45 seconds.',
         );
+    });
+
+    it('preserves current-user authentication errors through the generated client', async () => {
+        const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+            Response.json(
+                {
+                    error: {
+                        code: 'authentication_required',
+                        message: 'Session expired.',
+                        correlationId: 'stale-session',
+                    },
+                },
+                { status: 401 },
+            ),
+        );
+
+        await expect(
+            authApi.currentUser('expired-token'),
+        ).rejects.toMatchObject({
+            status: 401,
+            detail: { code: 'authentication_required' },
+        });
+
+        const request = fetchMock.mock.calls[0]![0] as Request;
+        expect(new URL(request.url).pathname).toBe('/api/users/me');
+        expect(request.method).toBe('GET');
+        expect(request.headers.get('authorization')).toBe(
+            'Bearer expired-token',
+        );
+
+        expect(request.credentials).toBe('include');
+        expect(request.cache).toBe('no-store');
     });
 
     it('uses authenticated handle PATCH and empty deletion POST without leaking tokens in URLs', async () => {
@@ -147,29 +182,21 @@ describe('auth API boundary', () => {
             authApi.scheduleAccountDeletion('aaa.bbb.ccc'),
         ).resolves.toMatchObject({ status: 'deletion_scheduled' });
 
-        expect(fetchMock).toHaveBeenNthCalledWith(
-            1,
-            '/api/users/me/handle',
-            expect.objectContaining({
-                body: '{"handle":"learner_42"}',
-                method: 'PATCH',
-                headers: expect.objectContaining({
-                    Authorization: 'Bearer aaa.bbb.ccc',
-                }),
-            }),
+        const update = fetchMock.mock.calls[0]![0] as Request;
+        expect(new URL(update.url).pathname).toBe('/api/users/me/handle');
+        expect(new URL(update.url).search).toBe('');
+        expect(update.method).toBe('PATCH');
+        expect(update.headers.get('authorization')).toBe('Bearer aaa.bbb.ccc');
+        expect(await update.json()).toEqual({ handle: 'learner_42' });
+        const deletion = fetchMock.mock.calls[1]![0] as Request;
+        expect(new URL(deletion.url).pathname).toBe('/api/users/me/deletion');
+        expect(new URL(deletion.url).search).toBe('');
+        expect(deletion.method).toBe('POST');
+        expect(deletion.headers.get('authorization')).toBe(
+            'Bearer aaa.bbb.ccc',
         );
 
-        expect(fetchMock).toHaveBeenNthCalledWith(
-            2,
-            '/api/users/me/deletion',
-            expect.objectContaining({
-                body: '{}',
-                method: 'POST',
-                headers: expect.objectContaining({
-                    Authorization: 'Bearer aaa.bbb.ccc',
-                }),
-            }),
-        );
+        expect(await deletion.json()).toEqual({});
     });
 
     it.each([
@@ -193,15 +220,148 @@ describe('auth API boundary', () => {
         );
 
         await expect(operation()).rejects.toBeInstanceOf(AuthApiError);
-        expect(fetchMock).toHaveBeenCalledWith(
-            expect.any(String),
-            expect.objectContaining({
-                body: '{}',
-                headers: expect.objectContaining({
-                    'Content-Type': 'application/json',
-                }),
-                method: 'POST',
-            }),
-        );
+        const request = fetchMock.mock.calls[0]![0] as Request;
+        expect(request.method).toBe('POST');
+        expect(request.headers.get('content-type')).toBe('application/json');
+        expect(request.credentials).toBe('include');
+        expect(await request.json()).toEqual({});
     });
+});
+
+it('submits generated verification and recovery requests with browser credentials', async () => {
+    const flowId = '0198a941-7824-7de6-8200-e54baa45a926';
+    const flow = {
+        flowId,
+        expiresAt: '2026-10-25T01:00:00Z',
+        resendAvailableAt: '2026-10-25T00:01:00Z',
+    };
+    const fetchMock = vi
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValueOnce(
+            Response.json(
+                { status: 'verification_pending', verification: flow },
+                { status: 202 },
+            ),
+        )
+        .mockResolvedValueOnce(
+            Response.json(
+                { status: 'recovery_pending', recovery: flow },
+                { status: 202 },
+            ),
+        )
+        .mockResolvedValueOnce(Response.json({ status: 'password_reset' }))
+        .mockResolvedValueOnce(
+            Response.json(
+                {
+                    error: {
+                        code: 'verification_failed',
+                        message: 'Invalid code.',
+                        correlationId: 'test-verification',
+                    },
+                },
+                { status: 400 },
+            ),
+        );
+
+    await expect(authApi.resendVerification({ flowId })).resolves.toMatchObject(
+        {
+            verification: { flowId },
+        },
+    );
+
+    await expect(
+        authApi.forgotPassword({ email: 'learner@example.test' }),
+    ).resolves.toMatchObject({
+        recovery: { flowId },
+    });
+
+    await expect(
+        authApi.resetPassword({
+            flowId,
+            code: '1234',
+            newPassword: 'new-example-password',
+        }),
+    ).resolves.toEqual({
+        status: 'password_reset',
+    });
+
+    await expect(
+        authApi.verifyEmail({ flowId, code: '1234' }),
+    ).rejects.toMatchObject({
+        status: 400,
+        detail: { code: 'verification_failed' },
+    });
+
+    const requests = fetchMock.mock.calls.map(
+        ([request]) => request as Request,
+    );
+
+    expect(requests.map((request) => new URL(request.url).pathname)).toEqual([
+        '/api/auth/email-verification/resend',
+        '/api/auth/password/forgot',
+        '/api/auth/password/reset',
+        '/api/auth/email-verification/verify',
+    ]);
+
+    for (const request of requests) {
+        expect(request.method).toBe('POST');
+        expect(request.credentials).toBe('include');
+        expect(request.headers.get('authorization')).toBeNull();
+    }
+
+    expect(await requests[2]!.json()).toEqual({
+        flowId,
+        code: '1234',
+        newPassword: 'new-example-password',
+    });
+});
+
+it('uses generated passkey management operations with the existing bearer session', async () => {
+    const id = '0198a941-7824-7de6-8200-e54baa45a926';
+    const passkey = {
+        id,
+        name: 'Laptop',
+        createdAt: '2026-10-25T01:00:00Z',
+        lastUsedAt: null,
+    };
+    const fetchMock = vi
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValueOnce(Response.json({ passkeys: [passkey] }))
+        .mockResolvedValueOnce(Response.json({ passkey }))
+        .mockResolvedValueOnce(Response.json({ status: 'passkey_revoked' }));
+
+    await expect(authApi.listPasskeys('token')).resolves.toEqual({
+        passkeys: [passkey],
+    });
+
+    await expect(
+        authApi.renamePasskey(id, { name: 'Laptop' }, 'token'),
+    ).resolves.toEqual({ passkey });
+
+    await expect(authApi.revokePasskey(id, 'token')).resolves.toEqual({
+        status: 'passkey_revoked',
+    });
+
+    const requests = fetchMock.mock.calls.map(
+        ([request]) => request as Request,
+    );
+
+    expect(requests.map((request) => request.method)).toEqual([
+        'GET',
+        'PATCH',
+        'DELETE',
+    ]);
+
+    expect(requests.map((request) => new URL(request.url).pathname)).toEqual([
+        '/api/auth/passkeys',
+        `/api/auth/passkeys/${id}`,
+        `/api/auth/passkeys/${id}`,
+    ]);
+
+    for (const request of requests) {
+        expect(request.headers.get('authorization')).toBe('Bearer token');
+    }
+
+    expect(await requests[1]!.json()).toEqual({ name: 'Laptop' });
+    expect(requests[2]!.body).toBeNull();
 });

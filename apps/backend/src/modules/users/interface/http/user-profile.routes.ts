@@ -1,15 +1,12 @@
+import { typeSpecRoute } from '../../../../interface/http/typespec-route';
 import {
     createModuleApp,
     bearerToken,
 } from '../../../../interface/http/module-app';
 import type { OpenAPIHono } from '@hono/zod-openapi';
-import { createRoute } from '@hono/zod-openapi';
 import {
     AccountDeletionScheduleRequestSchema,
-    AccountDeletionScheduleResponseSchema,
-    AuthErrorResponseSchema,
     UpdateHandleRequestSchema,
-    UpdateHandleResponseSchema,
 } from '@languon/contracts';
 import { bodyLimit } from 'hono/body-limit';
 
@@ -117,68 +114,13 @@ export function createUserProfileRoutes(
     });
 
     app.openapi(
-        createRoute({
-            method: 'patch',
-            path: '/users/me/handle',
-            request: {
-                body: {
-                    content: {
-                        'application/json': {
-                            schema: UpdateHandleRequestSchema,
-                        },
-                    },
-                    required: true,
+        typeSpecRoute(app, 'updateUserHandle', {
+            body: {
+                content: {
+                    'application/json': { schema: UpdateHandleRequestSchema },
                 },
+                required: true,
             },
-            responses: {
-                200: {
-                    content: {
-                        'application/json': {
-                            schema: UpdateHandleResponseSchema,
-                        },
-                    },
-                    description: 'Handle updated.',
-                },
-                400: {
-                    content: {
-                        'application/json': { schema: AuthErrorResponseSchema },
-                    },
-                    description: 'Invalid request.',
-                },
-                401: {
-                    content: {
-                        'application/json': { schema: AuthErrorResponseSchema },
-                    },
-                    description: 'Authentication required.',
-                },
-                403: {
-                    content: {
-                        'application/json': { schema: AuthErrorResponseSchema },
-                    },
-                    description: 'Request forbidden.',
-                },
-                409: {
-                    content: {
-                        'application/json': { schema: AuthErrorResponseSchema },
-                    },
-                    description:
-                        'Handle already belongs to another account or state changed.',
-                },
-                413: {
-                    content: {
-                        'application/json': { schema: AuthErrorResponseSchema },
-                    },
-                    description: 'Request body too large.',
-                },
-                500: {
-                    content: {
-                        'application/json': { schema: AuthErrorResponseSchema },
-                    },
-                    description: 'Unexpected failure.',
-                },
-            },
-            security: [{ bearerAuth: [] }],
-            tags: ['Users'],
         }),
         async (context) => {
             const token = bearerToken(context, dependencies.policy);
@@ -201,73 +143,15 @@ export function createUserProfileRoutes(
     if (dependencies.deletions) {
         const deletions = dependencies.deletions;
         app.openapi(
-            createRoute({
-                method: 'post',
-                path: '/users/me/deletion',
-                request: {
-                    body: {
-                        content: {
-                            'application/json': {
-                                schema: AccountDeletionScheduleRequestSchema,
-                            },
+            typeSpecRoute(app, 'scheduleAccountDeletion', {
+                body: {
+                    content: {
+                        'application/json': {
+                            schema: AccountDeletionScheduleRequestSchema,
                         },
-                        required: true,
                     },
+                    required: true,
                 },
-                responses: {
-                    202: {
-                        content: {
-                            'application/json': {
-                                schema: AccountDeletionScheduleResponseSchema,
-                            },
-                        },
-                        description:
-                            'Account removal scheduled; sessions revoked.',
-                    },
-                    400: {
-                        content: {
-                            'application/json': {
-                                schema: AuthErrorResponseSchema,
-                            },
-                        },
-                        description: 'Invalid request.',
-                    },
-                    401: {
-                        content: {
-                            'application/json': {
-                                schema: AuthErrorResponseSchema,
-                            },
-                        },
-                        description: 'Authentication required.',
-                    },
-                    403: {
-                        content: {
-                            'application/json': {
-                                schema: AuthErrorResponseSchema,
-                            },
-                        },
-                        description: 'Recent authentication required.',
-                    },
-                    409: {
-                        content: {
-                            'application/json': {
-                                schema: AuthErrorResponseSchema,
-                            },
-                        },
-                        description:
-                            'Owner transfer required or account state conflict.',
-                    },
-                    503: {
-                        content: {
-                            'application/json': {
-                                schema: AuthErrorResponseSchema,
-                            },
-                        },
-                        description: 'Recovery journal unavailable.',
-                    },
-                },
-                security: [{ bearerAuth: [] }],
-                tags: ['Users'],
             }),
             async (context) => {
                 const token = bearerToken(context, dependencies.policy);

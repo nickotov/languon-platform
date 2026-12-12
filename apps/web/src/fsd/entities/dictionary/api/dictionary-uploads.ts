@@ -8,7 +8,7 @@ import {
     type CreateDictionaryDocumentUploadRequest,
     type CreateDictionaryDocumentUploadResponse,
 } from '@languon/contracts';
-import { ownerRequest, idempotencyHeaders } from './dictionary-transport';
+import { requestGenerated } from './dictionary-transport';
 
 export class DictionaryDocumentUploadError extends Error {
     public override readonly name = 'DictionaryDocumentUploadError';
@@ -22,17 +22,23 @@ export const dictionaryUploads = {
         idempotencyKey: string,
         signal?: AbortSignal,
     ) =>
-        ownerRequest(
+        requestGenerated(
+            (options) =>
+                createDictionaryDocumentUpload({
+                    ...options,
+                    client: generatedWebApi,
+                    path: { dictionaryId },
+                    body: prepareGeneratedJsonBody(
+                        CreateDictionaryDocumentUploadRequestSchema.parse(body),
+                    ),
+                    headers: {
+                        ...options.headers,
+                        'idempotency-key': idempotencyKey,
+                    },
+                }),
+            CreateDictionaryDocumentUploadResponseSchema,
             accessToken,
-            `/dictionaries/${dictionaryId}/document-uploads`,
-            {
-                body,
-                bodySchema: CreateDictionaryDocumentUploadRequestSchema,
-                headers: idempotencyHeaders(idempotencyKey),
-                method: 'POST',
-                responseSchema: CreateDictionaryDocumentUploadResponseSchema,
-                signal,
-            },
+            signal,
         ),
     uploadDocument: async (
         upload: CreateDictionaryDocumentUploadResponse['upload'],
@@ -80,16 +86,27 @@ export const dictionaryUploads = {
             uploadId,
         });
 
-        return ownerRequest(
+        return requestGenerated(
+            (options) =>
+                completeDictionaryDocumentUpload({
+                    ...options,
+                    client: generatedWebApi,
+                    path: parsed,
+                    body: prepareGeneratedJsonBody(
+                        CompleteDictionaryDocumentUploadRequestSchema.parse(
+                            body,
+                        ),
+                    ),
+                }),
+            CompleteDictionaryDocumentUploadResponseSchema,
             accessToken,
-            `/dictionary-document-uploads/${parsed.uploadId}/complete`,
-            {
-                body,
-                bodySchema: CompleteDictionaryDocumentUploadRequestSchema,
-                method: 'POST',
-                responseSchema: CompleteDictionaryDocumentUploadResponseSchema,
-                signal,
-            },
+            signal,
         );
     },
 };
+import {
+    completeDictionaryDocumentUpload,
+    createDictionaryDocumentUpload,
+} from '@languon/api-client-web';
+import { prepareGeneratedJsonBody } from '@languon/browser-auth';
+import { generatedWebApi } from '@/fsd/shared/api/transport';

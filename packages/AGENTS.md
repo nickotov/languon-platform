@@ -5,6 +5,12 @@ package framework-agnostic unless its name and purpose explicitly bind it to a
 framework. Export only through the package public entry point; consumers must
 not deep-import source files.
 
+- `api-spec`: HTTP descriptions and audience entrypoints for migrated operations.
+  Select every operation in `backend.tsp` and each approved app entrypoint. After editing a domain TypeSpec source, run `pnpm api:generate` and `pnpm api:check`.
+- `api-client-web`, `api-client-admin`, `api-client-mobile`: generated clients for
+  the matching application. Import the app's package through its public export
+  and supply the base URL when creating the client. Keep deployment and session
+  configuration in the application. [Developer workflow](../docs/user-flows/typespec-api-clients.md)
 - `browser-auth`: browser HTTP requests, passkey helpers and session refresh coordination.
 - `languages`: language tags, interface locales, and display names.
 - `contracts`: Zod schemas are authoritative; derive types from them. Do not add

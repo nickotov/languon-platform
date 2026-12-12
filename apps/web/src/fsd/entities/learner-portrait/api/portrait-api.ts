@@ -1,4 +1,21 @@
-import { BrowserApiError } from '@languon/browser-auth';
+import {
+    approvePortrait,
+    deleteLearnerPortrait,
+    discardPortraitInterview,
+    readLearnerPortrait,
+    readPortraitInterviewOperation,
+    readPortraitInterviewStatus,
+    savePortraitDraft,
+    setPortraitInterviewLocale,
+    setPortraitUse,
+    startPortraitInterview,
+    stopPortraitInterviewOperation,
+    submitPortraitInterview,
+} from '@languon/api-client-web';
+import {
+    BrowserApiError,
+    prepareGeneratedJsonBody,
+} from '@languon/browser-auth';
 import type { PortraitErrorCodeSchema } from '@languon/contracts';
 import {
     PortraitErrorResponseSchema,
@@ -18,7 +35,10 @@ import {
     SubmitPortraitInterviewSchema,
 } from '@languon/contracts';
 import type { z } from 'zod';
-import { requestApiResponse, apiDeadline } from '@/fsd/shared/api/transport';
+import {
+    apiDeadline,
+    requestGeneratedApiResponse,
+} from '@/fsd/shared/api/transport';
 
 export type PortraitSessionRequest = <T>(
     operation: (token: string) => Promise<T>,
@@ -77,31 +97,21 @@ async function readBody(response: Response): Promise<unknown> {
 
 async function request<T>(
     token: string,
-    path: string,
+    operation: Parameters<typeof requestGeneratedApiResponse>[0],
     schema: { parse(value: unknown): T },
-    options: {
-        method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
-        body?: unknown;
-        signal?: AbortSignal | undefined;
-    } = {},
+    requestSignal?: AbortSignal,
 ): Promise<T> {
-    const signal = apiDeadline(options.signal);
+    const signal = apiDeadline(requestSignal);
     let response: Response;
     try {
-        response = await requestApiResponse(`/learner-portrait${path}`, {
-            method: options.method ?? 'GET',
-            signal,
-            headers: {
+        response = await requestGeneratedApiResponse(
+            operation,
+            {
                 Authorization: `Bearer ${token}`,
                 Accept: 'application/json',
-                ...(options.body === undefined
-                    ? {}
-                    : { 'Content-Type': 'application/json' }),
             },
-            ...(options.body === undefined
-                ? {}
-                : { body: JSON.stringify(options.body) }),
-        });
+            signal,
+        );
     } catch (cause) {
         if (signal.aborted) {
             throw cause;
@@ -156,98 +166,129 @@ export const portraitApi = {
     readInterviewStatus: (token: string, signal?: AbortSignal) =>
         request(
             token,
-            '/interview/status',
+            readPortraitInterviewStatus,
             PortraitInterviewStatusResponseSchema,
-            { signal },
+            signal,
         ),
     read: (token: string, signal?: AbortSignal) =>
-        request(token, '', PortraitStateSchema, { signal }),
+        request(token, readLearnerPortrait, PortraitStateSchema, signal),
     saveDraft: (
         token: string,
         input: z.input<typeof SavePortraitDraftRequestSchema>,
-    ) =>
-        request(token, '/draft', PortraitStateSchema, {
-            method: 'PATCH',
-            body: SavePortraitDraftRequestSchema.parse(input),
-        }),
+    ) => {
+        const body = prepareGeneratedJsonBody(
+            SavePortraitDraftRequestSchema.parse(input),
+        );
+
+        return request(
+            token,
+            (options) => savePortraitDraft({ ...options, body }),
+            PortraitStateSchema,
+        );
+    },
     approve: (
         token: string,
         input: z.input<typeof ApprovePortraitRequestSchema>,
-    ) =>
-        request(token, '/approve', PortraitStateSchema, {
-            method: 'POST',
-            body: ApprovePortraitRequestSchema.parse(input),
-        }),
+    ) => {
+        const body = ApprovePortraitRequestSchema.parse(input);
+
+        return request(
+            token,
+            (options) => approvePortrait({ ...options, body }),
+            PortraitStateSchema,
+        );
+    },
     setUse: (
         token: string,
         input: z.input<typeof SetPortraitUseRequestSchema>,
-    ) =>
-        request(token, '/use', PortraitStateSchema, {
-            method: 'PATCH',
-            body: SetPortraitUseRequestSchema.parse(input),
-        }),
+    ) => {
+        const body = SetPortraitUseRequestSchema.parse(input);
+
+        return request(
+            token,
+            (options) => setPortraitUse({ ...options, body }),
+            PortraitStateSchema,
+        );
+    },
     remove: (
         token: string,
         input: z.input<typeof DeletePortraitRequestSchema>,
-    ) =>
-        request(token, '', PortraitStateSchema, {
-            method: 'DELETE',
-            body: DeletePortraitRequestSchema.parse(input),
-        }),
+    ) => {
+        const body = DeletePortraitRequestSchema.parse(input);
+
+        return request(
+            token,
+            (options) => deleteLearnerPortrait({ ...options, body }),
+            PortraitStateSchema,
+        );
+    },
     discard: (
         token: string,
         input: z.input<typeof DiscardPortraitInterviewRequestSchema>,
-    ) =>
-        request(token, '/interview/discard', PortraitStateSchema, {
-            method: 'POST',
-            body: DiscardPortraitInterviewRequestSchema.parse(input),
-        }),
+    ) => {
+        const body = DiscardPortraitInterviewRequestSchema.parse(input);
+
+        return request(
+            token,
+            (options) => discardPortraitInterview({ ...options, body }),
+            PortraitStateSchema,
+        );
+    },
     startInterview: (
         token: string,
         input: z.input<typeof StartPortraitInterviewSchema>,
-    ) =>
-        request(token, '/interview', StartPortraitInterviewResponseSchema, {
-            method: 'POST',
-            body: StartPortraitInterviewSchema.parse(input),
-        }),
+    ) => {
+        const body = StartPortraitInterviewSchema.parse(input);
+
+        return request(
+            token,
+            (options) => startPortraitInterview({ ...options, body }),
+            StartPortraitInterviewResponseSchema,
+        );
+    },
     setInterviewLocale: (
         token: string,
         input: z.input<typeof SetPortraitInterviewLocaleSchema>,
-    ) =>
-        request(
+    ) => {
+        const body = SetPortraitInterviewLocaleSchema.parse(input);
+
+        return request(
             token,
-            '/interview/locale',
+            (options) => setPortraitInterviewLocale({ ...options, body }),
             SetPortraitInterviewLocaleResponseSchema,
-            {
-                method: 'PATCH',
-                body: SetPortraitInterviewLocaleSchema.parse(input),
-            },
-        ),
+        );
+    },
     submitInterview: (
         token: string,
         input: z.input<typeof SubmitPortraitInterviewSchema>,
-    ) =>
-        request(
+    ) => {
+        const body = prepareGeneratedJsonBody(
+            SubmitPortraitInterviewSchema.parse(input),
+        );
+
+        return request(
             token,
-            '/interview/responses',
+            (options) => submitPortraitInterview({ ...options, body }),
             PortraitInterviewOperationResponseSchema,
-            {
-                method: 'POST',
-                body: SubmitPortraitInterviewSchema.parse(input),
-            },
-        ),
-    readOperation: (token: string, id: string, signal?: AbortSignal) =>
-        request(
+        );
+    },
+    readOperation: (token: string, id: string, signal?: AbortSignal) => {
+        const path = PortraitOperationParamsSchema.parse({ operationId: id });
+
+        return request(
             token,
-            `/interview/responses/${PortraitOperationParamsSchema.parse({ operationId: id }).operationId}`,
+            (options) => readPortraitInterviewOperation({ ...options, path }),
             PortraitInterviewOperationResponseSchema,
-            { signal },
-        ),
-    stopOperation: (token: string, id: string) =>
-        request(
+            signal,
+        );
+    },
+    stopOperation: (token: string, id: string) => {
+        const path = PortraitOperationParamsSchema.parse({ operationId: id });
+
+        return request(
             token,
-            `/interview/responses/${PortraitOperationParamsSchema.parse({ operationId: id }).operationId}/stop`,
+            (options) => stopPortraitInterviewOperation({ ...options, path }),
             PortraitInterviewOperationResponseSchema,
-            { method: 'POST' },
-        ),
+        );
+    },
 };

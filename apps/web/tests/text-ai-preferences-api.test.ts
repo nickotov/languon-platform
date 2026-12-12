@@ -8,7 +8,7 @@ import {
 afterEach(() => vi.unstubAllGlobals());
 describe('text AI preference remote boundary', () => {
     it('sends a validated optimistic PUT and authenticates every request', async () => {
-        const fetcher = vi.fn().mockResolvedValue(
+        const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
             new Response(
                 JSON.stringify({
                     mode: 'auto',
@@ -27,18 +27,23 @@ describe('text AI preference remote boundary', () => {
             expectedVersion: 1,
         });
 
-        expect(fetcher).toHaveBeenCalledWith(
-            expect.stringContaining('/users/me/ai-model-preference'),
-            expect.objectContaining({
-                method: 'PUT',
-                cache: 'no-store',
-                headers: {
-                    Authorization: 'Bearer session-token',
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({ mode: 'auto', expectedVersion: 1 }),
-            }),
+        const request = fetcher.mock.calls[0]![0] as Request;
+        expect(new URL(request.url).pathname).toBe(
+            '/api/users/me/ai-model-preference',
         );
+
+        expect(request.method).toBe('PUT');
+        expect(request.cache).toBe('no-store');
+        expect(request.credentials).toBe('include');
+        expect(request.headers.get('authorization')).toBe(
+            'Bearer session-token',
+        );
+
+        expect(request.headers.get('content-type')).toBe('application/json');
+        expect(await request.json()).toEqual({
+            mode: 'auto',
+            expectedVersion: 1,
+        });
     });
 
     it('rejects malformed or extra remote fields instead of treating them as a saved preference', async () => {

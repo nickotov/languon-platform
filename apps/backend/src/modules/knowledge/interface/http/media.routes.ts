@@ -1,14 +1,13 @@
+import { typeSpecRoute } from '../../../../interface/http/typespec-route';
 import {
     knowledgeActorGuard,
     type KnowledgeHttpAuthority,
 } from './knowledge-actor';
 import { httpError, bearerToken } from '../../../../interface/http/module-app';
-import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
+import { OpenAPIHono, z } from '@hono/zod-openapi';
 import { bodyLimit } from 'hono/body-limit';
 import {
-    KnowledgeErrorResponseSchema,
     type KnowledgeErrorCode,
-    KnowledgeMediaAssetSchema,
     KnowledgeMediaParamsSchema,
     KnowledgeMediaAccessSchema,
     knowledgeAudioMaximumBytes,
@@ -24,19 +23,6 @@ import { requestMetadata } from '../../../../interface/http/request-metadata';
 import { mapDictionaryHttpError } from '../../../dictionaries/interface/http/dictionary-http-error-mapping';
 
 const error = httpError<KnowledgeErrorCode>;
-const failed = {
-    description: 'Request failed',
-    content: { 'application/json': { schema: KnowledgeErrorResponseSchema } },
-};
-const failures = {
-    400: failed,
-    401: failed,
-    403: failed,
-    404: failed,
-    413: failed,
-    429: failed,
-    503: failed,
-};
 
 export function createKnowledgeMediaRoutes({
     service,
@@ -167,35 +153,18 @@ export function createKnowledgeMediaRoutes({
     });
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/knowledge/notes/{noteId}/media',
-            request: {
-                params: z.object({ noteId: z.uuid() }),
-                body: {
-                    content: {
-                        'audio/wav': {
-                            schema: z.string().openapi({ format: 'binary' }),
-                        },
-                        'audio/mpeg': {
-                            schema: z.string().openapi({ format: 'binary' }),
-                        },
+        typeSpecRoute(app, 'uploadKnowledgeMedia', {
+            params: z.object({ noteId: z.uuid() }),
+            body: {
+                content: {
+                    'audio/wav': {
+                        schema: z.string().openapi({ format: 'binary' }),
                     },
-                    required: true,
-                },
-            },
-            responses: {
-                ...failures,
-                201: {
-                    description: 'Owned audio asset',
-                    content: {
-                        'application/json': {
-                            schema: z.object({
-                                asset: KnowledgeMediaAssetSchema,
-                            }),
-                        },
+                    'audio/mpeg': {
+                        schema: z.string().openapi({ format: 'binary' }),
                     },
                 },
+                required: true,
             },
         }),
         async (c) => {
@@ -213,30 +182,12 @@ export function createKnowledgeMediaRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/knowledge/notes/{noteId}/media/{assetId}',
-            request: {
-                params: KnowledgeMediaParamsSchema,
-                query: z.object({
-                    kind: z.enum(['note', 'workbook']).optional(),
-                    locator: z.string().max(200).optional(),
-                }),
-            },
-            responses: {
-                ...failures,
-                200: {
-                    description: 'Authorized audio bytes',
-                    content: {
-                        'audio/wav': {
-                            schema: z.string().openapi({ format: 'binary' }),
-                        },
-                        'audio/mpeg': {
-                            schema: z.string().openapi({ format: 'binary' }),
-                        },
-                    },
-                },
-            },
+        typeSpecRoute(app, 'getKnowledgeMedia', {
+            params: KnowledgeMediaParamsSchema,
+            query: z.object({
+                kind: z.enum(['note', 'workbook']).optional(),
+                locator: z.string().max(200).optional(),
+            }),
         }),
         async (c) => {
             const { noteId, assetId } = c.req.valid('param'),
@@ -289,34 +240,15 @@ export function createKnowledgeMediaRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/knowledge/notes/{noteId}/media/from-speech',
-            request: {
-                params: z.object({ noteId: z.uuid() }),
-                body: {
-                    content: {
-                        'application/json': {
-                            schema: z.object({ playbackId: z.uuid() }).strict(),
-                        },
-                    },
-                    required: true,
-                },
-            },
-            responses: {
-                ...failures,
-                201: {
-                    description: 'Explicitly applied narration asset',
-                    content: {
-                        'application/json': {
-                            schema: z.object({
-                                asset: KnowledgeMediaAssetSchema,
-                                sourceText: z.string().max(80000),
-                                language: z.string().max(35),
-                            }),
-                        },
+        typeSpecRoute(app, 'saveKnowledgeMediaFromSpeech', {
+            params: z.object({ noteId: z.uuid() }),
+            body: {
+                content: {
+                    'application/json': {
+                        schema: z.object({ playbackId: z.uuid() }).strict(),
                     },
                 },
+                required: true,
             },
         }),
         async (c) => {

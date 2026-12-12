@@ -90,7 +90,7 @@ describe('admin operator cost limits', () => {
 
         submit();
         await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(3));
-        expect(JSON.parse(String(fetcher.mock.calls[1]?.[1]?.body))).toEqual({
+        expect(await (fetcher.mock.calls[1]?.[0] as Request).json()).toEqual({
             expectedVersion: 4,
             defaultMaxCreditsPerAction: null,
             maxProviderCostUsdPerAction: null,
@@ -114,7 +114,7 @@ describe('admin operator cost limits', () => {
         submit();
         await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(3));
         expect(
-            JSON.parse(String(fetcher.mock.calls[1]?.[1]?.body)),
+            await (fetcher.mock.calls[1]?.[0] as Request).json(),
         ).toMatchObject({
             expectedVersion: 4,
             defaultMaxCreditsPerAction: '0.125',

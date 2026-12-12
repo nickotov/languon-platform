@@ -116,3 +116,30 @@ it('does not show a previous learner balance after an account switch', async () 
     expect(screen.queryByText('Exact balance: 20.125')).not.toBeInTheDocument();
     expect(screen.getByText('Loading your balance…')).toBeVisible();
 });
+
+it('uses the generated balance request and preserves unlimited access and auth failures', async () => {
+    const fetchMock = vi
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValueOnce(
+            Response.json({ mode: 'unlimited', availableCredits: null }),
+        )
+        .mockResolvedValueOnce(new Response(null, { status: 401 }));
+
+    await expect(creditBalanceApi.read('synthetic-token')).resolves.toEqual({
+        mode: 'unlimited',
+        availableCredits: null,
+    });
+
+    await expect(
+        creditBalanceApi.read('synthetic-token'),
+    ).rejects.toMatchObject({
+        status: 401,
+        detail: { code: 'credit_balance_unavailable' },
+    });
+
+    const request = fetchMock.mock.calls[0]![0] as Request;
+    expect(new URL(request.url).pathname).toBe('/api/users/me/ai-credits');
+    expect(request.headers.get('authorization')).toBe('Bearer synthetic-token');
+    expect(request.credentials).toBe('include');
+    expect(request.cache).toBe('no-store');
+});

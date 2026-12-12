@@ -9,14 +9,11 @@ import {
 } from '../../../ai-credits/interface/http/action-allowance';
 import { randomUUID } from 'node:crypto';
 
-import { createRoute } from '@hono/zod-openapi';
+import { typeSpecRoute } from '../../../../interface/http/typespec-route';
 import {
     CompleteDictionaryDocumentUploadRequestSchema,
-    CompleteDictionaryDocumentUploadResponseSchema,
     CreateDictionaryDocumentUploadRequestSchema,
-    CreateDictionaryDocumentUploadResponseSchema,
     DictionaryDocumentUploadIdParamsSchema,
-    DictionaryErrorResponseSchema,
     DictionaryIdempotencyHeadersSchema,
     DictionaryIdParamsSchema,
 } from '@languon/contracts';
@@ -27,21 +24,6 @@ import { requestMetadata } from '../../../../interface/http/request-metadata';
 import { DictionaryHttpError } from './dictionary-http-error';
 import { mapDictionaryHttpError } from './dictionary-http-error-mapping';
 
-const errorResponse = {
-    content: { 'application/json': { schema: DictionaryErrorResponseSchema } },
-    description: 'Dictionary document request failed.',
-} as const;
-const errors = {
-    400: errorResponse,
-    401: errorResponse,
-    402: errorResponse,
-    404: errorResponse,
-    409: errorResponse,
-    429: errorResponse,
-    500: errorResponse,
-    503: errorResponse,
-} as const;
-const bearerSecurity = [{ bearerAuth: [] as string[] }];
 const correlationId = (value: string | undefined) =>
     value && /^[0-9a-f-]{36}$/i.test(value) ? value : randomUUID();
 
@@ -95,34 +77,17 @@ export function createDictionaryDocumentRoutes(dependencies: {
     };
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/dictionaries/{dictionaryId}/document-uploads',
-            request: {
-                body: {
-                    content: {
-                        'application/json': {
-                            schema: CreateDictionaryDocumentUploadRequestSchema,
-                        },
+        typeSpecRoute(app, 'createDictionaryDocumentUpload', {
+            body: {
+                content: {
+                    'application/json': {
+                        schema: CreateDictionaryDocumentUploadRequestSchema,
                     },
-                    required: true,
                 },
-                headers: DictionaryIdempotencyHeadersSchema.passthrough(),
-                params: DictionaryIdParamsSchema,
+                required: true,
             },
-            responses: {
-                202: {
-                    content: {
-                        'application/json': {
-                            schema: CreateDictionaryDocumentUploadResponseSchema,
-                        },
-                    },
-                    description: 'Document upload authorized.',
-                },
-                ...errors,
-            },
-            security: bearerSecurity,
-            tags: ['Dictionaries'],
+            headers: DictionaryIdempotencyHeadersSchema.passthrough(),
+            params: DictionaryIdParamsSchema,
         }),
         async (context) =>
             context.json(
@@ -140,33 +105,16 @@ export function createDictionaryDocumentRoutes(dependencies: {
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/dictionary-document-uploads/{uploadId}/complete',
-            request: {
-                body: {
-                    content: {
-                        'application/json': {
-                            schema: CompleteDictionaryDocumentUploadRequestSchema,
-                        },
+        typeSpecRoute(app, 'completeDictionaryDocumentUpload', {
+            body: {
+                content: {
+                    'application/json': {
+                        schema: CompleteDictionaryDocumentUploadRequestSchema,
                     },
-                    required: true,
                 },
-                params: DictionaryDocumentUploadIdParamsSchema,
+                required: true,
             },
-            responses: {
-                200: {
-                    content: {
-                        'application/json': {
-                            schema: CompleteDictionaryDocumentUploadResponseSchema,
-                        },
-                    },
-                    description: 'Document upload completed.',
-                },
-                ...errors,
-            },
-            security: bearerSecurity,
-            tags: ['Dictionaries'],
+            params: DictionaryDocumentUploadIdParamsSchema,
         }),
         async (context) =>
             context.json(

@@ -1,4 +1,18 @@
 import {
+    archiveDictionaryCard,
+    createDictionaryCard,
+    deleteDictionaryCards,
+    listDictionaryCards,
+    previewDictionaryCardDeletion,
+    readDictionaryCard,
+    reorderDictionaryCards,
+    restoreDictionaryCard,
+    updateDictionaryCard,
+    type CreateDictionaryCardData,
+    type UpdateDictionaryCardData,
+} from '@languon/api-client-web';
+import { generatedWebApi } from '@/fsd/shared/api/transport';
+import {
     CreateDictionaryCardRequestSchema,
     DictionaryCardLifecycleMutationRequestSchema,
     DictionaryDeletionPreviewResponseSchema,
@@ -18,10 +32,33 @@ import {
     type UpdateDictionaryCardRequest,
 } from '@languon/contracts';
 import {
-    ownerRequest,
-    idempotencyHeaders,
-    queryString,
+    dictionaryQuery,
+    requestGenerated,
+    withoutUndefined,
 } from './dictionary-transport';
+
+function dictionaryCardCreateBody(
+    body: CreateDictionaryCardRequest,
+): CreateDictionaryCardData['body'] {
+    const { values, ...fields } = CreateDictionaryCardRequestSchema.parse(body);
+
+    return { ...withoutUndefined(fields), values: withoutUndefined(values) };
+}
+
+function dictionaryCardUpdateBody(
+    body: UpdateDictionaryCardRequest,
+): UpdateDictionaryCardData['body'] {
+    const { values, overrides, ...fields } =
+        UpdateDictionaryCardRequestSchema.parse(body);
+
+    return {
+        ...withoutUndefined(fields),
+        ...(values === undefined ? {} : { values: withoutUndefined(values) }),
+        ...(overrides === undefined
+            ? {}
+            : { overrides: withoutUndefined(overrides) }),
+    };
+}
 
 export const dictionaryCards = {
     listCards: (
@@ -30,23 +67,33 @@ export const dictionaryCards = {
         query: Partial<ListDictionaryCardsQuery> = {},
         signal?: AbortSignal,
     ) =>
-        ownerRequest(
+        requestGenerated(
+            (options) =>
+                listDictionaryCards({
+                    ...options,
+                    client: generatedWebApi,
+                    path: { dictionaryId },
+                    query: dictionaryQuery(query),
+                }),
+            ListDictionaryCardsResponseSchema,
             accessToken,
-            `/dictionaries/${dictionaryId}/cards${queryString(query)}`,
-            { responseSchema: ListDictionaryCardsResponseSchema, signal },
+            signal,
         ),
     previewDictionaryCardDeletion: (
         accessToken: string,
         dictionaryId: string,
         signal?: AbortSignal,
     ) =>
-        ownerRequest(
+        requestGenerated(
+            (options) =>
+                previewDictionaryCardDeletion({
+                    ...options,
+                    client: generatedWebApi,
+                    path: { dictionaryId },
+                }),
+            DictionaryDeletionPreviewResponseSchema,
             accessToken,
-            `/dictionaries/${dictionaryId}/card-deletions/preview`,
-            {
-                responseSchema: DictionaryDeletionPreviewResponseSchema,
-                signal,
-            },
+            signal,
         ),
     deleteDictionaryCards: (
         accessToken: string,
@@ -55,17 +102,21 @@ export const dictionaryCards = {
         idempotencyKey: string,
         signal?: AbortSignal,
     ) =>
-        ownerRequest(
+        requestGenerated(
+            (options) =>
+                deleteDictionaryCards({
+                    ...options,
+                    client: generatedWebApi,
+                    path: { dictionaryId },
+                    body: DeleteDictionaryCardsRequestSchema.parse(body),
+                    headers: {
+                        ...options.headers,
+                        'idempotency-key': idempotencyKey,
+                    },
+                }),
+            DictionaryDeletionReceiptResponseSchema,
             accessToken,
-            `/dictionaries/${dictionaryId}/card-deletions`,
-            {
-                body,
-                bodySchema: DeleteDictionaryCardsRequestSchema,
-                headers: idempotencyHeaders(idempotencyKey),
-                method: 'POST',
-                responseSchema: DictionaryDeletionReceiptResponseSchema,
-                signal,
-            },
+            signal,
         ),
     readCard: (
         accessToken: string,
@@ -73,10 +124,16 @@ export const dictionaryCards = {
         cardId: string,
         signal?: AbortSignal,
     ) =>
-        ownerRequest(
+        requestGenerated(
+            (options) =>
+                readDictionaryCard({
+                    ...options,
+                    client: generatedWebApi,
+                    path: { dictionaryId, cardId },
+                }),
+            DictionaryCardResponseSchema,
             accessToken,
-            `/dictionaries/${dictionaryId}/cards/${cardId}`,
-            { responseSchema: DictionaryCardResponseSchema, signal },
+            signal,
         ),
     createCard: (
         accessToken: string,
@@ -84,13 +141,18 @@ export const dictionaryCards = {
         body: CreateDictionaryCardRequest,
         signal?: AbortSignal,
     ) =>
-        ownerRequest(accessToken, `/dictionaries/${dictionaryId}/cards`, {
-            body,
-            bodySchema: CreateDictionaryCardRequestSchema,
-            method: 'POST',
-            responseSchema: DictionaryCardResponseSchema,
+        requestGenerated(
+            (options) =>
+                createDictionaryCard({
+                    ...options,
+                    client: generatedWebApi,
+                    path: { dictionaryId },
+                    body: dictionaryCardCreateBody(body),
+                }),
+            DictionaryCardResponseSchema,
+            accessToken,
             signal,
-        }),
+        ),
     updateCard: (
         accessToken: string,
         dictionaryId: string,
@@ -98,16 +160,17 @@ export const dictionaryCards = {
         body: UpdateDictionaryCardRequest,
         signal?: AbortSignal,
     ) =>
-        ownerRequest(
+        requestGenerated(
+            (options) =>
+                updateDictionaryCard({
+                    ...options,
+                    client: generatedWebApi,
+                    path: { dictionaryId, cardId },
+                    body: dictionaryCardUpdateBody(body),
+                }),
+            DictionaryCardResponseSchema,
             accessToken,
-            `/dictionaries/${dictionaryId}/cards/${cardId}`,
-            {
-                body,
-                bodySchema: UpdateDictionaryCardRequestSchema,
-                method: 'PATCH',
-                responseSchema: DictionaryCardResponseSchema,
-                signal,
-            },
+            signal,
         ),
     setCardLifecycle: (
         accessToken: string,
@@ -116,33 +179,43 @@ export const dictionaryCards = {
         lifecycle: DictionaryLifecycle,
         body: DictionaryCardLifecycleMutationRequest,
         signal?: AbortSignal,
-    ) =>
-        ownerRequest(
+    ) => {
+        const operation =
+            lifecycle === 'archived'
+                ? archiveDictionaryCard
+                : restoreDictionaryCard;
+
+        return requestGenerated(
+            (options) =>
+                operation({
+                    ...options,
+                    client: generatedWebApi,
+                    path: { dictionaryId, cardId },
+                    body: DictionaryCardLifecycleMutationRequestSchema.parse(
+                        body,
+                    ),
+                }),
+            DictionaryCardResponseSchema,
             accessToken,
-            `/dictionaries/${dictionaryId}/cards/${cardId}/${lifecycle === 'archived' ? 'archive' : 'restore'}`,
-            {
-                body,
-                bodySchema: DictionaryCardLifecycleMutationRequestSchema,
-                method: 'POST',
-                responseSchema: DictionaryCardResponseSchema,
-                signal,
-            },
-        ),
+            signal,
+        );
+    },
     reorderCards: (
         accessToken: string,
         dictionaryId: string,
         body: ReorderDictionaryCardsRequest,
         signal?: AbortSignal,
     ) =>
-        ownerRequest(
+        requestGenerated(
+            (options) =>
+                reorderDictionaryCards({
+                    ...options,
+                    client: generatedWebApi,
+                    path: { dictionaryId },
+                    body: ReorderDictionaryCardsRequestSchema.parse(body),
+                }),
+            ReorderDictionaryCardsResponseSchema,
             accessToken,
-            `/dictionaries/${dictionaryId}/cards/reorder`,
-            {
-                body,
-                bodySchema: ReorderDictionaryCardsRequestSchema,
-                method: 'POST',
-                responseSchema: ReorderDictionaryCardsResponseSchema,
-                signal,
-            },
+            signal,
         ),
 };

@@ -1,13 +1,11 @@
+import { typeSpecRoute } from '../../../../interface/http/typespec-route';
 import { randomUUID } from 'node:crypto';
-import { createRoute, type OpenAPIHono } from '@hono/zod-openapi';
+import { type OpenAPIHono } from '@hono/zod-openapi';
 import {
     AdminAiCatalogDetailResponseSchema,
-    AdminAiCatalogEntrySchema,
     AdminAiCatalogListResponseSchema,
     AdminAiCatalogParamsSchema,
-    AdminErrorResponseSchema,
 } from '@languon/contracts';
-import { z } from 'zod';
 
 import type { AdministrationRouteDependencies } from './administration.routes';
 import { AdministrationHttpError } from './administration-http-error';
@@ -15,38 +13,11 @@ import { AdministrationHttpError } from './administration-http-error';
 // JSON Schema documents can contain arbitrary nested JSON. The runtime contract
 // validates z.json(); document its wire shape without recursing indefinitely in
 // the installed OpenAPI converter's handling of Zod's recursive JSON union.
-const documentedJsonSchema = z.record(z.string(), z.unknown()).nullable();
-const [agentDefinition, toolDefinition, promptDefinition] =
-    AdminAiCatalogEntrySchema.options;
-const documentedDetailResponse = AdminAiCatalogDetailResponseSchema.extend({
-    entry: z.discriminatedUnion('kind', [
-        agentDefinition,
-        toolDefinition.extend({
-            inputSchema: documentedJsonSchema,
-            outputSchema: documentedJsonSchema,
-            requestContextSchema: documentedJsonSchema,
-        }),
-        promptDefinition,
-    ]),
-});
 
 export function registerAdminAiCatalogRoutes(
     app: OpenAPIHono,
     dependencies: AdministrationRouteDependencies,
 ) {
-    const failure = {
-        content: { 'application/json': { schema: AdminErrorResponseSchema } },
-        description: 'Catalog request rejected.',
-    };
-    const errors = {
-        400: failure,
-        401: failure,
-        403: failure,
-        404: failure,
-        500: failure,
-        503: failure,
-    } as const;
-
     const authorize = (header: string | undefined) => {
         const token = dependencies.policy.parseBearerAuthorization(
             header ?? null,
@@ -59,24 +30,7 @@ export function registerAdminAiCatalogRoutes(
     };
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/admin/ai-catalog',
-            tags: ['Administration'],
-            security: [{ bearerAuth: [] }],
-            responses: {
-                200: {
-                    content: {
-                        'application/json': {
-                            schema: AdminAiCatalogListResponseSchema,
-                        },
-                    },
-                    description:
-                        'Read-only agent, tool and prompt definition summaries.',
-                },
-                ...errors,
-            },
-        }),
+        typeSpecRoute(app, 'listAdminAiCatalog', {}),
         async (context) => {
             await authorize(context.req.header('Authorization'));
             const response = AdminAiCatalogListResponseSchema.parse({
@@ -88,24 +42,8 @@ export function registerAdminAiCatalogRoutes(
     );
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/admin/ai-catalog/{kind}/{id}',
-            tags: ['Administration'],
-            security: [{ bearerAuth: [] }],
-            request: { params: AdminAiCatalogParamsSchema },
-            responses: {
-                200: {
-                    content: {
-                        'application/json': {
-                            schema: documentedDetailResponse,
-                        },
-                    },
-                    description:
-                        'Read-only static definition and its related entries.',
-                },
-                ...errors,
-            },
+        typeSpecRoute(app, 'getAdminAiCatalogEntry', {
+            params: AdminAiCatalogParamsSchema,
         }),
         async (context) => {
             await authorize(context.req.header('Authorization'));

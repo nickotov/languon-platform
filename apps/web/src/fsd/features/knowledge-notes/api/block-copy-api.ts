@@ -1,3 +1,4 @@
+import { apiRoute } from '@languon/api-client-web';
 import * as c from '@languon/contracts';
 import type { RequestWithSession } from '@/fsd/entities/dictionary';
 import { KnowledgeApiError } from '@/fsd/entities/knowledge';
@@ -24,19 +25,17 @@ export async function copyKnowledgeBlocks(
     const body = c.CopyKnowledgeBlocksRequestSchema.parse(input);
 
     return context.requestWithSession(async (token) => {
-        const response = await requestApiResponse(
-            `/knowledge/notes/${encodeURIComponent(noteId)}/blocks/copy`,
-            {
-                method: 'POST',
-                signal: apiDeadline(),
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                    'Content-Type': 'application/json',
-                    Accept: 'application/json',
-                },
-                body: JSON.stringify(body),
+        const route = apiRoute('copyKnowledgeBlocks', { noteId });
+        const response = await requestApiResponse(route.path, {
+            method: route.method,
+            signal: apiDeadline(),
+            headers: {
+                Authorization: `Bearer ${token}`,
+                'Content-Type': 'application/json',
+                Accept: 'application/json',
             },
-        );
+            body: JSON.stringify(body),
+        });
         const payload: unknown = await response.json();
         if (!response.ok) {
             const error = c.KnowledgeErrorResponseSchema.safeParse(payload);

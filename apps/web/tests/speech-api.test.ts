@@ -22,8 +22,8 @@ afterEach(() => {
 
 describe('speech API boundary', () => {
     it('batches controls with the same authenticated transport, never exceeding 50 sources', async () => {
-        const fetcher = vi.fn(async (_url: string, init: RequestInit) => {
-            const body = JSON.parse(String(init.body));
+        const fetcher = vi.fn(async (request: Request) => {
+            const body = await request.clone().json();
 
             return new Response(
                 JSON.stringify({
@@ -46,18 +46,12 @@ describe('speech API boundary', () => {
 
         expect(results.every(Boolean)).toBe(true);
         expect(fetcher).toHaveBeenCalledTimes(2);
-        expect(fetcher.mock.calls[0]?.[0]).toBe('/api/speech/availability');
-        expect(
-            JSON.parse(String(fetcher.mock.calls[0]?.[1].body)).sources,
-        ).toHaveLength(50);
-
-        expect(
-            JSON.parse(String(fetcher.mock.calls[1]?.[1].body)).sources,
-        ).toHaveLength(1);
-
-        expect(fetcher.mock.calls[0]?.[1].headers).toMatchObject({
-            Authorization: 'Bearer private-token',
-        });
+        const first = fetcher.mock.calls[0]![0];
+        const second = fetcher.mock.calls[1]![0];
+        expect(new URL(first.url).pathname).toBe('/api/speech/availability');
+        expect((await first.json()).sources).toHaveLength(50);
+        expect((await second.json()).sources).toHaveLength(1);
+        expect(first.headers.get('authorization')).toBe('Bearer private-token');
     });
 
     it('matches capabilities despite object property order differing from contract parsing', async () => {
@@ -68,8 +62,8 @@ describe('speech API boundary', () => {
             expectedVersion: 1,
             field: 'source',
         };
-        const fetcher = vi.fn(async (_url: string, init: RequestInit) => {
-            const body = JSON.parse(String(init.body));
+        const fetcher = vi.fn(async (request: Request) => {
+            const body = await request.clone().json();
 
             return new Response(
                 JSON.stringify({
@@ -89,8 +83,8 @@ describe('speech API boundary', () => {
     });
 
     it('isolates batches from different session transports', async () => {
-        const fetcher = vi.fn(async (_url: string, init: RequestInit) => {
-            const body = JSON.parse(String(init.body));
+        const fetcher = vi.fn(async (request: Request) => {
+            const body = await request.clone().json();
 
             return new Response(
                 JSON.stringify({
@@ -154,9 +148,10 @@ describe('speech API boundary', () => {
             api.bytes('recording', new AbortController().signal),
         ).rejects.toThrow('Invalid pronunciation audio');
 
-        expect(fetcher.mock.calls[0]?.[1]).toMatchObject({
-            cache: 'no-store',
-            headers: { Authorization: 'Bearer private-token' },
-        });
+        const playback = fetcher.mock.calls[0]?.[0] as Request;
+        expect(playback.cache).toBe('no-store');
+        expect(playback.headers.get('authorization')).toBe(
+            'Bearer private-token',
+        );
     });
 });

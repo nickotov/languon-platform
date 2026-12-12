@@ -2,18 +2,15 @@ import { createModuleApp } from '../../../../interface/http/module-app';
 import { speechErrorStatus } from './speech-error-status';
 import { randomUUID } from 'node:crypto';
 import type { OpenAPIHono } from '@hono/zod-openapi';
-import { createRoute, z } from '@hono/zod-openapi';
+import { z } from '@hono/zod-openapi';
+import { typeSpecRoute } from '../../../../interface/http/typespec-route';
 import { bodyLimit } from 'hono/body-limit';
 import {
     SpeechAvailabilityRequestSchema,
-    SpeechAvailabilityResponseSchema,
     SpeechPrepareRequestSchema,
     SpeechConfirmRequestSchema,
-    SpeechResponseSchema,
     AdminSpeechListQuerySchema,
-    AdminSpeechListResponseSchema,
     AdminSpeechDeleteRequestSchema,
-    AdminSpeechDeleteResponseSchema,
 } from '@languon/contracts';
 import type { AuthHttpPolicy } from '../../../../interface/http/auth-http-policy';
 import type { AdministrationHttpOperations } from '../../../administration';
@@ -24,40 +21,7 @@ import { SpeechError } from '../../domain/speech-policy';
 import type { SpeechService } from '../../application/speech-service';
 import type { SpeechStore, AudioObjectStorage } from '../../application/ports';
 
-const errorSchema = z.object({
-    error: z.object({
-        code: z.string(),
-        message: z.string(),
-        correlationId: z.string(),
-    }),
-});
-const errorResponse = {
-    description: 'Speech request failed.',
-    content: { 'application/json': { schema: errorSchema } },
-} as const;
-const errors = {
-    400: errorResponse,
-    401: errorResponse,
-    403: errorResponse,
-    404: errorResponse,
-    409: errorResponse,
-    413: errorResponse,
-    429: errorResponse,
-    503: errorResponse,
-} as const;
-const bearerSecurity = [{ bearerAuth: [] as string[] }];
-const stateResponse = {
-    description: 'Pronunciation preparation state.',
-    content: { 'application/json': { schema: SpeechResponseSchema } },
-} as const;
 const params = z.object({ id: z.string().uuid() });
-const bytesResponse = {
-    description: 'Private pronunciation bytes.',
-    content: {
-        'audio/mpeg': { schema: z.string().openapi({ format: 'binary' }) },
-        'audio/wav': { schema: z.string().openapi({ format: 'binary' }) },
-    },
-} as const;
 
 export function createSpeechRoutes(options: {
     service: SpeechService;
@@ -159,29 +123,12 @@ export function createSpeechRoutes(options: {
     });
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/speech/availability',
-            tags: ['Speech'],
-            security: bearerSecurity,
-            request: {
-                body: {
-                    required: true,
-                    content: {
-                        'application/json': {
-                            schema: SpeechAvailabilityRequestSchema,
-                        },
-                    },
-                },
-            },
-            responses: {
-                ...errors,
-                200: {
-                    description: 'Supported authorized speech sources.',
-                    content: {
-                        'application/json': {
-                            schema: SpeechAvailabilityResponseSchema,
-                        },
+        typeSpecRoute(app, 'getSpeechAvailability', {
+            body: {
+                required: true,
+                content: {
+                    'application/json': {
+                        schema: SpeechAvailabilityRequestSchema,
                     },
                 },
             },
@@ -197,22 +144,15 @@ export function createSpeechRoutes(options: {
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/speech/prepare',
-            tags: ['Speech'],
-            security: bearerSecurity,
-            request: {
-                body: {
-                    required: true,
-                    content: {
-                        'application/json': {
-                            schema: SpeechPrepareRequestSchema,
-                        },
+        typeSpecRoute(app, 'prepareSpeechPlayback', {
+            body: {
+                required: true,
+                content: {
+                    'application/json': {
+                        schema: SpeechPrepareRequestSchema,
                     },
                 },
             },
-            responses: { ...errors, 200: stateResponse, 202: stateResponse },
         }),
         async (c) => {
             const result = await options.service.prepare(
@@ -229,22 +169,15 @@ export function createSpeechRoutes(options: {
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/speech/confirm',
-            tags: ['Speech'],
-            security: bearerSecurity,
-            request: {
-                body: {
-                    required: true,
-                    content: {
-                        'application/json': {
-                            schema: SpeechConfirmRequestSchema,
-                        },
+        typeSpecRoute(app, 'confirmSpeechPlayback', {
+            body: {
+                required: true,
+                content: {
+                    'application/json': {
+                        schema: SpeechConfirmRequestSchema,
                     },
                 },
             },
-            responses: { ...errors, 200: stateResponse, 202: stateResponse },
         }),
         async (c) => {
             const result = await options.service.confirm(
@@ -260,34 +193,18 @@ export function createSpeechRoutes(options: {
         },
     );
 
-    app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/speech/requests/{id}',
-            tags: ['Speech'],
-            security: bearerSecurity,
-            request: { params },
-            responses: { ...errors, 200: stateResponse },
-        }),
-        async (c) =>
-            c.json(
-                await options.service.status(
-                    await actor(c.req.header('Authorization')),
-                    c.req.valid('param').id,
-                ),
-                200,
+    app.openapi(typeSpecRoute(app, 'getSpeechRequest', { params }), async (c) =>
+        c.json(
+            await options.service.status(
+                await actor(c.req.header('Authorization')),
+                c.req.valid('param').id,
             ),
+            200,
+        ),
     );
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/speech/playbacks/{id}/content',
-            tags: ['Speech'],
-            security: bearerSecurity,
-            request: { params },
-            responses: { ...errors, 200: bytesResponse },
-        }),
+        typeSpecRoute(app, 'getSpeechPlaybackContent', { params }),
         async (c) => {
             const result = await options.service.content(
                 await actor(c.req.header('Authorization')),
@@ -359,23 +276,8 @@ export function createAdminSpeechRoutes(options: {
         options.policy.parseBearerAuthorization(authorization ?? null);
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/admin/speech/recordings',
-            tags: ['Admin speech'],
-            security: bearerSecurity,
-            request: { query: AdminSpeechListQuerySchema },
-            responses: {
-                ...errors,
-                200: {
-                    description: 'Retained audio inventory.',
-                    content: {
-                        'application/json': {
-                            schema: AdminSpeechListResponseSchema,
-                        },
-                    },
-                },
-            },
+        typeSpecRoute(app, 'listAdminSpeechRecordings', {
+            query: AdminSpeechListQuerySchema,
         }),
         async (c) => {
             await options.administration.authorizeOperation(
@@ -391,14 +293,7 @@ export function createAdminSpeechRoutes(options: {
     );
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/admin/speech/recordings/{id}/content',
-            tags: ['Admin speech'],
-            security: bearerSecurity,
-            request: { params },
-            responses: { ...errors, 200: bytesResponse },
-        }),
+        typeSpecRoute(app, 'getAdminSpeechRecordingContent', { params }),
         async (c) => {
             const accessToken = token(c.req.header('Authorization'));
             await options.administration.authorizeOperation(
@@ -429,29 +324,12 @@ export function createAdminSpeechRoutes(options: {
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/admin/speech/recordings/delete',
-            tags: ['Admin speech'],
-            security: bearerSecurity,
-            request: {
-                body: {
-                    required: true,
-                    content: {
-                        'application/json': {
-                            schema: AdminSpeechDeleteRequestSchema,
-                        },
-                    },
-                },
-            },
-            responses: {
-                ...errors,
-                200: {
-                    description: 'Recording removals.',
-                    content: {
-                        'application/json': {
-                            schema: AdminSpeechDeleteResponseSchema,
-                        },
+        typeSpecRoute(app, 'deleteAdminSpeechRecordings', {
+            body: {
+                required: true,
+                content: {
+                    'application/json': {
+                        schema: AdminSpeechDeleteRequestSchema,
                     },
                 },
             },

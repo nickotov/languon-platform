@@ -44,10 +44,8 @@ describe('speech administration transport', () => {
             pageSize: 25,
         });
 
-        const url = new URL(
-            String(fetcher.mock.calls[0]?.[0]),
-            'http://localhost',
-        );
+        const request = fetcher.mock.calls[0]?.[0] as Request;
+        const url = new URL(request.url);
 
         expect(url.pathname).toBe('/api/admin/speech/recordings');
         expect(url.searchParams.get('search')).toBe('café & tea');
@@ -74,7 +72,8 @@ describe('speech administration transport', () => {
         ).rejects.toThrow();
 
         expect(fetcher).toHaveBeenCalledTimes(1);
-        const body = JSON.parse(String(fetcher.mock.calls[0]?.[1]?.body));
+        const request = fetcher.mock.calls[0]?.[0] as Request;
+        const body = await request.json();
         expect(body.recordings[0]).toEqual({
             id,
             expectedVersion: 2,
@@ -123,7 +122,7 @@ describe('speech administration transport', () => {
 
         expect(fetcher).toHaveBeenCalledTimes(1);
         expect(
-            JSON.parse(String(fetcher.mock.calls[0]?.[1]?.body)),
+            await (fetcher.mock.calls[0]?.[0] as Request).json(),
         ).toMatchObject({
             expectedVersion: 4,
             meter: 'speech-characters',
@@ -142,15 +141,17 @@ describe('speech administration transport', () => {
         vi.stubGlobal('fetch', fetcher);
         const blob = await adminApi.speechRecordingContent(id);
         expect(blob.type).toBe('audio/mpeg');
-        expect(String(fetcher.mock.calls[0]?.[0])).toContain(
+        const request = fetcher.mock.calls[0]?.[0] as Request;
+        expect(new URL(request.url).pathname).toBe(
             `/api/admin/speech/recordings/${id}/content`,
         );
 
-        expect(fetcher.mock.calls[0]?.[1]).toMatchObject({
-            headers: { Authorization: 'Bearer admin-token' },
+        expect(request).toMatchObject({
             redirect: 'error',
             cache: 'no-store',
         });
+
+        expect(request.headers.get('authorization')).toBe('Bearer admin-token');
     });
 
     it('rejects nonaudio preview responses', async () => {

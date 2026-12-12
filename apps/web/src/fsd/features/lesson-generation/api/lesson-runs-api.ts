@@ -1,35 +1,44 @@
+import {
+    stopConversationGenerationRun,
+    previewConversationGenerationRun,
+    listConversationGenerationRuns,
+    getConversationGenerationRun,
+    continueConversationGenerationRun,
+    reviseConversationGenerationRun,
+    applyConversationGenerationRevision,
+    resolveConversationGenerationSource,
+    discardConversationGenerationRun,
+} from '@languon/api-client-web';
+import { prepareGeneratedJsonBody } from '@languon/browser-auth';
 import * as c from '@languon/contracts';
 import {
     ConversationApiError,
     type ConversationSessionRequest,
 } from '@/fsd/entities/conversation';
-import { requestApiResponse, apiDeadline } from '@/fsd/shared/api/transport';
+import {
+    requestGeneratedApiResponse,
+    apiDeadline,
+} from '@/fsd/shared/api/transport';
 
 async function request<T>(
     session: ConversationSessionRequest,
     conversationId: string,
-    suffix: string,
+    operation: (
+        options: Parameters<
+            Parameters<typeof requestGeneratedApiResponse>[0]
+        >[0],
+        conversationId: string,
+    ) => Promise<{ error?: unknown }>,
     schema: { parse(value: unknown): T },
-    body?: unknown,
     signal?: AbortSignal,
 ): Promise<T> {
     const id = c.ConversationSchema.shape.id.parse(conversationId);
 
     return session(async (token) => {
-        const response = await requestApiResponse(
-            `/conversations/${encodeURIComponent(id)}/generation-runs${suffix}`,
-            {
-                method: body === undefined ? 'GET' : 'POST',
-                signal: apiDeadline(signal),
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                    Accept: 'application/json',
-                    ...(body === undefined
-                        ? {}
-                        : { 'Content-Type': 'application/json' }),
-                },
-                ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-            },
+        const response = await requestGeneratedApiResponse(
+            (options) => operation(options, id),
+            { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+            apiDeadline(signal),
         );
         const payload: unknown = await response.json().catch(() => null);
         if (!response.ok) {
@@ -55,8 +64,8 @@ async function request<T>(
     });
 }
 
-function runPath(id: string) {
-    return `/${encodeURIComponent(c.GenerationRunSummarySchema.shape.id.parse(id))}`;
+function runIdentity(id: string) {
+    return c.GenerationRunSummarySchema.shape.id.parse(id);
 }
 
 export const lessonRunsApi = {
@@ -65,28 +74,44 @@ export const lessonRunsApi = {
         conversationId: string,
         runId: string,
         input: c.StopGenerationRunRequest,
-    ) =>
-        request(
+    ) => {
+        const validatedRunId = runIdentity(runId);
+        const payload = prepareGeneratedJsonBody(
+            c.StopGenerationRunRequestSchema.parse(input),
+        );
+
+        return request(
             session,
             conversationId,
-            `${runPath(runId)}/stop`,
+            (options, conversationId) =>
+                stopConversationGenerationRun({
+                    ...options,
+                    path: { conversationId, runId: validatedRunId },
+                    body: payload,
+                }),
             c.GenerationRunDetailSchema,
-            c.StopGenerationRunRequestSchema.parse(input),
-        ),
+        );
+    },
     preview: (
         session: ConversationSessionRequest,
         conversationId: string,
         runId: string,
         signal?: AbortSignal,
-    ) =>
-        request(
+    ) => {
+        const validatedRunId = runIdentity(runId);
+
+        return request(
             session,
             conversationId,
-            `${runPath(runId)}/preview`,
+            (options, conversationId) =>
+                previewConversationGenerationRun({
+                    ...options,
+                    path: { conversationId, runId: validatedRunId },
+                }),
             c.GenerationRunPreviewSchema,
-            undefined,
             signal,
-        ),
+        );
+    },
     list: (
         session: ConversationSessionRequest,
         conversationId: string,
@@ -95,9 +120,12 @@ export const lessonRunsApi = {
         request(
             session,
             conversationId,
-            '',
+            (options, conversationId) =>
+                listConversationGenerationRuns({
+                    ...options,
+                    path: { conversationId },
+                }),
             c.GenerationRunsResponseSchema,
-            undefined,
             signal,
         ),
     detail: (
@@ -105,78 +133,134 @@ export const lessonRunsApi = {
         conversationId: string,
         runId: string,
         signal?: AbortSignal,
-    ) =>
-        request(
+    ) => {
+        const validatedRunId = runIdentity(runId);
+
+        return request(
             session,
             conversationId,
-            runPath(runId),
+            (options, conversationId) =>
+                getConversationGenerationRun({
+                    ...options,
+                    path: { conversationId, runId: validatedRunId },
+                }),
             c.GenerationRunDetailSchema,
-            undefined,
             signal,
-        ),
+        );
+    },
     continue: (
         session: ConversationSessionRequest,
         conversationId: string,
         runId: string,
         input: c.ContinueGenerationRunRequest,
-    ) =>
-        request(
+    ) => {
+        const validatedRunId = runIdentity(runId);
+        const payload = prepareGeneratedJsonBody(
+            c.ContinueGenerationRunRequestSchema.parse(input),
+        );
+
+        return request(
             session,
             conversationId,
-            `${runPath(runId)}/continue`,
+            (options, conversationId) =>
+                continueConversationGenerationRun({
+                    ...options,
+                    path: { conversationId, runId: validatedRunId },
+                    body: payload,
+                }),
             c.ConversationTurnResponseSchema,
-            c.ContinueGenerationRunRequestSchema.parse(input),
-        ),
+        );
+    },
     revise: (
         session: ConversationSessionRequest,
         conversationId: string,
         runId: string,
         input: c.ReviseGenerationRunRequest,
-    ) =>
-        request(
+    ) => {
+        const validatedRunId = runIdentity(runId);
+        const payload = prepareGeneratedJsonBody(
+            c.ReviseGenerationRunRequestSchema.parse(input),
+        );
+
+        return request(
             session,
             conversationId,
-            `${runPath(runId)}/revise`,
+            (options, conversationId) =>
+                reviseConversationGenerationRun({
+                    ...options,
+                    path: { conversationId, runId: validatedRunId },
+                    body: payload,
+                }),
             c.ConversationTurnResponseSchema,
-            c.ReviseGenerationRunRequestSchema.parse(input),
-        ),
+        );
+    },
     applyRevision: (
         session: ConversationSessionRequest,
         conversationId: string,
         runId: string,
         input: c.ApplyGenerationPlanRevisionRequest,
-    ) =>
-        request(
+    ) => {
+        const validatedRunId = runIdentity(runId);
+        const payload = prepareGeneratedJsonBody(
+            c.ApplyGenerationPlanRevisionRequestSchema.parse(input),
+        );
+
+        return request(
             session,
             conversationId,
-            `${runPath(runId)}/apply-revision`,
+            (options, conversationId) =>
+                applyConversationGenerationRevision({
+                    ...options,
+                    path: { conversationId, runId: validatedRunId },
+                    body: payload,
+                }),
             c.GenerationRunDetailSchema,
-            c.ApplyGenerationPlanRevisionRequestSchema.parse(input),
-        ),
+        );
+    },
     resolveSource: (
         session: ConversationSessionRequest,
         conversationId: string,
         runId: string,
         input: c.ResolveGenerationRunSourceRequest,
-    ) =>
-        request(
+    ) => {
+        const validatedRunId = runIdentity(runId);
+        const payload = prepareGeneratedJsonBody(
+            c.ResolveGenerationRunSourceRequestSchema.parse(input),
+        );
+
+        return request(
             session,
             conversationId,
-            `${runPath(runId)}/resolve-source`,
+            (options, conversationId) =>
+                resolveConversationGenerationSource({
+                    ...options,
+                    path: { conversationId, runId: validatedRunId },
+                    body: payload,
+                }),
             c.GenerationRunDetailSchema,
-            c.ResolveGenerationRunSourceRequestSchema.parse(input),
-        ),
+        );
+    },
     discard: (
         session: ConversationSessionRequest,
         conversationId: string,
         runId: string,
         input: c.DiscardGenerationRunRequest,
-    ) =>
-        request(
+    ) => {
+        const validatedRunId = runIdentity(runId);
+        const payload = prepareGeneratedJsonBody(
+            c.DiscardGenerationRunRequestSchema.parse(input),
+        );
+
+        return request(
             session,
             conversationId,
-            `${runPath(runId)}/discard`,
+            (options, conversationId) =>
+                discardConversationGenerationRun({
+                    ...options,
+                    path: { conversationId, runId: validatedRunId },
+                    body: payload,
+                }),
             c.GenerationRunDetailSchema,
-            c.DiscardGenerationRunRequestSchema.parse(input),
-        ),
+        );
+    },
 };

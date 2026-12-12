@@ -7,6 +7,7 @@ import {
 import { reduceConversationEvent } from '../src/fsd/entities/conversation/lib/reduce-event';
 import { DurableMessageProjection } from '../src/fsd/entities/conversation/lib/durable-message-projection';
 import { lessonRun } from './lesson-run-fixture';
+import { lessonRunsApi } from '../src/fsd/features/lesson-generation/api/lesson-runs-api';
 import { afterEach, expect, it, vi } from 'vitest';
 import {
     ConversationDetailSchema,
@@ -19,6 +20,17 @@ import {
 
 const id = 'a6e3a080-82b5-4cc6-ab7f-610517abb087';
 const date = '2026-10-19T10:00:00.000Z';
+
+it('validates a lesson run ID before invoking session recovery', () => {
+    const requestWithSession = vi.fn();
+
+    expect(() =>
+        lessonRunsApi.detail(requestWithSession, id, 'invalid'),
+    ).toThrow();
+
+    expect(requestWithSession).not.toHaveBeenCalled();
+});
+
 const detail = ConversationDetailSchema.parse({
     conversation: {
         id,
@@ -425,4 +437,33 @@ it('keeps one gap across empty 200s, backs off and acknowledges a replacement he
         await reader.cancel();
         vi.useRealTimers();
     }
+});
+
+it('reads the model preference through the generated client with the caller signal', async () => {
+    const preference = {
+        mode: 'auto',
+        modelId: null,
+        version: 1,
+        selectedModel: null,
+        maxCreditsPerAction: null,
+    };
+    const controller = new AbortController();
+    const fetchMock = vi.fn(async (request: Request) => {
+        expect(new URL(request.url).pathname).toBe(
+            '/api/users/me/ai-model-preference',
+        );
+
+        expect(request.headers.get('authorization')).toBe('Bearer local-token');
+
+        return Response.json(preference);
+    });
+
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(
+        conversationApi.readModelPreference('local-token', controller.signal),
+    ).resolves.toEqual(preference);
+
+    controller.abort();
+    expect(fetchMock.mock.calls[0]![0].signal.aborted).toBe(true);
 });

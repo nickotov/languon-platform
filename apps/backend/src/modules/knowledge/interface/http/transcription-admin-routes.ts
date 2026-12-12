@@ -1,11 +1,9 @@
+import { typeSpecRoute } from '../../../../interface/http/typespec-route';
 import { createModuleApp } from '../../../../interface/http/module-app';
 import { randomUUID } from 'node:crypto';
-import { createRoute, z } from '@hono/zod-openapi';
+import { z } from '@hono/zod-openapi';
 import { bodyLimit } from 'hono/body-limit';
 import {
-    AdminErrorResponseSchema,
-    KnowledgeTranscriptionAdminStateSchema,
-    KnowledgeTranscriptionAdminPreviewSchema,
     KnowledgeTranscriptionAdminPreviewRequestSchema,
     KnowledgeTranscriptionAdminApplyRequestSchema,
 } from '@languon/contracts';
@@ -14,23 +12,6 @@ import type { AuthHttpPolicy } from '../../../../interface/http/auth-http-policy
 import { mapAdministrationHttpError } from '../../../administration/interface/http/administration-http-error-mapping';
 import type { TranscriptionAdminService } from '../../application/transcription-admin-service';
 
-const json = (schema: z.ZodType, description = 'Success') => ({
-    content: { 'application/json': { schema } },
-    description,
-});
-const failure = json(
-    AdminErrorResponseSchema,
-    'Administration request rejected',
-);
-const errors = {
-    400: failure,
-    401: failure,
-    403: failure,
-    409: failure,
-    413: failure,
-    500: failure,
-    503: failure,
-};
 const body = <Schema extends z.ZodType>(schema: Schema) => ({
     required: true as const,
     content: { 'application/json': { schema } },
@@ -120,40 +101,19 @@ export function createTranscriptionAdminRoutes(options: {
         };
     }
 
-    const security = [{ bearerAuth: [] as string[] }];
-    app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/admin/ai/transcription',
-            security,
-            responses: {
-                200: json(KnowledgeTranscriptionAdminStateSchema),
-                ...errors,
-            },
-        }),
-        async (c) => {
-            await authorize(
-                c.req.header('Authorization'),
-                c.req.header('Origin'),
-                false,
-            );
+    app.openapi(typeSpecRoute(app, 'getAdminTranscription', {}), async (c) => {
+        await authorize(
+            c.req.header('Authorization'),
+            c.req.header('Origin'),
+            false,
+        );
 
-            return c.json(await options.service.read(), 200);
-        },
-    );
+        return c.json(await options.service.read(), 200);
+    });
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/admin/ai/transcription/preview',
-            security,
-            request: {
-                body: body(KnowledgeTranscriptionAdminPreviewRequestSchema),
-            },
-            responses: {
-                200: json(KnowledgeTranscriptionAdminPreviewSchema),
-                ...errors,
-            },
+        typeSpecRoute(app, 'previewAdminTranscription', {
+            body: body(KnowledgeTranscriptionAdminPreviewRequestSchema),
         }),
         async (c) =>
             c.json(
@@ -170,17 +130,8 @@ export function createTranscriptionAdminRoutes(options: {
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/admin/ai/transcription/apply',
-            security,
-            request: {
-                body: body(KnowledgeTranscriptionAdminApplyRequestSchema),
-            },
-            responses: {
-                200: json(KnowledgeTranscriptionAdminStateSchema),
-                ...errors,
-            },
+        typeSpecRoute(app, 'applyAdminTranscription', {
+            body: body(KnowledgeTranscriptionAdminApplyRequestSchema),
         }),
         async (c) =>
             c.json(

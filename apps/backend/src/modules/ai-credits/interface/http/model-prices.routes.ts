@@ -1,3 +1,4 @@
+import { typeSpecRoute } from '../../../../interface/http/typespec-route';
 import {
     bearerToken,
     assertRequestOrigin,
@@ -5,13 +6,8 @@ import {
 import { createModuleApp } from '../../../../interface/http/module-app';
 import type { ChargingPolicyStore } from '../../application/charging-policy-store';
 import { randomUUID } from 'node:crypto';
-import { createRoute } from '@hono/zod-openapi';
-import {
-    ModelPricePublishRequestSchema,
-    ModelPriceSchema,
-    ModelPricesResponseSchema,
-    AdminErrorResponseSchema,
-} from '@languon/contracts';
+
+import { ModelPricePublishRequestSchema } from '@languon/contracts';
 import { z } from 'zod';
 import type { AdministrationHttpOperations } from '../../../administration';
 import type { AuthHttpPolicy } from '../../../../interface/http/auth-http-policy';
@@ -66,78 +62,26 @@ export function createModelPriceRoutes(options: {
         return c.json(mapped.response(randomUUID()), mapped.status);
     });
 
-    const response = (
-        schema: typeof ModelPriceSchema | typeof ModelPricesResponseSchema,
-    ) => ({
-        content: { 'application/json': { schema } },
-        description: 'Current immutable model prices.',
+    app.openapi(typeSpecRoute(app, 'listAdminModelPrices', {}), async (c) => {
+        const token = bearerToken(c, options.policy);
+
+        await options.administration.authorizeOperation(token, randomUUID());
+
+        const prices = await options.store.listPrices();
+
+        return c.json({ prices }, 200);
     });
-    const errors = {
-        400: {
-            content: {
-                'application/json': { schema: AdminErrorResponseSchema },
-            },
-            description: 'Invalid request.',
-        },
-        401: {
-            content: {
-                'application/json': { schema: AdminErrorResponseSchema },
-            },
-            description: 'Authentication required.',
-        },
-        403: {
-            content: {
-                'application/json': { schema: AdminErrorResponseSchema },
-            },
-            description: 'Owner or recent authentication required.',
-        },
-        409: {
-            content: {
-                'application/json': { schema: AdminErrorResponseSchema },
-            },
-            description: 'Price changed.',
-        },
-    };
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/admin/ai/model-prices',
-            tags: ['Administration'],
-            security: [{ bearerAuth: [] }],
-            responses: { 200: response(ModelPricesResponseSchema), ...errors },
-        }),
-        async (c) => {
-            const token = bearerToken(c, options.policy);
-
-            await options.administration.authorizeOperation(
-                token,
-                randomUUID(),
-            );
-
-            const prices = await options.store.listPrices();
-
-            return c.json({ prices }, 200);
-        },
-    );
-
-    app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/admin/ai/model-prices',
-            tags: ['Administration'],
-            security: [{ bearerAuth: [] }],
-            request: {
-                body: {
-                    required: true,
-                    content: {
-                        'application/json': {
-                            schema: ModelPricePublishRequestSchema,
-                        },
+        typeSpecRoute(app, 'publishAdminModelPrice', {
+            body: {
+                required: true,
+                content: {
+                    'application/json': {
+                        schema: ModelPricePublishRequestSchema,
                     },
                 },
             },
-            responses: { 200: response(ModelPriceSchema), ...errors },
         }),
         async (c) => {
             assertRequestOrigin(c, options.policy);

@@ -1,7 +1,57 @@
 import {
+    adjustAdminAiCredits,
+    createAdminSentenceSnapshot,
+    disableAdminAiRoute,
+    getAdminAccountingReport,
+    getAdminAccountingSettings,
+    getAdminAiCredits,
+    getAdminAiRouting,
+    getAdminAiSettings,
+    getAdminDashboard,
+    getAdminRefundContext,
+    getAdminSentence,
+    getAdminUser,
+    listAdminAccountingRecords,
+    listAdminAuditEvents,
+    listAdminCapabilityPolicies,
+    listAdminModelPrices,
+    listAdminProviderPrices,
+    listAdminSentenceDictionaries,
+    listAdminSentences,
+    listAdminTextAiProbes,
+    listAdminUsers,
+    mutateAdminSentences,
+    publishAdminAccountingSettings,
+    publishAdminAiRouting,
+    publishAdminCapabilityPolicy,
+    publishAdminModelPrice,
+    publishAdminProviderPrice,
+    recordAdminAccountingEntry,
+    recoverAdminTextAiProbe,
+    runAdminTextAiProbe,
+    updateAdminAiCreditPolicy,
+    updateAdminAiSettings,
+    adminPasswordLogin,
+    cancelAdminUserDeletion,
+    createApiClient,
+    deleteAdminSpeechRecordings,
+    disableAdminUser,
+    getAdminPasskeyAuthenticationOptions,
+    getAdminSpeechRecordingContent,
+    getCurrentAdmin,
+    listAdminSpeechRecordings,
+    refreshAdminSession,
+    restoreAdminUser,
+    signOutAdmin,
+    verifyAdminPasskeyAuthentication,
+} from '@languon/api-client-admin';
+import {
     BrowserApiError,
+    browserSdkBaseUrl,
     createBrowserApiClient,
+    fetchGeneratedResponse,
     isAuthenticationRequiredError,
+    prepareGeneratedJsonBody,
 } from '@languon/browser-auth';
 import {
     TextAiRoutingDisableRequestSchema,
@@ -108,6 +158,10 @@ const apiUrl = resolveAdminApiUrl(
     import.meta.env.VITE_API_URL,
 );
 
+const generatedAdminApi = createApiClient({
+    baseUrl: browserSdkBaseUrl(apiUrl),
+});
+
 export function resolveAdminAccessTokenHeader(production: boolean) {
     return production ? 'X-Languon-Admin-Authorization' : 'Authorization';
 }
@@ -123,16 +177,29 @@ const client = createBrowserApiClient<AdminApiErrorDetail>({
         'The administration service is unavailable. Check your connection and retry.',
 });
 
-export async function authorized<TResponse>(
-    path: string,
+type AdminGeneratedOperation = Parameters<typeof client.requestGenerated>[0];
+
+export function authorizedGenerated<TResponse>(
+    operation: (
+        options: Parameters<AdminGeneratedOperation>[0] & {
+            client: typeof generatedAdminApi;
+        },
+    ) => ReturnType<AdminGeneratedOperation>,
     responseSchema: { parse(value: unknown): TResponse },
     signal?: AbortSignal,
+    retryAuthentication = true,
 ) {
     return requestForCurrentAdmin(
         (accessToken) =>
-            client.request(path, { accessToken, responseSchema, signal }),
+            client.requestGenerated(
+                (options) =>
+                    operation({ ...options, client: generatedAdminApi }),
+                responseSchema,
+                accessToken,
+                signal,
+            ),
         signal,
-        true,
+        retryAuthentication,
     );
 }
 
@@ -195,13 +262,17 @@ async function refreshSession(signal?: AbortSignal) {
     // must not abort that rotation or fail other callers awaiting this session.
     const session = await adminRefreshCoordinator.refresh(() =>
         client
-            .request('/admin/auth/refresh', {
-                body: {},
-                bodySchema: RefreshRequestSchema,
-                signal: AbortSignal.timeout(10_000),
-                method: 'POST',
-                responseSchema: PasskeyAuthenticationVerifyResponseSchema,
-            })
+            .requestGenerated(
+                (options) =>
+                    refreshAdminSession({
+                        ...options,
+                        client: generatedAdminApi,
+                        body: RefreshRequestSchema.parse({}),
+                    }),
+                PasskeyAuthenticationVerifyResponseSchema,
+                undefined,
+                AbortSignal.timeout(10_000),
+            )
             .catch((error: unknown) => {
                 refreshError = error;
 
@@ -231,54 +302,93 @@ async function refreshSession(signal?: AbortSignal) {
 
 export const adminApi = {
     passwordLogin: (body: PasswordLoginRequest, signal?: AbortSignal) =>
-        client.request('/admin/auth/login/password', {
-            body,
-            bodySchema: PasswordLoginRequestSchema,
-            method: 'POST',
-            responseSchema: PasswordLoginResponseSchema,
+        client.requestGenerated(
+            (options) =>
+                adminPasswordLogin({
+                    ...options,
+                    client: generatedAdminApi,
+                    body: PasswordLoginRequestSchema.parse(body),
+                }),
+            PasswordLoginResponseSchema,
+            undefined,
             signal,
-        }),
+        ),
     passkeyOptions: (signal?: AbortSignal) =>
-        client.request('/admin/auth/passkeys/authentication/options', {
-            body: {},
-            bodySchema: PasskeyAuthenticationOptionsRequestSchema,
-            method: 'POST',
-            responseSchema: PasskeyAuthenticationOptionsResponseSchema,
+        client.requestGenerated(
+            (options) =>
+                getAdminPasskeyAuthenticationOptions({
+                    ...options,
+                    client: generatedAdminApi,
+                    body: PasskeyAuthenticationOptionsRequestSchema.parse({}),
+                }),
+            PasskeyAuthenticationOptionsResponseSchema,
+            undefined,
             signal,
-        }),
+        ),
     verifyPasskey: (
         body: PasskeyAuthenticationVerifyRequest,
         signal?: AbortSignal,
     ) =>
-        client.request('/admin/auth/passkeys/authentication/verify', {
-            body,
-            bodySchema: PasskeyAuthenticationVerifyRequestSchema,
-            method: 'POST',
-            responseSchema: PasskeyAuthenticationVerifyResponseSchema,
-            signal,
-        }),
-    refresh: (signal?: AbortSignal) => refreshSession(signal),
-    logout: (signal?: AbortSignal) =>
-        client.request('/admin/auth/logout', {
-            body: {},
-            bodySchema: LogoutRequestSchema,
-            method: 'POST',
-            responseSchema: LogoutResponseSchema,
-            signal,
-        }),
-    me: (signal?: AbortSignal) =>
-        authorized('/admin/me', AdminMeResponseSchema, signal),
-    dashboard: (signal?: AbortSignal) =>
-        authorized('/admin/dashboard', AdminDashboardResponseSchema, signal),
-    users: (query: AdminUsersQuery, signal?: AbortSignal) =>
-        authorized(
-            `/admin/users?${queryString(query)}`,
-            AdminUsersResponseSchema,
+        client.requestGenerated(
+            (options) =>
+                verifyAdminPasskeyAuthentication({
+                    ...options,
+                    client: generatedAdminApi,
+                    body: prepareGeneratedJsonBody(
+                        PasskeyAuthenticationVerifyRequestSchema.parse(body),
+                    ),
+                }),
+            PasskeyAuthenticationVerifyResponseSchema,
+            undefined,
             signal,
         ),
+    refresh: (signal?: AbortSignal) => refreshSession(signal),
+    logout: (signal?: AbortSignal) =>
+        client.requestGenerated(
+            (options) =>
+                signOutAdmin({
+                    ...options,
+                    client: generatedAdminApi,
+                    body: LogoutRequestSchema.parse({}),
+                }),
+            LogoutResponseSchema,
+            undefined,
+            signal,
+        ),
+    me: (signal?: AbortSignal) =>
+        requestForCurrentAdmin(
+            (token) =>
+                client.requestGenerated(
+                    (options) =>
+                        getCurrentAdmin({
+                            ...options,
+                            client: generatedAdminApi,
+                        }),
+                    AdminMeResponseSchema,
+                    token,
+                    signal,
+                ),
+            signal,
+            true,
+        ),
+    dashboard: (signal?: AbortSignal) =>
+        authorizedGenerated(
+            (options) => getAdminDashboard({ ...options }),
+            AdminDashboardResponseSchema,
+            signal,
+        ),
+    users: (query: AdminUsersQuery, signal?: AbortSignal) => {
+        const filters = generatedQuery(query);
+
+        return authorizedGenerated(
+            (options) => listAdminUsers({ ...options, query: filters }),
+            AdminUsersResponseSchema,
+            signal,
+        );
+    },
     user: (userId: string, signal?: AbortSignal) =>
-        authorized(
-            `/admin/users/${encodeURIComponent(userId)}`,
+        authorizedGenerated(
+            (options) => getAdminUser({ ...options, path: { userId } }),
             AdminUserResponseSchema,
             signal,
         ),
@@ -286,23 +396,35 @@ export const adminApi = {
         userId: string,
         query: AdminAiCreditsQuery,
         signal?: AbortSignal,
-    ) =>
-        authorized(
-            `/admin/users/${encodeURIComponent(userId)}/ai-credits?${queryString(query)}`,
+    ) => {
+        const filters = generatedQuery(query);
+
+        return authorizedGenerated(
+            (options) =>
+                getAdminAiCredits({
+                    ...options,
+                    path: { userId },
+                    query: filters,
+                }),
             AdminAiCreditsResponseSchema,
             signal,
-        ),
+        );
+    },
     updateAiCreditPolicy: (
         userId: string,
         body: AdminAiCreditPolicyMutationRequest,
         signal?: AbortSignal,
     ) =>
-        authorizedRequest(
-            `/admin/users/${encodeURIComponent(userId)}/ai-credits/policy`,
-            body,
-            AdminAiCreditPolicyMutationRequestSchema,
+        authorizedGenerated(
+            (options) =>
+                updateAdminAiCreditPolicy({
+                    ...options,
+                    path: { userId },
+                    body: prepareGeneratedJsonBody(
+                        AdminAiCreditPolicyMutationRequestSchema.parse(body),
+                    ),
+                }),
             AdminAiCreditsResponseSchema,
-            'PATCH',
             signal,
         ),
     adjustAiCredits: (
@@ -310,12 +432,16 @@ export const adminApi = {
         body: AdminAiCreditAdjustmentRequest,
         signal?: AbortSignal,
     ) =>
-        authorizedRequest(
-            `/admin/users/${encodeURIComponent(userId)}/ai-credits/adjustments`,
-            body,
-            AdminAiCreditAdjustmentRequestSchema,
+        authorizedGenerated(
+            (options) =>
+                adjustAdminAiCredits({
+                    ...options,
+                    path: { userId },
+                    body: prepareGeneratedJsonBody(
+                        AdminAiCreditAdjustmentRequestSchema.parse(body),
+                    ),
+                }),
             AdminAiCreditsResponseSchema,
-            'POST',
             signal,
         ),
     mutateUser: (
@@ -323,101 +449,164 @@ export const adminApi = {
         operation: 'disable' | 'restore' | 'deletion/cancel',
         body: AdminUserStatusMutationRequest,
         signal?: AbortSignal,
-    ) =>
-        authorizedMutation(
-            `/admin/users/${encodeURIComponent(userId)}/${operation}`,
-            body,
+    ) => {
+        const execute = {
+            disable: disableAdminUser,
+            restore: restoreAdminUser,
+            'deletion/cancel': cancelAdminUserDeletion,
+        }[operation];
+
+        return authorizedGenerated(
+            (options) =>
+                execute({
+                    ...options,
+                    path: { userId },
+                    body: AdminUserStatusMutationRequestSchema.parse(body),
+                }),
+            AdminUserStatusMutationResponseSchema,
             signal,
-        ),
-    auditEvents: (query: AdminAuditEventsQuery, signal?: AbortSignal) =>
-        authorized(
-            `/admin/audit-events?${queryString(query)}`,
+        );
+    },
+    auditEvents: (query: AdminAuditEventsQuery, signal?: AbortSignal) => {
+        const filters = generatedQuery(query);
+
+        return authorizedGenerated(
+            (options) => listAdminAuditEvents({ ...options, query: filters }),
             AdminAuditEventsResponseSchema,
             signal,
-        ),
+        );
+    },
     textAiRouting: (signal?: AbortSignal) =>
-        authorized('/admin/ai/routing', TextAiRoutingResponseSchema, signal),
-    disableTextAiRoute: (body: TextAiRoutingDisableRequest) =>
-        authorizedRequest(
-            '/admin/ai/routing/disable',
-            body,
-            TextAiRoutingDisableRequestSchema,
+        authorizedGenerated(
+            (options) => getAdminAiRouting({ ...options }),
             TextAiRoutingResponseSchema,
-            'POST',
+            signal,
+        ),
+    disableTextAiRoute: (body: TextAiRoutingDisableRequest) =>
+        authorizedGenerated(
+            (options) =>
+                disableAdminAiRoute({
+                    ...options,
+                    body: prepareGeneratedJsonBody(
+                        TextAiRoutingDisableRequestSchema.parse(body),
+                    ),
+                }),
+            TextAiRoutingResponseSchema,
         ),
     publishTextAiRouting: (body: TextAiRoutingPublishRequest) =>
-        authorizedRequest(
-            '/admin/ai/routing',
-            body,
-            TextAiRoutingPublishRequestSchema,
+        authorizedGenerated(
+            (options) =>
+                publishAdminAiRouting({
+                    ...options,
+                    body: prepareGeneratedJsonBody(
+                        TextAiRoutingPublishRequestSchema.parse(body),
+                    ),
+                }),
             TextAiRoutingResponseSchema,
-            'POST',
         ),
     textAiProbes: (signal?: AbortSignal) =>
-        authorized(
-            '/admin/ai-settings/probes',
+        authorizedGenerated(
+            (options) => listAdminTextAiProbes({ ...options }),
             TextAiProbesResponseSchema,
             signal,
         ),
     recoverTextAiProbe: (probeId: string, body: TextAiProbeRecoveryRequest) =>
-        authorizedRequest(
-            `/admin/ai-settings/probes/${encodeURIComponent(probeId)}/recover`,
-            body,
-            TextAiProbeRecoveryRequestSchema,
+        authorizedGenerated(
+            (options) =>
+                recoverAdminTextAiProbe({
+                    ...options,
+                    path: { probeId },
+                    body: prepareGeneratedJsonBody(
+                        TextAiProbeRecoveryRequestSchema.parse(body),
+                    ),
+                }),
             TextAiProbeSchema,
-            'POST',
         ),
     runTextAiProbe: (body: TextAiProbeRequest) =>
-        authorizedRequest(
-            '/admin/ai-settings/probes',
-            body,
-            TextAiProbeRequestSchema,
+        authorizedGenerated(
+            (options) =>
+                runAdminTextAiProbe({
+                    ...options,
+                    body: prepareGeneratedJsonBody(
+                        TextAiProbeRequestSchema.parse(body),
+                    ),
+                }),
             TextAiProbeSchema,
-            'POST',
         ),
     aiSettings: (signal?: AbortSignal) =>
-        authorized('/admin/ai-settings', AdminAiSettingsResponseSchema, signal),
+        authorizedGenerated(
+            (options) => getAdminAiSettings({ ...options }),
+            AdminAiSettingsResponseSchema,
+            signal,
+        ),
     mutateAiSettings: (
         body: AdminAiSettingsMutationRequest,
         signal?: AbortSignal,
     ) =>
-        authorizedRequest(
-            '/admin/ai-settings',
-            body,
-            AdminAiSettingsMutationRequestSchema,
+        authorizedGenerated(
+            (options) =>
+                updateAdminAiSettings({
+                    ...options,
+                    body: prepareGeneratedJsonBody(
+                        AdminAiSettingsMutationRequestSchema.parse(body),
+                    ),
+                }),
             AdminAiSettingsMutationResponseSchema,
-            'PATCH',
             signal,
         ),
     sentenceDictionaries: (
         userId: string,
         query: AdminSentenceDictionariesQuery,
         signal?: AbortSignal,
-    ) =>
-        authorized(
-            `/admin/users/${encodeURIComponent(userId)}/sentence-dictionaries?${queryString(AdminSentenceDictionariesQuerySchema.parse(query))}`,
+    ) => {
+        const filters = generatedQuery(
+            AdminSentenceDictionariesQuerySchema.parse(query),
+        );
+
+        return authorizedGenerated(
+            (options) =>
+                listAdminSentenceDictionaries({
+                    ...options,
+                    path: { userId },
+                    query: filters,
+                }),
             AdminSentenceDictionariesResponseSchema,
             signal,
-        ),
+        );
+    },
     sentences: (
         userId: string,
         dictionaryId: string,
         query: AdminSentenceLibraryQuery,
         signal?: AbortSignal,
-    ) =>
-        authorized(
-            `${sentencePath(userId, dictionaryId)}?${queryString(AdminSentenceLibraryQuerySchema.parse(query))}`,
+    ) => {
+        const filters = generatedQuery(
+            AdminSentenceLibraryQuerySchema.parse(query),
+        );
+
+        return authorizedGenerated(
+            (options) =>
+                listAdminSentences({
+                    ...options,
+                    path: { userId, dictionaryId },
+                    query: filters,
+                }),
             AdminSentenceLibraryListResponseSchema,
             signal,
-        ),
+        );
+    },
     sentence: (
         userId: string,
         dictionaryId: string,
         exerciseId: string,
         signal?: AbortSignal,
     ) =>
-        authorized(
-            `${sentencePath(userId, dictionaryId)}/${encodeURIComponent(exerciseId)}`,
+        authorizedGenerated(
+            (options) =>
+                getAdminSentence({
+                    ...options,
+                    path: { userId, dictionaryId, exerciseId },
+                }),
             AdminSentenceLibraryDetailSchema,
             signal,
         ),
@@ -427,12 +616,16 @@ export const adminApi = {
         body: AdminSentenceLibrarySnapshotRequest,
         signal?: AbortSignal,
     ) =>
-        authorizedRequest(
-            `${sentencePath(userId, dictionaryId)}/snapshots`,
-            body,
-            AdminSentenceLibrarySnapshotRequestSchema,
+        authorizedGenerated(
+            (options) =>
+                createAdminSentenceSnapshot({
+                    ...options,
+                    path: { userId, dictionaryId },
+                    body: prepareGeneratedJsonBody(
+                        AdminSentenceLibrarySnapshotRequestSchema.parse(body),
+                    ),
+                }),
             AdminSentenceLibrarySnapshotResponseSchema,
-            'POST',
             signal,
         ),
     mutateSentences: (
@@ -441,105 +634,142 @@ export const adminApi = {
         body: AdminSentenceLibraryMutationRequest,
         signal?: AbortSignal,
     ) =>
-        authorizedRequest(
-            `${sentencePath(userId, dictionaryId)}/mutations`,
-            body,
-            AdminSentenceLibraryMutationRequestSchema,
+        authorizedGenerated(
+            (options) =>
+                mutateAdminSentences({
+                    ...options,
+                    path: { userId, dictionaryId },
+                    body: prepareGeneratedJsonBody(
+                        AdminSentenceLibraryMutationRequestSchema.parse(body),
+                    ),
+                }),
             AdminSentenceLibraryMutationResponseSchema,
-            'POST',
             signal,
         ),
     speechRecordings: (
         query: (typeof AdminSpeechListQuerySchema)['_input'],
         signal?: AbortSignal,
-    ) =>
-        authorized(
-            `/admin/speech/recordings?${queryString(AdminSpeechListQuerySchema.parse(query))}`,
+    ) => {
+        const filters = generatedQuery(AdminSpeechListQuerySchema.parse(query));
+
+        return authorizedGenerated(
+            (options) =>
+                listAdminSpeechRecordings({ ...options, query: filters }),
             AdminSpeechListResponseSchema,
             signal,
-        ),
+        );
+    },
     deleteSpeechRecordings: (
         body: (typeof AdminSpeechDeleteRequestSchema)['_input'],
         signal?: AbortSignal,
-    ) =>
-        authorizedSingleRequest(
-            '/admin/speech/recordings/delete',
-            AdminSpeechDeleteRequestSchema.parse(body),
-            AdminSpeechDeleteRequestSchema,
+    ) => {
+        const payload = AdminSpeechDeleteRequestSchema.parse(body);
+
+        return authorizedGenerated(
+            (options) =>
+                deleteAdminSpeechRecordings({ ...options, body: payload }),
             AdminSpeechDeleteResponseSchema,
             signal,
-        ),
+            false,
+        );
+    },
     speechRecordingContent: (id: string, signal?: AbortSignal) =>
-        authorizedAudio(
-            `/admin/speech/recordings/${encodeURIComponent(id)}/content`,
+        requestForCurrentAdmin(
+            (accessToken) => fetchAuthorizedAudio(id, accessToken, signal),
             signal,
+            false,
         ),
     modelPrices: (signal?: AbortSignal) =>
-        authorized('/admin/ai/model-prices', ModelPricesResponseSchema, signal),
+        authorizedGenerated(
+            (options) => listAdminModelPrices({ ...options }),
+            ModelPricesResponseSchema,
+            signal,
+        ),
     publishModelPrice: (
         body: (typeof ModelPricePublishRequestSchema)['_input'],
         signal?: AbortSignal,
-    ) =>
-        authorizedSingleRequest(
-            '/admin/ai/model-prices',
+    ) => {
+        const payload = prepareGeneratedJsonBody(
             ModelPricePublishRequestSchema.parse(body),
-            ModelPricePublishRequestSchema,
+        );
+
+        return authorizedGenerated(
+            (options) => publishAdminModelPrice({ ...options, body: payload }),
             ModelPriceSchema,
             signal,
-        ),
+            false,
+        );
+    },
     providerPrices: (signal?: AbortSignal) =>
-        authorized(
-            '/admin/ai/accounting/provider-prices',
+        authorizedGenerated(
+            (options) => listAdminProviderPrices({ ...options }),
             ProviderPricesResponseSchema,
             signal,
         ),
     publishProviderPrice: (
         body: (typeof ProviderPricePublishRequestSchema)['_input'],
         signal?: AbortSignal,
-    ) =>
-        authorizedSingleRequest(
-            '/admin/ai/accounting/provider-prices',
+    ) => {
+        const payload = prepareGeneratedJsonBody(
             ProviderPricePublishRequestSchema.parse(body),
-            ProviderPricePublishRequestSchema,
+        );
+
+        return authorizedGenerated(
+            (options) =>
+                publishAdminProviderPrice({ ...options, body: payload }),
             ProviderPriceSchema,
             signal,
-        ),
+            false,
+        );
+    },
     accountingSettings: (signal?: AbortSignal) =>
-        authorized(
-            '/admin/ai/accounting-settings',
+        authorizedGenerated(
+            (options) => getAdminAccountingSettings({ ...options }),
             AiAccountingSettingsSchema,
             signal,
         ),
     publishAccountingSettings: (
         body: (typeof AiAccountingSettingsPublishSchema)['_input'],
         signal?: AbortSignal,
-    ) =>
-        authorizedSingleRequest(
-            '/admin/ai/accounting-settings',
+    ) => {
+        const payload = prepareGeneratedJsonBody(
             AiAccountingSettingsPublishSchema.parse(body),
-            AiAccountingSettingsPublishSchema,
+        );
+
+        return authorizedGenerated(
+            (options) =>
+                publishAdminAccountingSettings({ ...options, body: payload }),
             AiAccountingSettingsSchema,
             signal,
-            'PATCH',
-        ),
+            false,
+        );
+    },
     accountingReport: (
         query: (typeof AccountingReportQuerySchema)['_input'],
         signal?: AbortSignal,
-    ) =>
-        authorized(
-            `/admin/ai/accounting/report?${queryString(AccountingReportQuerySchema.parse(query))}`,
+    ) => {
+        const filters = AccountingReportQuerySchema.parse(query);
+
+        return authorizedGenerated(
+            (options) =>
+                getAdminAccountingReport({ ...options, query: filters }),
             AccountingReportSchema,
             signal,
-        ),
+        );
+    },
     accountingRefundContext: (paymentId: string, signal?: AbortSignal) =>
-        authorized(
-            `/admin/ai/accounting/records/${encodeURIComponent(paymentId)}/refund-context`,
+        authorizedGenerated(
+            (options) =>
+                getAdminRefundContext({ ...options, path: { paymentId } }),
             AccountingRefundContextSchema,
             signal,
         ),
-    accountingRecords: (signal?: AbortSignal) =>
-        authorized(
-            '/admin/ai/accounting/records?limit=100',
+    accountingRecords: (signal?: AbortSignal) => {
+        const filters = generatedQuery({ limit: 100 });
+
+        return authorizedGenerated(
+            (options) =>
+                listAdminAccountingRecords({ ...options, query: filters }),
             {
                 parse: (value: unknown) => {
                     const records = (value as { records?: unknown } | null)
@@ -551,21 +781,27 @@ export const adminApi = {
                 },
             },
             signal,
-        ),
+        );
+    },
     recordAccounting: (
         body: (typeof AccountingRecordRequestSchema)['_input'],
         signal?: AbortSignal,
-    ) =>
-        authorizedSingleRequest(
-            '/admin/ai/accounting/records',
+    ) => {
+        const payload = prepareGeneratedJsonBody(
             AccountingRecordRequestSchema.parse(body),
-            AccountingRecordRequestSchema,
+        );
+
+        return authorizedGenerated(
+            (options) =>
+                recordAdminAccountingEntry({ ...options, body: payload }),
             AccountingRecordSchema,
             signal,
-        ),
+            false,
+        );
+    },
     capabilityPolicies: (signal?: AbortSignal) =>
-        authorized(
-            '/admin/ai/capability-policies',
+        authorizedGenerated(
+            (options) => listAdminCapabilityPolicies({ ...options }),
             {
                 parse: (value: unknown) => {
                     const policies = (value as { policies?: unknown } | null)
@@ -582,120 +818,53 @@ export const adminApi = {
     publishCapabilityPolicy: (
         body: (typeof CapabilityPolicyPublishSchema)['_input'],
         signal?: AbortSignal,
-    ) =>
-        authorizedSingleRequest(
-            '/admin/ai/capability-policies',
+    ) => {
+        const payload = prepareGeneratedJsonBody(
             CapabilityPolicyPublishSchema.parse(body),
-            CapabilityPolicyPublishSchema,
+        );
+
+        return authorizedGenerated(
+            (options) =>
+                publishAdminCapabilityPolicy({ ...options, body: payload }),
             CapabilityPolicySchema,
             signal,
-        ),
+            false,
+        );
+    },
     apiUrl,
 };
 
-function sentencePath(userId: string, dictionaryId: string) {
-    return `/admin/users/${encodeURIComponent(userId)}/dictionaries/${encodeURIComponent(dictionaryId)}/sentences`;
-}
-
-async function authorizedMutation(
-    path: string,
-    body: AdminUserStatusMutationRequest,
-    signal?: AbortSignal,
-) {
-    return authorizedRequest(
-        path,
-        body,
-        AdminUserStatusMutationRequestSchema,
-        AdminUserStatusMutationResponseSchema,
-        'POST',
-        signal,
-    );
-}
-
-async function authorizedRequest<TBody, TResponse>(
-    path: string,
-    body: TBody,
-    bodySchema: { parse(value: unknown): TBody },
-    responseSchema: { parse(value: unknown): TResponse },
-    method: 'PATCH' | 'POST',
-    signal?: AbortSignal,
-) {
-    return requestForCurrentAdmin(
-        (accessToken) =>
-            client.request(path, {
-                accessToken,
-                body,
-                bodySchema,
-                method,
-                responseSchema,
-                signal,
-            }),
-        signal,
-        true,
-    );
-}
-
-function queryString(values: object): string {
-    const query = new URLSearchParams();
-    for (const [key, value] of Object.entries(values)) {
-        if (value !== undefined && value !== '') {
-            query.set(key, String(value));
-        }
-    }
-
-    return query.toString();
-}
-
-// Security-state changes must be reviewed again after reauthentication; never replay them.
-export async function authorizedSingleRequest<TBody, TResponse>(
-    path: string,
-    body: TBody,
-    bodySchema: { parse(value: unknown): TBody },
-    responseSchema: { parse(value: unknown): TResponse },
-    signal?: AbortSignal,
-    method: 'POST' | 'PATCH' = 'POST',
-) {
-    return requestForCurrentAdmin(
-        (accessToken) =>
-            client.request(path, {
-                accessToken,
-                body,
-                bodySchema,
-                method,
-                responseSchema,
-                signal,
-            }),
-        signal,
-        false,
-    );
-}
-
-async function authorizedAudio(
-    path: string,
-    signal?: AbortSignal,
-): Promise<Blob> {
-    return requestForCurrentAdmin(
-        (accessToken) => fetchAuthorizedAudio(path, accessToken, signal),
-        signal,
-        false,
-    );
+function generatedQuery<T extends object>(
+    values: T,
+): Partial<{ [Key in keyof T]: Exclude<T[Key], undefined> }> {
+    return Object.fromEntries(
+        Object.entries(values).filter(
+            ([, value]) => value !== undefined && value !== '',
+        ),
+    ) as Partial<{ [Key in keyof T]: Exclude<T[Key], undefined> }>;
 }
 
 async function fetchAuthorizedAudio(
-    path: string,
+    id: string,
     accessToken: string,
     signal?: AbortSignal,
 ) {
-    const response = await fetch(`${apiUrl}${path}`, {
-        headers: {
-            [resolveAdminAccessTokenHeader(import.meta.env.PROD)]:
-                `Bearer ${accessToken}`,
-        },
-        credentials: 'include',
-        ...(signal ? { signal } : {}),
-        redirect: 'error',
-        cache: 'no-store',
-    });
+    const response = await fetchGeneratedResponse((fetcher) =>
+        getAdminSpeechRecordingContent({
+            client: generatedAdminApi,
+            path: { id },
+            headers: {
+                [resolveAdminAccessTokenHeader(import.meta.env.PROD)]:
+                    `Bearer ${accessToken}`,
+            },
+            credentials: 'include',
+            ...(signal ? { signal } : {}),
+            redirect: 'error',
+            cache: 'no-store',
+            fetch: fetcher,
+            parseAs: 'stream',
+        }),
+    );
 
     if (!response.ok) {
         const detail = AdminErrorResponseSchema.safeParse(

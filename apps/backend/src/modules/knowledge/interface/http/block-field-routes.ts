@@ -1,3 +1,4 @@
+import { typeSpecRoute } from '../../../../interface/http/typespec-route';
 import {
     knowledgeActorGuard,
     type KnowledgeHttpAuthority,
@@ -6,13 +7,9 @@ import {
     httpError,
     createModuleApp,
 } from '../../../../interface/http/module-app';
-import { createRoute, z } from '@hono/zod-openapi';
+import { z } from '@hono/zod-openapi';
 import { bodyLimit } from 'hono/body-limit';
-import {
-    KnowledgeBlockFieldActionResponseSchema,
-    KnowledgeBlockFieldActionErrorSchema,
-    RequestKnowledgeBlockFieldActionSchema,
-} from '@languon/contracts';
+import { RequestKnowledgeBlockFieldActionSchema } from '@languon/contracts';
 import {
     actionAllowanceErrorResponse,
     actionAllowanceRequestMiddleware,
@@ -27,27 +24,10 @@ import { mapDictionaryHttpError } from '../../../dictionaries/interface/http/dic
 import { KnowledgeDomainError } from '../../domain/knowledge';
 import type { KnowledgeBlockFieldService } from '../../application/block-field-service';
 
-const json = (schema: z.ZodType, description = 'Success') => ({
-    description,
-    content: { 'application/json': { schema } },
-});
 const error = httpError;
-const failure = json(KnowledgeBlockFieldActionErrorSchema, 'Request rejected');
-const errors = {
-    400: failure,
-    401: failure,
-    402: failure,
-    403: failure,
-    404: failure,
-    409: failure,
-    413: failure,
-    429: failure,
-    500: failure,
-    503: failure,
-};
+
 const params = z.object({ noteId: z.uuid() });
 const jobParams = params.extend({ jobId: z.uuid() });
-const security = [{ bearerAuth: [] as string[] }];
 
 export function createKnowledgeBlockFieldRoutes({
     service,
@@ -215,26 +195,17 @@ export function createKnowledgeBlockFieldRoutes({
         actor: { scope: 'knowledge-block-field-actor', limit: 120 },
         message: 'Too many requests. Try again shortly.',
     });
-    const path = '/knowledge/{noteId}/block-field-actions';
+
     app.openapi(
-        createRoute({
-            method: 'post',
-            path,
-            security,
-            request: {
-                params,
-                body: {
-                    required: true,
-                    content: {
-                        'application/json': {
-                            schema: RequestKnowledgeBlockFieldActionSchema,
-                        },
+        typeSpecRoute(app, 'enqueueKnowledgeBlockFieldAction', {
+            params,
+            body: {
+                required: true,
+                content: {
+                    'application/json': {
+                        schema: RequestKnowledgeBlockFieldActionSchema,
                     },
                 },
-            },
-            responses: {
-                202: json(KnowledgeBlockFieldActionResponseSchema),
-                ...errors,
             },
         }),
         async (context) =>
@@ -249,16 +220,7 @@ export function createKnowledgeBlockFieldRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: `${path}/{jobId}`,
-            security,
-            request: { params: jobParams },
-            responses: {
-                200: json(KnowledgeBlockFieldActionResponseSchema),
-                ...errors,
-            },
-        }),
+        typeSpecRoute(app, 'getKnowledgeBlockFieldJob', { params: jobParams }),
         async (context) => {
             const input = context.req.valid('param');
 
@@ -274,15 +236,8 @@ export function createKnowledgeBlockFieldRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: `${path}/{jobId}/cancel`,
-            security,
-            request: { params: jobParams },
-            responses: {
-                200: json(KnowledgeBlockFieldActionResponseSchema),
-                ...errors,
-            },
+        typeSpecRoute(app, 'cancelKnowledgeBlockFieldJob', {
+            params: jobParams,
         }),
         async (context) => {
             const input = context.req.valid('param');

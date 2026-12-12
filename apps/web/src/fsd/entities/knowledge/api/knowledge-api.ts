@@ -1,3 +1,5 @@
+import { withApiQuery } from '@/fsd/shared/api/transport';
+import { apiRoute } from '@languon/api-client-web';
 import { BrowserApiError } from '@languon/browser-auth';
 import * as c from '@languon/contracts';
 import {
@@ -25,17 +27,19 @@ const jsonRequest = createWebJsonClient<ErrorDetail>(
 
 function request<T>(
     token: string | undefined,
-    path: string,
+    route: {
+        path: string;
+        method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+    },
     schema: { parse(value: unknown): T },
     options: {
-        method?: 'GET' | 'POST' | 'PATCH' | 'DELETE' | 'PUT';
         body?: unknown;
         signal?: AbortSignal | undefined;
         shareKey?: string | undefined;
     } = {},
 ): Promise<T> {
-    return jsonRequest(path, {
-        method: options.method,
+    return jsonRequest(route.path, {
+        method: route.method,
         accessToken: token,
         body: options.body,
         signal: options.signal ?? apiDeadline(),
@@ -44,8 +48,8 @@ function request<T>(
     });
 }
 
-function notePath(noteId: string) {
-    return `/knowledge/${encodeURIComponent(c.KnowledgeNoteIdParamsSchema.parse({ noteId }).noteId)}`;
+function noteIdentity(noteId: string) {
+    return c.KnowledgeNoteIdParamsSchema.parse({ noteId }).noteId;
 }
 
 export const knowledgeApi = {
@@ -64,7 +68,7 @@ export const knowledgeApi = {
 
         return request(
             token,
-            `/knowledge/workspaces?${values}`,
+            withApiQuery(apiRoute('listKnowledgeWorkspaces'), `?${values}`),
             c.ListKnowledgeWorkspacesResponseSchema,
             { signal },
         );
@@ -73,10 +77,9 @@ export const knowledgeApi = {
         return (
             await request(
                 token,
-                '/knowledge/drafts',
+                apiRoute('createKnowledgeDraft'),
                 c.KnowledgeWorkspaceResponseSchema,
                 {
-                    method: 'POST',
                     body: c.CreateKnowledgeWorkspaceDraftRequestSchema.parse({
                         operationId,
                     }),
@@ -88,7 +91,9 @@ export const knowledgeApi = {
         return (
             await request(
                 token,
-                `${notePath(noteId)}/workspace`,
+                apiRoute('getKnowledgeWorkspace', {
+                    noteId: noteIdentity(noteId),
+                }),
                 c.KnowledgeWorkspaceResponseSchema,
                 { signal },
             )
@@ -101,12 +106,11 @@ export const knowledgeApi = {
     ) {
         return request(
             token,
-            `${notePath(noteId)}/working`,
+            apiRoute('updateKnowledgeWorkingEdition', {
+                noteId: noteIdentity(noteId),
+            }),
             c.UpdateKnowledgeWorkingResponseSchema,
-            {
-                method: 'PATCH',
-                body: c.UpdateKnowledgeWorkingRequestSchema.parse(input),
-            },
+            { body: c.UpdateKnowledgeWorkingRequestSchema.parse(input) },
         );
     },
     async resolveWorking(
@@ -117,12 +121,11 @@ export const knowledgeApi = {
         return (
             await request(
                 token,
-                `${notePath(noteId)}/resolve-working`,
+                apiRoute('resolveKnowledgeWorkingEdition', {
+                    noteId: noteIdentity(noteId),
+                }),
                 c.KnowledgeWorkspaceResponseSchema,
-                {
-                    method: 'POST',
-                    body: c.ResolveKnowledgeWorkingRequestSchema.parse(input),
-                },
+                { body: c.ResolveKnowledgeWorkingRequestSchema.parse(input) },
             )
         ).workspace;
     },
@@ -134,12 +137,9 @@ export const knowledgeApi = {
         return (
             await request(
                 token,
-                `${notePath(noteId)}/save`,
+                apiRoute('saveKnowledgeNote', { noteId: noteIdentity(noteId) }),
                 c.KnowledgeNoteResponseSchema,
-                {
-                    method: 'POST',
-                    body: c.SaveKnowledgeWorkspaceRequestSchema.parse(input),
-                },
+                { body: c.SaveKnowledgeWorkspaceRequestSchema.parse(input) },
             )
         ).note;
     },
@@ -151,43 +151,42 @@ export const knowledgeApi = {
         return (
             await request(
                 token,
-                `${notePath(noteId)}/save-copy`,
+                apiRoute('saveKnowledgeNoteCopy', {
+                    noteId: noteIdentity(noteId),
+                }),
                 c.KnowledgeNoteResponseSchema,
-                {
-                    method: 'POST',
-                    body: c.SaveKnowledgeCopyRequestSchema.parse(input),
-                },
+                { body: c.SaveKnowledgeCopyRequestSchema.parse(input) },
             )
         ).note;
     },
     share(token: string, noteId: string) {
         return request(
             token,
-            `${notePath(noteId)}/share`,
+            apiRoute('getKnowledgeShare', { noteId: noteIdentity(noteId) }),
             c.KnowledgeShareResponseSchema,
         );
     },
     enableShare(token: string, noteId: string) {
         return request(
             token,
-            `${notePath(noteId)}/share`,
+            apiRoute('issueKnowledgeShare', { noteId: noteIdentity(noteId) }),
             c.KnowledgeShareResponseSchema,
-            { method: 'POST' },
+            {},
         );
     },
     disableShare(token: string, noteId: string) {
         return request(
             token,
-            `${notePath(noteId)}/share`,
+            apiRoute('revokeKnowledgeShare', { noteId: noteIdentity(noteId) }),
             c.DisabledResponseSchema,
-            { method: 'DELETE' },
+            {},
         );
     },
     async readShared(locator: string, shareKey: string, signal?: AbortSignal) {
         return (
             await request(
                 undefined,
-                `/knowledge/shared/${encodeURIComponent(locator)}`,
+                apiRoute('getSharedKnowledgeNote', { locator }),
                 c.SharedKnowledgeNoteResponseSchema,
                 { shareKey, signal },
             )
@@ -203,10 +202,9 @@ export const knowledgeApi = {
         return (
             await request(
                 token,
-                `/knowledge/shared/${encodeURIComponent(locator)}/copy`,
+                apiRoute('copySharedKnowledgeNote', { locator }),
                 c.KnowledgeNoteResponseSchema,
                 {
-                    method: 'POST',
                     shareKey,
                     body: c.CopySharedKnowledgeRequestSchema.parse({
                         operationId,
@@ -231,7 +229,7 @@ export const knowledgeApi = {
 
         return request(
             token,
-            `/knowledge?${values}`,
+            withApiQuery(apiRoute('listKnowledgeNotes'), `?${values}`),
             c.ListKnowledgeResponseSchema,
             { signal },
         );
@@ -240,7 +238,7 @@ export const knowledgeApi = {
         return (
             await request(
                 token,
-                notePath(noteId),
+                apiRoute('getKnowledgeNote', { noteId: noteIdentity(noteId) }),
                 c.KnowledgeNoteResponseSchema,
                 { signal },
             )
@@ -252,11 +250,15 @@ export const knowledgeApi = {
         signal?: AbortSignal,
     ) {
         return (
-            await request(token, '/knowledge', c.KnowledgeNoteResponseSchema, {
-                method: 'POST',
-                body: c.CreateKnowledgeNoteRequestSchema.parse(input),
-                signal,
-            })
+            await request(
+                token,
+                apiRoute('createKnowledgeNote'),
+                c.KnowledgeNoteResponseSchema,
+                {
+                    body: c.CreateKnowledgeNoteRequestSchema.parse(input),
+                    signal,
+                },
+            )
         ).note;
     },
     async update(
@@ -268,10 +270,11 @@ export const knowledgeApi = {
         return (
             await request(
                 token,
-                notePath(noteId),
+                apiRoute('updateKnowledgeNote', {
+                    noteId: noteIdentity(noteId),
+                }),
                 c.KnowledgeNoteResponseSchema,
                 {
-                    method: 'PATCH',
                     body: c.UpdateKnowledgeNoteRequestSchema.parse(input),
                     signal,
                 },
@@ -284,17 +287,20 @@ export const knowledgeApi = {
         input: c.DeleteKnowledgeNoteRequest,
         signal?: AbortSignal,
     ) {
-        return request(token, notePath(noteId), c.DeletedResponseSchema, {
-            method: 'DELETE',
-            body: c.DeleteKnowledgeNoteRequestSchema.parse(input),
-            signal,
-        });
+        return request(
+            token,
+            apiRoute('deleteKnowledgeNote', { noteId: noteIdentity(noteId) }),
+            c.DeletedResponseSchema,
+            { body: c.DeleteKnowledgeNoteRequestSchema.parse(input), signal },
+        );
     },
     async revisions(token: string, noteId: string, signal?: AbortSignal) {
         return (
             await request(
                 token,
-                `${notePath(noteId)}/revisions`,
+                apiRoute('listKnowledgeRevisions', {
+                    noteId: noteIdentity(noteId),
+                }),
                 c.KnowledgeRevisionsResponseSchema,
                 { signal },
             )
@@ -309,10 +315,11 @@ export const knowledgeApi = {
         return (
             await request(
                 token,
-                `${notePath(noteId)}/restore`,
+                apiRoute('restoreKnowledgeRevision', {
+                    noteId: noteIdentity(noteId),
+                }),
                 c.KnowledgeNoteResponseSchema,
                 {
-                    method: 'POST',
                     body: c.RestoreKnowledgeNoteRequestSchema.parse(input),
                     signal,
                 },

@@ -1,3 +1,4 @@
+import { typeSpecRoute } from '../../../../interface/http/typespec-route';
 import {
     learningTargetGuard,
     type AuthenticateLearner,
@@ -9,44 +10,28 @@ import {
 } from '../../../ai-credits/interface/http/action-allowance';
 import {
     SentenceLibraryQuerySchema,
-    SentenceLibraryListResponseSchema,
-    SentenceLibraryDetailSchema,
     SentenceLibrarySnapshotRequestSchema,
-    SentenceLibrarySnapshotResponseSchema,
     SentenceLibraryMutationRequestSchema,
-    SentenceLibraryMutationResponseSchema,
     SentencePreparationStartRequestSchema,
     SentencePreparationBatchesQuerySchema,
-    SentencePreparationBatchesResponseSchema,
-    SentencePreparationResponseSchema,
     SentencePreparationCommandRequestSchema,
-    SentencePreparationBatchSchema,
 } from '@languon/contracts';
 import { randomUUID } from 'node:crypto';
 import type { OpenAPIHono } from '@hono/zod-openapi';
-import { createRoute, z } from '@hono/zod-openapi';
+import { z } from '@hono/zod-openapi';
 import {
     DictionaryIdParamsSchema,
     DictionaryShareKeyHeadersSchema,
     SharedDictionaryParamsSchema,
     SentenceErrorCodeSchema,
-    SentenceErrorResponseSchema,
     type SentenceErrorCode,
     SentencePrepareRequestSchema,
-    SentencePrepareResponseSchema,
     SentenceNextRequestSchema,
-    SentenceNextResponseSchema,
-    SentenceJobSchema,
     SentenceCheckRequestSchema,
     SentenceAttemptsQuerySchema,
-    SentenceAttemptsResponseSchema,
     SentenceProgressQuerySchema,
     SentenceReferenceRevealRequestSchema,
-    SentenceReferenceRevealResponseSchema,
     SentenceManualReviewsQuerySchema,
-    SentenceManualReviewsResponseSchema,
-    SentenceProgressResponseSchema,
-    SentenceCapabilitiesResponseSchema,
 } from '@languon/contracts';
 import { bodyLimit } from 'hono/body-limit';
 import { HTTPException } from 'hono/http-exception';
@@ -71,25 +56,11 @@ import {
 } from '../../domain/errors';
 import type { SentencePracticeService } from '../../application/sentence-practice-service';
 
-const json = (schema: z.ZodType, description: string) => ({
-    content: { 'application/json': { schema } },
-    description,
-});
 const body = (schema: z.ZodType) => ({
     content: { 'application/json': { schema } },
     required: true,
 });
-const errors = {
-    402: json(SentenceErrorResponseSchema, 'Insufficient AI credits'),
-    400: json(SentenceErrorResponseSchema, 'Invalid request'),
-    401: json(SentenceErrorResponseSchema, 'Authentication required'),
-    404: json(SentenceErrorResponseSchema, 'Not found'),
-    409: json(SentenceErrorResponseSchema, 'Conflict'),
-    413: json(SentenceErrorResponseSchema, 'Body too large'),
-    429: json(SentenceErrorResponseSchema, 'Rate limited'),
-    500: json(SentenceErrorResponseSchema, 'Unexpected failure'),
-    503: json(SentenceErrorResponseSchema, 'Unavailable'),
-} as const;
+
 const correlation = (context: Context) => {
     const candidate = context.req.header('X-Correlation-ID');
 
@@ -328,21 +299,11 @@ export function createSentenceRoutes({
     });
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/learning/sentences/capabilities',
-            responses: {
-                200: json(
-                    SentenceCapabilitiesResponseSchema,
-                    'Available learning modes',
-                ),
-                ...errors,
-            },
-        }),
+        typeSpecRoute(app, 'getSentencePracticeCapabilities', {}),
         (context) => context.json(service.capabilities(), 200),
     );
 
-    const register = (prefix: string, params: z.ZodObject, shared: boolean) => {
+    const register = (params: z.ZodObject, shared: boolean) => {
         const request = {
             params,
             ...(shared ? { headers: DictionaryShareKeyHeadersSchema } : {}),
@@ -354,21 +315,13 @@ export function createSentenceRoutes({
             shared,
         );
         const metadata = (context: Context) => requestMetadata(context, policy);
-        const security = [{ bearerAuth: [] as string[] }];
+
         app.openapi(
-            createRoute({
-                method: 'get',
-                path: `${prefix}/library`,
-                security,
-                request: { ...request, query: SentenceLibraryQuerySchema },
-                responses: {
-                    200: json(
-                        SentenceLibraryListResponseSchema,
-                        'Sentence management result',
-                    ),
-                    ...errors,
-                },
-            }),
+            typeSpecRoute(
+                app,
+                shared ? 'listSharedSentences' : 'listOwnerSentences',
+                { ...request, query: SentenceLibraryQuerySchema },
+            ),
             async (c) =>
                 c.json(
                     await service.listLibrary(
@@ -381,27 +334,19 @@ export function createSentenceRoutes({
         );
 
         app.openapi(
-            createRoute({
-                method: 'get',
-                path: `${prefix}/library/{exerciseId}`,
-                security,
-                request: {
+            typeSpecRoute(
+                app,
+                shared ? 'getSharedSentence' : 'getOwnerSentence',
+                {
                     ...request,
                     params: params.extend({ exerciseId: z.uuid() }),
                 },
-                responses: {
-                    200: json(
-                        SentenceLibraryDetailSchema,
-                        'Sentence management result',
-                    ),
-                    ...errors,
-                },
-            }),
+            ),
             async (c) =>
                 c.json(
                     await service.detailLibrary(
                         await target(c),
-                        c.req.param('exerciseId'),
+                        c.req.valid('param').exerciseId,
                         metadata(c),
                     ),
                     200,
@@ -409,22 +354,16 @@ export function createSentenceRoutes({
         );
 
         app.openapi(
-            createRoute({
-                method: 'post',
-                path: `${prefix}/library/snapshots`,
-                security,
-                request: {
+            typeSpecRoute(
+                app,
+                shared
+                    ? 'createSharedSentenceSnapshot'
+                    : 'createOwnerSentenceSnapshot',
+                {
                     ...request,
                     body: body(SentenceLibrarySnapshotRequestSchema),
                 },
-                responses: {
-                    200: json(
-                        SentenceLibrarySnapshotResponseSchema,
-                        'Sentence management result',
-                    ),
-                    ...errors,
-                },
-            }),
+            ),
             async (c) =>
                 c.json(
                     await service.snapshotLibrary(
@@ -437,22 +376,14 @@ export function createSentenceRoutes({
         );
 
         app.openapi(
-            createRoute({
-                method: 'post',
-                path: `${prefix}/library/mutations`,
-                security,
-                request: {
+            typeSpecRoute(
+                app,
+                shared ? 'mutateSharedSentences' : 'mutateOwnerSentences',
+                {
                     ...request,
                     body: body(SentenceLibraryMutationRequestSchema),
                 },
-                responses: {
-                    200: json(
-                        SentenceLibraryMutationResponseSchema,
-                        'Sentence management result',
-                    ),
-                    ...errors,
-                },
-            }),
+            ),
             async (c) =>
                 c.json(
                     await service.mutateLibrary(
@@ -465,22 +396,16 @@ export function createSentenceRoutes({
         );
 
         app.openapi(
-            createRoute({
-                method: 'post',
-                path: `${prefix}/preparations`,
-                security,
-                request: {
+            typeSpecRoute(
+                app,
+                shared
+                    ? 'createSharedSentencePreparation'
+                    : 'createOwnerSentencePreparation',
+                {
                     ...request,
                     body: body(SentencePreparationStartRequestSchema),
                 },
-                responses: {
-                    200: json(
-                        SentencePreparationResponseSchema,
-                        'Sentence management result',
-                    ),
-                    ...errors,
-                },
-            }),
+            ),
             async (c) =>
                 c.json(
                     await service.startPreparation(
@@ -493,27 +418,21 @@ export function createSentenceRoutes({
         );
 
         app.openapi(
-            createRoute({
-                method: 'get',
-                path: `${prefix}/preparations/{preparationId}`,
-                security,
-                request: {
+            typeSpecRoute(
+                app,
+                shared
+                    ? 'getSharedSentencePreparation'
+                    : 'getOwnerSentencePreparation',
+                {
                     ...request,
                     params: params.extend({ preparationId: z.uuid() }),
                 },
-                responses: {
-                    200: json(
-                        SentencePreparationResponseSchema,
-                        'Sentence management result',
-                    ),
-                    ...errors,
-                },
-            }),
+            ),
             async (c) =>
                 c.json(
                     await service.getPreparation(
                         await target(c),
-                        c.req.param('preparationId'),
+                        c.req.valid('param').preparationId,
                         metadata(c),
                     ),
                     200,
@@ -521,28 +440,22 @@ export function createSentenceRoutes({
         );
 
         app.openapi(
-            createRoute({
-                method: 'post',
-                path: `${prefix}/preparations/{preparationId}/commands`,
-                security,
-                request: {
+            typeSpecRoute(
+                app,
+                shared
+                    ? 'commandSharedSentencePreparation'
+                    : 'commandOwnerSentencePreparation',
+                {
                     ...request,
                     params: params.extend({ preparationId: z.uuid() }),
                     body: body(SentencePreparationCommandRequestSchema),
                 },
-                responses: {
-                    200: json(
-                        SentencePreparationResponseSchema,
-                        'Sentence management result',
-                    ),
-                    ...errors,
-                },
-            }),
+            ),
             async (c) =>
                 c.json(
                     await service.commandPreparation(
                         await target(c),
-                        c.req.param('preparationId'),
+                        c.req.valid('param').preparationId,
                         c.req.valid('json'),
                         metadata(c),
                     ),
@@ -551,28 +464,22 @@ export function createSentenceRoutes({
         );
 
         app.openapi(
-            createRoute({
-                method: 'get',
-                path: `${prefix}/preparations/{preparationId}/batches`,
-                security,
-                request: {
+            typeSpecRoute(
+                app,
+                shared
+                    ? 'listSharedSentencePreparationBatches'
+                    : 'listOwnerSentencePreparationBatches',
+                {
                     ...request,
                     params: params.extend({ preparationId: z.uuid() }),
                     query: SentencePreparationBatchesQuerySchema,
                 },
-                responses: {
-                    200: json(
-                        SentencePreparationBatchesResponseSchema,
-                        'Prepared sentence batches',
-                    ),
-                    ...errors,
-                },
-            }),
+            ),
             async (c) =>
                 c.json(
                     await service.preparationBatches(
                         await target(c),
-                        c.req.param('preparationId'),
+                        c.req.valid('param').preparationId,
                         c.req.valid('query'),
                         metadata(c),
                     ),
@@ -581,27 +488,21 @@ export function createSentenceRoutes({
         );
 
         app.openapi(
-            createRoute({
-                method: 'get',
-                path: `${prefix}/prepared-batches/{batchId}`,
-                security,
-                request: {
+            typeSpecRoute(
+                app,
+                shared
+                    ? 'getSharedPreparedSentenceBatch'
+                    : 'getOwnerPreparedSentenceBatch',
+                {
                     ...request,
                     params: params.extend({ batchId: z.uuid() }),
                 },
-                responses: {
-                    200: json(
-                        SentencePreparationBatchSchema,
-                        'Sentence management result',
-                    ),
-                    ...errors,
-                },
-            }),
+            ),
             async (c) =>
                 c.json(
                     await service.preparedBatch(
                         await target(c),
-                        c.req.param('batchId'),
+                        c.req.valid('param').batchId,
                         metadata(c),
                     ),
                     200,
@@ -609,22 +510,16 @@ export function createSentenceRoutes({
         );
 
         app.openapi(
-            createRoute({
-                method: 'post',
-                path: `${prefix}/prepare`,
-                security,
-                request: {
+            typeSpecRoute(
+                app,
+                shared
+                    ? 'prepareSharedSentencePractice'
+                    : 'prepareOwnerSentencePractice',
+                {
                     ...request,
                     body: body(SentencePrepareRequestSchema),
                 },
-                responses: {
-                    200: json(
-                        SentencePrepareResponseSchema,
-                        'Prepared practice',
-                    ),
-                    ...errors,
-                },
-            }),
+            ),
             async (c) =>
                 c.json(
                     await service.prepare(
@@ -637,23 +532,13 @@ export function createSentenceRoutes({
         );
 
         app.openapi(
-            createRoute({
-                method: 'post',
-                path: `${prefix}/next`,
-                security,
-                request: { ...request, body: body(SentenceNextRequestSchema) },
-                responses: {
-                    200: json(
-                        SentenceNextResponseSchema,
-                        'Saved item or empty state',
-                    ),
-                    202: json(
-                        SentenceNextResponseSchema,
-                        'Admitted or replayed job',
-                    ),
-                    ...errors,
-                },
-            }),
+            typeSpecRoute(
+                app,
+                shared
+                    ? 'getSharedNextSentenceExercise'
+                    : 'getOwnerNextSentenceExercise',
+                { ...request, body: body(SentenceNextRequestSchema) },
+            ),
             async (c) => {
                 const result = await service.next(
                     await target(c),
@@ -667,16 +552,11 @@ export function createSentenceRoutes({
 
         const jobs = { ...request, params: params.extend({ jobId: z.uuid() }) };
         app.openapi(
-            createRoute({
-                method: 'get',
-                path: `${prefix}/jobs/{jobId}`,
-                security,
-                request: jobs,
-                responses: {
-                    200: json(SentenceJobSchema, 'Authorized job'),
-                    ...errors,
-                },
-            }),
+            typeSpecRoute(
+                app,
+                shared ? 'getSharedSentenceJob' : 'getOwnerSentenceJob',
+                jobs,
+            ),
             async (c) =>
                 c.json(
                     await service.getJob(
@@ -689,16 +569,11 @@ export function createSentenceRoutes({
         );
 
         app.openapi(
-            createRoute({
-                method: 'post',
-                path: `${prefix}/jobs/{jobId}/cancel`,
-                security,
-                request: jobs,
-                responses: {
-                    200: json(SentenceJobSchema, 'Cancellation state'),
-                    ...errors,
-                },
-            }),
+            typeSpecRoute(
+                app,
+                shared ? 'cancelSharedSentenceJob' : 'cancelOwnerSentenceJob',
+                jobs,
+            ),
             async (c) =>
                 c.json(
                     await service.cancelJob(
@@ -711,23 +586,17 @@ export function createSentenceRoutes({
         );
 
         app.openapi(
-            createRoute({
-                method: 'post',
-                path: `${prefix}/exercises/{exerciseId}/checks`,
-                security,
-                request: {
+            typeSpecRoute(
+                app,
+                shared
+                    ? 'checkSharedSentenceExercise'
+                    : 'checkOwnerSentenceExercise',
+                {
                     ...request,
                     params: params.extend({ exerciseId: z.uuid() }),
                     body: body(SentenceCheckRequestSchema),
                 },
-                responses: {
-                    202: json(
-                        SentenceJobSchema,
-                        'Admitted or replayed answer check',
-                    ),
-                    ...errors,
-                },
-            }),
+            ),
             async (c) =>
                 c.json(
                     await service.enqueueCheck(
@@ -741,19 +610,13 @@ export function createSentenceRoutes({
         );
 
         app.openapi(
-            createRoute({
-                method: 'get',
-                path: `${prefix}/attempts`,
-                security,
-                request: { ...request, query: SentenceAttemptsQuerySchema },
-                responses: {
-                    200: json(
-                        SentenceAttemptsResponseSchema,
-                        'Personal attempts',
-                    ),
-                    ...errors,
-                },
-            }),
+            typeSpecRoute(
+                app,
+                shared
+                    ? 'listSharedSentenceAttempts'
+                    : 'listOwnerSentenceAttempts',
+                { ...request, query: SentenceAttemptsQuerySchema },
+            ),
             async (c) =>
                 c.json(
                     await service.attempts(
@@ -766,19 +629,13 @@ export function createSentenceRoutes({
         );
 
         app.openapi(
-            createRoute({
-                method: 'get',
-                path: `${prefix}/progress`,
-                security,
-                request: { ...request, query: SentenceProgressQuerySchema },
-                responses: {
-                    200: json(
-                        SentenceProgressResponseSchema,
-                        'Personal coverage',
-                    ),
-                    ...errors,
-                },
-            }),
+            typeSpecRoute(
+                app,
+                shared
+                    ? 'getSharedSentenceProgress'
+                    : 'getOwnerSentenceProgress',
+                { ...request, query: SentenceProgressQuerySchema },
+            ),
             async (c) =>
                 c.json(
                     await service.progress(
@@ -791,23 +648,17 @@ export function createSentenceRoutes({
         );
 
         app.openapi(
-            createRoute({
-                method: 'post',
-                path: `${prefix}/exercises/{exerciseId}/reference-answer`,
-                security,
-                request: {
+            typeSpecRoute(
+                app,
+                shared
+                    ? 'getSharedSentenceReferenceAnswer'
+                    : 'getOwnerSentenceReferenceAnswer',
+                {
                     ...request,
                     params: params.extend({ exerciseId: z.uuid() }),
                     body: body(SentenceReferenceRevealRequestSchema),
                 },
-                responses: {
-                    200: json(
-                        SentenceReferenceRevealResponseSchema,
-                        'Free saved reference answer and personal manual review',
-                    ),
-                    ...errors,
-                },
-            }),
+            ),
             async (c) =>
                 c.json(
                     await service.revealReference(
@@ -823,22 +674,16 @@ export function createSentenceRoutes({
         );
 
         app.openapi(
-            createRoute({
-                method: 'get',
-                path: `${prefix}/reviews`,
-                security,
-                request: {
+            typeSpecRoute(
+                app,
+                shared
+                    ? 'listSharedSentenceReviews'
+                    : 'listOwnerSentenceReviews',
+                {
                     ...request,
                     query: SentenceManualReviewsQuerySchema,
                 },
-                responses: {
-                    200: json(
-                        SentenceManualReviewsResponseSchema,
-                        'Personal manual review history',
-                    ),
-                    ...errors,
-                },
-            }),
+            ),
             async (c) =>
                 c.json(
                     await service.manualReviews(
@@ -853,17 +698,9 @@ export function createSentenceRoutes({
         );
     };
 
-    register(
-        '/learning/dictionaries/{dictionaryId}/sentences',
-        DictionaryIdParamsSchema,
-        false,
-    );
+    register(DictionaryIdParamsSchema, false);
 
-    register(
-        '/learning/shared-dictionaries/{shareId}/sentences',
-        SharedDictionaryParamsSchema,
-        true,
-    );
+    register(SharedDictionaryParamsSchema, true);
 
     return app;
 }

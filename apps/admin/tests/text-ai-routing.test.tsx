@@ -400,10 +400,10 @@ describe('admin routing safety and API boundary', () => {
         ).resolves.toEqual(probe);
 
         expect(fetchMock).toHaveBeenCalledTimes(1);
-        const [url, request] = fetchMock.mock.calls[0]!;
-        expect(String(url)).toMatch(/\/admin\/ai-settings\/probes$/);
+        const request = fetchMock.mock.calls[0]![0] as Request;
+        expect(request.url).toMatch(/\/admin\/ai-settings\/probes$/);
         expect(request?.method).toBe('POST');
-        expect(JSON.parse(String(request?.body))).toEqual({
+        expect(await request.json()).toEqual({
             routeId: probe.routeId,
             kind: 'flow',
             flowId: 'sentence-check',
@@ -545,7 +545,7 @@ describe('admin routing safety and API boundary', () => {
             catalog: [],
         });
 
-        expect(String(fetchMock.mock.calls[0]?.[0])).toMatch(
+        expect((fetchMock.mock.calls[0]?.[0] as Request).url).toMatch(
             /\/admin\/ai\/routing$/,
         );
 

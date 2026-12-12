@@ -1,3 +1,4 @@
+import { typeSpecRoute } from '../../../../interface/http/typespec-route';
 import {
     knowledgeActorGuard,
     type KnowledgeHttpAuthority,
@@ -7,12 +8,9 @@ import {
     createModuleApp,
     bearerToken,
 } from '../../../../interface/http/module-app';
-import { createRoute, z } from '@hono/zod-openapi';
+import { z } from '@hono/zod-openapi';
 import { bodyLimit } from 'hono/body-limit';
-import {
-    KnowledgeTranscriptionJobResponseSchema,
-    SubmitKnowledgeTranscriptionRequestSchema,
-} from '@languon/contracts';
+import { SubmitKnowledgeTranscriptionRequestSchema } from '@languon/contracts';
 import type { KnowledgeTranscriptionJobService } from '../../application/transcription-job-service';
 import { KnowledgeDomainError } from '../../domain/knowledge';
 import { AiCreditInsufficientBalanceError } from '../../../ai-credits';
@@ -23,32 +21,9 @@ import {
     type AuthHttpPolicy,
 } from '../../../../interface/http/auth-http-policy';
 import { mapDictionaryHttpError } from '../../../dictionaries/interface/http/dictionary-http-error-mapping';
-const json = (schema: z.ZodType, description = 'Success') => ({
-    description,
-    content: { 'application/json': { schema } },
-});
-const errorSchema = z.object({
-    error: z.object({
-        code: z.string(),
-        message: z.string(),
-        correlationId: z.uuid(),
-    }),
-});
-const failure = json(errorSchema, 'Request rejected');
-const errors = {
-    400: failure,
-    401: failure,
-    402: failure,
-    403: failure,
-    404: failure,
-    409: failure,
-    413: failure,
-    429: failure,
-    500: failure,
-    503: failure,
-};
+
 const error = httpError;
-const security = [{ bearerAuth: [] as string[] }];
+
 const note = z.object({ noteId: z.uuid() });
 const operation = note.extend({ operationId: z.uuid() });
 export function createKnowledgeTranscriptionJobRoutes({
@@ -176,24 +151,15 @@ export function createKnowledgeTranscriptionJobRoutes({
     });
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/knowledge/{noteId}/transcriptions',
-            security,
-            request: {
-                params: note,
-                body: {
-                    required: true,
-                    content: {
-                        'application/json': {
-                            schema: SubmitKnowledgeTranscriptionRequestSchema,
-                        },
+        typeSpecRoute(app, 'enqueueKnowledgeTranscription', {
+            params: note,
+            body: {
+                required: true,
+                content: {
+                    'application/json': {
+                        schema: SubmitKnowledgeTranscriptionRequestSchema,
                     },
                 },
-            },
-            responses: {
-                200: json(KnowledgeTranscriptionJobResponseSchema),
-                ...errors,
             },
         }),
         async (c) => {
@@ -214,16 +180,7 @@ export function createKnowledgeTranscriptionJobRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'get',
-            path: '/knowledge/{noteId}/transcriptions/{operationId}',
-            security,
-            request: { params: operation },
-            responses: {
-                200: json(KnowledgeTranscriptionJobResponseSchema),
-                ...errors,
-            },
-        }),
+        typeSpecRoute(app, 'getKnowledgeTranscription', { params: operation }),
         async (c) => {
             const params = c.req.valid('param');
 
@@ -241,15 +198,8 @@ export function createKnowledgeTranscriptionJobRoutes({
     );
 
     app.openapi(
-        createRoute({
-            method: 'post',
-            path: '/knowledge/{noteId}/transcriptions/{operationId}/cancel',
-            security,
-            request: { params: operation },
-            responses: {
-                200: json(KnowledgeTranscriptionJobResponseSchema),
-                ...errors,
-            },
+        typeSpecRoute(app, 'cancelKnowledgeTranscription', {
+            params: operation,
         }),
         async (c) => {
             const params = c.req.valid('param');

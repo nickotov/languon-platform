@@ -1,3 +1,4 @@
+import { stubApiFetch } from './stub-api-fetch';
 import { exerciseActivityExamples } from '../src/fsd/entities/learning-blocks/examples';
 import { preparedLessonSections } from '../src/fsd/features/lesson-generation/lib/prepared-lesson-sections';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
@@ -417,7 +418,7 @@ it('keeps the real document preview open across run updates and only makes read 
         ),
     );
 
-    vi.stubGlobal('fetch', fetch);
+    stubApiFetch(fetch);
     const action = vi.fn();
     const props = {
         actorId: 'synthetic',
@@ -486,7 +487,7 @@ it('retries a failed preview fetch without submitting a generation action', asyn
         )
         .mockResolvedValueOnce(Response.json(prepared));
 
-    vi.stubGlobal('fetch', fetch);
+    stubApiFetch(fetch);
     const action = vi.fn();
     render(
         <LessonRun
@@ -528,7 +529,7 @@ it('stops a run between automatic stages using the run-level fence', async () =>
         }),
     );
 
-    vi.stubGlobal('fetch', fetch);
+    stubApiFetch(fetch);
     function Harness() {
         const actions = useLessonRunActions(
             request,
@@ -775,7 +776,7 @@ it.each([401, 403, 404])(
             .mockResolvedValueOnce(Response.json(prepared))
             .mockResolvedValue(new Response('Access denied', { status }));
 
-        vi.stubGlobal('fetch', fetch);
+        stubApiFetch(fetch);
         const action = vi.fn();
         const props = {
             actorId: 'synthetic',
@@ -864,7 +865,7 @@ it('preserves prepared preview during a transient server failure and offers only
         )
         .mockResolvedValueOnce(Response.json(prepared));
 
-    vi.stubGlobal('fetch', fetch);
+    stubApiFetch(fetch);
     const props = {
         actorId: 'synthetic',
         request,
@@ -1045,7 +1046,7 @@ it('shows the failed exercise and its partial progress before reconnect status w
 
 it('does not refetch prepared bodies for timestamp-only run changes', async () => {
     const fetch = vi.fn().mockResolvedValue(Response.json(prepared));
-    vi.stubGlobal('fetch', fetch);
+    stubApiFetch(fetch);
     const props = {
         actorId: 'synthetic',
         request,
@@ -1291,7 +1292,7 @@ it('makes the completed material the result without repeating its plan or progre
 
 it('opens the final proposal directly from a completed run without fetching read-only checkpoints', () => {
     const fetch = vi.fn();
-    vi.stubGlobal('fetch', fetch);
+    stubApiFetch(fetch);
     const proposalId = '55555555-5555-4555-8555-555555555555';
     const final = vi.fn((id: string, onClose: () => void) => (
         <button onClick={onClose}>{id}</button>

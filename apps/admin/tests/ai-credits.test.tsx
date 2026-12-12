@@ -143,9 +143,9 @@ describe('AI credits panel', () => {
             );
 
             await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
-            const request = fetchMock.mock.calls[1]?.[1] as RequestInit;
+            const request = fetchMock.mock.calls[1]?.[0] as Request;
             expect(request.method).toBe('POST');
-            expect(JSON.parse(String(request.body))).toEqual({
+            expect(await request.json()).toEqual({
                 amountCredits: -amountCredits,
                 expectedVersion: 3,
                 expiresAt: null,

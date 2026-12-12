@@ -83,22 +83,29 @@ describe('texts owner library queries', () => {
             .mockResolvedValueOnce(json({ data: [], nextCursor: null }))
             .mockResolvedValueOnce(json({ data: [folder], nextCursor: null }));
 
-        const signal = new AbortController().signal;
+        const controller = new AbortController();
+        const { signal } = controller;
         await expect(loadLibraryFolders(request, signal)).resolves.toEqual([
             folder,
         ]);
 
-        expect(vi.mocked(fetch).mock.calls.map(([url]) => String(url))).toEqual(
-            [
-                '/api/text-folders?limit=100&lifecycle=active',
-                `/api/text-folders?cursor=${cursor}&limit=100&lifecycle=active`,
-                '/api/text-folders?limit=100&lifecycle=archived',
-            ],
-        );
+        expect(
+            vi.mocked(fetch).mock.calls.map(([input]) => {
+                const url = new URL((input as Request).url);
 
-        for (const [, options] of vi.mocked(fetch).mock.calls) {
-            expect(options?.signal).toBe(signal);
-            expect(new Headers(options?.headers).get('authorization')).toBe(
+                return url.pathname + url.search;
+            }),
+        ).toEqual([
+            '/api/text-folders?limit=100&lifecycle=active',
+            `/api/text-folders?cursor=${cursor}&limit=100&lifecycle=active`,
+            '/api/text-folders?limit=100&lifecycle=archived',
+        ]);
+
+        controller.abort();
+        for (const [input] of vi.mocked(fetch).mock.calls) {
+            const request = input as Request;
+            expect(request.signal.aborted).toBe(true);
+            expect(request.headers.get('authorization')).toBe(
                 'Bearer test-token',
             );
         }
@@ -106,8 +113,9 @@ describe('texts owner library queries', () => {
 
     it('restores a folder using its current version and refreshes library state', async () => {
         let restored = false;
-        vi.mocked(fetch).mockImplementation(async (url, options) => {
-            if (options?.method === 'POST') {
+        vi.mocked(fetch).mockImplementation(async (input) => {
+            const request = input as Request;
+            if (request.method === 'POST') {
                 restored = true;
 
                 return json({
@@ -115,7 +123,7 @@ describe('texts owner library queries', () => {
                 });
             }
 
-            const active = String(url).includes('lifecycle=active');
+            const active = request.url.includes('lifecycle=active');
 
             return json({
                 data:
@@ -141,10 +149,13 @@ describe('texts owner library queries', () => {
         await act(() => result.current.restore.mutateAsync(folder));
         const mutation = vi
             .mocked(fetch)
-            .mock.calls.find(([, options]) => options?.method === 'POST');
+            .mock.calls.map(([input]) => input as Request)
+            .find((request) => request.method === 'POST');
 
-        expect(mutation?.[0]).toBe(`/api/text-folders/${folderId}/restore`);
-        expect(JSON.parse(String(mutation?.[1]?.body))).toEqual({
+        expect(new URL(mutation!.url).pathname).toBe(
+            `/api/text-folders/${folderId}/restore`,
+        );
+        expect(await mutation!.json()).toEqual({
             expectedVersion: 7,
         });
 
@@ -154,14 +165,15 @@ describe('texts owner library queries', () => {
     });
 
     it('loads additional text pages and preserves the document version on restore', async () => {
-        vi.mocked(fetch).mockImplementation(async (url, options) => {
-            if (options?.method === 'POST') {
+        vi.mocked(fetch).mockImplementation(async (input) => {
+            const request = input as Request;
+            if (request.method === 'POST') {
                 return json({
                     text: { ...document, lifecycle: 'active', version: 5 },
                 });
             }
 
-            const next = String(url).includes('cursor=');
+            const next = request.url.includes('cursor=');
 
             return json({
                 data: next ? [] : [document],
@@ -186,10 +198,13 @@ describe('texts owner library queries', () => {
         await act(() => result.current.restore.mutateAsync(document));
         const mutation = vi
             .mocked(fetch)
-            .mock.calls.find(([, options]) => options?.method === 'POST');
+            .mock.calls.map(([input]) => input as Request)
+            .find((request) => request.method === 'POST');
 
-        expect(mutation?.[0]).toBe(`/api/texts/${textId}/restore`);
-        expect(JSON.parse(String(mutation?.[1]?.body))).toEqual({
+        expect(new URL(mutation!.url).pathname).toBe(
+            `/api/texts/${textId}/restore`,
+        );
+        expect(await mutation!.json()).toEqual({
             expectedVersion: 4,
         });
 

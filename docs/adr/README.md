@@ -96,6 +96,7 @@ Preserve accepted decision text. Fix typos, formatting, links and relationship m
 | [ADR-0068](./0068-vocabulary-credit-balance.md) | Balance-funded standalone vocabulary generation | Accepted |
 | [ADR-0069](./0069-generated-block-operations.md) | Versioned generated blocks as Knowledge chat references | Accepted |
 | [ADR-0070](./0070-partial-vocabulary-recovery.md) | Recover individual vocabulary translations and insert a validated prefix | Accepted |
+| [ADR-0071](./0071-typespec-api-clients.md) | TypeSpec and audience-specific API clients | Proposed |
 
 Add each new ADR here. Scan this index and search the directory for relevant
 keywords instead of reading every record by default.

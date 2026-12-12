@@ -1,3 +1,4 @@
+import { apiRoute } from '@languon/api-client-web';
 import type { z } from 'zod';
 import { BrowserApiError } from '@languon/browser-auth';
 import * as c from '@languon/contracts';
@@ -22,25 +23,21 @@ const jsonRequest = createWebJsonClient<ErrorDetail>(
 
 function request<T>(
     token: string,
-    noteId: string,
-    suffix: string,
+    route: {
+        path: string;
+        method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+    },
     schema: { parse(value: unknown): T },
     body?: unknown,
     access?: c.WorkbookLearningShareAccess,
     signal?: AbortSignal,
-    workbook = false,
 ): Promise<T> {
-    const id = c.KnowledgeNoteIdParamsSchema.parse({ noteId }).noteId;
     const grant = access
         ? c.WorkbookLearningShareAccessSchema.parse(access)
         : undefined;
 
-    const path = workbook
-        ? `/knowledge/workbooks/${id}/progress`
-        : `/knowledge/${id}/learning${suffix}`;
-
-    return jsonRequest(path, {
-        method: body === undefined ? 'GET' : 'POST',
+    return jsonRequest(route.path, {
+        method: route.method,
         accessToken: token,
         body,
         signal: signal ?? apiDeadline(),
@@ -58,13 +55,15 @@ export const learningApi = {
     ) =>
         request(
             token,
-            workbookId,
-            '',
+            apiRoute('getWorkbookProgress', {
+                workbookId: c.KnowledgeNoteIdParamsSchema.parse({
+                    noteId: workbookId,
+                }).noteId,
+            }),
             c.WorkbookProgressSchema,
             undefined,
             access,
             signal,
-            true,
         ),
     state: (
         token: string,
@@ -74,8 +73,10 @@ export const learningApi = {
     ) =>
         request(
             token,
-            noteId,
-            '',
+            apiRoute('getKnowledgeLearning', {
+                noteId: c.KnowledgeNoteIdParamsSchema.parse({ noteId: noteId })
+                    .noteId,
+            }),
             c.WorkbookLearningStateSchema,
             undefined,
             access,
@@ -89,8 +90,10 @@ export const learningApi = {
     ) =>
         request(
             token,
-            noteId,
-            '/attempts',
+            apiRoute('submitKnowledgeLearningAttempt', {
+                noteId: c.KnowledgeNoteIdParamsSchema.parse({ noteId: noteId })
+                    .noteId,
+            }),
             c.WorkbookAttemptResponseSchema,
             c.SubmitWorkbookAttemptRequestSchema.parse(input),
             access,
@@ -103,8 +106,10 @@ export const learningApi = {
     ) =>
         request(
             token,
-            noteId,
-            '/reset',
+            apiRoute('resetKnowledgeLearning', {
+                noteId: c.KnowledgeNoteIdParamsSchema.parse({ noteId: noteId })
+                    .noteId,
+            }),
             c.ResetWorkbookExercisesResponseSchema,
             c.ResetWorkbookExercisesRequestSchema.parse(input),
             access,
@@ -117,8 +122,10 @@ export const learningApi = {
     ) =>
         request(
             token,
-            noteId,
-            '/events',
+            apiRoute('recordKnowledgeLearningEvent', {
+                noteId: c.KnowledgeNoteIdParamsSchema.parse({ noteId: noteId })
+                    .noteId,
+            }),
             c.WorkbookLearningEventResponseSchema,
             c.RecordWorkbookLearningEventRequestSchema.parse(input),
             access,
@@ -133,8 +140,10 @@ export const learningApi = {
     ) =>
         request(
             token,
-            noteId,
-            '/evaluations',
+            apiRoute('enqueueKnowledgeExerciseEvaluation', {
+                noteId: c.KnowledgeNoteIdParamsSchema.parse({ noteId: noteId })
+                    .noteId,
+            }),
             c.KnowledgeExerciseEvaluationResponseSchema,
             {
                 ...c.RequestKnowledgeExerciseEvaluationSchema.parse(input),
@@ -152,8 +161,13 @@ export const learningApi = {
     ) =>
         request(
             token,
-            noteId,
-            `/evaluations/${c.RequestKnowledgeExerciseEvaluationSchema.shape.operationId.parse(operationId)}`,
+            apiRoute('getKnowledgeExerciseEvaluation', {
+                noteId: c.KnowledgeNoteIdParamsSchema.parse({ noteId: noteId })
+                    .noteId,
+                jobId: c.RequestKnowledgeExerciseEvaluationSchema.shape.operationId.parse(
+                    operationId,
+                ),
+            }),
             c.KnowledgeExerciseEvaluationResponseSchema,
             undefined,
             access,
@@ -167,8 +181,13 @@ export const learningApi = {
     ) =>
         request(
             token,
-            noteId,
-            `/evaluations/${c.RequestKnowledgeExerciseEvaluationSchema.shape.operationId.parse(operationId)}/cancel`,
+            apiRoute('cancelKnowledgeExerciseEvaluation', {
+                noteId: c.KnowledgeNoteIdParamsSchema.parse({ noteId: noteId })
+                    .noteId,
+                jobId: c.RequestKnowledgeExerciseEvaluationSchema.shape.operationId.parse(
+                    operationId,
+                ),
+            }),
             c.KnowledgeExerciseEvaluationResponseSchema,
             {},
             access,
@@ -181,8 +200,10 @@ export const learningApi = {
     ) =>
         request(
             token,
-            noteId,
-            '/completion',
+            apiRoute('completeKnowledgeLearning', {
+                noteId: c.KnowledgeNoteIdParamsSchema.parse({ noteId: noteId })
+                    .noteId,
+            }),
             c.WorkbookNoteCompletionResponseSchema,
             c.SetWorkbookNoteCompletionRequestSchema.parse(input),
             access,

@@ -1,3 +1,4 @@
+import { apiRoute } from '@languon/api-client-web';
 import { shareKeyHeaders } from '@/fsd/shared/api/transport';
 import { webApiTransport } from '@/fsd/shared/api/transport';
 import {
@@ -23,6 +24,7 @@ import {
 import type { RequestWithSession } from '@/fsd/entities/dictionary';
 import { ApiError } from '../lib/api-error';
 import type { LearningApi, TrainingTarget } from '../types';
+import { withApiQuery as withQuery } from '@/fsd/shared/api/transport';
 
 interface Options {
     target: TrainingTarget;
@@ -38,17 +40,10 @@ interface Schema<T> {
 export function createLearningApi(options: Options): LearningApi {
     const { target, signedIn, requestWithSession } = options;
     const requestApiResponse = webApiTransport(options.baseUrl);
-    let prefix: string;
-    if (target.kind === 'owner') {
-        prefix = `/learning/dictionaries/${encodeURIComponent(target.dictionaryId)}`;
-    } else {
-        prefix = `/learning/shared-dictionaries/${encodeURIComponent(target.shareId)}`;
-    }
 
     async function request<T>(
-        path: string,
+        route: { path: string; method: string },
         schema: Schema<T>,
-        method = 'GET',
         body?: unknown,
         publicRequest = false,
     ): Promise<T> {
@@ -77,8 +72,8 @@ export function createLearningApi(options: Options): LearningApi {
             const controller = new AbortController();
             const timeout = setTimeout(() => controller.abort(), 30_000);
             try {
-                const response = await requestApiResponse(path, {
-                    method,
+                const response = await requestApiResponse(route.path, {
+                    method: route.method,
                     signal: controller.signal,
                     headers: {
                         Accept: 'application/json',
@@ -154,36 +149,56 @@ export function createLearningApi(options: Options): LearningApi {
     return {
         capabilities: () =>
             request(
-                '/learning/capabilities',
+                apiRoute('getLearningCapabilities'),
                 LearningCapabilitiesResponseSchema,
-                'GET',
                 undefined,
                 true,
             ),
         getPreferences: () =>
             request(
-                `${prefix}/flashcards/preferences`,
+                target.kind === 'owner'
+                    ? apiRoute('getOwnerFlashcardPreferences', {
+                          dictionaryId: target.dictionaryId,
+                      })
+                    : apiRoute('getSharedFlashcardPreferences', {
+                          shareId: target.shareId,
+                      }),
                 FlashcardPreferencesSchema,
             ),
         putPreferences: (input) =>
             request(
-                `${prefix}/flashcards/preferences`,
+                target.kind === 'owner'
+                    ? apiRoute('saveOwnerFlashcardPreferences', {
+                          dictionaryId: target.dictionaryId,
+                      })
+                    : apiRoute('saveSharedFlashcardPreferences', {
+                          shareId: target.shareId,
+                      }),
                 FlashcardPreferencesSchema,
-                'PUT',
                 FlashcardPreferencesPutRequestSchema.parse(input),
             ),
         prepare: (input) =>
             request(
-                `${prefix}/flashcards/prepare`,
+                target.kind === 'owner'
+                    ? apiRoute('prepareOwnerFlashcards', {
+                          dictionaryId: target.dictionaryId,
+                      })
+                    : apiRoute('prepareSharedFlashcards', {
+                          shareId: target.shareId,
+                      }),
                 FlashcardPrepareResponseSchema,
-                'POST',
                 FlashcardPrepareRequestSchema.parse(input),
             ),
         getItems: (input) =>
             request(
-                `${prefix}/flashcards/items`,
+                target.kind === 'owner'
+                    ? apiRoute('getOwnerFlashcardItems', {
+                          dictionaryId: target.dictionaryId,
+                      })
+                    : apiRoute('getSharedFlashcardItems', {
+                          shareId: target.shareId,
+                      }),
                 FlashcardItemsResponseSchema,
-                'POST',
                 FlashcardItemsRequestSchema.parse(input),
             ),
         listEntries: (input) => {
@@ -201,20 +216,40 @@ export function createLearningApi(options: Options): LearningApi {
             }
 
             return request(
-                `${prefix}/entries?${parameters}`,
+                withQuery(
+                    target.kind === 'owner'
+                        ? apiRoute('listOwnerLearningEntries', {
+                              dictionaryId: target.dictionaryId,
+                          })
+                        : apiRoute('listSharedLearningEntries', {
+                              shareId: target.shareId,
+                          }),
+                    `?${parameters}`,
+                ),
                 LearningEntriesResponseSchema,
             );
         },
         getProgress: () =>
             request(
-                `${prefix}/flashcards/progress`,
+                target.kind === 'owner'
+                    ? apiRoute('getOwnerFlashcardProgress', {
+                          dictionaryId: target.dictionaryId,
+                      })
+                    : apiRoute('getSharedFlashcardProgress', {
+                          shareId: target.shareId,
+                      }),
                 FlashcardProgressResponseSchema,
             ),
         rate: (input) =>
             request(
-                `${prefix}/flashcards/attempts`,
+                target.kind === 'owner'
+                    ? apiRoute('submitOwnerFlashcardAttempt', {
+                          dictionaryId: target.dictionaryId,
+                      })
+                    : apiRoute('submitSharedFlashcardAttempt', {
+                          shareId: target.shareId,
+                      }),
                 FlashcardAttemptResponseSchema,
-                'POST',
                 FlashcardAttemptRequestSchema.parse(input),
             ),
         undo: (attemptId, operationId) => {
@@ -225,9 +260,16 @@ export function createLearningApi(options: Options): LearningApi {
             }
 
             return request(
-                `${prefix}/flashcards/attempts/${encodeURIComponent(attemptId)}/undo`,
+                target.kind === 'owner'
+                    ? apiRoute('undoOwnerFlashcardAttempt', {
+                          dictionaryId: target.dictionaryId,
+                          attemptId: attemptId,
+                      })
+                    : apiRoute('undoSharedFlashcardAttempt', {
+                          shareId: target.shareId,
+                          attemptId: attemptId,
+                      }),
                 FlashcardUndoResponseSchema,
-                'POST',
                 FlashcardUndoRequestSchema.parse({ operationId }),
             );
         },
