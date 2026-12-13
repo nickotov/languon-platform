@@ -54,6 +54,8 @@ The work records own current verification and remaining actions. The sections be
 
 [Workflow follow-up](../.agent/improvements/audit-workflow-follow-up.md) · [Conversation follow-up](../.agent/improvements/conversation-maintainability.md)
 
+On 2026-12-13, sharing repeated planner schema definitions resolved the four baseline conversation failures after recalibrating one synthetic price. All 657 conversation tests passed without skips on disposable infrastructure. The [conversation record](../.agent/improvements/conversation-maintainability.md#follow-up-on-2026-12-13) includes the before-and-after sizes and rerun instructions. Local AI readiness and live behavior remain unverified.
+
 ## Security and operational follow-up
 
 ### S1 · High · Confirm closure of the provider credential incident

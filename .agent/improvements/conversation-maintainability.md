@@ -1,6 +1,6 @@
 # Improvement — Conversation lifecycle and admission maintainability
 
-Status: Blocked — pre-existing conversation critical flow failures
+Status: Complete
 
 Created: 2026-12-12
 
@@ -37,4 +37,16 @@ The full conversation gate passed 653 cases and failed four on the final behavio
 | Applied 50-entry draft followed by a 10-entry request | Context exceeds the admitted input allowance            |
 | Observational-memory preparation before source read   | Fixture observations exceed the reflection threshold    |
 
-The clean comparison establishes that the patch did not introduce these four failures. The critical gate remains open. Determine whether each case reflects a stale fixture or an application regression before changing a budget, context limit or assertion.
+The clean comparison establishes that the patch did not introduce these four failures. This baseline prompted the admission investigation below.
+
+### Follow-up on 2026-12-13
+
+Reproduce the four production cases on 1659f29f with the critical runner's disposable PostgreSQL and Redis. Compare projected bytes with the pinned SDK via tutor-planner-budget, preserve the existing admission and consent checks, then rerun the full ai-conversation flow, backend typecheck and scoped lint. Baseline knowledge-actions doctor unavailable.
+
+The inline draft-7 planner schema repeated the learning brief, explanation overrides and operation sources. The pinned SDK sends that schema inside the prompt, so the duplication reduced both output headroom and the space available for memory. Naming the three shared schemas lets Zod emit local references. The ordinary schema fell from 16,519 to 9,341 serialized characters and the full schema from 22,865 to 13,638. Independent review resolved all 22 reference occurrences across the three planner variants.
+
+The 50+10 case now requires 63,265 of the 64,000 input allowance. The missing-diagnostics update and memory scenarios pass unchanged. The smaller mixed lesson request fit at the previous synthetic price, so the expensive-planner fixture now charges USD 9 per million input tokens instead of 8.30 to exercise reduced output and consent again. Production prices, limits, validation and assertions are unchanged.
+
+All four cases and the multi-update control passed on disposable infrastructure. The 99 focused tests, including the pinned SDK byte comparison, scoped lint and 16 architecture tests passed. The final knowledge-actions doctor and read-only smoke preflight failed. No live provider request was sent.
+
+Backend typecheck passed. The full `pnpm test:e2e:critical -- --flow ai-conversation` run passed 657 tests in 31 files with no skips on `1659f29f` plus this follow-up. Local evidence is in `test-results/critical-flows/c35b00e0-5e6e-457d-be7d-37b799a61fc7/ai-conversation.json`. To verify future planner changes, rerun the same command and the focused `tutor-planner-budget` suite. Reverting the schema optimization also requires restoring the original synthetic price.

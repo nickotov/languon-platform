@@ -348,7 +348,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                     createdAt: now,
                     data: {
                         ...price!.data,
-                        inputUsdPerMillionTokens: '8.3',
+                        inputUsdPerMillionTokens: '9',
                         outputUsdPerMillionTokens: '3.5',
                         effectiveAt: now.toISOString(),
                     },

@@ -18,9 +18,15 @@ export const ExplanationLanguageOverrideSchema = z
 const explanationLanguageOverrides = z
     .array(ExplanationLanguageOverrideSchema)
     .max(8)
+    .meta({ id: 'TutorLanguageOverrides' })
     .optional();
+// Share the brief definition across clarification, generation and revision
+// in the inline draft-7 schema sent to the planner.
+const plannerBrief = LearningContentBriefSchema.meta({
+    id: 'TutorPlannerBrief',
+});
 const generation = {
-    brief: LearningContentBriefSchema,
+    brief: plannerBrief,
     continuesPending: z.boolean().optional(),
     changesReplyLanguage: z.boolean().optional(),
     explanationLanguageOverrides,
@@ -33,14 +39,16 @@ const generation = {
 };
 
 const operationId = z.string().regex(/^[A-Za-z0-9_-]{1,80}$/u);
-const operationSource = z.discriminatedUnion('kind', [
-    z.strictObject({ kind: z.literal('draft'), blockId: z.uuid() }),
-    z.strictObject({
-        kind: z.literal('proposal'),
-        proposalId: z.uuid(),
-        blockId: z.uuid(),
-    }),
-]);
+const operationSource = z
+    .discriminatedUnion('kind', [
+        z.strictObject({ kind: z.literal('draft'), blockId: z.uuid() }),
+        z.strictObject({
+            kind: z.literal('proposal'),
+            proposalId: z.uuid(),
+            blockId: z.uuid(),
+        }),
+    ])
+    .meta({ id: 'TutorOperationSource' });
 const operation = {
     id: operationId,
     instruction: responseText,
@@ -138,7 +146,7 @@ export const OrdinaryTutorRequestSchema = z.discriminatedUnion('kind', [
             changesReplyLanguage: z.boolean().optional(),
             explanationLanguageOverrides,
             question: responseText,
-            brief: LearningContentBriefSchema,
+            brief: plannerBrief,
         })
         .strict(),
     z
