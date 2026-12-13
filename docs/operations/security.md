@@ -82,6 +82,10 @@ Docker process arguments.
    and SSH are closed as designed. Do not use production credentials in the
    test.
 
+## Dependency advisories
+
+The release owner is responsible for monitoring dependency advisories for the production lockfile and deployment images. Before release, confirm coverage through the repository's advisory service or review the resolved dependencies with an approved advisory checker. Record affected versions, reachable usage, remediation owner and due date in the release evidence. Give any temporary exception an expiry and a follow-up owner. Verify advisory service coverage before adding another scanner.
+
 ## Rotation
 
 Rotate one dependency at a time with overlap:

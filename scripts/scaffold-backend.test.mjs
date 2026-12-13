@@ -68,7 +68,7 @@ test('rejects traversal and existing symlinks before writing outside the module'
     assert.deepEqual(await readdir(outside), []);
 });
 
-// @user-flow-revision application-audit-remediation sha256:2abb83bff2046e87
+// @user-flow-revision application-audit-remediation sha256:c1a0c121f5c2ae6b
 // @user-flow application-audit-remediation/scaffold-backend-module
 test('a developer scaffolds a module and a second use case through the CLI', async (t) => {
     const root = await mkdtemp(join(tmpdir(), 'languon-backend-scaffold-cli-'));

@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 
-// @user-flow-revision application-audit-remediation sha256:2abb83bff2046e87
+// @user-flow-revision application-audit-remediation sha256:c1a0c121f5c2ae6b
 // @user-flow application-audit-remediation/scaffold-web-slice-and-component
 test('a developer scaffolds a slice and component and keeps edits on repeated commands', (t) => {
     const root = mkdtempSync(join(tmpdir(), 'languon-web-scaffold-'));

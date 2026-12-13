@@ -141,6 +141,8 @@ than being reformatted to satisfy a maintained-code gate.
 
 ## Author and reviewer checks
 
+For a substantial change, identify the decision or responsibility the patch makes easier to change. Reuse an existing owner, remove obsolete paths within scope, and explain what complexity any new abstraction removes.
+
 - Can the reader follow the main operation without decoding SDK/configuration
   details? Are non-obvious decisions named and their reasons available locally?
 - Does each extraction reduce what the caller must understand while keeping

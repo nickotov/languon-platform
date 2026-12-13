@@ -123,6 +123,8 @@ exfiltration evidence was found.
 
 ## Remaining work and operational limitation
 
+Outstanding operator action: Project owner to confirm revocation or rotation of the affected provider credential and verify dependent consumers.
+
 The final fresh worker doctor passes. `knowledge-actions` is ready; conversation
 readiness is false only because its flow fingerprint changed. Smoke preflight
 stopped without a paid call. No Admin MCP listener on port 3002 or MCP token was

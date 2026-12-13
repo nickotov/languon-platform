@@ -19,6 +19,7 @@ e2e_tests:
 e2e_scenarios:
     - scaffold-web-slice-and-component
     - create-verify-and-close-record
+    - discover-branch-and-operator-action
     - scaffold-backend-module
 ---
 
@@ -35,7 +36,7 @@ Use Node.js 24 and the project's pnpm from the repository root. Use a disposable
 ## CLI verification
 
 1. Run `pnpm record:new -- improvement example-delivery "Example delivery"`. The output names the new file under `.agent/improvements`.
-2. Run `pnpm records:active` and find the record by path. The list also shows active features and their recorded statuses.
+2. Run `pnpm records:active` and find the record by path. The list also shows active features and their recorded statuses. On a matching feature branch, it shows the owning record separately, even after completion. For active features, it shows any outstanding operator actions recorded in the execution plan.
 3. Complete the acceptance and results sections. Include the acceptance ID next to the check and observed result. Set the status to Complete and run `pnpm records:check`. A valid record passes and drops out of the active list.
 
 ### Scaffold a backend module
@@ -57,6 +58,8 @@ Use Node.js 24 and the project's pnpm from the repository root. Use a disposable
 `create-verify-and-close-record` creates a real improvement from the current template in a disposable repository. The CLI refuses a duplicate, lists the active work, rejects completion without evidence and accepts a completed record with a result for its acceptance ID.
 
 `scaffold-backend-module` invokes the backend CLI in a disposable workspace, adds two operations and verifies that a duplicate preserves the original composition file.
+
+`discover-branch-and-operator-action` verifies that the CLI reports a completed branch record and an open operator action, with no branch record on unrelated or detached branches.
 
 ## Expected failure and edge cases
 

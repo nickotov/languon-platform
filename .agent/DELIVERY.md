@@ -4,7 +4,7 @@
 
 ## Small-fix fast path
 
-Use a record-free handoff only for a single-surface typo, copy correction or local configuration alignment with an established value. The expected result must be unambiguous, the patch independently reversible, and targeted checks sufficient. If the change alters commands, user steps, recovery, shared runtime behavior, persisted data, security, billing or infrastructure, use the applicable recorded workflow. Preserve an existing active record when one already governs the change.
+Use a record-free handoff only for a single-surface typo, copy correction, local configuration alignment or localized behavioral correction with a deterministic regression check. The expected result must be unambiguous, the patch independently reversible, and targeted checks sufficient. If the change alters commands, user steps, recovery, shared runtime behavior, persisted data, security, billing or infrastructure, use the applicable recorded workflow. Preserve an existing active record when one already governs the change.
 
 1. Identify the affected source, visible outcome and smallest check that would catch this defect.
 2. Implement and run that check. For a visible label, observe it in the running app or a rendered story of the real component. Record-free work still follows the rendered evidence gate below.

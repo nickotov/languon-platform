@@ -85,6 +85,10 @@ No script or automatic paid model runner is provided. Running fresh sessions
 uses the normal agent budget; obtain any required execution/cost authorization
 before extending the pilot beyond the approved work.
 
+## Audit follow-up pilot
+
+Compare the small-fix rule at `79c15c8c` with the revised rule in the workflow follow-up. Include a local behavioral correction with a deterministic regression and a shared or security-sensitive case. Look for fewer records and less setup on the local correction and preservation of the applicable evidence on both tasks. Use the same elapsed-time and repair-cost measures below. The CLI journey tests validate tooling behavior separately. The pilot has no comparative agent results yet.
+
 ## Then measure actual delivery
 
 For end-to-end evidence, select historical tasks from pre-fix commits: a

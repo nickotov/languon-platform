@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { lstat, readFile, readdir, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -240,8 +241,52 @@ async function main() {
     );
 
     if (command === 'active') {
+        const branch = spawnSync('git', ['branch', '--show-current'], {
+            cwd: root,
+            encoding: 'utf8',
+        }).stdout?.trim();
+        const featureSlug = branch?.match(/^feature\/([a-z0-9-]+)$/u)?.[1];
+        const branchRecord =
+            featureSlug &&
+            records.find(
+                ({ path }) =>
+                    dirname(path).replace(/^\.agent\/features\/\d+-/u, '') ===
+                    featureSlug,
+            );
+
+        if (branchRecord) {
+            console.log(
+                'Current branch record (' +
+                    branchRecord.status +
+                    ')\t' +
+                    branchRecord.path,
+            );
+        }
+
         for (const { status, path } of activeRecords(records, baseline)) {
             console.log(status + '\t' + path);
+            if (!path.endsWith('/FEATURE.md')) {
+                continue;
+            }
+
+            const planPath = join(dirname(path), 'EXEC_PLAN.md');
+            const plan = await readFile(join(root, planPath), 'utf8').catch(
+                (error) => {
+                    if (error.code === 'ENOENT') {
+                        return '';
+                    }
+
+                    throw error;
+                },
+            );
+
+            for (const [, action] of withoutFences(plan).matchAll(
+                /^Outstanding operator action: ([^\r\n]+)$/gm,
+            )) {
+                console.log(
+                    'Outstanding operator action: ' + action + '\t' + planPath,
+                );
+            }
         }
 
         return;
