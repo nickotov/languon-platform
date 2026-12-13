@@ -12,9 +12,10 @@ import { randomUUID } from 'node:crypto';
 import type { Context } from 'hono';
 import { z } from '@hono/zod-openapi';
 import { bodyLimit } from 'hono/body-limit';
-import { streamSSE } from 'hono/streaming';
+import { streamSSE, type SSEStreamingApi } from 'hono/streaming';
 import {
     ChatPreferencesSchema,
+    type ConversationTurn,
     ConversationSourceSchema,
     CreateConversationRequestSchema,
     UpdateConversationRequestSchema,
@@ -553,7 +554,7 @@ export function createConversationRoutes({
                 // one-second access revalidation bound.
                 const queuedPollMs =
                     750 + (Number.parseInt(conversationId.slice(-8), 16) % 251);
-                let after = Math.max(
+                const after = Math.max(
                     c.req.valid('query').after,
                     c.req.valid('header')['last-event-id'] ?? 0,
                 );
@@ -572,159 +573,20 @@ export function createConversationRoutes({
                         )
                         .map((turn) => [turn.id, turn.status]),
                 );
-                const response = streamSSE(c, async (stream) => {
-                    stream.onAbort(releaseOnAbort);
-                    const expiry = setTimeout(
-                        () => stream.abort(),
-                        Math.max(0, deadline - Date.now()),
-                    );
-
-                    try {
-                        let lastZeroSnapshotData: string | undefined;
-                        let unchangedPolls = 0;
-                        while (!stream.aborted && Date.now() < deadline) {
-                            const currentActor = await revalidate(c);
-                            if (stream.aborted || Date.now() >= deadline) {
-                                break;
-                            }
-
-                            const previousCursor = after;
-                            const batch = await service.store.events(
-                                currentActor,
-                                conversationId,
-                                after,
-                            );
-
-                            if (stream.aborted || Date.now() >= deadline) {
-                                break;
-                            }
-
-                            let emitted = false;
-                            for (const event of batch) {
-                                if (stream.aborted || Date.now() >= deadline) {
-                                    break;
-                                }
-
-                                if (event.type === 'snapshot') {
-                                    activeTurns.clear();
-                                    for (const turn of event.data.turns) {
-                                        if (
-                                            turn.status === 'queued' ||
-                                            turn.status === 'running'
-                                        ) {
-                                            activeTurns.set(
-                                                turn.id,
-                                                turn.status,
-                                            );
-                                        }
-                                    }
-                                } else if (event.type === 'turn') {
-                                    if (
-                                        event.data.status === 'queued' ||
-                                        event.data.status === 'running'
-                                    ) {
-                                        activeTurns.set(
-                                            event.data.id,
-                                            event.data.status,
-                                        );
-                                    } else {
-                                        activeTurns.delete(event.data.id);
-                                    }
-                                }
-
-                                if (
-                                    event.type === 'snapshot' &&
-                                    event.id === 0
-                                ) {
-                                    const data = JSON.stringify(event.data);
-                                    if (lastZeroSnapshotData === data) {
-                                        continue;
-                                    }
-
-                                    lastZeroSnapshotData = data;
-                                } else {
-                                    lastZeroSnapshotData = undefined;
-                                }
-
-                                await stream.writeSSE({
-                                    id: String(event.id),
-                                    event: 'conversation',
-                                    data: JSON.stringify(event),
-                                });
-
-                                emitted = true;
-                                after = event.id;
-                            }
-
-                            if (stream.aborted || Date.now() >= deadline) {
-                                break;
-                            }
-
-                            if (!emitted) {
-                                await stream.writeSSE({
-                                    event: 'heartbeat',
-                                    data: '{}',
-                                });
-                            }
-
-                            // A full persisted page may have more replay waiting. Drain only
-                            // on cursor progress, and revalidate at the top of every page.
-                            if (batch.length >= 100 && after > previousCursor) {
-                                continue;
-                            }
-
-                            unchangedPolls = emitted ? 0 : unchangedPolls + 1;
-                            // Keep startup and running output responsive. A queued
-                            // chat with four unchanged polls uses a spread-out
-                            // cadence; every poll still revalidates current access.
-                            const fastPoll =
-                                [...activeTurns.values()].includes('running') ||
-                                (activeTurns.size > 0 && unchangedPolls < 4);
-
-                            await stream.sleep(
-                                fastPoll
-                                    ? 125
-                                    : activeTurns.size > 0
-                                      ? queuedPollMs
-                                      : 1000,
-                            );
-                        }
-                    } catch (failure) {
-                        let status: 401 | 403 | 404 | undefined;
-                        if (
-                            (failure instanceof ConversationError ||
-                                failure instanceof KnowledgeDomainError) &&
-                            failure.code.endsWith('not_found')
-                        ) {
-                            status = 404;
-                        } else if (failure instanceof Error) {
-                            const mapped = mapDictionaryHttpError(failure);
-                            if (
-                                mapped.status === 401 ||
-                                mapped.status === 403
-                            ) {
-                                status = mapped.status;
-                            }
-                        }
-
-                        // An ordinary EOF lets the client reconnect after transient failures;
-                        // only a terminal access error invalidates the visible conversation.
-                        if (!stream.aborted && status) {
-                            try {
-                                await stream.writeSSE({
-                                    event: 'unavailable',
-                                    data: JSON.stringify({ status }),
-                                });
-                            } catch {
-                                /* A disconnected subscriber needs no further frames. */
-                            }
-                        }
-                        // Handle inside the callback: Hono's onError path emits raw error text.
-                    } finally {
-                        clearTimeout(expiry);
-                        await release();
-                    }
-                });
+                const response = streamSSE(c, (stream) =>
+                    writeConversationEvents({
+                        stream,
+                        store: service.store,
+                        revalidate: () => revalidate(c),
+                        conversationId,
+                        after,
+                        activeTurns,
+                        queuedPollMs,
+                        deadline,
+                        release,
+                        releaseOnAbort,
+                    }),
+                );
 
                 // streamSSE sets its own cache header. Prevent intermediaries (including
                 // Next compression) from buffering small private event batches.
@@ -750,4 +612,166 @@ export function createConversationRoutes({
     registerConversationDictionarySnippetRoutes(app, service.store, access);
 
     return app;
+}
+
+async function writeConversationEvents({
+    stream,
+    store,
+    revalidate,
+    conversationId,
+    after,
+    activeTurns,
+    queuedPollMs,
+    deadline,
+    release,
+    releaseOnAbort,
+}: {
+    stream: SSEStreamingApi;
+    store: Pick<ConversationService['store'], 'events'>;
+    revalidate: () => Promise<
+        Parameters<ConversationService['store']['events']>[0]
+    >;
+    conversationId: string;
+    after: number;
+    activeTurns: Map<string, ConversationTurn['status']>;
+    queuedPollMs: number;
+    deadline: number;
+    release: () => Promise<void>;
+    releaseOnAbort: () => void;
+}) {
+    stream.onAbort(releaseOnAbort);
+    const expiry = setTimeout(
+        () => stream.abort(),
+        Math.max(0, deadline - Date.now()),
+    );
+
+    try {
+        let lastZeroSnapshotData: string | undefined;
+        let unchangedPolls = 0;
+        while (!stream.aborted && Date.now() < deadline) {
+            const currentActor = await revalidate();
+            if (stream.aborted || Date.now() >= deadline) {
+                break;
+            }
+
+            const previousCursor = after;
+            const batch = await store.events(
+                currentActor,
+                conversationId,
+                after,
+            );
+
+            if (stream.aborted || Date.now() >= deadline) {
+                break;
+            }
+
+            let emitted = false;
+            for (const event of batch) {
+                if (stream.aborted || Date.now() >= deadline) {
+                    break;
+                }
+
+                if (event.type === 'snapshot') {
+                    activeTurns.clear();
+                    for (const turn of event.data.turns) {
+                        if (
+                            turn.status === 'queued' ||
+                            turn.status === 'running'
+                        ) {
+                            activeTurns.set(turn.id, turn.status);
+                        }
+                    }
+                } else if (event.type === 'turn') {
+                    if (
+                        event.data.status === 'queued' ||
+                        event.data.status === 'running'
+                    ) {
+                        activeTurns.set(event.data.id, event.data.status);
+                    } else {
+                        activeTurns.delete(event.data.id);
+                    }
+                }
+
+                if (event.type === 'snapshot' && event.id === 0) {
+                    const data = JSON.stringify(event.data);
+                    if (lastZeroSnapshotData === data) {
+                        continue;
+                    }
+
+                    lastZeroSnapshotData = data;
+                } else {
+                    lastZeroSnapshotData = undefined;
+                }
+
+                await stream.writeSSE({
+                    id: String(event.id),
+                    event: 'conversation',
+                    data: JSON.stringify(event),
+                });
+
+                emitted = true;
+                after = event.id;
+            }
+
+            if (stream.aborted || Date.now() >= deadline) {
+                break;
+            }
+
+            if (!emitted) {
+                await stream.writeSSE({
+                    event: 'heartbeat',
+                    data: '{}',
+                });
+            }
+
+            // A full persisted page may have more replay waiting. Drain only
+            // on cursor progress, and revalidate at the top of every page.
+            if (batch.length >= 100 && after > previousCursor) {
+                continue;
+            }
+
+            unchangedPolls = emitted ? 0 : unchangedPolls + 1;
+            // Keep startup and running output responsive. A queued
+            // chat with four unchanged polls uses a spread-out
+            // cadence; every poll still revalidates current access.
+            const fastPoll =
+                [...activeTurns.values()].includes('running') ||
+                (activeTurns.size > 0 && unchangedPolls < 4);
+
+            await stream.sleep(
+                fastPoll ? 125 : activeTurns.size > 0 ? queuedPollMs : 1000,
+            );
+        }
+    } catch (failure) {
+        let status: 401 | 403 | 404 | undefined;
+        if (
+            (failure instanceof ConversationError ||
+                failure instanceof KnowledgeDomainError) &&
+            failure.code.endsWith('not_found')
+        ) {
+            status = 404;
+        } else if (failure instanceof Error) {
+            const mapped = mapDictionaryHttpError(failure);
+            if (mapped.status === 401 || mapped.status === 403) {
+                status = mapped.status;
+            }
+        }
+
+        // An ordinary EOF lets the client reconnect after transient failures;
+        // only a terminal access error invalidates the visible conversation.
+        if (!stream.aborted && status) {
+            try {
+                await stream.writeSSE({
+                    event: 'unavailable',
+                    data: JSON.stringify({ status }),
+                });
+            } catch {
+                /* A disconnected subscriber needs no further frames. */
+            }
+        }
+        // Handle inside the callback: Hono's onError path emits raw error text.
+    } finally {
+        clearTimeout(expiry);
+        await release();
+    }
 }

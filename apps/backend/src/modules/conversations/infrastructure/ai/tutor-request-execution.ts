@@ -43,6 +43,7 @@ import { serializeLearningContentBrief } from '../../application/learning-conten
 import {
     frozenTutorTextSources,
     mergePendingLearningContentBrief,
+    resolveTutorProposalSource,
     groundLearningContentBrief,
 } from '../../application/tutor-request-sources';
 import {
@@ -846,45 +847,14 @@ export async function executeTutorRequest(
         resolution.brief,
         resolution.continuesPending ? state.pending : null,
     );
-    const requestedProposalIds = resolution.sourceProposalIds?.length
-        ? resolution.sourceProposalIds
-        : resolution.continuesPending
-          ? (state.pendingProposalIds ?? [])
-          : [];
-    const changedGlobalSource = Boolean(
-        resolution.continuesPending &&
-        resolution.sourceProposalIds?.length &&
-        JSON.stringify([...requestedProposalIds].sort()) !==
-            JSON.stringify([...(state.pendingProposalIds ?? [])].sort()),
-    );
-    const changedGlobalTasks = new Set(
-        changedGlobalSource
-            ? state.pending?.tasks
-                  .filter((task) => !task.source)
-                  .map((task) => task.id)
-            : [],
-    );
-    const pendingForMerge =
-        state.pending && changedGlobalSource
-            ? {
-                  tasks: state.pending.tasks.map((task) => {
-                      if (!changedGlobalTasks.has(task.id)) {
-                          return task;
-                      }
-
-                      const {
-                          sourceText: _previousText,
-                          words: _previousWords,
-                          ...requirements
-                      } = task;
-
-                      return requirements;
-                  }),
-              }
-            : state.pending;
-    const mergedBrief = resolution.continuesPending
-        ? mergePendingLearningContentBrief(pendingForMerge, extractedBrief)
-        : extractedBrief;
+    const { requestedProposalIds, changedGlobalTasks, mergedBrief } =
+        resolveTutorProposalSource({
+            requestedIds: resolution.sourceProposalIds,
+            continuesPending: resolution.continuesPending,
+            pendingIds: state.pendingProposalIds,
+            pending: state.pending,
+            extractedBrief,
+        });
     const countedBrief =
         resolution.kind === 'generate'
             ? honorExplicitVocabularyCount(mergedBrief, input.message.content)

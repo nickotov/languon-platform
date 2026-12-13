@@ -1,3 +1,8 @@
+import {
+    allocateConversationCredits,
+    conversationSpendingLimit,
+    speechShare,
+} from './conversation-spending';
 import type { TextAiProviderBudgetPolicy } from '../../text-ai';
 import { forecastLessonEnvelope } from './persistence/drizzle/generation-lesson-envelope';
 import type { prospectiveLessonCalls } from './ai/generation-admission-input';
@@ -65,14 +70,6 @@ function quoteBudgetIdentity(budget: TextAiProviderBudgetPolicy) {
         budget.nativeExecutionFacts;
 
     return { ...budget, nativeExecutionFacts: facts };
-}
-
-/** Keep half available for recording when possible, while funding every planned text unit. */
-function speechShare(total: bigint, requiredText: bigint): bigint {
-    const remaining = total - requiredText;
-    const half = total / 2n;
-
-    return remaining < half ? remaining : half;
 }
 
 export function conversationAdmission(availability: TextAiAvailabilityPolicy) {
@@ -352,24 +349,17 @@ export function conversationAdmission(availability: TextAiAvailabilityPolicy) {
             execution.budget.maxCostMicrosPerAttempt;
         const textCustomerPays = funding === 'customer' && !zeroCustomerTariff;
         const configuredBudgetMilli = budget ? parseCreditMilli(budget) : 0n;
-        const spendingBudgetMilli =
-            vocabularyWallet && textCustomerPays
-                ? account.availableCredits
-                : configuredBudgetMilli;
-        // An operator-funded planner has no customer allowance. Any new paid
-        // speech in that case needs its own explicit combined quote below.
         const recordingConsent =
             plannedRecording?.recordingConsent?.remainingCreditsMilli;
-        const remainingCredits =
-            recordingConsent !== undefined
-                ? BigInt(recordingConsent)
-                : prior && (automatic || textCustomerPays)
-                  ? BigInt(prior.maximumCreditsMilli)
-                  : spendingBudgetMilli;
-        const totalAuthorizedBudgetMilli =
-            spendingBudgetMilli < remainingCredits
-                ? spendingBudgetMilli
-                : remainingCredits;
+        const totalAuthorizedBudgetMilli = conversationSpendingLimit({
+            configuredBudgetMilli,
+            availableCredits: account.availableCredits,
+            vocabularyWallet: Boolean(vocabularyWallet),
+            textCustomerPays,
+            recordingConsent,
+            priorMaximum: prior?.maximumCreditsMilli,
+            automatic: Boolean(automatic),
+        });
 
         const speechPolicy = combined
             ? await capability.current('speech')
@@ -378,19 +368,14 @@ export function conversationAdmission(availability: TextAiAvailabilityPolicy) {
             !!speechPolicy &&
             speechPolicy.funding !== 'operator' &&
             account.policy.effectiveMode !== 'unlimited';
-        const availableCombined =
-            (textCustomerPays || speechCustomerPays) &&
-            account.availableCredits < totalAuthorizedBudgetMilli
-                ? account.availableCredits
-                : totalAuthorizedBudgetMilli;
-        const speechMaximumMilli = speechCustomerPays
-            ? textCustomerPays
-                ? speechShare(
-                      availableCombined,
-                      textForecast!.customerCreditsMilli,
-                  )
-                : availableCombined
-            : 0n;
+        const { availableCombined, speechMaximumMilli, authorizedBudgetMilli } =
+            allocateConversationCredits({
+                totalAuthorizedBudgetMilli,
+                availableCredits: account.availableCredits,
+                textCustomerPays,
+                speechCustomerPays,
+                textForecast,
+            });
 
         if (speechCustomerPays && speechMaximumMilli <= 0n) {
             throw new ConversationError(
@@ -398,11 +383,6 @@ export function conversationAdmission(availability: TextAiAvailabilityPolicy) {
                 'A positive speech allowance is required to prepare a new recording.',
             );
         }
-
-        const authorizedBudgetMilli =
-            combined && textCustomerPays
-                ? availableCombined - speechMaximumMilli
-                : totalAuthorizedBudgetMilli;
 
         let admittedMaxInputTokens = Math.min(
             execution.snapshot.perCallMaxInputTokens,

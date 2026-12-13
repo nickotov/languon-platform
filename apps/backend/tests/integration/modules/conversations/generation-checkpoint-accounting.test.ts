@@ -197,7 +197,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
             };
 
             expect(turn.execution.actionAccountingVersion).toBe(1);
-            const run = await store.startGeneration(
+            const run = await store.generationLifecycle.startGeneration(
                 turn,
                 {
                     schemaVersion: 1,
@@ -310,15 +310,18 @@ describe.runIf(isDatabaseIntegrationEnabled())(
         it('waits after a conclusive rate limit with measured zero service', async () => {
             const fixture = await preparedCheckpoint(true);
             await pinTestAuthority(fixture);
-            await store.recordGenerationAttempt(fixture.turn, {
-                taskId: 'reading',
-                unitOrdinal: 1,
-                schemaVersion: 'test-v1',
-                dependencyFingerprint: 'fixture',
-                validationId: fixture.validationId,
-                strategy: 'initial',
-                outcome: 'started',
-            });
+            await store.generationLifecycle.recordGenerationAttempt(
+                fixture.turn,
+                {
+                    taskId: 'reading',
+                    unitOrdinal: 1,
+                    schemaVersion: 'test-v1',
+                    dependencyFingerprint: 'fixture',
+                    validationId: fixture.validationId,
+                    strategy: 'initial',
+                    outcome: 'started',
+                },
+            );
 
             await store.finish(
                 fixture.turn,
@@ -357,8 +360,14 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                 outcome: 'started' as const,
             };
             const competing = await Promise.allSettled([
-                store.recordGenerationAttempt(fixture.turn, event),
-                store.recordGenerationAttempt(fixture.turn, event),
+                store.generationLifecycle.recordGenerationAttempt(
+                    fixture.turn,
+                    event,
+                ),
+                store.generationLifecycle.recordGenerationAttempt(
+                    fixture.turn,
+                    event,
+                ),
             ]);
 
             expect(
@@ -366,14 +375,17 @@ describe.runIf(isDatabaseIntegrationEnabled())(
             ).toHaveLength(1);
 
             await expect(
-                store.recordGenerationAttempt(fixture.turn, {
-                    ...event,
-                    outcome: 'rejected',
-                    diagnostic: { code: 'schema-invalid' },
-                }),
+                store.generationLifecycle.recordGenerationAttempt(
+                    fixture.turn,
+                    {
+                        ...event,
+                        outcome: 'rejected',
+                        diagnostic: { code: 'schema-invalid' },
+                    },
+                ),
             ).rejects.toThrow('settled rejected provider response');
 
-            await store.checkpointGeneration(
+            await store.generationLifecycle.checkpointGeneration(
                 fixture.turn,
                 [fixture.artifact],
                 fixture.validationId,
@@ -392,22 +404,25 @@ describe.runIf(isDatabaseIntegrationEnabled())(
 
         it('schedules pre-dispatch capacity recovery and fences its queued wake on Stop', async () => {
             const fixture = await preparedCheckpoint();
-            await store.checkpointGeneration(
+            await store.generationLifecycle.checkpointGeneration(
                 fixture.turn,
                 [fixture.artifact],
                 fixture.validationId,
             );
 
             await pinTestAuthority(fixture);
-            await store.recordGenerationAttempt(fixture.turn, {
-                taskId: 'summary',
-                unitOrdinal: 1,
-                schemaVersion: 'test-v1',
-                dependencyFingerprint: 'fixture',
-                validationId: randomUUID(),
-                strategy: 'initial',
-                outcome: 'started',
-            });
+            await store.generationLifecycle.recordGenerationAttempt(
+                fixture.turn,
+                {
+                    taskId: 'summary',
+                    unitOrdinal: 1,
+                    schemaVersion: 'test-v1',
+                    dependencyFingerprint: 'fixture',
+                    validationId: randomUUID(),
+                    strategy: 'initial',
+                    outcome: 'started',
+                },
+            );
 
             await store.finish(
                 fixture.turn,
@@ -451,7 +466,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
 
         it('makes accepted usage visible with checkpoint SSE before an immediate Stop can settle', async () => {
             const fixture = await preparedCheckpoint();
-            await store.checkpointGeneration(
+            await store.generationLifecycle.checkpointGeneration(
                 fixture.turn,
                 [fixture.artifact],
                 fixture.validationId,
@@ -509,7 +524,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
 
             try {
                 await expect(
-                    store.checkpointGeneration(
+                    store.generationLifecycle.checkpointGeneration(
                         fixture.turn,
                         [fixture.artifact],
                         fixture.validationId,

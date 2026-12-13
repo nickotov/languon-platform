@@ -3,7 +3,6 @@ import {
     listeningRecordingFailure,
     type PrepareListeningRecording,
 } from './listening-script';
-import type { GenerationAttemptEvent } from './ports/generation-run';
 import { dispatchCapacityFailure } from './generation-admission-outcome';
 import { isReadOnlyKnowledgeSource } from '../domain/conversation';
 import type {
@@ -37,12 +36,8 @@ export type ConversationWorkerStore = Pick<
     | 'assertGenerationProposal'
     | 'listGenerationRuns'
     | 'generationContext'
-    | 'startGeneration'
-    | 'checkpointGeneration'
+    | 'generationLifecycle'
     | 'freezeListeningScript'
-    | 'recordGenerationAttempt'
-    | 'pauseGeneration'
-    | 'proposeGenerationRevision'
 >;
 
 /** Application process lifetime, not the HTTP subscription, owns a durable turn. */
@@ -127,6 +122,10 @@ export class ConversationWorkerService {
             const generation =
                 await this.dependencies.store.generationContext?.(turn);
 
+            const lifecycle = this.dependencies.store.generationLifecycle;
+            const recordAttempt =
+                lifecycle?.recordGenerationAttempt?.bind(lifecycle);
+
             await runner.run({
                 ...source.operationContext,
                 ...(turn.source.kind === 'knowledge' && {
@@ -138,7 +137,7 @@ export class ConversationWorkerService {
                     },
                 }),
                 ...(generation ? { generation } : {}),
-                ...(this.dependencies.store.startGeneration
+                ...(lifecycle
                     ? {
                           onGenerationStart: async (
                               plan,
@@ -147,7 +146,7 @@ export class ConversationWorkerService {
                           ) => {
                               combined.throwIfAborted();
 
-                              return this.dependencies.store.startGeneration!(
+                              return lifecycle.startGeneration(
                                   turn,
                                   plan,
                                   sources,
@@ -159,38 +158,26 @@ export class ConversationWorkerService {
                               validationId,
                           ) => {
                               combined.throwIfAborted();
-                              await this.dependencies.store
-                                  .checkpointGeneration!(
+                              await lifecycle.checkpointGeneration(
                                   turn,
                                   artifacts,
                                   validationId,
                               );
                           },
-                          ...(this.dependencies.store.recordGenerationAttempt
-                              ? {
-                                    onGenerationAttempt: async (
-                                        event: GenerationAttemptEvent,
-                                    ) => {
-                                        combined.throwIfAborted();
-                                        await this.dependencies.store
-                                            .recordGenerationAttempt!(
-                                            turn,
-                                            event,
-                                        );
-                                    },
-                                }
-                              : {}),
+                          ...(recordAttempt && {
+                              onGenerationAttempt: async (event) => {
+                                  combined.throwIfAborted();
+                                  await recordAttempt(turn, event);
+                              },
+                          }),
                           onGenerationPause: async () => {
                               combined.throwIfAborted();
-                              await this.dependencies.store.pauseGeneration!(
-                                  turn,
-                              );
+                              await lifecycle.pauseGeneration(turn);
                           },
                           onGenerationRevision: async (plan, validationIds) => {
                               combined.throwIfAborted();
 
-                              return this.dependencies.store
-                                  .proposeGenerationRevision!(
+                              return lifecycle.proposeGenerationRevision(
                                   turn,
                                   plan,
                                   validationIds,

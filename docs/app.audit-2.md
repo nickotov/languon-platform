@@ -36,6 +36,24 @@ The snapshot was `121fc723fcf94d9527cfc587bd8f56bc918881b3` on `feature/typespec
 
 Earlier context includes the [first application audit](app.audit-1.md), [backend audit](backend-quality-audit.md), [backend remediation](../.agent/features/075-backend-audit-remediation/FEATURE.md) and [application remediation](../.agent/features/077-application-audit-remediation/FEATURE.md). These explain existing controls. The findings below use local IDs specific to this report.
 
+## Follow-up from `79c15c8c`
+
+The work records own current verification and remaining actions. The sections below preserve the original audit observations.
+
+| Findings  | Follow-up                                                                                                                                                               |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A1, A2    | Expanded the small-fix path for localized behavioral corrections with deterministic regressions and added a simplicity question to the readability review.              |
+| A3        | The record validator fix is on main in `c6318288`.                                                                                                                      |
+| A4, S3    | Active work discovery displays the owning feature branch record and outstanding operator actions from active feature plans. Feature 061 is the first operational entry. |
+| A5        | Removed duplicate test invocations from the reusable verification workflow. The root test command still owns both contract suites.                                      |
+| A6        | Defined a before-and-after pilot in the existing evaluation protocol. Outcome and repair-cost measurements are pending.                                                 |
+| B1–B3, B5 | Isolated spending rules, extracted tutor source continuation and stream delivery, and grouped generation lifecycle methods.                                             |
+| B4        | The follow-up measures changes to function size and decision locality. Compare future similarly scoped changes before drawing conclusions about co-change.              |
+| S1        | Credential incident remains open pending operator confirmation.                                                                                                         |
+| S2        | The release owner now owns dependency advisory triage. External repository monitoring coverage still needs confirmation.                                                |
+
+[Workflow follow-up](../.agent/improvements/audit-workflow-follow-up.md) · [Conversation follow-up](../.agent/improvements/conversation-maintainability.md)
+
 ## Security and operational follow-up
 
 ### S1 · High · Confirm closure of the provider credential incident

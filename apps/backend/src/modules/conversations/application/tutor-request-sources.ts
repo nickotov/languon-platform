@@ -382,3 +382,58 @@ export function mergePendingLearningContentBrief(
         }),
     });
 }
+
+export function resolveTutorProposalSource(input: {
+    requestedIds: string[] | undefined;
+    continuesPending: boolean | undefined;
+    pendingIds: string[] | undefined;
+    pending: LearningContentBrief | null;
+    extractedBrief: LearningContentBrief;
+}) {
+    const { continuesPending, pending, extractedBrief } = input;
+    const pendingIds = input.pendingIds ?? [];
+    const requestedProposalIds = input.requestedIds?.length
+        ? input.requestedIds
+        : continuesPending
+          ? pendingIds
+          : [];
+    const changedGlobalSource = Boolean(
+        continuesPending &&
+        input.requestedIds?.length &&
+        JSON.stringify([...requestedProposalIds].sort()) !==
+            JSON.stringify([...pendingIds].sort()),
+    );
+    const changedGlobalTasks = new Set(
+        changedGlobalSource
+            ? pending?.tasks
+                  .filter((task) => !task.source)
+                  .map((task) => task.id)
+            : [],
+    );
+    const pendingForMerge =
+        pending && changedGlobalSource
+            ? {
+                  tasks: pending.tasks.map((task) => {
+                      if (!changedGlobalTasks.has(task.id)) {
+                          return task;
+                      }
+
+                      const {
+                          sourceText: _previousText,
+                          words: _previousWords,
+                          ...requirements
+                      } = task;
+
+                      return requirements;
+                  }),
+              }
+            : pending;
+
+    return {
+        requestedProposalIds,
+        changedGlobalTasks,
+        mergedBrief: continuesPending
+            ? mergePendingLearningContentBrief(pendingForMerge, extractedBrief)
+            : extractedBrief,
+    };
+}

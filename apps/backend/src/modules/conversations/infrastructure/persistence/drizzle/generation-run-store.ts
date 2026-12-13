@@ -43,7 +43,7 @@ import { conversationStopGeneration } from './generation-run-stop';
 /** Cohesive run API/worker adapter sharing the canonical conversation transaction context. */
 export function createGenerationRunStore(
     persistence: ConversationPersistenceContext,
-): Required<GenerationRunStore> {
+) {
     return {
         getGenerationRunPreview: (access, conversationId, runId) =>
             conversationGetGenerationRunPreview(
@@ -86,54 +86,56 @@ export function createGenerationRunStore(
             return conversationGenerationContext(persistence, turn);
         },
 
-        startGeneration(
-            turn: ClaimedConversationTurn,
-            plan: GenerationPlan,
-            sources: GenerationSourceSnapshot[],
-            validationIds?: string[],
-        ) {
-            return conversationStartGeneration(
-                persistence,
-                turn,
-                plan,
-                sources,
-                validationIds,
-            );
-        },
-
-        checkpointGeneration(
-            turn: ClaimedConversationTurn,
-            artifacts: GenerationArtifact[],
-            validationId: string,
-        ) {
-            return conversationCheckpointGeneration(
-                persistence,
-                turn,
-                artifacts,
-                validationId,
-            );
-        },
-
         freezeListeningScript: (turn, request) =>
             freezeListeningScript(persistence, turn, request),
-        recordGenerationAttempt: (turn, event) =>
-            recordGenerationAttempt(persistence, turn, event),
+        generationLifecycle: {
+            startGeneration(
+                turn: ClaimedConversationTurn,
+                plan: GenerationPlan,
+                sources: GenerationSourceSnapshot[],
+                validationIds?: string[],
+            ) {
+                return conversationStartGeneration(
+                    persistence,
+                    turn,
+                    plan,
+                    sources,
+                    validationIds,
+                );
+            },
 
-        pauseGeneration(turn: ClaimedConversationTurn) {
-            return conversationPauseGeneration(persistence, turn);
-        },
+            checkpointGeneration(
+                turn: ClaimedConversationTurn,
+                artifacts: GenerationArtifact[],
+                validationId: string,
+            ) {
+                return conversationCheckpointGeneration(
+                    persistence,
+                    turn,
+                    artifacts,
+                    validationId,
+                );
+            },
 
-        proposeGenerationRevision(
-            turn: ClaimedConversationTurn,
-            plan: GenerationPlan,
-            validationIds?: string[],
-        ) {
-            return conversationProposeGenerationRevision(
-                persistence,
-                turn,
-                plan,
-                validationIds,
-            );
+            recordGenerationAttempt: (turn, event) =>
+                recordGenerationAttempt(persistence, turn, event),
+
+            pauseGeneration(turn: ClaimedConversationTurn) {
+                return conversationPauseGeneration(persistence, turn);
+            },
+
+            proposeGenerationRevision(
+                turn: ClaimedConversationTurn,
+                plan: GenerationPlan,
+                validationIds?: string[],
+            ) {
+                return conversationProposeGenerationRevision(
+                    persistence,
+                    turn,
+                    plan,
+                    validationIds,
+                );
+            },
         },
 
         listGenerationRuns(
@@ -236,5 +238,5 @@ export function createGenerationRunStore(
                 { kind: 'discard', input },
             );
         },
-    };
+    } satisfies Required<GenerationRunStore>;
 }

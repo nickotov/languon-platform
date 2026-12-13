@@ -27,6 +27,30 @@ import type {
     GenerationSourceSnapshot,
 } from './generation-run';
 
+interface GenerationLifecycle {
+    startGeneration(
+        turn: ClaimedConversationTurn,
+        plan: GenerationPlan,
+        sources: GenerationSourceSnapshot[],
+        validationIds?: string[],
+    ): Promise<GenerationExecutionContext>;
+    checkpointGeneration(
+        turn: ClaimedConversationTurn,
+        artifacts: GenerationArtifact[],
+        validationId: string,
+    ): Promise<void>;
+    recordGenerationAttempt?(
+        turn: ClaimedConversationTurn,
+        event: GenerationAttemptEvent,
+    ): Promise<void>;
+    pauseGeneration(turn: ClaimedConversationTurn): Promise<void>;
+    proposeGenerationRevision(
+        turn: ClaimedConversationTurn,
+        plan: GenerationPlan,
+        validationIds?: string[],
+    ): Promise<{ id: string }>;
+}
+
 export interface GenerationRunStore {
     freezeListeningScript?(
         turn: ClaimedConversationTurn,
@@ -49,27 +73,7 @@ export interface GenerationRunStore {
     generationContext?(
         turn: ClaimedConversationTurn,
     ): Promise<GenerationExecutionContext | undefined>;
-    startGeneration?(
-        turn: ClaimedConversationTurn,
-        plan: GenerationPlan,
-        sources: GenerationSourceSnapshot[],
-        validationIds?: string[],
-    ): Promise<GenerationExecutionContext>;
-    checkpointGeneration?(
-        turn: ClaimedConversationTurn,
-        artifacts: GenerationArtifact[],
-        validationId: string,
-    ): Promise<void>;
-    recordGenerationAttempt?(
-        turn: ClaimedConversationTurn,
-        event: GenerationAttemptEvent,
-    ): Promise<void>;
-    pauseGeneration?(turn: ClaimedConversationTurn): Promise<void>;
-    proposeGenerationRevision?(
-        turn: ClaimedConversationTurn,
-        plan: GenerationPlan,
-        validationIds?: string[],
-    ): Promise<{ id: string }>;
+    generationLifecycle?: GenerationLifecycle;
     listGenerationRuns?(
         access: ConversationAccess,
         conversationId: string,

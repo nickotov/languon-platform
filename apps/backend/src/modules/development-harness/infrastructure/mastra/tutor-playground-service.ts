@@ -249,7 +249,7 @@ export function createTutorPlaygroundService(options: TutorPlaygroundOptions) {
 
                     // Synthetic one-shot turns have no durable, funded generation stage.
                     if (
-                        property === 'startGeneration' &&
+                        property === 'generationLifecycle' &&
                         options.mode !== 'live'
                     ) {
                         return undefined;

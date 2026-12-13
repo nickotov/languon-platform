@@ -91,13 +91,12 @@ export class DrizzleConversationStore implements ConversationStore {
     private readonly persistence: ConversationPersistenceContext;
     readonly assertGenerationProposal: Required<GenerationRunStore>['assertGenerationProposal'];
     readonly linkGenerationProposal: Required<GenerationRunStore>['linkGenerationProposal'];
+    readonly generationLifecycle: ReturnType<
+        typeof createGenerationRunStore
+    >['generationLifecycle'];
+
     readonly generationContext: Required<GenerationRunStore>['generationContext'];
-    readonly startGeneration: Required<GenerationRunStore>['startGeneration'];
-    readonly checkpointGeneration: Required<GenerationRunStore>['checkpointGeneration'];
     readonly freezeListeningScript: Required<GenerationRunStore>['freezeListeningScript'];
-    readonly recordGenerationAttempt: Required<GenerationRunStore>['recordGenerationAttempt'];
-    readonly pauseGeneration: Required<GenerationRunStore>['pauseGeneration'];
-    readonly proposeGenerationRevision: Required<GenerationRunStore>['proposeGenerationRevision'];
     readonly listGenerationRuns: Required<GenerationRunStore>['listGenerationRuns'];
     readonly getGenerationRunPreview: Required<GenerationRunStore>['getGenerationRunPreview'];
     readonly getGenerationRun: Required<GenerationRunStore>['getGenerationRun'];
@@ -117,13 +116,9 @@ export class DrizzleConversationStore implements ConversationStore {
         const generation = createGenerationRunStore(this.persistence);
         this.assertGenerationProposal = generation.assertGenerationProposal;
         this.linkGenerationProposal = generation.linkGenerationProposal;
+        this.generationLifecycle = generation.generationLifecycle;
         this.generationContext = generation.generationContext;
-        this.startGeneration = generation.startGeneration;
-        this.checkpointGeneration = generation.checkpointGeneration;
         this.freezeListeningScript = generation.freezeListeningScript;
-        this.recordGenerationAttempt = generation.recordGenerationAttempt;
-        this.pauseGeneration = generation.pauseGeneration;
-        this.proposeGenerationRevision = generation.proposeGenerationRevision;
         this.listGenerationRuns = generation.listGenerationRuns;
         this.getGenerationRun = generation.getGenerationRun;
         this.getGenerationRunPreview = generation.getGenerationRunPreview;

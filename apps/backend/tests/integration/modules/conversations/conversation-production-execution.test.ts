@@ -419,7 +419,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
             );
 
             const first = (await store.claim())!;
-            const run = await store.startGeneration(
+            const run = await store.generationLifecycle.startGeneration(
                 first,
                 GenerationPlanSchema.parse({
                     schemaVersion: 1,
@@ -622,9 +622,11 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                 ],
                 outputOrder: ['practice'],
             });
-            const run = await store.startGeneration(turn, plan, [
-                { sourceId: 'rule', blocks: [grammar] },
-            ]);
+            const run = await store.generationLifecycle.startGeneration(
+                turn,
+                plan,
+                [{ sourceId: 'rule', blocks: [grammar] }],
+            );
             const transferred = await readMemory();
             expect(transferred).toMatchObject({
                 'learning-request:v1': {

@@ -1481,8 +1481,13 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                     ],
                     outputOrder: ['words'],
                 });
-                const run = await store.startGeneration(turn, plan, []);
-                await store.pauseGeneration(turn);
+                const run = await store.generationLifecycle.startGeneration(
+                    turn,
+                    plan,
+                    [],
+                );
+
+                await store.generationLifecycle.pauseGeneration(turn);
                 await store.finish(turn, 'succeeded');
 
                 return run.runId;
@@ -1584,7 +1589,11 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                 ],
                 outputOrder: ['rule', 'words'],
             });
-            const run = await store.startGeneration(turn, plan, []);
+            const run = await store.generationLifecycle.startGeneration(
+                turn,
+                plan,
+                [],
+            );
             const vocabulary: LearningBlock = {
                 id: randomUUID(),
                 type: 'vocabulary',
@@ -1597,7 +1606,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                 })),
             };
 
-            await store.checkpointGeneration(
+            await store.generationLifecycle.checkpointGeneration(
                 turn,
                 [
                     {
@@ -1616,7 +1625,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                 randomUUID(),
             );
 
-            await store.pauseGeneration(turn);
+            await store.generationLifecycle.pauseGeneration(turn);
             await store.finish(turn, 'succeeded');
             const preview = await store.getGenerationRunPreview(
                 access(),
@@ -1680,7 +1689,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
             });
 
             const turn = (await store.claim())!;
-            const run = await store.startGeneration(
+            const run = await store.generationLifecycle.startGeneration(
                 turn,
                 GenerationPlanSchema.parse({
                     schemaVersion: 1,
@@ -1708,7 +1717,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                 [],
             );
 
-            await store.checkpointGeneration(
+            await store.generationLifecycle.checkpointGeneration(
                 turn,
                 [
                     {
@@ -1854,14 +1863,16 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                 ],
                 outputOrder: ['reading', 'summary', 'introduction'],
             });
-            const run = await store.startGeneration(turn, plan, [
-                { sourceId: 'rule', blocks: [grammar] },
-            ]);
+            const run = await store.generationLifecycle.startGeneration(
+                turn,
+                plan,
+                [{ sourceId: 'rule', blocks: [grammar] }],
+            );
             const artifacts = new Map<string, string>();
             for (const task of plan.tasks) {
                 const id = randomUUID();
                 artifacts.set(task.id, id);
-                await store.checkpointGeneration(
+                await store.generationLifecycle.checkpointGeneration(
                     turn,
                     [
                         {
@@ -1897,7 +1908,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                 );
             }
 
-            await store.pauseGeneration(turn);
+            await store.generationLifecycle.pauseGeneration(turn);
             await store.finish(turn, 'succeeded');
 
             return {
@@ -1948,10 +1959,11 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                 'revision',
             );
 
-            const candidate = await store.proposeGenerationRevision(
-                revisionTurn,
-                reordered,
-            );
+            const candidate =
+                await store.generationLifecycle.proposeGenerationRevision(
+                    revisionTurn,
+                    reordered,
+                );
 
             await store.finish(revisionTurn, 'succeeded');
             expect(
@@ -2031,10 +2043,11 @@ describe.runIf(isDatabaseIntegrationEnabled())(
             });
 
             const nextTurn = (await store.claim())!;
-            const nextCandidate = await store.proposeGenerationRevision(
-                nextTurn,
-                revised,
-            );
+            const nextCandidate =
+                await store.generationLifecycle.proposeGenerationRevision(
+                    nextTurn,
+                    revised,
+                );
 
             await store.finish(nextTurn, 'succeeded');
             expect(
@@ -2236,21 +2249,25 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                 ],
                 outputOrder: ['reading'],
             };
-            const run = await store.startGeneration(turn, plan, [
-                {
-                    sourceId: 'selection',
-                    blocks: [],
-                    selection: {
-                        noteId: note.id,
-                        noteVersion: branch.version,
-                        text: 'Ser describes identity.',
+            const run = await store.generationLifecycle.startGeneration(
+                turn,
+                plan,
+                [
+                    {
+                        sourceId: 'selection',
+                        blocks: [],
+                        selection: {
+                            noteId: note.id,
+                            noteVersion: branch.version,
+                            text: 'Ser describes identity.',
+                        },
                     },
-                },
-            ]);
+                ],
+            );
 
             expect(run.runId).toEqual(expect.any(String));
 
-            await store.checkpointGeneration(
+            await store.generationLifecycle.checkpointGeneration(
                 turn,
                 [
                     {
@@ -2285,7 +2302,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                 randomUUID(),
             );
 
-            await store.pauseGeneration(turn);
+            await store.generationLifecycle.pauseGeneration(turn);
             await store.append(turn, 'Progress saved.');
             await store.finish(turn, 'succeeded');
             const [cursor] = await store.events(access(), chat.id, 0);
@@ -2477,9 +2494,11 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                     ],
                     outputOrder: ['practice'],
                 });
-                const run = await store.startGeneration(turn, plan, [
-                    { sourceId: 'rule', blocks: [grammar] },
-                ]);
+                const run = await store.generationLifecycle.startGeneration(
+                    turn,
+                    plan,
+                    [{ sourceId: 'rule', blocks: [grammar] }],
+                );
 
                 await store.stop(access(), chat.id, turn.id);
                 await store.finish(turn, 'cancelled');
@@ -2560,7 +2579,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                         taskComplete,
                         validationId,
                     }) => {
-                        await store.checkpointGeneration(
+                        await store.generationLifecycle.checkpointGeneration(
                             resumed,
                             results.map((result) => ({
                                 id: artifactIds.get(result.taskId)!,
@@ -2819,7 +2838,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
             });
 
             const turn = (await store.claim())!;
-            const run = await store.startGeneration(
+            const run = await store.generationLifecycle.startGeneration(
                 turn,
                 {
                     schemaVersion: 1,
@@ -2840,7 +2859,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                 [],
             );
 
-            await store.checkpointGeneration(
+            await store.generationLifecycle.checkpointGeneration(
                 turn,
                 [
                     {
@@ -2899,7 +2918,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
 
             expect(seeded[0]?.candidates).toBe(1);
 
-            await store.pauseGeneration(turn);
+            await store.generationLifecycle.pauseGeneration(turn);
             await store.finish(turn, 'failed');
             const hidden =
                 await client`select count(*)::integer as count from conversation_content_proposals where id=${hiddenProposal.id}::uuid`;
