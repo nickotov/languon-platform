@@ -260,13 +260,12 @@ export function createLearningContentAuthoring(
                 const artifactIds = new Map(
                     batch.brief.tasks.map((task) => [task.id, randomUUID()]),
                 );
-                let accepted = false;
                 let failureReason: 'invalid-output' | 'output-limit' =
                     recovery.diagnostic?.code === 'output-limit'
                         ? 'output-limit'
                         : 'invalid-output';
 
-                while (!accepted) {
+                while (true) {
                     if (attemptIndex >= attemptLimit) {
                         exhausted ??= failureDiagnostic ?? {
                             code: 'content-invalid',
@@ -484,76 +483,16 @@ export function createLearningContentAuthoring(
 
                         // Checkpoint and acceptance errors are not model-validation failures.
                         completed = next.results;
-                        accepted = true;
                     } catch (error) {
-                        signal.throwIfAborted();
-                        try {
-                            await options.onCallRejected?.(validationId);
-                        } catch (receiptError) {
-                            signal.throwIfAborted();
-                            if (
-                                !options.run ||
-                                receiptError instanceof ConversationError
-                            ) {
-                                throw receiptError;
-                            }
-
-                            throw new GenerationExecutionFailure({
-                                code: 'publication',
-                                phase: 'receipt',
-                                ...taskLocation,
-                            });
-                        }
-
-                        if (
-                            !received &&
-                            !(error instanceof TutorStructuredOutputError)
-                        ) {
-                            if (
-                                options.run &&
-                                error instanceof GenerationExecutionFailure
-                            ) {
-                                throw new GenerationExecutionFailure({
-                                    ...error.generationFailure,
-                                    ...taskLocation,
-                                });
-                            }
-
-                            if (
-                                !options.run ||
-                                error instanceof ConversationError
-                            ) {
-                                throw error;
-                            }
-
-                            // The outer gate still classifies evidenced provider/authority failures.
-                            throw new GenerationExecutionFailure({
-                                code: 'unknown',
-                                phase: 'dispatch',
-                                ...taskLocation,
-                            });
-                        }
-
-                        failureReason =
-                            error instanceof TutorStructuredOutputError
-                                ? error.reason
-                                : 'invalid-output';
-
-                        failureDiagnostic = {
-                            phase: 'validation',
-                            ...(error instanceof TutorStructuredOutputError
-                                ? error.diagnostic
-                                : schemaFailureDiagnostic(error)),
-                            ...taskLocation,
-                        };
-
-                        // Settlement and the durable rejection must both succeed before
-                        // another strategy can acquire authority for this unit.
-                        await options.onGenerationAttempt?.({
-                            ...attempt,
-                            outcome: 'rejected',
-                            diagnostic: failureDiagnostic,
-                        });
+                        ({ failureReason, failureDiagnostic } =
+                            await rejectLearningUnit(
+                                options,
+                                signal,
+                                attempt,
+                                taskLocation,
+                                error,
+                                received,
+                            ));
 
                         progress ||= Boolean(options.onGenerationAttempt);
                         // Re-plan the rejected group from its settled receipt. Each smaller
@@ -573,35 +512,35 @@ export function createLearningContentAuthoring(
                         }
 
                         attemptIndex += 1;
+                        continue;
                     }
 
-                    if (accepted) {
-                        const ids = new Set(
-                            batch.brief.tasks.map((task) => task.id),
-                        );
+                    const ids = new Set(
+                        batch.brief.tasks.map((task) => task.id),
+                    );
 
-                        await options.onValidatedBatch?.({
-                            batchKey,
-                            validationId,
-                            results: completed.filter((item) =>
-                                ids.has(item.taskId),
-                            ),
-                            artifactIds,
-                            taskComplete: !plan.batches
-                                .slice(index + 1)
-                                .some((future) =>
-                                    future.brief.tasks.some((task) =>
-                                        ids.has(task.id),
-                                    ),
+                    await options.onValidatedBatch?.({
+                        batchKey,
+                        validationId,
+                        results: completed.filter((item) =>
+                            ids.has(item.taskId),
+                        ),
+                        artifactIds,
+                        taskComplete: !plan.batches
+                            .slice(index + 1)
+                            .some((future) =>
+                                future.brief.tasks.some((task) =>
+                                    ids.has(task.id),
                                 ),
-                        });
+                            ),
+                    });
 
-                        if (options.trackValidatedCalls) {
-                            validatedCallIds.push(validationId);
-                        }
-
-                        progress = true;
+                    if (options.trackValidatedCalls) {
+                        validatedCallIds.push(validationId);
                     }
+
+                    progress = true;
+                    break;
                 }
             }
 
@@ -644,3 +583,72 @@ export function createLearningContentAuthoring(
 export type LearningContentAuthoring = ReturnType<
     typeof createLearningContentAuthoring
 >;
+
+// Only a settled, invalid response may advance to another strategy.
+async function rejectLearningUnit(
+    options: LearningContentAuthoringOptions,
+    signal: AbortSignal,
+    attempt: GenerationAttemptEvent,
+    taskLocation: { taskId?: string },
+    error: unknown,
+    received: boolean,
+) {
+    signal.throwIfAborted();
+    try {
+        await options.onCallRejected?.(attempt.validationId);
+    } catch (receiptError) {
+        signal.throwIfAborted();
+        if (!options.run || receiptError instanceof ConversationError) {
+            throw receiptError;
+        }
+
+        throw new GenerationExecutionFailure({
+            code: 'publication',
+            phase: 'receipt',
+            ...taskLocation,
+        });
+    }
+
+    if (!received && !(error instanceof TutorStructuredOutputError)) {
+        if (options.run && error instanceof GenerationExecutionFailure) {
+            throw new GenerationExecutionFailure({
+                ...error.generationFailure,
+                ...taskLocation,
+            });
+        }
+
+        if (!options.run || error instanceof ConversationError) {
+            throw error;
+        }
+
+        // The outer gate still classifies evidenced provider/authority failures.
+        throw new GenerationExecutionFailure({
+            code: 'unknown',
+            phase: 'dispatch',
+            ...taskLocation,
+        });
+    }
+
+    const failureReason: 'invalid-output' | 'output-limit' =
+        error instanceof TutorStructuredOutputError
+            ? error.reason
+            : 'invalid-output';
+
+    const failureDiagnostic: GenerationFailureDiagnostic = {
+        phase: 'validation',
+        ...(error instanceof TutorStructuredOutputError
+            ? error.diagnostic
+            : schemaFailureDiagnostic(error)),
+        ...taskLocation,
+    };
+
+    // Settlement and the durable rejection must both succeed before
+    // another strategy can acquire authority for this unit.
+    await options.onGenerationAttempt?.({
+        ...attempt,
+        outcome: 'rejected',
+        diagnostic: failureDiagnostic,
+    });
+
+    return { failureReason, failureDiagnostic };
+}

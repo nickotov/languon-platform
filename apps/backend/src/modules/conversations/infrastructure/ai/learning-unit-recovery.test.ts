@@ -49,6 +49,34 @@ function evidence(events: GenerationAttemptEvent[]): GenerationUnitAttempt[] {
 }
 
 describe('durable learning-unit recovery', () => {
+    it('stops before recording rejection or retrying when the receipt fails', async () => {
+        const outcomes: GenerationAttemptEvent['outcome'][] = [];
+        const generate = vi.fn(async () => {
+            throw new TutorStructuredOutputError('invalid-output');
+        });
+        const author = createLearningContentAuthoring({
+            run,
+            generate,
+            onGenerationAttempt: async ({ outcome }) => {
+                outcomes.push(outcome);
+            },
+            onCallRejected: async () => {
+                throw new Error('receipt unavailable');
+            },
+        });
+
+        await expect(author.generate(brief, signal)).rejects.toMatchObject({
+            generationFailure: {
+                code: 'publication',
+                phase: 'receipt',
+                taskId: reading.id,
+            },
+        });
+
+        expect(generate).toHaveBeenCalledTimes(1);
+        expect(outcomes).toEqual(['started']);
+    });
+
     it('restores the next distinct strategy after each stage and publishes one complete ordered result', async () => {
         const events: GenerationAttemptEvent[] = [];
         const checkpoints: string[] = [];

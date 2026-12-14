@@ -89,12 +89,9 @@ export class ConversationSourceResolver {
         snapshot: ConversationSourceSnapshot;
         authority: SourceAuthority;
     }> {
+        const actorLock = lockRows ? 'share' : 'none';
         if (!actorVerified) {
-            await this.assertActiveActor(
-                tx,
-                ownerId,
-                lockRows ? 'share' : 'none',
-            );
+            await this.assertActiveActor(tx, ownerId, actorLock);
         }
 
         if (source.kind === 'knowledge') {
@@ -165,7 +162,7 @@ export class ConversationSourceResolver {
             // resolve() verified this actor already; shared resources still need
             // their separate source owner's lifecycle check and lock.
             if (candidate.ownerId !== ownerId) {
-                await this.owner(tx, candidate.ownerId, lockRows);
+                await this.assertActiveActor(tx, candidate.ownerId, actorLock);
             }
 
             const dictionaryQuery = tx
@@ -212,124 +209,15 @@ export class ConversationSourceResolver {
                 };
             }
 
-            const [settings] = includeMaterial
-                ? await tx
-                      .select()
-                      .from(dictionarySettingsTable)
-                      .where(
-                          eq(
-                              dictionarySettingsTable.dictionaryId,
-                              dictionary.id,
-                          ),
-                      )
-                : [];
-            const [settingsRevision] = includeMaterial
-                ? []
-                : await tx
-                      .select({ version: dictionarySettingsTable.version })
-                      .from(dictionarySettingsTable)
-                      .where(
-                          eq(
-                              dictionarySettingsTable.dictionaryId,
-                              dictionary.id,
-                          ),
-                      );
-            const terms = query
-                .toLocaleLowerCase()
-                .split(/[^\p{L}\p{N}]+/u)
-                .filter((term) => term.length > 1)
-                .slice(0, 12);
-            const search = terms.length
-                ? or(
-                      ...terms.flatMap((term) => [
-                          ilike(dictionaryCardsTable.source, `%${term}%`),
-                          ilike(dictionaryCardsTable.translation, `%${term}%`),
-                      ]),
-                  )
-                : undefined;
-            const cards = includeMaterial
-                ? await tx
-                      .select()
-                      .from(dictionaryCardsTable)
-                      .where(
-                          and(
-                              eq(
-                                  dictionaryCardsTable.dictionaryId,
-                                  dictionary.id,
-                              ),
-                              eq(dictionaryCardsTable.lifecycle, 'active'),
-                              search,
-                          ),
-                      )
-                      .orderBy(dictionaryCardsTable.sortKey)
-                      .limit(query ? 100 : 10001)
-                : [];
-
-            if (!query && cards.length > 10000) {
-                throw new ConversationError(
-                    'source_too_large',
-                    'This source has too many cards for a conversation. Use a smaller source.',
-                );
-            }
-
-            const material = projectConversationDictionaryCards(
-                dictionary,
-                settings,
-                cards,
-            );
-
-            if (
-                Buffer.byteLength(JSON.stringify(material), 'utf8') > 4_000_000
-            ) {
-                throw new ConversationError(
-                    'source_too_large',
-                    'This source is too large for a conversation. Use a smaller source.',
-                );
-            }
-
-            const revision = createHash('sha256')
-                .update(JSON.stringify(material))
-                .digest('hex')
-                .slice(0, 16);
-
             return {
                 authority,
-                snapshot: {
-                    title: dictionary.name,
-                    description: dictionary.description,
-                    studiedLanguage: dictionary.sourceLanguageTag,
-                    ...(settings && dictionary.ownerId === ownerId
-                        ? {
-                              dictionaryGenerationContext:
-                                  DictionaryChatGenerationContextSchema.parse({
-                                      sourceLanguage:
-                                          dictionary.sourceLanguageTag,
-                                      targetLanguage:
-                                          dictionary.targetLanguageTag,
-                                      translationContext:
-                                          dictionary.translationContext,
-                                      settings: {
-                                          ...settingsValues(settings),
-                                          transcriptionCustomLabel:
-                                              settings.transcriptionEnabled &&
-                                              settings.transcriptionNotation ===
-                                                  'custom'
-                                                  ? settings.customNotationLabel
-                                                  : null,
-                                          exampleTranslationEnabled:
-                                              settings.exampleEnabled &&
-                                              settings.exampleTranslationEnabled,
-                                      },
-                                      settingsVersion: settings.version,
-                                      dictionaryVersion: dictionary.version,
-                                  }),
-                          }
-                        : {}),
-                    version: `${dictionary.version}:${settings?.version ?? settingsRevision?.version ?? 0}:${revision}`,
-                    provenance: 'saved',
-                    material,
-                    scope: query ? 'selected-material' : 'complete',
-                },
+                snapshot: await dictionarySnapshot(
+                    tx,
+                    dictionary,
+                    ownerId,
+                    includeMaterial,
+                    query,
+                ),
             };
         }
 
@@ -350,7 +238,7 @@ export class ConversationSourceResolver {
         }
 
         if (candidate.ownerId !== ownerId) {
-            await this.owner(tx, candidate.ownerId, lockRows);
+            await this.assertActiveActor(tx, candidate.ownerId, actorLock);
         }
 
         const folderQuery =
@@ -452,19 +340,111 @@ export class ConversationSourceResolver {
             },
         };
     }
+}
 
-    private async owner(
-        tx: ConversationsTransaction,
-        id: string,
-        lockRows = true,
-    ) {
-        const query = tx
-            .select({ status: usersTable.status })
-            .from(usersTable)
-            .where(eq(usersTable.id, id));
-        const [owner] = lockRows ? await query.for('share') : await query;
-        if (owner?.status !== 'active') {
-            throw conversationUnavailable();
-        }
+async function dictionarySnapshot(
+    tx: ConversationsTransaction,
+    dictionary: typeof dictionariesTable.$inferSelect,
+    ownerId: string,
+    includeMaterial: boolean,
+    query: string,
+): Promise<ConversationSourceSnapshot> {
+    const [settings] = includeMaterial
+        ? await tx
+              .select()
+              .from(dictionarySettingsTable)
+              .where(eq(dictionarySettingsTable.dictionaryId, dictionary.id))
+        : [];
+    const [settingsRevision] = includeMaterial
+        ? []
+        : await tx
+              .select({ version: dictionarySettingsTable.version })
+              .from(dictionarySettingsTable)
+              .where(eq(dictionarySettingsTable.dictionaryId, dictionary.id));
+    const terms = query
+        .toLocaleLowerCase()
+        .split(/[^\p{L}\p{N}]+/u)
+        .filter((term) => term.length > 1)
+        .slice(0, 12);
+    const search = terms.length
+        ? or(
+              ...terms.flatMap((term) => [
+                  ilike(dictionaryCardsTable.source, `%${term}%`),
+                  ilike(dictionaryCardsTable.translation, `%${term}%`),
+              ]),
+          )
+        : undefined;
+    const cards = includeMaterial
+        ? await tx
+              .select()
+              .from(dictionaryCardsTable)
+              .where(
+                  and(
+                      eq(dictionaryCardsTable.dictionaryId, dictionary.id),
+                      eq(dictionaryCardsTable.lifecycle, 'active'),
+                      search,
+                  ),
+              )
+              .orderBy(dictionaryCardsTable.sortKey)
+              .limit(query ? 100 : 10001)
+        : [];
+
+    if (!query && cards.length > 10000) {
+        throw new ConversationError(
+            'source_too_large',
+            'This source has too many cards for a conversation. Use a smaller source.',
+        );
     }
+
+    const material = projectConversationDictionaryCards(
+        dictionary,
+        settings,
+        cards,
+    );
+
+    const serialized = JSON.stringify(material);
+    if (Buffer.byteLength(serialized, 'utf8') > 4_000_000) {
+        throw new ConversationError(
+            'source_too_large',
+            'This source is too large for a conversation. Use a smaller source.',
+        );
+    }
+
+    const revision = createHash('sha256')
+        .update(serialized)
+        .digest('hex')
+        .slice(0, 16);
+
+    return {
+        title: dictionary.name,
+        description: dictionary.description,
+        studiedLanguage: dictionary.sourceLanguageTag,
+        ...(settings && dictionary.ownerId === ownerId
+            ? {
+                  dictionaryGenerationContext:
+                      DictionaryChatGenerationContextSchema.parse({
+                          sourceLanguage: dictionary.sourceLanguageTag,
+                          targetLanguage: dictionary.targetLanguageTag,
+                          translationContext: dictionary.translationContext,
+                          settings: {
+                              ...settingsValues(settings),
+                              transcriptionCustomLabel:
+                                  settings.transcriptionEnabled &&
+                                  settings.transcriptionNotation === 'custom'
+                                      ? settings.customNotationLabel
+                                      : null,
+                              exampleTranslationEnabled:
+                                  settings.exampleEnabled &&
+                                  settings.exampleTranslationEnabled,
+                          },
+                          settingsVersion: settings.version,
+                          dictionaryVersion: dictionary.version,
+                      }),
+              }
+            : {}),
+        version: `${dictionary.version}:${settings?.version ?? settingsRevision?.version ?? 0}:${revision}`,
+        provenance: 'saved',
+        material,
+        scope: query ? 'selected-material' : 'complete',
+    };
 }
