@@ -150,16 +150,21 @@ async function main() {
     process.exitCode = report.ready ? 0 : 1;
 }
 
+// Driver messages can contain connection strings or server data.
+export function doctorFailureMessage(error) {
+    if (error?.code === 'ECONNREFUSED') {
+        return 'The local PostgreSQL connection was refused. Check that PostgreSQL is running on the host and port configured in DATABASE_URL.';
+    }
+
+    return 'Development doctor could not inspect this environment. Check the local env file, database availability, current package builds and read permissions. Only loopback development/test databases are accepted.';
+}
+
 if (
     process.argv[1] &&
     import.meta.url === pathToFileURL(resolve(process.argv[1])).href
 ) {
-    main().catch(() => {
-        // Driver errors can contain connection strings or server data. Never print them.
-        console.error(
-            'Development doctor could not inspect this environment. Check the local env file, database availability, current package builds and read permissions. Only loopback development/test databases are accepted.',
-        );
-
+    main().catch((error) => {
+        console.error(doctorFailureMessage(error));
         process.exitCode = 1;
     });
 }
