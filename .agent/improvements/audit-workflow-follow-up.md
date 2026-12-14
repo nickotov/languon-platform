@@ -23,3 +23,5 @@ Address the workflow findings in the [December audit](../../docs/app.audit-2.md)
 - AC-4 — The evaluation guide defines the paired pilot and outcome measures. No comparative agent runs were performed. The security runbook assigns advisory triage to the release owner. GitHub advisory settings and the operator action remain external follow-up.
 
 Verified on main at `79c15c8c` plus this local patch. Reviewed against the original audit and command selections. No changes were made to provider credentials, release access or runtime configuration.
+
+On 2026-12-14, the [paired AC-4 decision pilot](../evals/workflow/runs/2026-12-14.md) supported keeping the revised small-fix rule. One local record was avoided in the plan. Both security responses required explicit authorization and specialist review. Actual delivery and repair costs remain open.

@@ -46,7 +46,7 @@ The work records own current verification and remaining actions. The sections be
 | A3        | The record validator fix is on main in `c6318288`.                                                                                                                      |
 | A4, S3    | Active work discovery displays the owning feature branch record and outstanding operator actions from active feature plans. Feature 061 is the first operational entry. |
 | A5        | Removed duplicate test invocations from the reusable verification workflow. The root test command still owns both contract suites.                                      |
-| A6        | Defined a before-and-after pilot in the existing evaluation protocol. Outcome and repair-cost measurements are pending.                                                 |
+| A6        | The [paired pilot](../.agent/evals/workflow/runs/2026-12-14.md) removed one planned record and retained security checks. Delivery time and repairs remain unmeasured.   |
 | B1–B3, B5 | Isolated spending rules, extracted tutor source continuation and stream delivery, and grouped generation lifecycle methods.                                             |
 | B4        | The follow-up measures changes to function size and decision locality. Compare future similarly scoped changes before drawing conclusions about co-change.              |
 | S1        | Credential incident remains open pending operator confirmation.                                                                                                         |
