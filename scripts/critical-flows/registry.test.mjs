@@ -556,7 +556,13 @@ test('AI seams partition all retained suites and stay narrow with reviewed exact
     }
 
     assert.deepEqual([...seen], backendExecutionFiles);
-    assert.equal(seen.size, 97);
+    assert.equal(seen.size, 98);
+    assert.ok(
+        backendExecutionGroups.sentence.includes(
+            'tests/integration/modules/learning/sentence-library-preparation.integration.test.ts',
+        ),
+    );
+
     assert.ok(
         seen.has(
             'tests/integration/modules/speech/listening-recording-queue.test.ts',

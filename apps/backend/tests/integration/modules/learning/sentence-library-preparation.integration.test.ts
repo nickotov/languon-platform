@@ -781,6 +781,32 @@ run('sentence library persistence', () => {
         expect(await db.select().from(sentenceExposuresTable)).toHaveLength(0);
     });
 
+    it('finishes review-only preparation with no saved matches without admitting generation', async () => {
+        const started = await preparation.start(
+            ownerAccess(),
+            {
+                operationId: randomUUID(),
+                direction: 'source-to-target',
+                mode: 'review-only',
+                initialRoundScope: { type: 'all' },
+            },
+            context(),
+        );
+
+        await preparation.tick(context());
+        await preparation.tick(context());
+
+        expect(
+            await preparation.get(ownerAccess(), started.id, context()),
+        ).toMatchObject({
+            state: 'completed',
+            preparedCount: 0,
+            activeJobId: null,
+        });
+
+        expect(await db.select().from(sentenceAiJobsTable)).toHaveLength(0);
+    });
+
     it('completed preparation projects stale after a selected word changes', async () => {
         await createSharedExercise();
         const started = await preparation.start(

@@ -21,6 +21,7 @@ import {
     isSentenceCurrent,
     lockSentenceLearner,
     sentenceExerciseEntries,
+    type SentenceTransaction,
 } from './sentence-persistence-support';
 import {
     sentencePreparationParentAvailable,
@@ -33,8 +34,9 @@ import {
     sentencePreparationChildrenTable as children,
     sentencePreparationsTable as preparations,
 } from './sentence-preparation-schema';
-import type { Preparation } from './sentence-preparation-state';
 import {
+    type Batch,
+    type Preparation,
     accessFor,
     covered,
     type SentencePreparationPersistenceContext,
@@ -173,17 +175,7 @@ export async function sentencePreparationTick(
                         job.resultExerciseId,
                     );
 
-                    if (
-                        linked.length &&
-                        linked.every((entry) =>
-                            batch.entries.some(
-                                (candidate) =>
-                                    candidate.entryId === entry.entryId &&
-                                    candidate.learningVersion ===
-                                        entry.learningVersion,
-                            ),
-                        )
-                    ) {
+                    if (belongsToBatch(batch, linked)) {
                         batch.manifest.push({
                             exerciseId: job.resultExerciseId,
                             entryIds: linked.map((entry) => entry.entryId),
@@ -325,151 +317,17 @@ export async function sentencePreparationTick(
         }
 
         if (row.mode !== 'new-only') {
-            const ready = covered(pending);
-            let cursor = pending.scanCursor
-                ? {
-                      createdAt: new Date(pending.scanCursor.createdAt),
-                      id: pending.scanCursor.id,
-                  }
-                : undefined;
-            let exhausted: boolean;
-            {
-                const saved = await tx
-                    .select()
-                    .from(exercises)
-                    .where(
-                        and(
-                            eq(exercises.dictionaryId, row.dictionaryId),
-                            eq(exercises.direction, row.direction),
-                            or(
-                                eq(exercises.creatorId, row.learnerId),
-                                eq(exercises.shared, true),
-                            ),
-                            sql`exists(select 1 from ${exerciseEntries} linked where linked.exercise_id=${exercises.id})`,
-                            sql`not exists(select 1 from ${exerciseEntries} linked where linked.exercise_id=${exercises.id} and not (${sql.join(
-                                pending.entries.map(
-                                    (entry) =>
-                                        sql`(linked.entry_id=${entry.entryId}::uuid and linked.learning_version=${entry.learningVersion})`,
-                                ),
-                                sql` or `,
-                            )}))`,
-                            sql`not exists(select 1 from ${personal} pv where pv.exercise_id=${exercises.id} and pv.learner_id=${row.learnerId}::uuid and pv.archived_at is not null)`,
-                            sql`not exists(select 1 from ${global} gv where gv.exercise_id=${exercises.id} and gv.archived_at is not null)`,
-                            cursor
-                                ? sql`(${exercises.createdAt},${exercises.id})>(${cursor.createdAt.toISOString()}::timestamptz,${cursor.id}::uuid)`
-                                : sql`true`,
-                        ),
-                    )
-                    .orderBy(asc(exercises.createdAt), asc(exercises.id))
-                    .limit(100);
+            const page = await scanSavedExercises(tx, row, pending);
 
-                exhausted = saved.length < 100;
-                for (const exercise of saved) {
-                    if (
-                        !SentenceExerciseSchema.safeParse(
-                            exercise.publicContent,
-                        ).success ||
-                        exercise.publicContent.sourceLanguage !==
-                            row.sourceLanguage ||
-                        exercise.publicContent.targetLanguage !==
-                            row.targetLanguage ||
-                        !sentenceLanguageMatches(
-                            exercise.publicContent.sourceText,
-                            row.sourceLanguage,
-                            row.targetLanguage,
-                        ) ||
-                        !sentenceLanguageMatches(
-                            exercise.referenceTranslation,
-                            row.targetLanguage,
-                            row.sourceLanguage,
-                        ) ||
-                        !(await sentencePreparationVisible(
-                            tx,
-                            row.learnerId,
-                            exercise.id,
-                        ))
-                    ) {
-                        continue;
-                    }
-
-                    const linked = await sentenceExerciseEntries(
-                        tx,
-                        exercise.id,
-                    );
-
-                    if (
-                        !linked.length ||
-                        !linked.every((entry) =>
-                            pending.entries.some(
-                                (candidate) =>
-                                    candidate.entryId === entry.entryId &&
-                                    candidate.learningVersion ===
-                                        entry.learningVersion,
-                            ),
-                        ) ||
-                        !linked.some((entry) => !ready.has(entry.entryId)) ||
-                        !(await isSentenceCurrent(tx, exercise.id))
-                    ) {
-                        continue;
-                    }
-
-                    pending.manifest.push({
-                        exerciseId: exercise.id,
-                        entryIds: linked.map((entry) => entry.entryId),
-                        origin: 'saved',
-                    });
-
-                    linked.forEach((entry) => ready.add(entry.entryId));
-                    if (ready.size === pending.entries.length) {
-                        break;
-                    }
-                }
-
-                if (saved.length) {
-                    cursor = {
-                        createdAt: saved.at(-1)!.createdAt,
-                        id: saved.at(-1)!.id,
-                    };
-                }
-            }
-
-            await tx
-                .update(batches)
-                .set({
-                    manifest: pending.manifest,
-                    scanCursor: cursor
-                        ? {
-                              createdAt: cursor.createdAt.toISOString(),
-                              id: cursor.id,
-                          }
-                        : null,
-                })
-                .where(eq(batches.id, pending.id));
-
-            if (ready.size === pending.entries.length) {
-                await tx
-                    .update(preparations)
-                    .set({ state: 'running', updatedAt: context.now })
-                    .where(eq(preparations.id, row.id));
-
-                return true;
-            }
-
-            if (!exhausted) {
-                await tx
-                    .update(preparations)
-                    .set({ state: 'running', updatedAt: context.now })
-                    .where(eq(preparations.id, row.id));
-
-                return true;
-            }
-
-            if (row.mode === 'review-only') {
+            if (page === 'exhausted' && row.mode === 'review-only') {
                 await tx
                     .update(batches)
                     .set({ reviewed: true })
                     .where(eq(batches.id, pending.id));
+            }
 
+            // Only an incomplete, exhausted saved-first scan may fall through to generation.
+            if (page !== 'exhausted' || row.mode === 'review-only') {
                 await tx
                     .update(preparations)
                     .set({ state: 'running', updatedAt: context.now })
@@ -515,4 +373,117 @@ export async function sentencePreparationTick(
 
         return true;
     });
+}
+
+async function scanSavedExercises(
+    tx: SentenceTransaction,
+    row: Preparation,
+    pending: Batch,
+): Promise<'covered' | 'more' | 'exhausted'> {
+    const pageSize = 100;
+    const ready = covered(pending);
+    const cursor = pending.scanCursor;
+    const saved = await tx
+        .select()
+        .from(exercises)
+        .where(
+            and(
+                eq(exercises.dictionaryId, row.dictionaryId),
+                eq(exercises.direction, row.direction),
+                or(
+                    eq(exercises.creatorId, row.learnerId),
+                    eq(exercises.shared, true),
+                ),
+                sql`exists(select 1 from ${exerciseEntries} linked where linked.exercise_id=${exercises.id})`,
+                sql`not exists(select 1 from ${exerciseEntries} linked where linked.exercise_id=${exercises.id} and not (${sql.join(
+                    pending.entries.map(
+                        (entry) =>
+                            sql`(linked.entry_id=${entry.entryId}::uuid and linked.learning_version=${entry.learningVersion})`,
+                    ),
+                    sql` or `,
+                )}))`,
+                sql`not exists(select 1 from ${personal} pv where pv.exercise_id=${exercises.id} and pv.learner_id=${row.learnerId}::uuid and pv.archived_at is not null)`,
+                sql`not exists(select 1 from ${global} gv where gv.exercise_id=${exercises.id} and gv.archived_at is not null)`,
+                cursor
+                    ? sql`(${exercises.createdAt},${exercises.id})>(${new Date(cursor.createdAt).toISOString()}::timestamptz,${cursor.id}::uuid)`
+                    : sql`true`,
+            ),
+        )
+        .orderBy(asc(exercises.createdAt), asc(exercises.id))
+        .limit(pageSize);
+
+    for (const exercise of saved) {
+        if (
+            !SentenceExerciseSchema.safeParse(exercise.publicContent).success ||
+            exercise.publicContent.sourceLanguage !== row.sourceLanguage ||
+            exercise.publicContent.targetLanguage !== row.targetLanguage ||
+            !sentenceLanguageMatches(
+                exercise.publicContent.sourceText,
+                row.sourceLanguage,
+                row.targetLanguage,
+            ) ||
+            !sentenceLanguageMatches(
+                exercise.referenceTranslation,
+                row.targetLanguage,
+                row.sourceLanguage,
+            ) ||
+            !(await sentencePreparationVisible(tx, row.learnerId, exercise.id))
+        ) {
+            continue;
+        }
+
+        const linked = await sentenceExerciseEntries(tx, exercise.id);
+
+        if (
+            !belongsToBatch(pending, linked) ||
+            !linked.some((entry) => !ready.has(entry.entryId)) ||
+            !(await isSentenceCurrent(tx, exercise.id))
+        ) {
+            continue;
+        }
+
+        pending.manifest.push({
+            exerciseId: exercise.id,
+            entryIds: linked.map((entry) => entry.entryId),
+            origin: 'saved',
+        });
+
+        linked.forEach((entry) => ready.add(entry.entryId));
+        if (ready.size === pending.entries.length) {
+            break;
+        }
+    }
+
+    const last = saved.at(-1);
+    await tx
+        .update(batches)
+        .set({
+            manifest: pending.manifest,
+            scanCursor: last
+                ? { createdAt: last.createdAt.toISOString(), id: last.id }
+                : cursor,
+        })
+        .where(eq(batches.id, pending.id));
+
+    if (ready.size === pending.entries.length) {
+        return 'covered';
+    }
+
+    return saved.length < pageSize ? 'exhausted' : 'more';
+}
+
+function belongsToBatch(
+    batch: Batch,
+    linked: (typeof exerciseEntries.$inferSelect)[],
+) {
+    return (
+        linked.length > 0 &&
+        linked.every((entry) =>
+            batch.entries.some(
+                (candidate) =>
+                    candidate.entryId === entry.entryId &&
+                    candidate.learningVersion === entry.learningVersion,
+            ),
+        )
+    );
 }

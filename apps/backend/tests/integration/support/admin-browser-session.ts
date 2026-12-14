@@ -1,4 +1,5 @@
 import { randomBytes, randomUUID } from 'node:crypto';
+import { sql } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type { databaseSchema } from '../../../src/infrastructure/database/schema';
 import { authSessionsTable } from '../../../src/modules/authentication/infrastructure/persistence/drizzle/schema';
@@ -8,7 +9,6 @@ export async function createAdminBrowserSession(
     ownerId: string,
 ) {
     const sessionId = randomUUID();
-    const now = new Date();
 
     await database.insert(authSessionsTable).values({
         userId: ownerId,
@@ -16,8 +16,9 @@ export async function createAdminBrowserSession(
         familyId: randomUUID(),
         refreshTokenDigest: randomBytes(32).toString('base64url'),
         authenticationMethod: 'password',
-        authenticatedAt: now,
-        absoluteExpiresAt: new Date(now.getTime() + 3600_000),
+        // Use the same clock as the createdAt and updatedAt defaults.
+        authenticatedAt: sql`now()`,
+        absoluteExpiresAt: sql`now() + interval '1 hour'`,
     });
 
     return { actor: { id: ownerId }, sessionId };

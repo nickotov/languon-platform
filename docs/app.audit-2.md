@@ -58,6 +58,8 @@ On 2026-12-13, sharing repeated planner schema definitions resolved the four bas
 
 On 2026-12-14, the [authoring and source refactor](../.agent/improvements/conversation-maintainability.md) separated rejected attempts from batch execution and dictionary snapshots from access checks. Using the original counting method, local decision points fell from 40 to 32 in authoring and from 40 to 30 in source resolution. Across both files, the count fell from 86 to 83. Most decisions moved into smaller functions. No runtime speedup was measured.
 
+The [probe and sentence follow-up](../.agent/improvements/probe-and-sentence-maintainability.md) simplified usage reporting and saved-example pagination. The two files lost 38 production lines and eight decision points. The sentence gate now includes the preparation suite. The next priority is a pre-existing metering issue. With a synthetic DeepSeek response, the adapter captured 17 cache hits and then overwrote them with an SDK zero, even within the output limit. The effect on live charges is unknown. The [comparison](../.agent/improvements/probe-and-sentence-maintainability.md#separate-investigation) identifies the baseline and limits of this evidence.
+
 ## Security and operational follow-up
 
 ### S1 · High · Confirm closure of the provider credential incident

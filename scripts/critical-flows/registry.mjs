@@ -62,6 +62,7 @@ export const backendExecutionGroups = Object.freeze({
         'tests/integration/modules/texts/texts-job-store.test.ts',
     ]),
     sentence: Object.freeze([
+        'tests/integration/modules/learning/sentence-library-preparation.integration.test.ts',
         'tests/integration/modules/learning/infrastructure/drizzle-sentence-stores.test.ts',
         'tests/integration/modules/learning/infrastructure/sentence-worker-role.test.ts',
         'tests/unit/infrastructure/worker/sentence-worker-runtime.test.ts',

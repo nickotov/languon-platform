@@ -22,7 +22,10 @@ import {
     providerAffordableOutputTokens,
 } from '../../../ai-credits';
 import { textAiProbeIdentity } from './text-ai-probe-identity';
-import { sentenceProviderFailure } from '../../../learning/infrastructure/ai/sentence-provider-failure';
+import {
+    sentenceProviderFailure,
+    type SentenceProviderFailure,
+} from '../../../learning/infrastructure/ai/sentence-provider-failure';
 
 export interface TextAiSyntheticFlow {
     /** Real flow-owned prompt and validation, never a replacement greeting schema. */
@@ -205,6 +208,10 @@ export function createTextAiProbeExecutor(options: {
             );
 
             silenceStandaloneAgent(agent);
+            const limits = {
+                maxInputTokens: inputLimit,
+                maxOutputTokens: outputLimit,
+            };
             const started = performance.now();
             let completedStepUsage: unknown;
             try {
@@ -270,130 +277,114 @@ export function createTextAiProbeExecutor(options: {
                             },
                         })
                       : await agent.generate(input, settings);
-                let usage;
-                try {
-                    usage = readProviderTokenUsage(
-                        result.usage,
-                        {
-                            maxInputTokens: inputLimit,
-                            maxOutputTokens: outputLimit,
-                        },
-                        result,
-                    );
-                } catch {
-                    usage = null;
-                }
-
+                const measurement = probeMeasurement(
+                    () => result.usage,
+                    limits,
+                    result,
+                );
                 const valid = flow
                     ? flow.validate(flow.schema ? result.object : result.text)
                     : result.text.trim() === 'OK';
 
                 return {
-                    ...((usage?.nativeUsage ??
-                    readNativeTextObservation(result)?.usage)
-                        ? {
-                              nativeUsage:
-                                  usage?.nativeUsage ??
-                                  readNativeTextObservation(result)!.usage,
-                          }
-                        : {}),
-                    ...((usage?.executionFacts ??
-                    readNativeTextObservation(result)?.execution)
-                        ? {
-                              executionFacts:
-                                  usage?.executionFacts ??
-                                  readNativeTextObservation(result)!.execution,
-                          }
-                        : {}),
+                    ...measurement,
                     valid,
                     failure: valid ? null : 'invalid_output',
                     elapsedMs: Math.ceil(performance.now() - started),
                     ...(firstOutputMs === undefined ? {} : { firstOutputMs }),
-                    inputTokens: usage?.inputTokens ?? null,
-                    outputTokens: usage?.outputTokens ?? null,
-                    measurement: usage ? 'measured' : 'unknown',
-                    ...(usage?.cacheReadTokens === undefined
-                        ? {}
-                        : { cacheReadTokens: usage.cacheReadTokens }),
-                    ...(usage?.cacheWriteTokens === undefined
-                        ? {}
-                        : { cacheWriteTokens: usage.cacheWriteTokens }),
                 };
             } catch (error) {
                 const failure = sentenceProviderFailure(
                     error,
                     route.providerId,
                 );
-                const invalidOutput =
-                    failure.errorName === 'AI_NoObjectGeneratedError' ||
-                    failure.reason === 'schema_incompatible' ||
-                    (error &&
-                        typeof error === 'object' &&
-                        'id' in error &&
-                        error.id ===
-                            'STRUCTURED_OUTPUT_SCHEMA_VALIDATION_FAILED');
-                let failedUsage;
-                if (
-                    completedStepUsage ||
+                const readUsage = () =>
+                    completedStepUsage ??
                     (failure.errorName === 'AI_NoObjectGeneratedError' &&
-                        error &&
-                        typeof error === 'object' &&
-                        'usage' in error)
-                ) {
-                    try {
-                        failedUsage = readProviderTokenUsage(
-                            completedStepUsage ??
-                                (error &&
-                                typeof error === 'object' &&
-                                'usage' in error
-                                    ? error.usage
-                                    : undefined),
-                            {
-                                maxInputTokens: inputLimit,
-                                maxOutputTokens: outputLimit,
-                            },
-                        );
-                    } catch {
-                        /* Unbounded or absent measurement remains unknown. */
-                    }
-                }
+                    error &&
+                    typeof error === 'object' &&
+                    'usage' in error
+                        ? error.usage
+                        : undefined);
 
                 return {
+                    ...probeMeasurement(readUsage, limits),
                     valid: false,
                     failure: signal.aborted
                         ? 'timeout'
-                        : invalidOutput
-                          ? 'invalid_output'
-                          : failure.reason === 'provider_unavailable' &&
-                              !failure.providerCode &&
-                              (failure.httpStatus === undefined ||
-                                  failure.httpStatus < 400)
-                            ? 'execution_unknown'
-                            : failure.reason === 'model_unavailable'
-                              ? 'model_retired'
-                              : failure.reason === 'schema_incompatible'
-                                ? 'invalid_output'
-                                : failure.reason,
+                        : probeFailure(failure, error),
                     elapsedMs: Math.ceil(performance.now() - started),
-                    inputTokens: failedUsage?.inputTokens ?? null,
-                    outputTokens: failedUsage?.outputTokens ?? null,
-                    measurement: failedUsage ? 'measured' : 'unknown',
-                    ...(failedUsage?.cacheReadTokens === undefined
-                        ? {}
-                        : { cacheReadTokens: failedUsage.cacheReadTokens }),
-                    ...(failedUsage?.cacheWriteTokens === undefined
-                        ? {}
-                        : { cacheWriteTokens: failedUsage.cacheWriteTokens }),
-                    ...(failedUsage?.nativeUsage
-                        ? { nativeUsage: failedUsage.nativeUsage }
-                        : {}),
-                    ...(failedUsage?.executionFacts
-                        ? { executionFacts: failedUsage.executionFacts }
-                        : {}),
                 };
             }
         },
     };
+}
+
+function probeMeasurement(
+    readUsage: () => unknown,
+    limits: { maxInputTokens: number; maxOutputTokens: number },
+    result?: unknown,
+) {
+    try {
+        const usage = readProviderTokenUsage(readUsage(), limits, result);
+        const {
+            inputTokens,
+            outputTokens,
+            cacheReadTokens,
+            cacheWriteTokens,
+            nativeUsage,
+            executionFacts,
+        } = usage;
+
+        return {
+            measurement: 'measured' as const,
+            inputTokens,
+            outputTokens,
+            ...(cacheReadTokens === undefined ? {} : { cacheReadTokens }),
+            ...(cacheWriteTokens === undefined ? {} : { cacheWriteTokens }),
+            ...(nativeUsage ? { nativeUsage } : {}),
+            ...(executionFacts ? { executionFacts } : {}),
+        };
+    } catch {
+        // Invalid SDK meters do not erase independent native pricing evidence.
+        const native = readNativeTextObservation(result);
+
+        return {
+            measurement: 'unknown' as const,
+            inputTokens: null,
+            outputTokens: null,
+            ...(native?.usage ? { nativeUsage: native.usage } : {}),
+            ...(native?.execution ? { executionFacts: native.execution } : {}),
+        };
+    }
+}
+
+function probeFailure(
+    failure: SentenceProviderFailure,
+    error: unknown,
+): NonNullable<TextAiProbeResult['failure']> {
+    if (
+        failure.errorName === 'AI_NoObjectGeneratedError' ||
+        failure.reason === 'schema_incompatible' ||
+        (error &&
+            typeof error === 'object' &&
+            'id' in error &&
+            error.id === 'STRUCTURED_OUTPUT_SCHEMA_VALIDATION_FAILED')
+    ) {
+        return 'invalid_output';
+    }
+
+    if (
+        failure.reason === 'provider_unavailable' &&
+        !failure.providerCode &&
+        (failure.httpStatus === undefined || failure.httpStatus < 400)
+    ) {
+        return 'execution_unknown';
+    }
+
+    return failure.reason === 'model_unavailable'
+        ? 'model_retired'
+        : failure.reason;
 }
 
 /** Shared by activation, doctor and probes so schema/prompt changes invalidate prior evidence. */

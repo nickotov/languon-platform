@@ -127,7 +127,7 @@ run('native text probe accounting', () => {
         });
     }
 
-    it('uses the real probe service and SDK with fake external HTTP, then persists native facts and expense', async () => {
+    function quickProbe(completionTokens: number, cacheHits?: number) {
         vi.stubGlobal(
             'fetch',
             vi.fn(async () =>
@@ -144,19 +144,24 @@ run('native text probe accounting', () => {
                     ],
                     usage: {
                         prompt_tokens: 100,
-                        completion_tokens: 10,
-                        total_tokens: 110,
+                        completion_tokens: completionTokens,
+                        total_tokens: 100 + completionTokens,
+                        prompt_tokens_details: { cached_tokens: cacheHits },
                     },
                 }),
             ),
         );
 
+        return createTextAiProbeExecutor({
+            credentials: { DEEPSEEK_API_KEY: 'synthetic' },
+            flows: {},
+        });
+    }
+
+    it('uses the real probe service and SDK with fake external HTTP, then persists native facts and expense', async () => {
         const service = new TextAiProbeService(
             store,
-            createTextAiProbeExecutor({
-                credentials: { DEEPSEEK_API_KEY: 'synthetic' },
-                flows: {},
-            }),
+            quickProbe(10),
             limits,
             () => at,
         );
@@ -180,6 +185,22 @@ run('native text probe accounting', () => {
         expect(expenses).toMatchObject([
             { amountUsdMicros: 42n, measurement: 'measured' },
         ]);
+    });
+
+    it('keeps native pricing evidence when the quick probe exceeds its 128-token cap', async () => {
+        const executor = quickProbe(129, 17);
+        const result = await executor.execute(
+            await reserve(),
+            new AbortController().signal,
+        );
+
+        expect(result).toMatchObject({
+            measurement: 'unknown',
+            inputTokens: null,
+            outputTokens: null,
+            nativeUsage: { cacheReadTokens: 17 },
+            executionFacts: { dispatchedAt: at.toISOString() },
+        });
     });
 
     it('settles an unambiguous native tariff without inventing a reservation amount', async () => {
