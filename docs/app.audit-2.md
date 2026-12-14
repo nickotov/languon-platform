@@ -54,7 +54,7 @@ The work records own current verification and remaining actions. The sections be
 
 [Workflow follow-up](../.agent/improvements/audit-workflow-follow-up.md) · [Conversation follow-up](../.agent/improvements/conversation-maintainability.md)
 
-On 2026-12-13, sharing repeated planner schema definitions resolved the four baseline conversation failures after recalibrating one synthetic price. All 657 conversation tests passed without skips on disposable infrastructure. The [conversation record](../.agent/improvements/conversation-maintainability.md#follow-up-on-2026-12-13) includes the before-and-after sizes and rerun instructions. Local AI readiness and live behavior remain unverified.
+On 2026-12-13, sharing repeated planner schema definitions resolved the four baseline conversation failures after recalibrating one synthetic price. All 657 conversation tests passed without skips on disposable infrastructure. The [conversation record](../.agent/improvements/conversation-maintainability.md#follow-up-on-2026-12-13) includes the before-and-after sizes and rerun instructions. On 2026-12-14, local readiness passed after provisioning the replacement database. The [live checks](../.agent/improvements/conversation-maintainability.md#live-verification-on-2026-12-14) verified billing and a persisted 50-entry vocabulary proposal. The example sentence was classified as conversation. The revised explanation scenario awaits live verification.
 
 ## Security and operational follow-up
 

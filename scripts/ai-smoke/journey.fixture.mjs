@@ -45,7 +45,8 @@ export function journeyFixture(scenario = 'explanation') {
         id: randomUUID(),
         conversationId,
         role: 'assistant',
-        content: 'Hello, friend.',
+        content:
+            'Use the past perfect for an earlier past event. I had left before it rained.',
         responseMetadata: { kind: 'learning-explanation', documentUse: true },
         attachments: [],
         status: 'complete',

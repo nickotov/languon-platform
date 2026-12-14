@@ -50,3 +50,14 @@ The 50+10 case now requires 63,265 of the 64,000 input allowance. The missing-di
 All four cases and the multi-update control passed on disposable infrastructure. The 99 focused tests, including the pinned SDK byte comparison, scoped lint and 16 architecture tests passed. The final knowledge-actions doctor and read-only smoke preflight failed. No live provider request was sent.
 
 Backend typecheck passed. The full `pnpm test:e2e:critical -- --flow ai-conversation` run passed 657 tests in 31 files with no skips on `1659f29f` plus this follow-up. Local evidence is in `test-results/critical-flows/c35b00e0-5e6e-457d-be7d-37b799a61fc7/ai-conversation.json`. To verify future planner changes, rerun the same command and the focused `tutor-planner-budget` suite. Reverting the schema optimization also requires restoring the original synthetic price.
+
+### Live verification on 2026-12-14
+
+The replacement development database passed the conversation and knowledge-actions doctors and smoke preflight. Both synthetic turns used task `conversation-maintainability` and route `openrouter/openai/gpt-6-luna`. Read-only reconciliation verified successful settlement and calculated provider expenses for both.
+
+| UTC      | Turn                                   | Persisted result                                                                                        | Credits charged | Calculated USD |
+| -------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------- | --------------: | -------------: |
+| 06:57:24 | `f32f5cda-cbe7-408e-a9a0-4705c283e89b` | Complete conversation containing the requested word. Failed the required learning-explanation category. |           0.928 |       0.000929 |
+| 06:59:11 | `e134d189-3464-4336-85d1-6a4839f38a86` | Passed generation and canonical 50-entry vocabulary proposal checks. Proposal left unapplied.           |            1.68 |       0.001471 |
+
+The first scenario asked for a short example, which did not unambiguously request an explanation. The second dispatch exercised a distinct generation path after settlement reconciliation. Both reservations remain in the journal. The corrected scenario explicitly requests a grammar explanation and still rejects conversation metadata. The regression failed before that change. All 15 smoke tooling tests passed after it. Both task dispatches are consumed. Live validation of the revised explanation remains open pending further allowance. No product routing or settlement code changed.

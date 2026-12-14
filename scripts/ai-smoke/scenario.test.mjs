@@ -12,6 +12,18 @@ test('unknown scenarios stop before any learner request', async () => {
     assert.equal(fixture.evidence.length, 0);
 });
 
+test('explanation smoke explicitly requests instruction and rejects casual conversation', async () => {
+    const fixture = journeyFixture();
+    fixture.detail.messages[0].responseMetadata = {
+        kind: 'conversation',
+        documentUse: false,
+    };
+
+    await assert.rejects(runJourney(fixture), /workspace-routing-unverified/);
+    const turn = fixture.calls.find((call) => call.path.endsWith('/turns'));
+    assert.match(turn.body.content, /^Explain /);
+});
+
 test('shopping scenario dispatches only the fixed request and verifies 50 canonical entries', async () => {
     const fixture = journeyFixture('shopping-vocabulary');
     const result = await runJourney(fixture);

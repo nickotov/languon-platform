@@ -4,10 +4,10 @@ import { requireSafe } from './policy.mjs';
 const ScenarioSchema = z.enum(['explanation', 'shopping-vocabulary']);
 const scenarios = {
     explanation: {
-        title: 'Synthetic AI smoke: English greeting',
-        context: 'Hello means a greeting in English.',
+        title: 'Synthetic AI smoke: English grammar',
+        context: 'English grammar: past perfect.',
         explanationLanguage: 'en',
-        prompt: 'Give one very short example sentence using hello. Plain text only; do not create notes or use tools.',
+        prompt: 'Explain when to use the past perfect in English in two short sentences, including one example. Plain text only; do not create notes or use tools.',
         responseKind: 'learning-explanation',
     },
     'shopping-vocabulary': {
