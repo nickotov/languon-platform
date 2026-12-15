@@ -22,6 +22,7 @@ import type { TextAiProviderBudgetPolicy } from '../../application/text-ai-provi
 import type { TextAiProviderRuntimeOptions } from './text-ai-provider-runtime-observer';
 import {
     captureNativeTextObservation,
+    reconcileDeepSeekUsage,
     type NativeTextCallReceipt,
     type NativeTextObservation,
 } from './provider-native-observations';
@@ -608,15 +609,16 @@ class RestrictedGatewayModel extends ModelRouterLanguageModel {
                         }
 
                         if (part.type === 'finish' && observation) {
+                            const usage =
+                                this.providerId === 'deepseek'
+                                    ? reconcileDeepSeekUsage(part.usage)
+                                    : part.usage;
+
                             try {
-                                const totals = readProviderTokenUsage(
-                                    part.usage,
-                                    {
-                                        maxInputTokens: this.native!.inputLimit,
-                                        maxOutputTokens:
-                                            this.native!.outputLimit,
-                                    },
-                                );
+                                const totals = readProviderTokenUsage(usage, {
+                                    maxInputTokens: this.native!.inputLimit,
+                                    maxOutputTokens: this.native!.outputLimit,
+                                });
 
                                 observation.usage = {
                                     ...observation.usage,
@@ -668,7 +670,7 @@ class RestrictedGatewayModel extends ModelRouterLanguageModel {
                             controller.enqueue({
                                 ...part,
                                 usage: {
-                                    ...part.usage,
+                                    ...usage,
                                     nativeUsage: observation.usage,
                                     ...(observation.execution
                                         ? {

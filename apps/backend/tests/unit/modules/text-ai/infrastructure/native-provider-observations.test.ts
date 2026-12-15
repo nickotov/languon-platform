@@ -9,7 +9,10 @@ import {
 } from '../../../../../src/modules/text-ai/infrastructure/ai/text-ai-provider-catalog';
 import { withTextAiProviderAttemptWitness } from '../../../../../src/modules/text-ai/infrastructure/ai/text-ai-provider-attempt-context';
 import { readProviderTokenUsage } from '../../../../../src/modules/text-ai/infrastructure/ai/provider-token-usage';
-import { reportedPriceDecimal } from '../../../../../src/modules/text-ai/infrastructure/ai/provider-native-observations';
+import {
+    reconcileDeepSeekUsage,
+    reportedPriceDecimal,
+} from '../../../../../src/modules/text-ai/infrastructure/ai/provider-native-observations';
 import { providerTextExpenseMicros } from '../../../../../src/modules/ai-credits/domain/provider-expense';
 import { sumTextAiProviderUsage } from '../../../../../src/modules/text-ai/application/ports/text-ai-provider-usage';
 
@@ -99,11 +102,14 @@ function completion(cost?: number) {
 function nativeAgent(
     authorize = vi.fn(async () => ({ callId, dispatchedAt })),
     observe = vi.fn(async () => {}),
+    providerPrice = price,
 ) {
     const model = createTextAiMastraModel({
         apiKey: 'synthetic',
-        model: findTextAiModel('openrouter/openai/gpt-6-luna')!,
-        providerPrice: price,
+        model: findTextAiModel(
+            `${providerPrice.providerId}/${providerPrice.modelId}`,
+        )!,
+        providerPrice,
         providerBudget: budget,
         authorizeNativeCall: authorize,
         observeNativeCall: observe,
@@ -121,6 +127,68 @@ function nativeAgent(
 
     return { agent: instance, model, authorize, observe };
 }
+
+describe('DeepSeek cache accounting', () => {
+    const input = {
+        total: 100,
+        cacheRead: 0,
+        noCache: 100,
+        cacheWrite: undefined,
+    };
+
+    const reported = {
+        prompt_tokens: 100,
+        completion_tokens: 1,
+        prompt_cache_hit_tokens: 80,
+        prompt_cache_miss_tokens: 20,
+    };
+
+    function read(raw: unknown, inputTokens = input) {
+        return reconcileDeepSeekUsage({
+            raw,
+            inputTokens,
+            outputTokens: { total: 1 },
+        }).inputTokens;
+    }
+
+    it('distinguishes confirmed zero usage from incomplete evidence', () => {
+        expect(
+            read({
+                ...reported,
+                prompt_cache_hit_tokens: 0,
+                prompt_cache_miss_tokens: 100,
+            }),
+        ).toEqual({ ...input, cacheWrite: 0 });
+
+        expect(
+            read({ ...reported, prompt_cache_miss_tokens: undefined }),
+        ).toEqual({ ...input, cacheRead: 80, noCache: 20 });
+
+        expect(
+            read({ prompt_tokens: 100, completion_tokens: 1 }).cacheRead,
+        ).toBeUndefined();
+
+        expect(read(undefined)).toEqual(input);
+    });
+
+    it.each([
+        { prompt_cache_hit_tokens: -1 },
+        { prompt_cache_hit_tokens: 101 },
+        { prompt_cache_hit_tokens: undefined },
+        { prompt_cache_miss_tokens: 19 },
+        { prompt_cache_miss_tokens: 21 },
+        { prompt_tokens_details: { cached_tokens: 7 } },
+        { cache_write_tokens: 1 },
+        { prompt_tokens: 99 },
+        { total_tokens: 999 },
+        { prompt_tokens: undefined },
+        { completion_tokens: undefined },
+    ])('rejects inconsistent or invalid counters %j', (fields) => {
+        expect(() => read({ ...reported, ...fields })).toThrow(
+            /DeepSeek cache meters/,
+        );
+    });
+});
 
 describe('native text provider transport observations', () => {
     it('retains sub-micro reported USD cost through the actual SDK without changing privacy controls', async () => {
@@ -260,44 +328,106 @@ describe('native text provider transport observations', () => {
         expect(providerTextExpenseMicros(price, usage)).toBeNull();
     });
 
-    it('captures streamed native cost while filtering raw provider frames from consumers', async () => {
-        vi.stubGlobal(
-            'fetch',
-            vi.fn(
-                async () =>
-                    new Response(
-                        [
-                            `data: ${JSON.stringify({ id: 'synthetic-stream', object: 'chat.completion.chunk', created: 1, provider: 'openai-primary', choices: [{ index: 0, delta: { role: 'assistant', content: 'OK' }, finish_reason: null }] })}\n\n`,
-                            `data: ${JSON.stringify({ id: 'synthetic-stream', object: 'chat.completion.chunk', created: 1, provider: 'openai-primary', choices: [{ index: 0, delta: {}, finish_reason: 'stop' }], usage: { prompt_tokens: 12, completion_tokens: 5, total_tokens: 17, cost: 0.0000011 } })}\n\n`,
-                            'data: [DONE]\n\n',
-                        ].join(''),
-                        { headers: { 'content-type': 'text/event-stream' } },
-                    ),
-            ),
-        );
+    it.each(['openrouter', 'deepseek', 'deepseek with provisional counts'])(
+        'captures %s streamed native cost while filtering raw provider frames',
+        async (provider) => {
+            const deepseek = provider !== 'openrouter';
+            const provisional =
+                provider === 'deepseek with provisional counts'
+                    ? {
+                          prompt_tokens: 12,
+                          completion_tokens: 1,
+                          total_tokens: 13,
+                          prompt_cache_hit_tokens: 10,
+                          prompt_tokens_details: { cached_tokens: 7 },
+                          cache_write_tokens: 0,
+                      }
+                    : undefined;
+            const meters = provisional
+                ? {}
+                : deepseek
+                  ? { prompt_cache_hit_tokens: 10, prompt_cache_miss_tokens: 2 }
+                  : { cost: 0.0000011 };
 
-        const { agent } = nativeAgent();
-        const stream = await withTextAiProviderAttemptWitness(witness, () =>
-            agent.stream('Synthetic text.', {
-                modelSettings: { maxOutputTokens: 32, maxRetries: 0 },
-                toolChoice: 'none',
-            }),
-        );
+            vi.stubGlobal(
+                'fetch',
+                vi.fn(
+                    async () =>
+                        new Response(
+                            [
+                                `data: ${JSON.stringify({ id: 'synthetic-stream', object: 'chat.completion.chunk', created: 1, provider: 'openai-primary', choices: [{ index: 0, delta: { role: 'assistant', content: 'OK' }, finish_reason: null }], usage: provisional })}\n\n`,
+                                `data: ${JSON.stringify({ id: 'synthetic-stream', object: 'chat.completion.chunk', created: 1, provider: 'openai-primary', choices: [{ index: 0, delta: {}, finish_reason: 'stop' }], usage: { prompt_tokens: 12, completion_tokens: 5, total_tokens: 17, ...meters } })}\n\n`,
+                                'data: [DONE]\n\n',
+                            ].join(''),
+                            {
+                                headers: {
+                                    'content-type': 'text/event-stream',
+                                },
+                            },
+                        ),
+                ),
+            );
 
-        for await (const part of stream.fullStream) {
-            expect(part.type).not.toBe('raw');
-        }
+            const { agent } = nativeAgent(
+                undefined,
+                undefined,
+                deepseek
+                    ? {
+                          ...price,
+                          providerId: 'deepseek',
+                          modelId: 'deepseek-flash',
+                      }
+                    : price,
+            );
+            const stream = await withTextAiProviderAttemptWitness(witness, () =>
+                agent.stream('Synthetic text.', {
+                    modelSettings: { maxOutputTokens: 32, maxRetries: 0 },
+                    toolChoice: 'none',
+                }),
+            );
 
-        const output = await stream.getFullOutput();
-        const usage = readProviderTokenUsage(
-            await stream.totalUsage,
-            limits,
-            output,
-        );
+            for await (const part of stream.fullStream) {
+                expect(part.type).not.toBe('raw');
+            }
 
-        expect(usage.calls?.[0]?.usage.providerCostUsd).toBe('0.0000011');
-        expect(providerTextExpenseMicros(price, usage)).toBe(2n);
-    });
+            const output = await stream.getFullOutput();
+            const usage = readProviderTokenUsage(
+                await stream.totalUsage,
+                limits,
+                output,
+            );
+
+            if (provisional) {
+                expect(usage.calls?.[0]?.usage).toEqual({
+                    requests: 1,
+                    inputTokens: 12,
+                    outputTokens: 5,
+                });
+
+                expect(usage.cacheReadTokens).toBeUndefined();
+                expect(usage.cacheWriteTokens).toBeUndefined();
+
+                return;
+            }
+
+            if (deepseek) {
+                expect(usage).toMatchObject({
+                    cacheReadTokens: 10,
+                    cacheWriteTokens: 0,
+                });
+
+                expect(usage.calls?.[0]?.usage).toMatchObject({
+                    cacheReadTokens: 10,
+                    cacheWriteTokens: 0,
+                });
+
+                return;
+            }
+
+            expect(usage.calls?.[0]?.usage.providerCostUsd).toBe('0.0000011');
+            expect(providerTextExpenseMicros(price, usage)).toBe(2n);
+        },
+    );
 
     it('rejects media before authorization and keeps ambiguous endpoint pricing unknown', () => {
         expect(() =>

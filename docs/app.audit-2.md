@@ -21,7 +21,7 @@ Languon is developed exclusively by AI agents. The owner's goal is to keep the a
 
 ## Returning to this audit
 
-**First check S1.** A past provider credential incident still lacked confirmed rotation in the reviewed records. The only fix implemented during the audit was A3, the delivery record checker. The other entries are proposals or outstanding verification. This report grants no authorization to change production, credentials, financial behavior or security policy.
+**First check S1.** A past provider credential incident still lacked confirmed rotation in the reviewed records. The only fix implemented during the audit was A3, the delivery record checker. For subsequent fixes, see the dated follow-ups, including the [DeepSeek accounting fix](#deepseek-accounting-fix-on-2026-12-15). This report grants no authorization to change production, credentials, financial behavior or security policy.
 
 The snapshot was `121fc723fcf94d9527cfc587bd8f56bc918881b3` on `feature/typespec-api-clients`. The working tree began clean. A3 was an uncommitted patch on that revision. Line numbers below refer to that snapshot. Links open the version in the current checkout.
 
@@ -58,7 +58,41 @@ On 2026-12-13, sharing repeated planner schema definitions resolved the four bas
 
 On 2026-12-14, the [authoring and source refactor](../.agent/improvements/conversation-maintainability.md) separated rejected attempts from batch execution and dictionary snapshots from access checks. Using the original counting method, local decision points fell from 40 to 32 in authoring and from 40 to 30 in source resolution. Across both files, the count fell from 86 to 83. Most decisions moved into smaller functions. No runtime speedup was measured.
 
-The [probe and sentence follow-up](../.agent/improvements/probe-and-sentence-maintainability.md) simplified usage reporting and saved-example pagination. The two files lost 38 production lines and eight decision points. The sentence gate now includes the preparation suite. The next priority is a pre-existing metering issue. With a synthetic DeepSeek response, the adapter captured 17 cache hits and then overwrote them with an SDK zero, even within the output limit. The effect on live charges is unknown. The [comparison](../.agent/improvements/probe-and-sentence-maintainability.md#separate-investigation) identifies the baseline and limits of this evidence.
+The [probe and sentence follow-up](../.agent/improvements/probe-and-sentence-maintainability.md) simplified usage reporting and saved-example pagination. The two files lost 38 production lines and eight decision points. The sentence gate now includes the preparation suite. The [original probe comparison](../.agent/improvements/probe-and-sentence-maintainability.md#separate-investigation) led to the settlement analysis below.
+
+## Cache accounting investigation on 2026-12-14
+
+**Baseline at `1890622d`.** See the [prospective fix](#deepseek-accounting-fix-on-2026-12-15) before using these figures. The local routing snapshot enabled only OpenRouter Luna, with no different cached input rates. All five local provider expense rows were calculated OpenRouter expenses. Production exposure and historical billing impact are unknown. No production query, live provider request or financial change was made.
+
+### P1 for affected routes — Unknown provider cost on documented input
+
+The [DeepSeek response contract](https://api-docs.deepseek.com/api/create-chat-completion) describes the top-level hit and miss counts and the equivalent nested cached count. It does not list a cache-write count. The [price source](../apps/backend/src/modules/ai-credits/infrastructure/pricing/deepseek-price-source.ts) uses uncached input, cache reads and output. Both the [TypeScript evaluator](../apps/backend/src/modules/ai-credits/domain/native-provider-pricing.ts#L263) and [SQL evaluator](../apps/backend/src/modules/ai-credits/infrastructure/persistence/drizzle/native-pricing-evaluator.sql#L199) require a write count to derive uncached input.
+
+With agreeing hit counts and no write count, the SDK reported measured tokens and PostgreSQL recorded unknown provider cost. The settled operator budget counted 4,260 USD micros for the attempt. Adding an explicit zero write count as a synthetic control produced a calculated expense of 66 USD micros. The budget fallback is a conservative allowance, not a provider invoice. Missing cost can consume operator capacity prematurely even when the learner amount is correct.
+
+### P2 unless exposed — Alternate or conflicting cache reads change learner charges
+
+The [raw capture](../apps/backend/src/modules/text-ai/infrastructure/ai/provider-native-observations.ts) preferred top-level hits. The [SDK finish merge](../apps/backend/src/modules/text-ai/infrastructure/ai/text-ai-provider-catalog.ts) could overwrite them with zero or a conflicting nested count. The [learner tariff](../apps/backend/src/modules/ai-credits/domain/action-pricing.ts#L24) then prices those tokens at the ordinary rate. Escalate to P1 if affected responses occur on routes with distinct cached tariffs. No incorrect live charge was established.
+
+| Synthetic hits, top-level / nested | Final hits | Debited credits | Remaining from 5 |
+| ---------------------------------- | ---------: | --------------: | ---------------: |
+| 800 / 800 or absent / 800          |        800 |           0.019 |            4.981 |
+| 800 / absent or both absent        |          0 |           0.051 |            4.949 |
+| 800 / 100                          |        100 |           0.047 |            4.953 |
+
+The two equal-rate controls both charged 0.051 credits. The top-level-only and conflicting cases stress compatibility. They do not establish that DeepSeek routinely sends these shapes.
+
+### Reproduce the baseline
+
+In an isolated archive of `1890622d`, adapt the customer-success DeepSeek case in [native text execution](../apps/backend/tests/integration/modules/text-ai/native-text-pricing-execution.test.ts). Use deterministic HTTP, real SDK, disposable PostgreSQL, 1,000 input tokens, one output token and 200 misses whenever 800 top-level hits are supplied. Set synthetic learner rates to 50 ordinary, 10 cached and 100 output credits per million, then repeat with 50 cached. Use synthetic native rates of USD 0.30 uncached, 0.006 cached and 1.20 output per million. Compare the normalized usage, saved turn, grant balance, provider expense and operator budget. Temporary experiments ran seven field and tariff cases, five explicit-zero controls and three budget checks. No experimental fixtures were added to the normal test suite.
+
+### DeepSeek accounting fix on 2026-12-15
+
+[Feature 083](../.agent/features/083-deepseek-cache-accounting/FEATURE.md) reconciles native DeepSeek counters before the SDK and receipt use them. Earlier streaming frames cannot supply missing final cache counts. With 800 hits and 200 misses covering the prompt, both matching and top-level-only hits now produce 0.019 credits and a calculated expense of 66 USD micros. Equal rates still charge 0.051 credits. A missing miss count preserves measured hits but leaves the provider cost unknown when writes are also absent.
+
+Conflicting hit counts or missing required totals in a usage record trigger a technical failure. The app withholds the result, releases the learner reservation and conservatively counts the operator allowance. See [settlement evidence](../.agent/features/083-deepseek-cache-accounting/EVIDENCE.md) for the deterministic checks.
+
+**Remaining priority** — Before enabling affected routes, check which version is deployed, active tariffs and aggregate unknown costs by provider, model and price revision. If discounted routes ran on the old version, prioritize a separate historical review. A saved zero alone cannot prove a missed discount. No balances were backfilled.
 
 ## Security and operational follow-up
 

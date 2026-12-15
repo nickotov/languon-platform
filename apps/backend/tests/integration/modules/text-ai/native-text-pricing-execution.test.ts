@@ -32,6 +32,7 @@ import {
     aiCreditNativeCallDispatchesTable,
     aiCreditActionAttemptsTable,
 } from '../../../../src/modules/ai-credits/infrastructure/persistence/drizzle/action-accounting-schema';
+import { aiOperatorActionBudgetsTable } from '../../../../src/modules/ai-credits/infrastructure/persistence/drizzle/operator-budget-schema';
 import { aiProviderExpenseRecordsTable } from '../../../../src/modules/ai-credits/infrastructure/persistence/drizzle/accounting-schema';
 import { DrizzleActionAccountingParticipant } from '../../../../src/modules/ai-credits/infrastructure/persistence/drizzle/drizzle-action-accounting-participant';
 import { DrizzleAiCreditTransactionParticipant } from '../../../../src/modules/ai-credits/infrastructure/persistence/drizzle/drizzle-ai-credit-participant';
@@ -308,6 +309,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
             options: {
                 pinnedPrice?: ProviderPrice;
                 funding?: 'customer' | 'operator';
+                cachedRate?: string;
             } = {},
         ) {
             const pinnedPrice = options.pinnedPrice ?? price;
@@ -320,12 +322,19 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                     maximumMilli: 1000n,
                     operatorMaximumMicros: 100000n,
                     funding,
-                    tariff: {
-                        inputCreditsPerMillionTokens:
-                            funding === 'customer' ? '1' : '0',
-                        outputCreditsPerMillionTokens:
-                            funding === 'customer' ? '1' : '0',
-                    },
+                    tariff: options.cachedRate
+                        ? {
+                              inputCreditsPerMillionTokens: '50',
+                              outputCreditsPerMillionTokens: '100',
+                              cachedInputCreditsPerMillionTokens:
+                                  options.cachedRate,
+                          }
+                        : {
+                              inputCreditsPerMillionTokens:
+                                  funding === 'customer' ? '1' : '0',
+                              outputCreditsPerMillionTokens:
+                                  funding === 'customer' ? '1' : '0',
+                          },
                 }),
             );
             const admitted = await db.transaction((tx) =>
@@ -673,12 +682,13 @@ describe.runIf(isDatabaseIntegrationEnabled())(
             ]);
         });
 
+        const deepseek = {
+            providerId: 'deepseek',
+            modelId: 'deepseek-flash',
+            expectedMicros: 5n,
+        } as const;
         const families = [
-            {
-                providerId: 'deepseek',
-                modelId: 'deepseek-flash',
-                expectedMicros: 5n,
-            },
+            deepseek,
             {
                 providerId: 'evolink',
                 modelId: 'gpt-6-luna',
@@ -691,19 +701,86 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                     ...family,
                     funding,
                     outcome,
+                    cache: undefined,
+                    title: `native '${family.providerId}' '${funding}' '${outcome}' completes the production SDK and financial action path`,
                 })),
             ),
         );
+        const hitCounters = {
+            prompt_tokens: 1000,
+            completion_tokens: 1,
+            total_tokens: 1001,
+            prompt_cache_hit_tokens: 800,
+            prompt_cache_miss_tokens: 200,
+        };
+        const matching = {
+            ...hitCounters,
+            prompt_tokens_details: { cached_tokens: 800 },
+        };
+        const discounted = { rate: '10', debit: '0.019', remaining: 4981n };
+        const cacheCases = [
+            { name: 'matching fields', usage: matching, ...discounted },
+            { name: 'top-level only', usage: hitCounters, ...discounted },
+            {
+                name: 'operator funding',
+                usage: matching,
+                operator: true,
+                ...discounted,
+            },
+            {
+                name: 'missing misses',
+                usage: { ...hitCounters, prompt_cache_miss_tokens: undefined },
+                incomplete: true,
+                ...discounted,
+            },
+            {
+                name: 'equal rates',
+                usage: hitCounters,
+                rate: '50',
+                debit: '0.051',
+                remaining: 4949n,
+            },
+            {
+                name: 'conflicting fields',
+                usage: {
+                    ...hitCounters,
+                    prompt_tokens_details: { cached_tokens: 100 },
+                },
+                invalid: true,
+                ...discounted,
+            },
+            {
+                name: 'missing output count',
+                usage: { ...hitCounters, completion_tokens: undefined },
+                invalid: true,
+                ...discounted,
+            },
+        ].map((cache) => ({
+            ...deepseek,
+            expectedMicros:
+                'incomplete' in cache || 'invalid' in cache ? null : 66n,
+            funding:
+                'operator' in cache
+                    ? ('operator' as const)
+                    : ('customer' as const),
+            outcome:
+                'invalid' in cache
+                    ? ('failure' as const)
+                    : ('success' as const),
+            cache,
+            title: 'settles native DeepSeek cache hits with ' + cache.name,
+        }));
 
-        it.each(familyCases)(
-            'native $providerId $funding $outcome completes the production SDK and financial action path',
-            async ({
-                providerId,
-                modelId,
-                expectedMicros,
-                funding,
-                outcome,
-            }) => {
+        for (const {
+            title,
+            providerId,
+            modelId,
+            expectedMicros,
+            cache,
+            funding,
+            outcome,
+        } of [...familyCases, ...cacheCases]) {
+            it(title, async () => {
                 const nativeRules: NonNullable<ProviderPrice['nativeRules']> = {
                     version: 1,
                     validFrom: '2026-01-01T00:00:00.000Z',
@@ -722,8 +799,21 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                             id: 'synthetic-official-shape',
                             applies: {},
                             components: [
+                                ...(cache
+                                    ? [
+                                          {
+                                              meter: 'cacheReadTokens' as const,
+                                              pricePerUnit: '0.006',
+                                              unitQuantity: 1000000,
+                                              chargeWhen:
+                                                  'positive-usage' as const,
+                                          },
+                                      ]
+                                    : []),
                                 {
-                                    meter: 'inputTokens',
+                                    meter: cache
+                                        ? 'uncachedInputTokens'
+                                        : 'inputTokens',
                                     pricePerUnit:
                                         providerId === 'deepseek' ? '0.3' : '1',
                                     unitQuantity: 1000000,
@@ -793,14 +883,21 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                     );
                 }
 
-                const execution = await admit({ pinnedPrice, funding });
+                const execution = await admit({
+                    pinnedPrice,
+                    funding,
+                    ...(cache && funding === 'customer'
+                        ? { cachedRate: cache.rate }
+                        : {}),
+                });
+
                 expect(execution.action.heldMilli).toBe(
                     funding === 'customer' ? 1000n : 0n,
                 );
 
                 const fetch = vi.fn(
                     async (_url: unknown, _request?: RequestInit) =>
-                        outcome === 'failure'
+                        outcome === 'failure' && !cache
                             ? Response.json(
                                   {
                                       error: {
@@ -825,7 +922,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                                           finish_reason: 'stop',
                                       },
                                   ],
-                                  usage: {
+                                  usage: cache?.usage ?? {
                                       prompt_tokens: 10,
                                       completion_tokens: 1,
                                       total_tokens: 11,
@@ -839,7 +936,14 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                     const result = await execution.generate();
                     text = result.text;
                     expect(text).toBe('Usable native answer.');
-                    await execution.settle(sdkUsage(result));
+                    const usage = sdkUsage(result);
+                    if (cache) {
+                        expect(
+                            providerTextExpenseMicros(pinnedPrice, usage),
+                        ).toBe(expectedMicros);
+                    }
+
+                    await execution.settle(usage);
                 } else {
                     await expect(execution.generate()).rejects.toThrow();
                     await execution.settle();
@@ -866,6 +970,16 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                     );
 
                 expect(receipts).toHaveLength(1);
+                if (cache && outcome === 'success') {
+                    expect(receipts[0]!.providerUsage).toMatchObject({
+                        inputTokens: 1000,
+                        cacheReadTokens: 800,
+                        ...('incomplete' in cache
+                            ? {}
+                            : { cacheWriteTokens: 0 }),
+                    });
+                }
+
                 expect(receipts[0]!.observedAt !== null).toBe(
                     outcome === 'success',
                 );
@@ -931,7 +1045,7 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                         heldCredits: funding === 'customer' ? '1' : '0',
                         chargedCredits:
                             funding === 'customer' && outcome === 'success'
-                                ? '0.001'
+                                ? (cache?.debit ?? '0.001')
                                 : '0',
                     },
                 });
@@ -961,6 +1075,23 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                     },
                 ]);
 
+                if (cache) {
+                    const [operator] = await db
+                        .select()
+                        .from(aiOperatorActionBudgetsTable)
+                        .where(
+                            eq(
+                                aiOperatorActionBudgetsTable.actionId,
+                                execution.action.id,
+                            ),
+                        );
+
+                    expect(operator?.state).toBe('settled');
+                    expect(operator?.consumedMicros).toBe(
+                        expectedMicros ?? 4260n,
+                    );
+                }
+
                 if (funding === 'customer') {
                     expect(
                         await db
@@ -972,11 +1103,13 @@ describe.runIf(isDatabaseIntegrationEnabled())(
                     ).toMatchObject([
                         {
                             remainingCredits:
-                                outcome === 'success' ? 4999n : 5000n,
+                                outcome === 'success'
+                                    ? (cache?.remaining ?? 4999n)
+                                    : 5000n,
                         },
                     ]);
                 }
-            },
-        );
+            });
+        }
     },
 );
