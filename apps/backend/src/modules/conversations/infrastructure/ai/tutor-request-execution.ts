@@ -25,7 +25,10 @@ import {
     type StructuredCallValidation,
 } from './learning-generation-execution';
 import { resolveTaskExplanationLanguages } from '../../application/task-explanation-language';
-import { prepareNamedExerciseBrief } from './exercise-authoring-context';
+import {
+    prepareNamedExerciseBrief,
+    type ExerciseAuthoringSource,
+} from './exercise-authoring-context';
 import type { PreparedTutorHistory } from '../../application/ports/tutor-runner';
 import {
     createLearningContentOperations,
@@ -930,6 +933,29 @@ export async function executeTutorRequest(
             ),
         ]),
     ];
+    // Resolution can partially populate its map before failing. Rebuild from
+    // the original pending state for clarification, excluding switched sources.
+    const restoreSources = () => {
+        const retained = resolution.continuesPending
+            ? restorePendingExerciseSources(state, requestedBrief)
+            : new Map<string, ExerciseAuthoringSource>();
+
+        changedGlobalTasks.forEach((taskId) => retained.delete(taskId));
+
+        return retained;
+    };
+    const savePendingSources = (
+        brief: LearningContentBrief,
+        snapshots: typeof state.pendingSources,
+    ) => {
+        state.pending = brief;
+        state.pendingSources = snapshots;
+        state.pendingProposalIds = globalProposalIds.length
+            ? [...globalProposalIds]
+            : undefined;
+
+        return saveState();
+    };
     const clarifySource = async () => {
         const clarification = TutorRequestResolutionSchema.parse(
             await resolveRequest(
@@ -949,29 +975,16 @@ export async function executeTutorRequest(
             throw new Error('Specify which learning source to use.');
         }
 
-        // Match snapshots against their original selector before replacing the
-        // pending brief; otherwise a failed new source could inherit old material.
         let preserved;
         try {
-            const retained = resolution.continuesPending
-                ? restorePendingExerciseSources(state, requestedBrief)
-                : new Map();
-
-            changedGlobalTasks.forEach((taskId) => retained.delete(taskId));
             preserved = TutorRequestStateSchema.shape.pendingSources.parse(
-                storePendingExerciseSources(retained),
+                storePendingExerciseSources(restoreSources()),
             );
         } catch {
             preserved = undefined;
         }
 
-        state.pending = requestedBrief;
-        state.pendingSources = preserved;
-        state.pendingProposalIds = globalProposalIds.length
-            ? [...globalProposalIds]
-            : undefined;
-
-        await saveState();
+        await savePendingSources(requestedBrief, preserved);
 
         return finishText(clarification.question, 'clarification');
     };
@@ -1012,12 +1025,9 @@ export async function executeTutorRequest(
 
     let brief;
     let taskSources;
+    let captured;
     try {
-        const retained = resolution.continuesPending
-            ? restorePendingExerciseSources(state, requestedBrief)
-            : new Map();
-
-        changedGlobalTasks.forEach((taskId) => retained.delete(taskId));
+        const retained = restoreSources();
 
         if (
             resolution.continuesPending &&
@@ -1034,9 +1044,7 @@ export async function executeTutorRequest(
                     ),
             )
         ) {
-            throw new Error(
-                'The pending source origin is unavailable. Select it again.',
-            );
+            return clarifySource();
         }
 
         taskSources = await resolveExerciseSourceContexts(
@@ -1054,12 +1062,7 @@ export async function executeTutorRequest(
             sources,
             exerciseGroundingSources(taskSources),
         );
-    } catch {
-        return clarifySource();
-    }
 
-    let captured;
-    try {
         captured = TutorRequestStateSchema.shape.pendingSources.safeParse(
             storePendingExerciseSources(taskSources),
         );
@@ -1071,13 +1074,7 @@ export async function executeTutorRequest(
         return clarifySourceSize();
     }
 
-    state.pending = brief;
-    state.pendingSources = captured.data;
-    state.pendingProposalIds = globalProposalIds.length
-        ? [...globalProposalIds]
-        : undefined;
-
-    await saveState();
+    await savePendingSources(brief, captured.data);
     const authorPreferences = {
         explanationLanguage:
             exerciseRequest?.explanationLanguage ??

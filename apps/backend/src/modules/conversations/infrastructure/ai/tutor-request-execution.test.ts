@@ -4421,6 +4421,15 @@ describe('Knowledge request planning with real pinned Mastra execution', () => {
         ]);
 
         expect(result.text).toBe('Which proposal should the exercises use?');
+        expect(input.onContentProposal).not.toHaveBeenCalled();
+        const saved = memory.state.get(tutorRequestStateKey)!;
+        expect(
+            deserializeLearningContentBrief(saved.pending).tasks,
+        ).toMatchObject([
+            { id: first.id, sourceText: passage },
+            { id: second.id, source: second.source },
+        ]);
+
         expect(provider.requests).toHaveLength(2);
         const request = provider.requests[1]!.prompt.flatMap((msg) =>
             typeof msg.content === 'string'
@@ -4452,6 +4461,43 @@ describe('Knowledge request planning with real pinned Mastra execution', () => {
                 utf8Bytes: Buffer.byteLength(passage),
             },
         ]);
+    });
+
+    it('asks for the original exercise source when saved text has lost its origin', async () => {
+        const { input, memory } = fixture();
+        const practice = {
+            id: 'practice',
+            kind: 'exercises',
+            language: 'fr',
+            instruction: 'Practise the selected passage.',
+            source: { kind: 'editor', blockId: randomUUID() },
+        };
+        const brief = { tasks: [practice] };
+        const question = 'Please select the original passage again.';
+
+        input.readContext = vi.fn(async () => ({ material: [], total: 0 }));
+        memory.state.set(tutorRequestStateKey, {
+            pending: { tasks: [{ ...practice, sourceText: 'Saved passage.' }] },
+            proposals: [],
+        });
+
+        const { result, accounting } = await run(input, [
+            JSON.stringify({
+                kind: 'generate',
+                replyLanguage: 'en',
+                continuesPending: true,
+                brief,
+            }),
+            JSON.stringify({ kind: 'clarify', question, brief }),
+        ]);
+
+        expect(result.text).toBe(question);
+        expect(
+            accounting.admit.mock.calls.map(([call]) => call.purpose),
+        ).toEqual(['planning', 'planning']);
+
+        expect(input.readContext).not.toHaveBeenCalled();
+        expect(input.onContentProposal).not.toHaveBeenCalled();
     });
 
     it('keeps a near-limit older pending source out of a changed-editor plan and restores it exactly for authoring', async () => {

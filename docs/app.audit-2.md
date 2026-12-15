@@ -62,6 +62,8 @@ The [probe and sentence follow-up](../.agent/improvements/probe-and-sentence-mai
 
 On 2026-12-15, the [tutor proposal history follow-up](../.agent/improvements/tutor-proposal-history.md) consolidated numbering and retention across three production paths. The tutor request handler lost 13 lines, prepared generation lost three and the proposal module gained 16. The benefit is one place to maintain the rule, with no net increase in production lines.
 
+The [source clarification follow-up](../.agent/improvements/tutor-source-clarification.md) shares snapshot restoration and saving between generation and recovery. Relative to `8e944f2c`, tutor execution dropped from 71 to 68 local decisions and the file from 104 to 101. The missing-origin regression checks that the tutor asks for the original passage without reading replacement content.
+
 ## Cache accounting investigation on 2026-12-14
 
 **Baseline at `1890622d`.** See the [prospective fix](#deepseek-accounting-fix-on-2026-12-15) before using these figures. The local routing snapshot enabled only OpenRouter Luna, with no different cached input rates. All five local provider expense rows were calculated OpenRouter expenses. Production exposure and historical billing impact are unknown. No production query, live provider request or financial change was made.
