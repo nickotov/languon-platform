@@ -1,6 +1,6 @@
 # Reliable learning-content tools and context pipeline
 
-Status: Implementation verified; main integration authorized; user key rotation pending
+Status: In progress — External qualification pending, credential incident closed
 Created: 2026-11-06
 
 ## Goal and authorization
@@ -15,12 +15,10 @@ Incident: [diagnosis](../../improvements/learning-content-batching.md).
 
 Implementation, local data remediation and selected deterministic/browser/static
 verification are finished. Independent completion and security review approve
-source, local cleanup and native evidence. Overall delivery remains in progress
-because S3 has an operational High security remainder: the configured provider
-key found in local observational-memory configuration must be rotated/revoked,
-or the user must explicitly accept the residual risk. There is no evidence of
-exfiltration. The feature is not ready for strict completion or merge to main.
-AC-9's operational security gap is separate from the passing implementation checks.
+source, local cleanup and native evidence. On 2026-12-15 the project owner
+[confirmed remediation](EVIDENCE.md#operator-confirmation-on-2026-12-15) for S3.
+AC-9's credential action is closed. Production contract-migration qualification
+and previously incomplete declaration-build evidence remain separate.
 
 ## Acceptance criteria
 

@@ -6,7 +6,10 @@ import { GenerationExecutionFailure } from '../../application/generation-failure
 import { randomUUID } from 'node:crypto';
 import { readTutorPlannerState } from '../../application/tutor-planner-prompt';
 import { tutorRequestStateKey } from '../../application/tutor-request-contract';
-import { describeLearningProposal } from './tutor-request-proposals';
+import {
+    describeLearningProposal,
+    updateProposalHistory,
+} from './tutor-request-proposals';
 import { GenerationPlanSchema } from '@languon/contracts';
 import type { GenerationExecutionContext } from '../../application/ports/generation-run';
 import type { TutorRunInput } from '../../application/ports/tutor-runner';
@@ -182,23 +185,17 @@ export async function executePreparedGeneration(
         const state = readTutorPlannerState(
             await input.memory.readState(tutorRequestStateKey),
         );
-        const ordinal =
-            Math.max(0, ...state.proposals.map((item) => item.ordinal ?? 0)) +
-            1;
+        const descriptor = describeLearningProposal(
+            receipt.proposalId,
+            bodyBlocks(result.proposal.body),
+            result.summary,
+        );
 
         await input.memory.writeState({
             [tutorRequestStateKey]: {
                 pending: null,
                 replyLanguage: context.plan.replyLanguage,
-                proposals: [
-                    ...state.proposals,
-                    describeLearningProposal(
-                        receipt.proposalId,
-                        bodyBlocks(result.proposal.body),
-                        result.summary,
-                        ordinal,
-                    ),
-                ].slice(-8),
+                proposals: updateProposalHistory(state.proposals, descriptor),
             },
         });
 

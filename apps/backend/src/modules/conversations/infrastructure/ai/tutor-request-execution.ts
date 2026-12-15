@@ -48,6 +48,7 @@ import {
 } from '../../application/tutor-request-sources';
 import {
     describeLearningProposal,
+    updateProposalHistory,
     loadLearningProposalCatalog,
     proposalSelectionNeedsClarification,
 } from './tutor-request-proposals';
@@ -563,34 +564,37 @@ export async function executeTutorRequest(
         return finishText(questions[locale] ?? questions.en, 'clarification');
     };
 
+    const finishRevision = (replyLanguage: string | undefined) =>
+        finishText(
+            learningProposalReadyPresentation({
+                preferences: input.preferences,
+                message: input.message.content,
+                replyLanguage,
+            }),
+            'revision',
+        );
+
     async function rememberReceipt(
         receipt: LearningContentReceipt,
         summary: string,
     ) {
-        const ordinal =
-            Math.max(0, ...state.proposals.map((item) => item.ordinal ?? 0)) +
-            1;
-        const canonical = input.readContentProposal
-            ? await input.readContentProposal(receipt.proposalId)
-            : undefined;
+        const canonical = await input.readContentProposal?.(receipt.proposalId);
         const descriptor = canonical
             ? describeLearningProposal(
                   canonical.id,
                   bodyBlocks(canonical.body),
                   summary,
-                  ordinal,
               )
             : {
                   id: receipt.proposalId,
                   summary,
-                  ordinal,
                   kinds: [...new Set(receipt.content.map((item) => item.kind))],
                   titles: receipt.content
                       .flatMap((item) => (item.title ? [item.title] : []))
                       .slice(0, 8),
               };
 
-        state.proposals = [...state.proposals, descriptor].slice(-8);
+        state.proposals = updateProposalHistory(state.proposals, descriptor);
     }
 
     const clarifyVocabularyPlan = async () => {
@@ -661,32 +665,22 @@ export async function executeTutorRequest(
 
             state.pending = null;
             for (const output of result.outputs ?? []) {
-                state.proposals = [
-                    ...state.proposals.filter(
-                        (p) => p.id !== output.proposalId,
-                    ),
-                    describeLearningProposal(
-                        output.proposalId,
-                        output.blocks,
-                        'Learning block proposal',
-                        Math.max(
-                            0,
-                            ...state.proposals.map((p) => p.ordinal ?? 0),
-                        ) + 1,
-                    ),
-                ].slice(-8);
+                const descriptor = describeLearningProposal(
+                    output.proposalId,
+                    output.blocks,
+                    'Learning block proposal',
+                );
+
+                state.proposals = updateProposalHistory(
+                    state.proposals,
+                    descriptor,
+                    'replace',
+                );
             }
 
             await saveState();
 
-            return finishText(
-                learningProposalReadyPresentation({
-                    preferences: input.preferences,
-                    message: input.message.content,
-                    replyLanguage: resolution.replyLanguage,
-                }),
-                'revision',
-            );
+            return finishRevision(resolution.replyLanguage);
         } catch (error) {
             if (!(error instanceof BlockSelectionRequired)) {
                 throw error;
@@ -745,14 +739,7 @@ export async function executeTutorRequest(
 
         await saveState();
 
-        return finishText(
-            learningProposalReadyPresentation({
-                preferences: input.preferences,
-                message: input.message.content,
-                replyLanguage: resolution.replyLanguage,
-            }),
-            'revision',
-        );
+        return finishRevision(resolution.replyLanguage);
     }
 
     if (resolution.kind === 'clarify') {

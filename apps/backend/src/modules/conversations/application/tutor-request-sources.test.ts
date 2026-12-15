@@ -9,6 +9,7 @@ import type { TutorRunInput } from './ports/tutor-runner';
 import { TutorRequestResolutionSchema } from './tutor-request-contract';
 import {
     describeLearningProposal,
+    updateProposalHistory,
     proposalSelectionNeedsClarification,
 } from '../infrastructure/ai/tutor-request-proposals';
 
@@ -172,6 +173,28 @@ describe('host-owned exact learning source selection', () => {
                 },
             }).success,
         ).toBe(false);
+    });
+
+    it('numbers replacements before removing the old entry and caps appended history', () => {
+        const original = { id: proposalId, summary: 'Original', ordinal: 17 };
+        const legacy = { id: blockId, summary: 'Legacy' };
+        const catalog = [original, legacy];
+        const revision = { id: proposalId, summary: 'Revision' };
+
+        expect(updateProposalHistory(catalog, revision, 'replace')).toEqual([
+            legacy,
+            { ...revision, ordinal: 18 },
+        ]);
+
+        const full = [...Array(6).fill(legacy), ...catalog];
+
+        expect(updateProposalHistory(full, revision)).toEqual([
+            ...full.slice(1),
+            { ...revision, ordinal: 18 },
+        ]);
+
+        expect(catalog).toEqual([original, legacy]);
+        expect(updateProposalHistory([legacy], revision)[1]?.ordinal).toBe(1);
     });
 
     it('disambiguates by exact canonical vocabulary terms, while ambiguous and out-of-catalog references require clarification', () => {

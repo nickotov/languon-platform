@@ -148,10 +148,21 @@ test('the active index distinguishes integrated and pending historical records f
         false,
     );
 
+    const pending = {
+        path: '.agent/features/001-pending/FEATURE.md',
+        active: true,
+        status: 'In progress',
+        digest: 'original',
+    };
+    const history = {
+        [pending.path]: {
+            digest: pending.digest,
+            disposition: 'Pending external qualification',
+        },
+    };
+
     assert.equal(
-        active.find((record) =>
-            record.path.includes('/061-reliable-learning-content-pipeline/'),
-        )?.status,
+        activeRecords([pending], history)[0].status,
         'Pending external qualification',
     );
 

@@ -21,7 +21,7 @@ Languon is developed exclusively by AI agents. The owner's goal is to keep the a
 
 ## Returning to this audit
 
-**First check S1.** A past provider credential incident still lacked confirmed rotation in the reviewed records. The only fix implemented during the audit was A3, the delivery record checker. For subsequent fixes, see the dated follow-ups, including the [DeepSeek accounting fix](#deepseek-accounting-fix-on-2026-12-15). This report grants no authorization to change production, credentials, financial behavior or security policy.
+**S1 closed on 2026-12-15.** The project owner confirmed key revocation or rotation and verification of dependent consumers. The only fix implemented during the audit was A3, the delivery record checker. For subsequent fixes, see the dated follow-ups, including the [DeepSeek accounting fix](#deepseek-accounting-fix-on-2026-12-15). This report grants no authorization to change production, credentials, financial behavior or security policy.
 
 The snapshot was `121fc723fcf94d9527cfc587bd8f56bc918881b3` on `feature/typespec-api-clients`. The working tree began clean. A3 was an uncommitted patch on that revision. Line numbers below refer to that snapshot. Links open the version in the current checkout.
 
@@ -40,17 +40,17 @@ Earlier context includes the [first application audit](app.audit-1.md), [backend
 
 The work records own current verification and remaining actions. The sections below preserve the original audit observations.
 
-| Findings  | Follow-up                                                                                                                                                               |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A1, A2    | Expanded the small-fix path for localized behavioral corrections with deterministic regressions and added a simplicity question to the readability review.              |
-| A3        | The record validator fix is on main in `c6318288`.                                                                                                                      |
-| A4, S3    | Active work discovery displays the owning feature branch record and outstanding operator actions from active feature plans. Feature 061 is the first operational entry. |
-| A5        | Removed duplicate test invocations from the reusable verification workflow. The root test command still owns both contract suites.                                      |
-| A6        | The [paired pilot](../.agent/evals/workflow/runs/2026-12-14.md) removed one planned record and retained security checks. Delivery time and repairs remain unmeasured.   |
-| B1–B3, B5 | Isolated spending rules, extracted tutor source continuation and stream delivery, and grouped generation lifecycle methods.                                             |
-| B4        | The follow-up measures changes to function size and decision locality. Compare future similarly scoped changes before drawing conclusions about co-change.              |
-| S1        | Credential incident remains open pending operator confirmation.                                                                                                         |
-| S2        | The release owner now owns dependency advisory triage. External repository monitoring coverage still needs confirmation.                                                |
+| Findings  | Follow-up                                                                                                                                                                                                |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A1, A2    | Expanded the small-fix path for localized behavioral corrections with deterministic regressions and added a simplicity question to the readability review.                                               |
+| A3        | The record validator fix is on main in `c6318288`.                                                                                                                                                       |
+| A4, S3    | Active work discovery displays the owning feature branch record and outstanding operator actions from active feature plans. Feature 061 was the first entry and has since cleared its credential action. |
+| A5        | Removed duplicate test invocations from the reusable verification workflow. The root test command still owns both contract suites.                                                                       |
+| A6        | The [paired pilot](../.agent/evals/workflow/runs/2026-12-14.md) removed one planned record and retained security checks. Delivery time and repairs remain unmeasured.                                    |
+| B1–B3, B5 | Isolated spending rules, extracted tutor source continuation and stream delivery, and grouped generation lifecycle methods.                                                                              |
+| B4        | The follow-up measures changes to function size and decision locality. Compare future similarly scoped changes before drawing conclusions about co-change.                                               |
+| S1        | The owner confirmed closure on 2026-12-15.                                                                                                                                                               |
+| S2        | The release owner now owns dependency advisory triage. External repository monitoring coverage still needs confirmation.                                                                                 |
 
 [Workflow follow-up](../.agent/improvements/audit-workflow-follow-up.md) · [Conversation follow-up](../.agent/improvements/conversation-maintainability.md)
 
@@ -59,6 +59,8 @@ On 2026-12-13, sharing repeated planner schema definitions resolved the four bas
 On 2026-12-14, the [authoring and source refactor](../.agent/improvements/conversation-maintainability.md) separated rejected attempts from batch execution and dictionary snapshots from access checks. Using the original counting method, local decision points fell from 40 to 32 in authoring and from 40 to 30 in source resolution. Across both files, the count fell from 86 to 83. Most decisions moved into smaller functions. No runtime speedup was measured.
 
 The [probe and sentence follow-up](../.agent/improvements/probe-and-sentence-maintainability.md) simplified usage reporting and saved-example pagination. The two files lost 38 production lines and eight decision points. The sentence gate now includes the preparation suite. The [original probe comparison](../.agent/improvements/probe-and-sentence-maintainability.md#separate-investigation) led to the settlement analysis below.
+
+On 2026-12-15, the [tutor proposal history follow-up](../.agent/improvements/tutor-proposal-history.md) consolidated numbering and retention across three production paths. The tutor request handler lost 13 lines, prepared generation lost three and the proposal module gained 16. The benefit is one place to maintain the rule, with no net increase in production lines.
 
 ## Cache accounting investigation on 2026-12-14
 
@@ -98,11 +100,11 @@ Conflicting hit counts or missing required totals in a usage record trigger a te
 
 ### S1 · High · Confirm closure of the provider credential incident
 
-The [feature 061 review](../.agent/features/061-reliable-learning-content-pipeline/REVIEW.md#L19) documents a provider credential previously persisted in local observational-memory configuration. That review records local cleanup and no evidence of exfiltration. The [later execution plan](../.agent/features/061-reliable-learning-content-pipeline/EXEC_PLAN.md#L154) distinguishes integration approval from credential rotation. No confirmation of rotation was found during this audit. Current credential validity and external activity were unknown.
+The [feature 061 review](../.agent/features/061-reliable-learning-content-pipeline/REVIEW.md#L19) documents a provider credential previously persisted in local observational-memory configuration. That review records local cleanup and no evidence of exfiltration. The [later execution plan](../.agent/features/061-reliable-learning-content-pipeline/EXEC_PLAN.md#integration-disposition--2026-11-11) distinguishes integration approval from credential rotation. No confirmation of rotation was found during this audit. Current credential validity and external activity were unknown.
 
 The [configuration projection](../apps/backend/src/modules/conversations/infrastructure/ai/conversation-memory-config.ts) restricts persisted fields. [Memory storage](../apps/backend/src/modules/conversations/infrastructure/ai/conversation-memory-storage.ts#L283) applies it on initialization and merges projected data on update. Focused tests passed, including handling older unsafe configuration. Those tests cannot establish an external provider action.
 
-**Closure evidence.** Look for a dated operator confirmation of revocation or rotation and verification of affected consumers. Keep only sanitized references. If the owner explicitly accepts residual risk, record that decision separately from confirmed rotation. Never put credentials in the work record.
+**Closed on 2026-12-15 by owner confirmation.** The project owner confirmed that the affected key was revoked or rotated and dependent consumers verified. [Feature 061 evidence](../.agent/features/061-reliable-learning-content-pipeline/EVIDENCE.md#operator-confirmation-on-2026-12-15) records this external action separately from local cleanup and provider qualification. Provider activity logs were not independently reviewed.
 
 ### S2 · Medium · Establish dependency monitoring ownership
 

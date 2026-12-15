@@ -4,7 +4,7 @@ id: BL-013
 title: Dedicated learning-content generation tools
 status: done
 created: 2026-10-31
-updated: 2026-11-12
+updated: 2026-12-15
 original_tasks: '2026-10-31 tutor diagnosis and generation-tool discussion'
 evidence:
     - .agent/features/061-reliable-learning-content-pipeline/EVIDENCE.md
@@ -29,10 +29,9 @@ phase budgeting and compact model context. The
 owns implementation and verification. Implementation and selected verification
 are complete. On 2026-11-12, after the remaining key-rotation item was explained,
 the user explicitly instructed: “so mark it as done”. BL-013 is closed under
-that instruction; unconfirmed key rotation remains an operational follow-up in
-feature 061. Runnable Studio execution remains BL-014.
+that instruction. Runnable Studio execution remains BL-014.
 
-## Current security and delivery limitation
+## Security follow-up
 
 Implementation and selected verification pass. The final post-S3 registered gate
 passed 308 tests across 24 files with no skips/retries. Selected browser journeys,
@@ -46,8 +45,8 @@ rotation/revocation of the affected provider key or explicit residual-risk
 acceptance. No exfiltration evidence was found. On 2026-11-11 the user committed
 to updating the key and authorized main integration. On 2026-11-12 the user
 explicitly requested closing this implemented task after the outstanding
-rotation was explained. This closes BL-013 without claiming rotation occurred
-or that the operational incident is resolved. See feature 061's
+rotation was explained. On 2026-12-15 the project owner confirmed revocation
+or rotation and verification of dependent consumers. See feature 061's
 [evidence](../../.agent/features/061-reliable-learning-content-pipeline/EVIDENCE.md)
 and [review](../../.agent/features/061-reliable-learning-content-pipeline/REVIEW.md).
 

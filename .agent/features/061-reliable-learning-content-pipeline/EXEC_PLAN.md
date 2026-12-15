@@ -6,8 +6,8 @@ Implement [FEATURE.md](FEATURE.md) under the user's explicit feature authorizati
 Work is on `feature/reliable-learning-content-pipeline`, created from main at
 `89ff4193`. Preserve the existing research and feature 060's historical evidence.
 The selected implementation gates and independent source/data evidence review
-pass. Overall delivery remains in progress until the S3 operational security
-remainder is resolved; no main merge is approved.
+pass. The owner closed S3 on 2026-12-15. See the [confirmation](EVIDENCE.md#operator-confirmation-on-2026-12-15)
+and [remaining qualification limits](FEATURE.md#current-delivery-state).
 
 ## Diagnosed causes
 
@@ -21,8 +21,7 @@ starting conditions; the implementations below replace them.
 The Hono/Mastra worker continues to own frozen sources, fenced writes, admitted
 action limits and settlement. Accepted ADRs 0042, 0045, 0050 and 0052 remain binding.
 [ADR-0055](../../../docs/adr/0055-learning-content-context-and-publication.md)
-records the accepted technical decision. Acceptance does not close the S3
-operational security remainder.
+records the accepted technical decision. The owner confirmed S3 separately.
 
 ## Decisions
 
@@ -73,9 +72,7 @@ selected without evidence of broader shared impact.
 - [x] M4 technical verification: post-S3 registered native/persistence selection,
       affected static/build checks, local metadata cleanup and independent
       source/data/native evidence approval passed.
-- [ ] Operational security closure: rotate/revoke the exposed provider key or
-      record the user's explicit acceptance of the residual risk. No strict
-      completion or main merge until this disposition is recorded.
+- [x] Operational security closure confirmed by the project owner on 2026-12-15.
 
 Context, tools, frontend and canonical-contract workers own their assigned source
 and tests. The documentation worker owns this record, evidence/review bookkeeping
@@ -118,12 +115,9 @@ the verified local record, preserving observations and all nonconfiguration data
 The final post-S3 registered selection passed 308 tests across 24 files with no
 skips or retries; backend build/typecheck and scoped static checks also passed.
 Independent completion and security reviewers approve this source, cleanup and
-native evidence. Key rotation/revocation remains external user action; no
-exfiltration evidence was found.
+native evidence. No exfiltration evidence was found.
 
-## Remaining work and operational limitation
-
-Outstanding operator action: Project owner to confirm revocation or rotation of the affected provider credential and verify dependent consumers.
+## Historical handoff before integration
 
 The final fresh worker doctor passes. `knowledge-actions` is ready; conversation
 readiness is false only because its flow fingerprint changed. Smoke preflight
@@ -137,11 +131,7 @@ rendered; three unrelated atlas views remain stale and are outside this feature.
 The final [source identity manifest](evidence/source-state.json) records the source
 state for handoff; root owns its capture.
 
-The only delivery closure requirement is S3's operational security disposition:
-rotate/revoke the provider key or obtain the user's explicit acceptance of its
-residual risk. Keep the feature and BL-013/015 in progress. The implementation is
-committed locally on the feature branch; no main merge is approved while this
-High security remainder is outstanding.
+The provider key disposition was outstanding at the original handoff.
 
 ## Integration disposition — 2026-11-11
 
@@ -157,7 +147,7 @@ After implementation and the outstanding key rotation were explained, the user
 explicitly said “so mark it as done” for BL-013. The implemented and verified
 [task](../../../docs/backlog/013-dedicated-learning-content-tools-done.md) is now
 Done under that instruction. This supersedes earlier directions to keep BL-013
-in progress. Key rotation remains unconfirmed; this does not close S3, change
+in progress. At that point rotation was unconfirmed. This decision did not close S3, change
 BL-015's status, or assert new implementation/runtime evidence.
 
 ## BL-015 closure instruction — 2026-11-12
@@ -166,5 +156,5 @@ After BL-015's implemented behavior, verification and remaining key-rotation ite
 were explained, the user explicitly said “so mark it done”. The implemented and
 verified [task](../../../docs/backlog/015-reliable-tutor-generation-routing-done.md)
 is now Done under that instruction, superseding earlier directions to keep BL-015
-in progress. Key rotation remains unconfirmed; this does not close S3 or assert
+in progress. At that point rotation was unconfirmed. This decision did not close S3 or assert
 new runtime evidence or live-model intent-quality proof.

@@ -7,11 +7,27 @@ import type { TutorRequestState } from '../../application/tutor-request-contract
 
 type Descriptor = TutorRequestState['proposals'][number];
 
+export function updateProposalHistory(
+    catalog: readonly Descriptor[],
+    proposal: Descriptor,
+    mode: 'append' | 'replace' = 'append',
+): Descriptor[] {
+    // A replacement may itself hold the highest ordinal.
+    const ordinal =
+        Math.max(0, ...catalog.map((item) => item.ordinal ?? 0)) + 1;
+    const retained =
+        mode === 'replace'
+            ? catalog.filter((item) => item.id !== proposal.id)
+            : catalog;
+
+    return [...retained, { ...proposal, ordinal }].slice(-8);
+}
+
 export function describeLearningProposal(
     id: string,
     blocks: readonly LearningBlock[],
     summary: string,
-    ordinal: number,
+    ordinal?: number,
 ): Descriptor {
     const allTerms = blocks.flatMap((block) =>
         block.type === 'vocabulary'

@@ -1,6 +1,6 @@
 # Evidence: Reliable learning-content tools and context pipeline
 
-Status: Implementation verified; main integration authorized; user key rotation pending
+Status: In progress — External qualification pending, credential incident closed
 
 Baseline: main at `89ff4193`, plus the feature 061 work in progress. Feature 060's
 reviewed 251-case artifact is historical evidence of that delivery, not proof of
@@ -9,21 +9,20 @@ been performed for this feature.
 
 ## Acceptance evidence map
 
-| Acceptance | Final implementation evidence and retained limitation                                                                                                                                                                                                                    |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| AC-1       | Root/package pre-release direct-contract instructions and scoped static checks pass.                                                                                                                                                                                     |
-| AC-2       | Registry, four dedicated tools and shared atomic publication pass the final registered native selection.                                                                                                                                                                 |
-| AC-3       | Phase envelopes, exact nested serialization, pre-admission rejection and rich-draft follow-up pass native/browser checks.                                                                                                                                                |
-| AC-4       | Prepared-memory, canonical persistence guards, S3 safe metadata allowlisting/merge and sentinel persistence regressions pass. Local unsafe configuration was scrubbed.                                                                                                   |
-| AC-5       | Historical receipts and exact authorized source behavior pass the final registered native selection and source/security review.                                                                                                                                          |
-| AC-6       | Canonical version 2 bodies and current revision/copy/prose behavior pass native/browser checks.                                                                                                                                                                          |
-| AC-7       | Browser assertions prove one POST, one proposal GET, no detail/workspace GET during the measured follow-up send.                                                                                                                                                         |
-| AC-8       | Selected real-browser journeys and final post-S3 registered native selection pass without skips/retries.                                                                                                                                                                 |
-| AC-9       | Guides/mappings, affected static/build checks and independent source/data/native evidence review pass. S3 operational High closure still requires provider-key rotation/revocation or explicit user acceptance. Readiness and unavailable live proof are separate below. |
+| Acceptance | Final implementation evidence and retained limitation                                                                                                                                                         |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AC-1       | Root/package pre-release direct-contract instructions and scoped static checks pass.                                                                                                                          |
+| AC-2       | Registry, four dedicated tools and shared atomic publication pass the final registered native selection.                                                                                                      |
+| AC-3       | Phase envelopes, exact nested serialization, pre-admission rejection and rich-draft follow-up pass native/browser checks.                                                                                     |
+| AC-4       | Prepared-memory, canonical persistence guards, S3 safe metadata allowlisting/merge and sentinel persistence regressions pass. Local unsafe configuration was scrubbed.                                        |
+| AC-5       | Historical receipts and exact authorized source behavior pass the final registered native selection and source/security review.                                                                               |
+| AC-6       | Canonical version 2 bodies and current revision/copy/prose behavior pass native/browser checks.                                                                                                               |
+| AC-7       | Browser assertions prove one POST, one proposal GET, no detail/workspace GET during the measured follow-up send.                                                                                              |
+| AC-8       | Selected real-browser journeys and final post-S3 registered native selection pass without skips/retries.                                                                                                      |
+| AC-9       | Guides/mappings, affected static/build checks and independent source/data/native evidence review pass. The owner confirmed S3 closure on 2026-12-15. Readiness and unavailable live proof are separate below. |
 
 The final [source identity manifest](evidence/source-state.json) records the exact
-handoff source state. Root owns manifest generation. No completion or main merge
-is approved while the operational S3 disposition is outstanding.
+handoff source state. The dated confirmation below covers the subsequent operator action.
 
 ## Authorized local development cleanup
 
@@ -100,7 +99,7 @@ prove execution behavior, not a live intent-quality score.
 - Smoke preflight stopped before paid dispatch. No MCP listener on port 3002 or
   MCP token was available for the alternate path. No paid/provider call ran.
 
-## S3 credential-persistence remediation and operational remainder
+## S3 credential-persistence remediation
 
 Security review identified one local observation record containing one nested
 configuration with a credential-bearing key. A boolean-only comparison confirmed
@@ -118,11 +117,7 @@ preserved. No ledger, unrelated configuration, routing or configured credential
 was changed. This is separate from the obsolete Knowledge-content cleanup above.
 
 Independent completion and security review approve source, local cleanup and the
-post-S3 native evidence. Full security Definition of Done remains unmet until the
-provider key is rotated/revoked or the user explicitly accepts the residual risk.
-That external operational disposition is still pending. Keep the feature and
-BL-013/015 in progress; a local implementation commit does not authorize a main
-merge or completion claim.
+post-S3 native evidence. The external action was outstanding at that review.
 
 ## Superseded native/build evidence
 
@@ -151,14 +146,18 @@ fixture issue was traced to synthetic repetitive output and an invalid closing
 tag rejected by the SDK. That fixture was repaired before the registered pass above; do not infer a
 production-memory runtime bug from the earlier fixture failure.
 
-## Remaining closure
+## Operator confirmation on 2026-12-15
 
-The technical source, local cleanup and selected execution evidence are approved.
-The source-state manifest supplies final identity. Resolve S3's operational
-provider-key rotation/revocation or explicit user risk acceptance before strict
-completion or main merge. Preserve the distinction between configuration
-readiness, deterministic implementation proof and unavailable live-provider proof.
-No acceptance waiver or full-security completion is claimed.
+For AC-9 and audit S1, the project owner confirmed in the development session
+that the affected key was revoked or rotated and dependent consumers were
+verified. This closes S3. The date records confirmation. No provider console
+or activity logs were independently inspected. This supplies no new live-model
+or production migration evidence.
+
+`pnpm records:active` retains external qualification and clears the credential
+action. The active-index test now uses a fixed pending example so updating
+this record does not invalidate a historical status assertion. All eight
+record tests passed without changing the historical baseline.
 
 ## Integration disposition — 2026-11-11
 
