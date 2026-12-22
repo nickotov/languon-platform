@@ -44,6 +44,14 @@ describe('web UI contracts', () => {
     });
 
     it('checks cross-slice imports, re-exports and lazy loads through aliases and relative paths', () => {
+        expect(
+            checkSliceEntries(
+                path('app/knowledge/page.tsx'),
+                "import { KnowledgeLibraryPage } from '@/fsd/pages/knowledge/library';",
+                root,
+            ),
+        ).toEqual([]);
+
         const file = path('fsd/pages/home/ui/home.tsx');
         expect(
             checkSliceEntries(

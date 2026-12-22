@@ -24,6 +24,10 @@ function controller(
 ): SentenceSessionController {
     return {
         ...initialSentenceState(),
+        recompare: vi.fn(),
+        skip: vi.fn(),
+        repeatExact: vi.fn(),
+        generateNew: vi.fn(),
         phase: 'exercise',
         configuration: {
             direction: 'source-to-target',
@@ -167,9 +171,7 @@ describe('sentence review regressions', () => {
 
         expect(screen.getByRole('textbox')).toHaveValue('Hola');
         fireEvent.click(screen.getByRole('button', { name: 'Close practice' }));
-        fireEvent.click(
-            screen.getByRole('button', { name: 'Leave practice', exact: true }),
-        );
+        fireEvent.click(screen.getByRole('button', { name: 'Leave practice' }));
 
         expect(close).toHaveBeenCalledOnce();
     });
@@ -384,14 +386,12 @@ it('offers one actionable generation choice after saved-review exhaustion', () =
     expect(
         screen.queryByRole('button', {
             name: 'Generate new examples',
-            exact: true,
         }),
     ).toBeNull();
 
     fireEvent.click(
         screen.getByRole('button', {
             name: 'Generate new sentences',
-            exact: true,
         }),
     );
 
@@ -724,21 +724,16 @@ it('offers saved-answer playback after a completed round even for a low AI score
     );
 
     expect(
-        screen.getByRole('button', { name: 'Play saved answer', exact: true }),
+        screen.getByRole('button', { name: 'Play saved answer' }),
     ).toBeVisible();
 
-    expect(
-        screen.getByRole('button', { name: 'Play prompt', exact: true }),
-    ).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Play prompt' })).toBeVisible();
 
-    fireEvent.click(
-        screen.getByRole('button', { name: 'Hide details', exact: true }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'Hide details' }));
 
     expect(
         screen.queryByRole('button', {
             name: 'Play saved answer',
-            exact: true,
         }),
     ).toBeNull();
 });

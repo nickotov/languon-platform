@@ -40,6 +40,7 @@ describe('dictionary API', () => {
         expect(new URL(generatedRequest.url).pathname).toBe('/api/languages');
         expect(generatedRequest.method).toBe('GET');
         expect(generatedRequest.credentials).toBe('include');
+        expect(generatedRequest.headers.has('x-languon-share-key')).toBe(false);
         expect(generatedRequest.cache).toBe('no-store');
         expect(generatedRequest.headers.has('authorization')).toBe(false);
     });

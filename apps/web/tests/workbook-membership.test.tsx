@@ -51,15 +51,11 @@ describe('workbook membership sharing notice', () => {
             target: { value: added },
         });
 
-        expect(
-            screen.getByRole('button', { name: 'Add', exact: true }),
-        ).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'Add' })).toBeDisabled();
 
         expect(state.setNotes).not.toHaveBeenCalled();
         fireEvent.click(screen.getByRole('checkbox'));
-        fireEvent.click(
-            screen.getByRole('button', { name: 'Add', exact: true }),
-        );
+        fireEvent.click(screen.getByRole('button', { name: 'Add' }));
 
         await waitFor(() =>
             expect(state.setNotes).toHaveBeenCalledWith(
@@ -87,9 +83,7 @@ describe('workbook membership sharing notice', () => {
         });
 
         expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
-        fireEvent.click(
-            screen.getByRole('button', { name: 'Add', exact: true }),
-        );
+        fireEvent.click(screen.getByRole('button', { name: 'Add' }));
 
         await waitFor(() =>
             expect(state.setNotes).toHaveBeenCalledWith(

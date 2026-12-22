@@ -14,6 +14,9 @@ function setup(
     const applyProposal = vi.fn(() => result);
     const editor = {
         current: {
+            captureBlockInsertion: vi.fn(() => null),
+            appendLearningBlock: vi.fn(() => false),
+            replaceLearningBlock: vi.fn(() => 'missing' as const),
             applyProposal,
             getSnapshot: vi.fn(),
             restoreTarget: vi.fn(),
@@ -58,7 +61,6 @@ function setup(
 
     const dialog = screen.getByRole('dialog', {
         name: 'The proposal target changed',
-        exact: true,
     });
 
     return { dialog, applyProposal, onCloseProposal, onNewTarget };
@@ -74,7 +76,6 @@ it('conflict append retains the explicit literal format and closes only after su
     fireEvent.click(
         within(dialog).getByRole('button', {
             name: 'Append to the end',
-            exact: true,
         }),
     );
 
@@ -94,7 +95,6 @@ it('keeps the conflict visible and reports an atomic insertion failure', () => {
     fireEvent.click(
         within(dialog).getByRole('button', {
             name: 'Append to the end',
-            exact: true,
         }),
     );
 
@@ -107,14 +107,12 @@ it('passes the selected literal format to new-target recovery', () => {
     fireEvent.click(
         within(dialog).getByRole('checkbox', {
             name: 'Insert as plain text',
-            exact: true,
         }),
     );
 
     fireEvent.click(
         within(dialog).getByRole('button', {
             name: 'Choose a new target',
-            exact: true,
         }),
     );
 

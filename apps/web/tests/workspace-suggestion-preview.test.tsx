@@ -23,11 +23,15 @@ it('renders complete formatted proposals and previews without accepting or touch
         <div onKeyDown={parentEscape}>
             <WorkspaceProposal
                 content={content}
+                turnId={null}
                 onAccept={accept}
                 onReview={review}
                 targetId='captured-target'
                 workspace={{
-                    getSnapshot: () => ({ content: 'Original document' }),
+                    getSnapshot: () => ({
+                        content: 'Original document',
+                        editorTarget: { from: 0, to: 0, originalText: '' },
+                    }),
                     getProposalPreview: inspect,
                     restoreTarget: restore,
                     onAcceptProposal: accept,
@@ -58,9 +62,7 @@ it('renders complete formatted proposals and previews without accepting or touch
     ).toBeNull();
 
     expect(within(dialog).queryByRole('button', { name: 'Append' })).toBeNull();
-    await user.click(
-        within(dialog).getByRole('button', { name: 'Close', exact: true }),
-    );
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }));
 
     await waitFor(() => expect(eye).toHaveFocus());
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -88,7 +90,10 @@ it('keeps hostile unsupported proposal source inert in the card and modal', asyn
     const content =
         '<img src=x onerror=alert(1)>\n\n[unsafe](javascript:alert(1))';
 
-    render(<WorkspaceProposal content={content} onAccept={accept} />);
+    render(
+        <WorkspaceProposal content={content} turnId={null} onAccept={accept} />,
+    );
+
     const card = screen.getByRole('region', { name: 'Proposed' });
     expect(card.querySelector('img, script, iframe, a')).toBeNull();
     // The header's trusted eye icon is outside the source document.

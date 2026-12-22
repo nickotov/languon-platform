@@ -155,6 +155,7 @@ describe('texts owner library queries', () => {
         expect(new URL(mutation!.url).pathname).toBe(
             `/api/text-folders/${folderId}/restore`,
         );
+
         expect(await mutation!.json()).toEqual({
             expectedVersion: 7,
         });
@@ -204,6 +205,7 @@ describe('texts owner library queries', () => {
         expect(new URL(mutation!.url).pathname).toBe(
             `/api/texts/${textId}/restore`,
         );
+
         expect(await mutation!.json()).toEqual({
             expectedVersion: 4,
         });

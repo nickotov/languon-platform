@@ -6,7 +6,7 @@ it('observes streamed growth and drafts without reading old message bodies', () 
     const old: ConversationUIMessage = {
         id: 'old',
         role: 'assistant',
-        get parts() {
+        get parts(): ConversationUIMessage['parts'] {
             throw new Error(
                 'Old bodies must not be inspected for scroll updates',
             );

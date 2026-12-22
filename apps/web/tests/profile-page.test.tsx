@@ -340,6 +340,7 @@ describe('ProfilePage', () => {
         useSessionStore.getState().authenticate(response);
         const update = vi.spyOn(authApi, 'updateHandle').mockRejectedValueOnce(
             new AuthApiError(409, {
+                correlationId: 'test',
                 code: 'conflict',
                 message: 'Already claimed',
             }),
@@ -436,6 +437,7 @@ describe('ProfilePage', () => {
 
         vi.spyOn(authApi, 'renamePasskey').mockRejectedValue(
             new AuthApiError(503, {
+                correlationId: 'test',
                 code: 'service_unavailable',
                 message: 'Try later',
             }),
@@ -469,9 +471,7 @@ describe('ProfilePage', () => {
         ).toHaveValue('Study laptop');
 
         expect(await screen.findByRole('alert')).toBeVisible();
-        await user.click(
-            screen.getByRole('button', { name: 'Cancel', exact: true }),
-        );
+        await user.click(screen.getByRole('button', { name: 'Cancel' }));
 
         await user.click(screen.getByRole('button', { name: 'Revoke Laptop' }));
         expect(

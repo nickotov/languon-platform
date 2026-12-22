@@ -20,15 +20,11 @@ it('keeps Continue and Finish distinct and retains the queue-loss explanation', 
         screen.getByText(/card queue and Undo cannot be resumed/),
     ).toBeVisible();
 
-    fireEvent.click(
-        screen.getByRole('button', { name: 'Continue', exact: true }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
 
     expect(onKeep).toHaveBeenCalledOnce();
     expect(onEnd).not.toHaveBeenCalled();
-    fireEvent.click(
-        screen.getByRole('button', { name: 'Finish', exact: true }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'Finish' }));
 
     expect(onEnd).toHaveBeenCalledOnce();
 });

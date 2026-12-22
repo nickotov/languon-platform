@@ -164,7 +164,7 @@ describe('dictionary library', () => {
         const list = vi
             .spyOn(dictionaryApi, 'listDictionaries')
             .mockImplementation(async (_token, query) => ({
-                data: query.lifecycle === 'archived' ? [dictionary] : [],
+                data: query?.lifecycle === 'archived' ? [dictionary] : [],
                 nextCursor: null,
             }));
         const restore = vi
@@ -172,6 +172,7 @@ describe('dictionary library', () => {
             .mockResolvedValue({
                 dictionary: {
                     ...dictionary,
+                    translationContext: null,
                     lifecycle: 'active',
                     sourceDictionaryId: null,
                     settings: {
@@ -203,9 +204,7 @@ describe('dictionary library', () => {
             </QueryClientProvider>,
         );
 
-        await user.click(
-            screen.getByRole('button', { name: 'Archived', exact: true }),
-        );
+        await user.click(screen.getByRole('button', { name: 'Archived' }));
 
         expect(
             await screen.findByText('Archived vocabulary'),
@@ -250,7 +249,7 @@ describe('dictionary library', () => {
 
         vi.spyOn(dictionaryApi, 'listDictionaries').mockImplementation(
             async (_token, query) => ({
-                data: query.lifecycle === 'archived' ? [dictionary] : [],
+                data: query?.lifecycle === 'archived' ? [dictionary] : [],
                 nextCursor: null,
             }),
         );
@@ -305,9 +304,7 @@ describe('dictionary library', () => {
             </QueryClientProvider>,
         );
 
-        await user.click(
-            screen.getByRole('button', { name: 'Archived', exact: true }),
-        );
+        await user.click(screen.getByRole('button', { name: 'Archived' }));
 
         await user.click(
             await screen.findByRole('checkbox', {
@@ -395,9 +392,7 @@ describe('dictionary library', () => {
             </QueryClientProvider>,
         );
 
-        await user.click(
-            screen.getByRole('button', { name: 'Archived', exact: true }),
-        );
+        await user.click(screen.getByRole('button', { name: 'Archived' }));
 
         expect(
             await screen.findByText('No archived dictionaries'),

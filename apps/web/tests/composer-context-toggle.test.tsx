@@ -39,7 +39,12 @@ it('the real Add context button opens then closes its popup without an outside-d
                     onPromptChange={(value) => setQuestion(value.content)}
                     attachments={[]}
                     onRemove={noop}
-                    preferences={{}}
+                    preferences={{
+                        mode: 'auto',
+                        replyLanguage: 'auto',
+                        tone: 'neutral',
+                        explanationLevel: 'auto',
+                    }}
                     onPreferences={noop}
                     onDefaults={noop}
                     onSend={noop}
@@ -109,7 +114,12 @@ it('dismisses submit tooltips when sending disables or replaces their button', a
                         onQuestion={noop}
                         attachments={[]}
                         onRemove={noop}
-                        preferences={{}}
+                        preferences={{
+                            mode: 'auto',
+                            replyLanguage: 'auto',
+                            tone: 'neutral',
+                            explanationLevel: 'auto',
+                        }}
                         onPreferences={noop}
                         onDefaults={noop}
                         onContext={noop}

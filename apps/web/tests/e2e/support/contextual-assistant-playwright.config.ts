@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 if (process.env.CONTEXTUAL_ASSISTANT_RUNNER !== 'true') {
     throw new Error(
-        'Run contextual assistant Playwright through pnpm test:e2e:contextual-assistant so tracked Next type generation is restored on exit.',
+        'Run contextual assistant Playwright through pnpm test:e2e:contextual-assistant so local Next type generation is restored on exit.',
     );
 }
 

@@ -46,7 +46,7 @@ function makeEditor() {
             StarterKit,
             PromptMention.extend({
                 addNodeView() {
-                    return undefined;
+                    return null;
                 },
             }),
         ],
@@ -168,7 +168,7 @@ describe('advanced and inline prompt selection', () => {
                 (item) => item.type === 'promptMention',
             );
 
-        expect(node?.attrs?.missing).toBe(true);
+        expect(node && 'attrs' in node && node.attrs?.missing).toBe(true);
     });
 
     it('replaces only the exact generated suffix after removing its selected tokens', () => {

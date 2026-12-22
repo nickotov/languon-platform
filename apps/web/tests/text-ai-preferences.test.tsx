@@ -206,6 +206,7 @@ describe('model preference persistence and concurrent edits', () => {
                 modelId: model.id,
                 selectedModel: model,
                 version: 8,
+                maxCreditsPerAction: '2.145',
             });
 
         mount();

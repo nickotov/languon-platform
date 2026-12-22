@@ -296,6 +296,33 @@ const authoringSuccessorJob = {
     state: 'running',
 } satisfies DictionaryCardAuthoringGenerationJob;
 
+function successorJob(
+    state: 'running' | 'review' | 'expired' | 'failed' | 'cancelled',
+): DictionaryCardAuthoringGenerationJob {
+    if (state === 'review') {
+        return { ...authoringReviewJob, id: authoringSuccessorJob.id };
+    }
+
+    if (state === 'running') {
+        return authoringSuccessorJob;
+    }
+
+    return {
+        ...authoringSuccessorJob,
+        state,
+        completedAt: authoringSuccessorJob.updatedAt,
+        progress: { stage: 'terminal', percent: 100 },
+        failure:
+            state === 'failed'
+                ? {
+                      code: 'provider_timeout',
+                      message: 'Timeout',
+                      retryable: true,
+                  }
+                : null,
+    };
+}
+
 const versionedInitialProposal = {
     source: 'medium',
     suggestions: [
@@ -337,8 +364,10 @@ function VersionedAuthoringHarness({
     onAction,
     onSave,
 }: {
-    onAction: ReturnType<typeof vi.fn>;
-    onSave: ReturnType<typeof vi.fn>;
+    onAction: NonNullable<
+        ComponentProps<typeof DictionaryCardForm>['ai']
+    >['onAction'];
+    onSave: ComponentProps<typeof DictionaryCardForm>['onSave'];
 }) {
     const [successor, setSuccessor] = useState(false);
     async function handleAction(
@@ -442,7 +471,19 @@ function GeneratingFieldHarness({
     );
 
     async function startGeneration() {
-        setJob({ ...authoringSuccessorJob, format });
+        setJob(
+            format === 'card-authoring:v1'
+                ? authoringSuccessorJob
+                : {
+                      ...authoringSuccessorJob,
+                      format,
+                      target: {
+                          kind: 'update',
+                          cardId: card.id,
+                          expectedCardVersion: card.version,
+                      },
+                  },
+        );
     }
 
     return (
@@ -1095,10 +1136,9 @@ describe('dictionary settings and card authoring', () => {
                         <DictionaryCardForm
                             ai={{
                                 available: true,
-                                job: {
-                                    ...authoringSuccessorJob,
-                                    state: expired ? 'expired' : 'running',
-                                },
+                                job: successorJob(
+                                    expired ? 'expired' : 'running',
+                                ),
                                 onAction,
                                 pending: false,
                                 proposal: retained ? authoringProposal : null,
@@ -2896,11 +2936,7 @@ describe('auto-accepted card generation regression state', () => {
                 ...initial,
                 ai: {
                     ...initial.ai!,
-                    job: {
-                        ...authoringReviewJob,
-                        id: authoringSuccessorJob.id,
-                        state,
-                    },
+                    job: successorJob(state),
                     proposalJobId: authoringReviewJob.id,
                 },
             });

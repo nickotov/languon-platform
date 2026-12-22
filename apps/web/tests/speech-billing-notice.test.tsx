@@ -123,9 +123,7 @@ describe('speech billing notices', () => {
         'uses a human completion label in %s, including unmetered completions',
         async (locale, label) => {
             control(locale);
-            fireEvent.click(
-                screen.getByRole('button', { name: 'Play', exact: true }),
-            );
+            fireEvent.click(screen.getByRole('button', { name: 'Play' }));
 
             await expect(screen.findByText(label)).resolves.toBeVisible();
             expect(
@@ -143,9 +141,7 @@ describe('speech billing notices', () => {
         });
 
         control();
-        fireEvent.click(
-            screen.getByRole('button', { name: 'Play', exact: true }),
-        );
+        fireEvent.click(screen.getByRole('button', { name: 'Play' }));
 
         await expect(
             screen.findByText('Pronunciation was not charged.'),
@@ -163,9 +159,7 @@ describe('speech billing notices', () => {
         });
 
         control();
-        fireEvent.click(
-            screen.getByRole('button', { name: 'Play', exact: true }),
-        );
+        fireEvent.click(screen.getByRole('button', { name: 'Play' }));
 
         await waitFor(() => expect(transport.bytes).toHaveBeenCalledOnce());
         expect(

@@ -131,9 +131,7 @@ it('allows inline author practice without changing the authored document', async
     fireEvent.click(screen.getByRole('button', { name: 'Expand all' }));
     fireEvent.click(screen.getAllByLabelText('Prepared choice')[0]!);
     fireEvent.click(screen.getAllByRole('button', { name: 'Show answer' })[0]!);
-    fireEvent.click(
-        screen.getAllByRole('button', { name: 'Check', exact: true })[0]!,
-    );
+    fireEvent.click(screen.getAllByRole('button', { name: 'Check' })[0]!);
 
     fireEvent.click(screen.getByRole('button', { name: 'Collapse all' }));
     fireEvent.click(screen.getByRole('button', { name: 'Expand all' }));
@@ -158,9 +156,7 @@ describe('exercise set authoring', () => {
             }),
         );
 
-        fireEvent.click(
-            await screen.findByRole('menuitem', { name: 'Edit', exact: true }),
-        );
+        fireEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }));
 
         fireEvent.change(screen.getByLabelText('Title'), {
             target: { value: 'Updated set' },
@@ -185,9 +181,7 @@ describe('exercise set authoring', () => {
             group: { id: groupId, title: 'Updated set' },
         });
 
-        fireEvent.click(
-            screen.getByRole('button', { name: 'Undo', exact: true }),
-        );
+        fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
 
         expect(editor.current?.getSnapshot().content).toContain(
             'First question?',
@@ -208,7 +202,6 @@ describe('exercise set authoring', () => {
         fireEvent.click(
             await screen.findByRole('menuitem', {
                 name: 'Move down',
-                exact: true,
             }),
         );
 
@@ -232,7 +225,6 @@ describe('exercise set authoring', () => {
         fireEvent.click(
             await screen.findByRole('menuitem', {
                 name: 'Duplicate',
-                exact: true,
             }),
         );
 
@@ -302,9 +294,7 @@ it('edits audio and its ungrounded associated questions in one explicit draft tr
         screen.getByRole('button', { name: 'Block settings: Listening' }),
     );
 
-    fireEvent.click(
-        await screen.findByRole('menuitem', { name: 'Edit', exact: true }),
-    );
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }));
 
     fireEvent.change(screen.getByLabelText('Speech source text'), {
         target: { value: 'Updated dialogue.' },
@@ -330,7 +320,7 @@ it('edits audio and its ungrounded associated questions in one explicit draft tr
     });
 
     expect(content[1].attrs.block.source).toBeUndefined();
-    fireEvent.click(screen.getByRole('button', { name: 'Undo', exact: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
     expect(editor.current?.getSnapshot().content).toContain(
         'A short dialogue.',
     );

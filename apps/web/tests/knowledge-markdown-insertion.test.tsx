@@ -108,7 +108,6 @@ describe('Markdown proposals in the real Knowledge editor', () => {
         const { ref, onChange } = await setup(value);
         const element = screen.getByRole('textbox', {
             name: 'Explanation',
-            exact: true,
         });
         const editor = (element as HTMLElement & { editor: Editor }).editor;
         const countNodes = (document: typeof editor.state.doc) => {
@@ -151,7 +150,6 @@ describe('Markdown proposals in the real Knowledge editor', () => {
 
         const editor = screen.getByRole('textbox', {
             name: 'Explanation',
-            exact: true,
         });
 
         expect(editor.querySelector('h1')?.textContent).toBe(
@@ -167,14 +165,10 @@ describe('Markdown proposals in the real Knowledge editor', () => {
             KnowledgeBodySchema.safeParse(onChange.mock.calls[0]![0]).success,
         ).toBe(true);
 
-        fireEvent.click(
-            screen.getByRole('button', { name: 'Undo', exact: true }),
-        );
+        fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
 
         expect(ref.current!.getSnapshot().content).toBe('');
-        fireEvent.click(
-            screen.getByRole('button', { name: 'Redo', exact: true }),
-        );
+        fireEvent.click(screen.getByRole('button', { name: 'Redo' }));
 
         expect(editor.querySelector('strong')?.textContent).toBe('время');
     });
@@ -190,7 +184,6 @@ describe('Markdown proposals in the real Knowledge editor', () => {
 
         const editor = screen.getByRole('textbox', {
             name: 'Explanation',
-            exact: true,
         });
 
         expect(editor.querySelectorAll('p')).toHaveLength(1);
@@ -204,9 +197,7 @@ describe('Markdown proposals in the real Knowledge editor', () => {
             ),
         ).toEqual(['Intro.', 'New']);
 
-        fireEvent.click(
-            screen.getByRole('button', { name: 'Undo', exact: true }),
-        );
+        fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
 
         expect(editor.textContent).toContain(
             'Intro. Before. Old wording. After.',
@@ -275,7 +266,6 @@ it('retains the pinned editor HR node size and plain offsets through insertion, 
     const { ref, onChange } = await setup(value);
     const element = screen.getByRole('textbox', {
         name: 'Explanation',
-        exact: true,
     });
     const editor = (element as HTMLElement & { editor: Editor }).editor;
     expect(editor.state.doc.child(0).nodeSize).toBe(3);
@@ -312,7 +302,7 @@ it('retains the pinned editor HR node size and plain offsets through insertion, 
     );
 
     expect(editor.state.doc.child(3).textContent).toBe('B');
-    fireEvent.click(screen.getByRole('button', { name: 'Undo', exact: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
     expect(ref.current!.getSnapshot().content).toBe('A\n\n\nB');
     const afterRule = await target(ref, 4, 5);
     expect(afterRule).toBeTruthy();
@@ -323,9 +313,9 @@ it('retains the pinned editor HR node size and plain offsets through insertion, 
         KnowledgeBodySchema.safeParse(onChange.mock.lastCall?.[0]).success,
     ).toBe(true);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Undo', exact: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
     expect(ref.current!.getSnapshot().content).toBe('A\n\n\nB');
-    fireEvent.click(screen.getByRole('button', { name: 'Redo', exact: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'Redo' }));
     expect(editor.state.doc.nodeAt(3)?.nodeSize).toBe(1);
     expect(editor.state.doc.child(2).textContent).toBe('New B');
 });
@@ -337,7 +327,6 @@ it('exposes Heading 1–3 and a usable horizontal-rule command in the editor too
         expect(
             screen.getByRole('option', {
                 name: `Heading ${level}`,
-                exact: true,
             }),
         ).toBeVisible();
 
@@ -349,9 +338,7 @@ it('exposes Heading 1–3 and a usable horizontal-rule command in the editor too
         ).toBe('A');
     }
 
-    fireEvent.click(
-        screen.getByRole('button', { name: 'Horizontal rule', exact: true }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'Horizontal rule' }));
 
     expect(
         screen

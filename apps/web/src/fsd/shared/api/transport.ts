@@ -4,6 +4,7 @@ import {
     createBrowserApiClient,
     createBrowserTransport,
     fetchGeneratedResponse,
+    omitBrowserResponseBody,
     type BrowserApiClientOptions,
     type BrowserApiErrorDetail,
 } from '@languon/browser-auth';
@@ -86,6 +87,20 @@ export function shareAccessHeaders(
           }
         : {};
 }
+
+// The generated share operations require the literal lowercase header.
+export function generatedShareHeaders(key: string) {
+    return { 'x-languon-share-key': key };
+}
+
+export const fetchExportStream: typeof fetch = async (...options) => {
+    const response = await globalThis.fetch(...options);
+
+    return response.ok ||
+        response.headers.get('content-type')?.includes('application/json')
+        ? response
+        : omitBrowserResponseBody(response);
+};
 
 export function shareKeyHeaders(key?: string): Record<string, string> {
     return key ? { 'X-Languon-Share-Key': key } : {};

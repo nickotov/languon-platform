@@ -158,9 +158,7 @@ it('previews authoritative saved text before an explicit library commit with sou
     client.setQueryData(['library-navigation', 'actor'], []);
     renderLibrary(<BlockLibrarySave block={block} context={context} />, client);
     fireEvent.click(screen.getByRole('button', { name: 'Save to Texts' }));
-    fireEvent.click(
-        screen.getByRole('button', { name: 'Preview', exact: true }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }));
 
     await screen.findByRole('button', { name: 'Save' });
     expect(
@@ -247,9 +245,7 @@ it('retains one operation identity for failed vocabulary commit retries and neve
     client.setQueryData(['dictionaries', 'actor'], []);
     renderLibrary(<BlockLibrarySave block={block} context={context} />, client);
     fireEvent.click(screen.getByRole('button', { name: 'Save to dictionary' }));
-    fireEvent.click(
-        screen.getByRole('button', { name: 'Preview', exact: true }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }));
 
     fireEvent.click(await screen.findByRole('button', { name: 'Save' }));
 
@@ -319,9 +315,7 @@ it('saves original-only blocks as drafts for an explicitly selected target langu
         { target: { value: 'fr' } },
     );
 
-    fireEvent.click(
-        screen.getByRole('button', { name: 'Preview', exact: true }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }));
 
     fireEvent.click(await screen.findByRole('button', { name: 'Save' }));
 
@@ -373,11 +367,13 @@ it('flushes a private working source once for preview and keeps its exact reques
     );
 
     const block = textLibraryBlock(text);
+    if (block.type !== 'bilingual-text') {
+        throw new Error('Expected bilingual library content.');
+    }
+
     renderLibrary(<BlockLibrarySave block={block} context={working} />);
     fireEvent.click(screen.getByRole('button', { name: 'Save to Texts' }));
-    fireEvent.click(
-        screen.getByRole('button', { name: 'Preview', exact: true }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }));
 
     const commit = await screen.findByRole('button', {
         name: 'Save',
@@ -446,14 +442,15 @@ it('requires explicit fresh preview after a working source version conflict inst
         }),
     );
 
-    renderLibrary(
-        <BlockLibrarySave block={textLibraryBlock(text)} context={working} />,
-    );
+    const block = textLibraryBlock(text);
+    if (block.type !== 'bilingual-text') {
+        throw new Error('Expected bilingual library content.');
+    }
+
+    renderLibrary(<BlockLibrarySave block={block} context={working} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Save to Texts' }));
-    fireEvent.click(
-        screen.getByRole('button', { name: 'Preview', exact: true }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }));
 
     fireEvent.click(await screen.findByRole('button', { name: 'Save' }));
 
@@ -465,9 +462,7 @@ it('requires explicit fresh preview after a working source version conflict inst
         expectedVersion: 10,
     });
 
-    fireEvent.click(
-        await screen.findByRole('button', { name: 'Preview', exact: true }),
-    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Preview' }));
 
     await screen.findByRole('button', { name: 'Save' });
     expect(resolveWorkingSource).toHaveBeenCalledTimes(2);

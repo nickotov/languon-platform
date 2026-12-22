@@ -84,7 +84,7 @@ describe('session-aware contextual sidebar', () => {
             ).toBeInTheDocument();
 
             expect(
-                screen.getByRole('button', { name: 'Create new', exact: true }),
+                screen.getByRole('button', { name: 'Create new' }),
             ).toBeInTheDocument();
         },
     );
@@ -225,7 +225,6 @@ describe('session-aware contextual sidebar', () => {
         expect(
             await screen.findByRole('link', {
                 name: 'Dictionaries',
-                exact: true,
             }),
         ).toHaveAttribute('aria-current', 'page');
 
@@ -306,7 +305,7 @@ describe('session-aware contextual sidebar', () => {
             screen.getByRole('button', { name: 'Collapse sidebar' }),
         );
 
-        const home = screen.getByRole('link', { name: 'Home', exact: true });
+        const home = screen.getByRole('link', { name: 'Home' });
         act(() => home.focus());
         expect(
             await screen.findByRole('tooltip', { name: 'Home' }),
@@ -315,7 +314,6 @@ describe('session-aware contextual sidebar', () => {
         expect(home).not.toHaveAttribute('title');
         const create = screen.getByRole('button', {
             name: 'Create new',
-            exact: true,
         });
 
         act(() => create.focus());
@@ -419,7 +417,6 @@ describe('session-aware contextual sidebar', () => {
         expect(
             await within(dialog).findByRole('button', {
                 name: 'Hidden library title',
-                exact: true,
             }),
         ).toBeInTheDocument();
 
@@ -488,7 +485,6 @@ describe('session-aware contextual sidebar', () => {
             await interaction.click(
                 await within(dialog).findByRole('button', {
                     name: 'French A2 Vocabulary',
-                    exact: true,
                 }),
             );
 
@@ -537,7 +533,6 @@ describe('session-aware contextual sidebar', () => {
 
         const trigger = screen.getByRole('button', {
             name: 'Dictionaries',
-            exact: true,
         });
 
         trigger.focus();

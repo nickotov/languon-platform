@@ -139,21 +139,17 @@ describe('compact action command surface', () => {
         expect(
             screen.getByRole('button', {
                 name: 'Document blocks',
-                exact: true,
             }),
         ).toHaveFocus();
 
         search.focus();
         fireEvent.keyDown(search, { key: 'ArrowDown' });
-        expect(
-            screen.getByRole('button', { name: 'Exercises', exact: true }),
-        ).toHaveFocus();
+        expect(screen.getByRole('button', { name: 'Exercises' })).toHaveFocus();
 
         await userEvent.keyboard('{ArrowDown}');
         expect(
             screen.getByRole('button', {
                 name: 'Document blocks',
-                exact: true,
             }),
         ).toHaveFocus();
 

@@ -500,7 +500,7 @@ describe('exercise composer draft lifecycle', () => {
 it('offers decoding only when the selected recording has a suitable excerpt', () => {
     const props = {
         selectedIds: [sourceId],
-        locale: 'en',
+        locale: 'en' as const,
         onClose: vi.fn(),
         onPrepare: vi.fn(),
     };

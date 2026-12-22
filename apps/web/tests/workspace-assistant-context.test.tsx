@@ -90,7 +90,7 @@ function fixture() {
         request: { id: 'request-one', passage, targetId: 'target-a' },
         referenceLimit: 5,
         getSnapshot: snapshot,
-        onAcceptProposal: vi.fn(() => 'applied'),
+        onAcceptProposal: vi.fn(() => 'applied' as const),
         restoreTarget: vi.fn(async () => 'newly-restored'),
     };
     const props = {
@@ -375,7 +375,7 @@ it('freezes selected block references at Send and preserves references added dur
     let complete!: (branch: { id: string; version: number }) => void;
     workspace.beforeSend = vi.fn(
         () =>
-            new Promise((resolve) => {
+            new Promise<{ id: string; version: number }>((resolve) => {
                 complete = resolve;
             }),
     );

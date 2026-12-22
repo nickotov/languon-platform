@@ -104,9 +104,7 @@ it('protects a named question until the author explicitly converts it', () => {
         />,
     );
 
-    expect(
-        screen.queryByRole('textbox', { name: 'Question', exact: true }),
-    ).toBeNull();
+    expect(screen.queryByRole('textbox', { name: 'Question' })).toBeNull();
 
     fireEvent.change(screen.getByLabelText('Why the answer is correct'), {
         target: { value: 'Revised explanation.' },

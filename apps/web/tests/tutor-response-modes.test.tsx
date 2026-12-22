@@ -34,6 +34,7 @@ vi.mock(
 afterEach(() => vi.restoreAllMocks());
 beforeEach(() => {
     vi.spyOn(dictionaryApi, 'listLanguages').mockResolvedValue({
+        catalogVersion: 1,
         languages: [],
     });
 });
@@ -73,14 +74,10 @@ it('submits a mode preference without losing language, tone or level and reflect
     );
 
     expect(screen.getByRole('radiogroup', { name: 'Mode' })).toBeVisible();
-    await user.click(
-        screen.getByRole('radio', { name: 'Correct', exact: true }),
-    );
+    await user.click(screen.getByRole('radio', { name: 'Correct' }));
 
     expect(change).toHaveBeenCalledWith({ ...preferences, mode: 'correct' });
-    expect(
-        screen.getByRole('radio', { name: 'Auto', exact: true }),
-    ).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Auto' })).toBeChecked();
 
     view.rerender(
         <TutorModeControl
@@ -90,13 +87,9 @@ it('submits a mode preference without losing language, tone or level and reflect
         />,
     );
 
-    expect(
-        screen.getByRole('radio', { name: 'Correct', exact: true }),
-    ).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Correct' })).toBeChecked();
 
-    await user.click(
-        screen.getByRole('radio', { name: 'Practice', exact: true }),
-    );
+    await user.click(screen.getByRole('radio', { name: 'Practice' }));
 
     expect(change).toHaveBeenCalledTimes(1);
 });
@@ -118,7 +111,7 @@ it.each([
 
     expect(screen.getByRole('radiogroup', { name: label })).toBeVisible();
     for (const name of options) {
-        expect(screen.getByRole('radio', { name, exact: true })).toBeVisible();
+        expect(screen.getByRole('radio', { name })).toBeVisible();
     }
 });
 
@@ -140,9 +133,7 @@ it('uses the real defaults callback and does not claim success before the caller
     });
 
     await user.click(screen.getByRole('button', { name: 'Response settings' }));
-    expect(
-        screen.getByRole('radio', { name: 'Practice', exact: true }),
-    ).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Practice' })).toBeChecked();
 
     await user.click(
         screen.getByRole('button', { name: 'Use as my defaults' }),
@@ -293,7 +284,6 @@ it('keeps the settings popover and focused radio stable throughout a pending pre
     await user.click(screen.getByRole('button', { name: 'Response settings' }));
     const practice = screen.getByRole('radio', {
         name: 'Practice',
-        exact: true,
     });
 
     await user.click(practice);

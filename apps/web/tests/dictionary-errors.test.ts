@@ -26,6 +26,7 @@ describe('safe dictionary recovery messages', () => {
             expect(
                 dictionaryErrorMessage(
                     new DictionaryApiError(429, {
+                        correlationId: 'test',
                         code,
                         message: 'opaque provider detail',
                     }),

@@ -14,8 +14,7 @@ import {
     type CreateDictionaryData,
     type UpdateDictionaryData,
 } from '@languon/api-client-web';
-import { omitBrowserResponseBody } from '@languon/browser-auth';
-import { generatedWebApi } from '@/fsd/shared/api/transport';
+import { generatedWebApi, fetchExportStream } from '@/fsd/shared/api/transport';
 import {
     CreateDictionaryRequestSchema,
     DictionaryDeletionPreviewResponseSchema,
@@ -100,14 +99,7 @@ async function ownerStreamRequest(
         cache: 'no-store',
         credentials: 'include',
         parseAs: 'stream',
-        async fetch(...options) {
-            const response = await globalThis.fetch(...options);
-            const responseType = response.headers.get('content-type');
-
-            return response.ok || responseType?.includes('application/json')
-                ? response
-                : omitBrowserResponseBody(response);
-        },
+        fetch: fetchExportStream,
         ...(signal ? { signal } : {}),
     });
 

@@ -377,9 +377,7 @@ it.each([
                 screen.getByRole('button', { name: 'Retry response' }),
             ).toBeEnabled();
         } else {
-            expect(
-                screen.getByRole('button', { name: 'Copy', exact: true }),
-            ).toBeEnabled();
+            expect(screen.getByRole('button', { name: 'Copy' })).toBeEnabled();
         }
     },
 );

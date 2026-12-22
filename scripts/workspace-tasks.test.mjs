@@ -47,3 +47,20 @@ test('strict mode exposes disposable test settings and recomputes service-backed
         assert.ok(source in project.globalCacheInputs.files, source);
     }
 });
+
+test('both web launchers forward the development API proxy to Next', () => {
+    const { tasks } = taskGraph(['dev', 'dev:docker', '--filter=@languon/web']);
+    for (const command of ['dev', 'dev:docker']) {
+        const task = tasks.find(
+            (item) => item.taskId === '@languon/web#' + command,
+        );
+
+        assert.ok(
+            task.resolvedTaskDefinition.passThroughEnv.includes(
+                'WEB_API_PROXY_TARGET',
+            ),
+        );
+
+        assert.ok(task.dependencies.includes('@languon/contracts#build'));
+    }
+});

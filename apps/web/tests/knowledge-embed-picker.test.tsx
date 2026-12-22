@@ -46,9 +46,7 @@ async function chooseBasic(kind: 'Website' | 'Image') {
         await screen.findByRole('button', { name: 'Basic blocks' }),
     );
 
-    fireEvent.click(
-        await screen.findByRole('button', { name: kind, exact: true }),
-    );
+    fireEvent.click(await screen.findByRole('button', { name: kind }));
 
     const dialog = await screen.findByRole('dialog', { name: kind });
     const input = within(dialog).getByRole('textbox', { name: `${kind} URL` });
@@ -63,7 +61,7 @@ it('finds and opens the existing Video authoring form by searching for YouTube',
     });
 
     fireEvent.change(search, { target: { value: 'YouTube' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Video', exact: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'Video' }));
     expect(
         await screen.findByLabelText('YouTube link or HTTPS video URL'),
     ).toBeVisible();

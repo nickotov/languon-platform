@@ -49,6 +49,7 @@ const summary: DictionarySummary = {
 };
 const dictionary: OwnedDictionary = {
     ...summary,
+    translationContext: null,
     settings: {
         updatedAt: summary.updatedAt,
         values: {

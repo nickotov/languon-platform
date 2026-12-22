@@ -54,7 +54,6 @@ describe('home dashboard', () => {
                 screen.getByRole('heading', {
                     level: 1,
                     name: greetings[locale],
-                    exact: true,
                 }),
             ).toBeVisible();
 

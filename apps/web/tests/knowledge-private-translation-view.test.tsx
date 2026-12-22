@@ -38,9 +38,7 @@ it('renders independently bounded original/private passages without treating the
     );
 
     expect(screen.getAllByText('O'.repeat(7000))).toHaveLength(9);
-    fireEvent.click(
-        screen.getByRole('button', { name: 'Bilingual', exact: true }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'Bilingual' }));
 
     expect(screen.getAllByText('T'.repeat(3000))).toHaveLength(9);
     expect(original.translations).toEqual([]);

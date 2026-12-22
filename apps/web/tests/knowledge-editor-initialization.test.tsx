@@ -88,18 +88,17 @@ it('inserts a lesson starter into only the working body as one undoable edit', a
     fireEvent.click(
         await screen.findByRole('button', {
             name: 'Lesson notes',
-            exact: true,
         }),
     );
 
     expect(editor.current!.getSnapshot().content).toContain('Lesson topic');
     expect(editor.current!.getSnapshot().content).toContain('Homework');
     expect(onChange).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Undo', exact: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
     expect(editor.current!.getSnapshot().content).toBe('');
     expect(onChange).toHaveBeenCalledTimes(2);
     expect(
-        screen.getByRole('button', { name: 'Lesson notes', exact: true }),
+        screen.getByRole('button', { name: 'Lesson notes' }),
     ).toBeInTheDocument();
 });
 
@@ -356,7 +355,6 @@ it('reveals selection actions for a focused remembered passage in the workspace'
         act(() => editor.current!.showTarget(targetId!));
         const ask = await screen.findByRole('button', {
             name: 'Ask tutor',
-            exact: true,
         });
 
         act(() => ask.focus());
@@ -364,24 +362,17 @@ it('reveals selection actions for a focused remembered passage in the workspace'
         expect(
             screen.getByRole('toolbar', {
                 name: 'Selection actions',
-                exact: true,
             }),
         ).toContainElement(ask);
 
         fireEvent.click(ask);
         expect(onAskTutor).toHaveBeenCalledWith(text);
-        fireEvent.click(
-            screen.getByRole('button', { name: 'Explain', exact: true }),
-        );
+        fireEvent.click(screen.getByRole('button', { name: 'Explain' }));
 
         expect(onTutorAction).toHaveBeenLastCalledWith('explain', text);
-        fireEvent.click(
-            screen.getByRole('button', { name: 'More actions', exact: true }),
-        );
+        fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
 
-        fireEvent.click(
-            screen.getByRole('button', { name: 'Rephrase', exact: true }),
-        );
+        fireEvent.click(screen.getByRole('button', { name: 'Rephrase' }));
 
         expect(onTutorAction).toHaveBeenLastCalledWith('rephrase', text);
         expect(editor.current!.getSnapshot().content).toBe(text);

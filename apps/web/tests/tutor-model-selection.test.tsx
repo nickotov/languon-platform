@@ -22,6 +22,7 @@ const flash = {
     },
 };
 const initial = {
+    maxCreditsPerAction: null,
     mode: 'auto' as const,
     modelId: null,
     selectedModel: null,

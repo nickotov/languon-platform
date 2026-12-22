@@ -330,10 +330,8 @@ it.each([
             Boolean(container.querySelector('[data-assistant-content]')),
         ).toBe(visible);
 
-        expect(
-            Boolean(
-                screen.queryByRole('button', { name: 'Copy', exact: true }),
-            ),
-        ).toBe(visible);
+        expect(Boolean(screen.queryByRole('button', { name: 'Copy' }))).toBe(
+            visible,
+        );
     },
 );

@@ -1,0 +1,8 @@
+{
+    "$schema": "https://turbo.build/schema.json",
+    "extends": ["//"],
+    "tasks": {
+        "dev": { "passThroughEnv": ["WEB_API_PROXY_TARGET"] },
+        "dev:docker": { "passThroughEnv": ["WEB_API_PROXY_TARGET"] }
+    }
+}

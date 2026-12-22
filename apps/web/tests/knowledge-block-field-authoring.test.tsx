@@ -100,16 +100,14 @@ describe('atomic block authoring fields', () => {
         ).toBeInTheDocument();
 
         expect(
-            screen.queryByRole('button', { name: 'Accept', exact: true }),
+            screen.queryByRole('button', { name: 'Accept' }),
         ).not.toBeInTheDocument();
 
         fireEvent.change(screen.getByLabelText('Word or phrase'), {
             target: { value: 'joie' },
         });
 
-        fireEvent.click(
-            await screen.findByRole('button', { name: 'Accept', exact: true }),
-        );
+        fireEvent.click(await screen.findByRole('button', { name: 'Accept' }));
 
         expect(screen.getByLabelText('Translation')).toHaveValue('радость');
         expect(apply).not.toHaveBeenCalled();
@@ -190,9 +188,7 @@ describe('atomic block authoring fields', () => {
             target: { value: 'travail' },
         });
 
-        fireEvent.click(
-            screen.getAllByRole('button', { name: 'Cancel', exact: true })[0]!,
-        );
+        fireEvent.click(screen.getAllByRole('button', { name: 'Cancel' })[0]!);
 
         expect(
             screen.getByRole('alertdialog', { name: 'Discard changes?' }),

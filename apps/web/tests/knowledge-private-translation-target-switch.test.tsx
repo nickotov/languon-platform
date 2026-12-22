@@ -100,9 +100,7 @@ it('switches an existing private bilingual view from French to German without re
         name: 'Your private bilingual view',
     });
 
-    fireEvent.click(
-        within(region).getByRole('button', { name: 'Bilingual', exact: true }),
-    );
+    fireEvent.click(within(region).getByRole('button', { name: 'Bilingual' }));
 
     expect(screen.getByText('Bonjour.')).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Target language'), {
@@ -113,14 +111,11 @@ it('switches an existing private bilingual view from French to German without re
         expect(
             within(region).getByRole('button', {
                 name: 'Original',
-                exact: true,
             }),
         ).toHaveAttribute('aria-pressed', 'true'),
     );
 
-    fireEvent.click(
-        within(region).getByRole('button', { name: 'Bilingual', exact: true }),
-    );
+    fireEvent.click(within(region).getByRole('button', { name: 'Bilingual' }));
 
     expect(screen.getByText('Guten Tag.')).toBeInTheDocument();
     expect(screen.queryByText('Bonjour.')).not.toBeInTheDocument();

@@ -26,8 +26,10 @@ WORKDIR /app/apps/web
 
 COPY --from=builder --chown=node:node /workspace/apps/web/.next/standalone /app
 COPY --from=builder --chown=node:node /workspace/apps/web/.next/static ./.next/static
+COPY --from=builder --chown=node:node /workspace/apps/web/public ./public
 
 USER node
+RUN --network=none --mount=type=bind,source=apps/web/scripts/verify-runtime.mjs,target=/tmp/verify-runtime.mjs node /tmp/verify-runtime.mjs
 EXPOSE 3333
 HEALTHCHECK --interval=10s --timeout=3s --start-period=15s --retries=3 \
     CMD ["node", "-e", "fetch('http://127.0.0.1:3333/healthz').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]

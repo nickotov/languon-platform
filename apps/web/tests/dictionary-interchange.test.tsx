@@ -164,7 +164,9 @@ describe('dictionary interchange', () => {
         } satisfies PreviewDictionaryImportResponse;
 
         function Harness() {
-            const [currentPreview, setCurrentPreview] = useState(preview);
+            const [currentPreview, setCurrentPreview] = useState<
+                typeof preview | typeof largePreview
+            >(preview);
 
             return (
                 <DictionaryImportPanel

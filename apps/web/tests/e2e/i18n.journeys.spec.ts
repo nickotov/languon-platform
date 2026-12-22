@@ -84,7 +84,7 @@ test.describe('web internationalization journeys', () => {
         ] of expectations) {
             const context = await browser.newContext({
                 javaScriptEnabled: false,
-                locale: browserLocale.split(',')[0],
+                locale: browserLocale.split(',', 1)[0] ?? browserLocale,
             });
             const page = await context.newPage();
             try {

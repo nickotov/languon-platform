@@ -12,7 +12,10 @@ vi.mock('@/fsd/features/speech-playback/hooks/use-speech-control', () => ({
 
 const source: SpeechSource = {
     kind: 'dictionary-field',
-    access: { kind: 'owner' },
+    access: {
+        kind: 'owner',
+        dictionaryId: '10000000-0000-4000-8000-000000000001',
+    },
     cardId: '00000000-0000-4000-8000-000000000001',
     expectedVersion: 1,
     expectedDictionaryVersion: 1,
@@ -31,7 +34,15 @@ function control(
     vi.mocked(useSpeechControl).mockReturnValue({
         available: true,
         selected: true,
-        state: { selection: 'selected', phase, fixture, error },
+        state: {
+            quote: null,
+            requestId: null,
+            billingState: null,
+            selection: 'selected',
+            phase,
+            fixture,
+            error,
+        },
         play,
         stop,
         confirm: vi.fn(),

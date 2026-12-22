@@ -59,6 +59,7 @@ const overrides = {
     transcriptionNotation: null,
 } as const;
 const dictionary = {
+    translationContext: null,
     activeCardCount: 1,
     archivedAt: null,
     createdAt: '2026-08-21T10:00:00.000Z',
@@ -93,6 +94,7 @@ const card = {
     authorship: 'human',
     createdAt: '2026-08-21T10:00:00.000Z',
     dictionaryId: dictionary.id,
+    translationContext: null,
     effectiveSettings: {
         ...settings,
         exampleTranslationLanguage: 'target',

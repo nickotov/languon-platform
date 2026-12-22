@@ -36,7 +36,9 @@ it('replaces the mapped slash at the captured cursor rather than appending', () 
         content.findIndex((node) => node.type === 'learningBlock'),
     ).toBeLessThan(
         content.findIndex((node) =>
-            node.content?.some((child) => child.text === 'After'),
+            node.content?.some(
+                (child) => 'text' in child && child.text === 'After',
+            ),
         ),
     );
 

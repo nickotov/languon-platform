@@ -35,7 +35,7 @@ export const withStorySession = (Story: ComponentType) => (
     </AuthProvider>
 );
 
-type Reply = () => Response;
+type Reply = (url: URL) => Response;
 export function storyApi(routes: Record<string, Reply> = {}) {
     return () => {
         const original = window.fetch;
@@ -96,7 +96,7 @@ export function storyApi(routes: Record<string, Reply> = {}) {
             const reply = endpoints[key];
 
             return reply
-                ? reply()
+                ? reply(url)
                 : Response.json(
                       {
                           error: {

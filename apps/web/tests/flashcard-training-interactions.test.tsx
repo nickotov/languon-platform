@@ -164,8 +164,8 @@ function CardHarness({
     itemKey = 'entry-1',
     recover = false,
 }: {
-    onFlip: ReturnType<typeof vi.fn>;
-    onRate: ReturnType<typeof vi.fn>;
+    onFlip: () => void;
+    onRate: Parameters<typeof useCardInteraction>[0]['onRate'];
     disabled?: boolean;
     itemKey?: string;
     recover?: boolean;

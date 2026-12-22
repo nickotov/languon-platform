@@ -824,6 +824,7 @@ async function verifyLongTranslationCapacity(page: Page, token: string) {
             headers,
             data: {
                 name: `Capacity ${runId}`,
+                description: null,
             } satisfies CreateTextFolderRequest,
         },
     );

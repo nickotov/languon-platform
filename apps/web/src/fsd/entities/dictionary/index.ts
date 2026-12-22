@@ -18,3 +18,11 @@ export {
     toggleLoadedDeletionTargets,
 } from './lib/dictionary-deletion-selection';
 export { dictionaryKeys } from './api/query-keys';
+export { useCandidateReview } from './hooks/use-candidate-review';
+export {
+    candidateForCommit,
+    EDITABLE_FIELDS,
+    fieldEnabled,
+    fieldLanguage,
+    type CandidateDraft,
+} from './lib/candidate-review';

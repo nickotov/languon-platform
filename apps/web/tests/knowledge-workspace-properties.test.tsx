@@ -72,25 +72,18 @@ it('keeps a single in-canvas title and edits optional properties without changin
     }
 
     render(<Harness />);
-    const title = screen.getByRole('textbox', { name: 'Title', exact: true });
-    expect(
-        screen.getAllByRole('textbox', { name: 'Title', exact: true }),
-    ).toHaveLength(1);
+    const title = screen.getByRole('textbox', { name: 'Title' });
+    expect(screen.getAllByRole('textbox', { name: 'Title' })).toHaveLength(1);
 
     expect(title.closest('article')).not.toBeNull();
     fireEvent.change(title, { target: { value: 'My\nresearch' } });
     expect(title).toHaveValue('My research');
-    fireEvent.click(
-        screen.getByRole('button', { name: 'Properties', exact: true }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'Properties' }));
 
-    fireEvent.click(
-        screen.getByRole('button', { name: 'Summary', exact: true }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'Summary' }));
 
     const summary = await screen.findByRole('textbox', {
         name: 'Summary',
-        exact: true,
     });
 
     fireEvent.change(summary, { target: { value: 'A learning document' } });

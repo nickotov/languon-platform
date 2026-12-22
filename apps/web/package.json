@@ -13,7 +13,8 @@
         "test": "node --test tests/*.test.mjs && vitest run --passWithNoTests",
         "test:e2e": "playwright test",
         "test:coverage": "vitest run --coverage --passWithNoTests",
-        "typecheck": "tsc --noEmit",
+        "typecheck": "next typegen && tsc --noEmit && pnpm typecheck:tests",
+        "typecheck:tests": "tsc --noEmit -p tsconfig.tests.json",
         "styles:check": "node --import tsx scripts/style-contract.ts"
     },
     "dependencies": {

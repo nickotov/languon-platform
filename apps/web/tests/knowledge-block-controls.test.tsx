@@ -56,9 +56,7 @@ async function choose(title: string, action: string) {
         await screen.findByRole('button', { name: `Block settings: ${title}` }),
     );
 
-    fireEvent.click(
-        await screen.findByRole('menuitem', { name: action, exact: true }),
-    );
+    fireEvent.click(await screen.findByRole('menuitem', { name: action }));
 }
 
 it('selects a draggable block without editing content and exposes actions in its heading menu', async () => {
@@ -71,9 +69,7 @@ it('selects a draggable block without editing content and exposes actions in its
     });
 
     expect(screen.queryByText('Manage blocks')).toBeNull();
-    expect(
-        screen.queryByRole('button', { name: 'Edit', exact: true }),
-    ).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
 
     expect(handle).toHaveAttribute('draggable', 'true');
     fireEvent.click(handle);
@@ -184,9 +180,7 @@ it('copies a whole block payload and allows host-specific settings alongside sta
         screen.getByRole('button', { name: 'Block settings: Second rule' }),
     );
 
-    expect(
-        await screen.findByRole('menuitem', { name: 'Edit', exact: true }),
-    ).toBeVisible();
+    expect(await screen.findByRole('menuitem', { name: 'Edit' })).toBeVisible();
 
     expect(screen.queryByRole('menuitem', { name: 'Export rule' })).toBeNull();
 });

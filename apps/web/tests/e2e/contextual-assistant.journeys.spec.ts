@@ -2900,9 +2900,14 @@ test('owned dictionary chat snippets preserve review, ordered reusable insertion
         await readSnippetDictionaryCards(page, token, dictionary.id)
     ).data;
 
-    expect(finalCards[0].values.source).toBe('la joie');
-    expect(finalCards[0].authorship).toBe('ai-generated');
-    expect(oldIds).not.toContain(finalCards[0].id);
+    const [finalCard] = finalCards;
+    if (!finalCard) {
+        throw new Error('Expected the generated replacement card.');
+    }
+
+    expect(finalCard.values.source).toBe('la joie');
+    expect(finalCard.authorship).toBe('ai-generated');
+    expect(oldIds).not.toContain(finalCard.id);
     const archived = (
         await readSnippetDictionaryCards(page, token, dictionary.id, 'archived')
     ).data;

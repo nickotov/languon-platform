@@ -80,7 +80,7 @@ it('retains the initial selected passage through delayed creation and restores e
     );
 
     await waitFor(() => expect(result.current.list.isSuccess).toBe(true));
-    act(() => result.current.create.mutate());
+    act(() => result.current.create.mutate(undefined));
     await waitFor(() => expect(resolveCreate).toBeDefined());
     const attachment = {
         id: otherId,

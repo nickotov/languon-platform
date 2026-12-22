@@ -7,7 +7,11 @@ import storyCompositions from './story-compositions.json';
 const layers = new Set(['pages', 'widgets', 'features', 'entities']);
 
 // The workbook guide runs as a server component. Its pure examples entry deliberately excludes client components.
-const secondaryEntries = new Set(['entities/learning-blocks/examples']);
+const secondaryEntries = new Set([
+    'entities/learning-blocks/examples',
+    // The library list must not pull the note editor into its route.
+    'pages/knowledge/library',
+]);
 
 export function checkSliceEntries(
     file: string,

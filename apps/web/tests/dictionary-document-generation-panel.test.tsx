@@ -34,6 +34,7 @@ const languages = [
     },
 ] satisfies LanguageCatalogEntry[];
 const dictionary = {
+    translationContext: null,
     activeCardCount: 0,
     archivedAt: null,
     createdAt: '2026-08-26T10:00:00.000Z',
@@ -234,7 +235,7 @@ describe('dictionary document generation panel', () => {
                                 rowIndex: 1,
                             },
                             {
-                                code: 'invalid_input',
+                                code: 'invalid_term',
                                 input: 'مصطلح غير صالح',
                                 message: 'Upload a corrected document.',
                                 retryable: false,

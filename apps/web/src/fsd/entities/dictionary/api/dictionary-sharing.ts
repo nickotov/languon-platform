@@ -3,7 +3,10 @@ import {
     readSharedDictionary,
     rotateDictionaryShareKey,
 } from '@languon/api-client-web';
-import { generatedWebApi } from '@/fsd/shared/api/transport';
+import {
+    generatedWebApi,
+    generatedShareHeaders,
+} from '@/fsd/shared/api/transport';
 import {
     DictionaryShareKeySchema,
     ForkSharedDictionaryRequestSchema,
@@ -68,7 +71,7 @@ export const dictionarySharing = {
                     query: dictionaryQuery(validatedQuery),
                     headers: {
                         ...options.headers,
-                        'x-languon-share-key': capability.shareKey,
+                        ...generatedShareHeaders(capability.shareKey),
                     },
                 }),
             SharedDictionaryResponseSchema,
@@ -97,7 +100,7 @@ export const dictionarySharing = {
                     ),
                     headers: {
                         ...options.headers,
-                        'x-languon-share-key': capability.shareKey,
+                        ...generatedShareHeaders(capability.shareKey),
                         'idempotency-key': idempotencyKey,
                     },
                 }),

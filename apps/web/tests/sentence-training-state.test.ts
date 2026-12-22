@@ -94,19 +94,23 @@ function api(overrides: Partial<SentenceApi> = {}): SentenceApi {
     return {
         capabilities: vi.fn(async () => ({ sentencesEnabled: true })),
         listEntries: vi.fn(async () => ({ entries: [], nextCursor: null })),
-        prepare: vi.fn(async () => ({
+        prepare: vi.fn<SentenceApi['prepare']>(async () => ({
             direction: 'source-to-target',
             mode: 'saved-first',
             sourceLanguage: 'fr',
             targetLanguage: 'en',
             explanationLanguage: 'fr',
+            skippedCount: 0,
             eligibleCount: 10,
             usedCount: 0,
             remainingCount: 10,
             savedUncheckedCount: 1,
             savedReviewCount: 1,
         })),
-        next: vi.fn(async () => ({ kind: 'exercise', exercise })),
+        next: vi.fn<SentenceApi['next']>(async () => ({
+            kind: 'exercise',
+            exercise,
+        })),
         getJob: vi.fn(async () => job()),
         cancelJob: vi.fn(async () => job({ state: 'cancelled' })),
         check: vi.fn(async () => job()),
@@ -173,6 +177,9 @@ describe('sentence session admission and recovery', () => {
             ...overrides,
         });
     const successfulAttempt = {
+        exercise,
+        explanationLanguage: 'fr' as const,
+        referenceRevealed: false,
         id: third,
         exerciseId: first,
         contentState: 'current' as const,
@@ -181,7 +188,9 @@ describe('sentence session admission and recovery', () => {
         revealedHintIds: [],
         assisted: false,
         feedback: {
-            score: 100,
+            percentage: 100,
+            meaning: 'correct' as const,
+            grammar: 'correct' as const,
             rating: 'perfect' as const,
             targets: [
                 {

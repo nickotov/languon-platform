@@ -569,7 +569,7 @@ it('keeps insertion unavailable in a prepared-content preview', () => {
             preview={prepared}
             open
             loading={false}
-            stopping={false}
+            failed={false}
             onClose={vi.fn()}
             onRetry={vi.fn()}
             renderBody={renderBody}
@@ -735,7 +735,7 @@ it('renders canonical plan order with a pending section between prepared parts',
             preview={preview}
             open
             loading={false}
-            stopping={false}
+            failed={false}
             onClose={vi.fn()}
             onRetry={vi.fn()}
             renderBody={renderBody}
@@ -924,7 +924,7 @@ it('closes the prepared preview with Escape without bubbling a tutor Stop', () =
                     preview={prepared}
                     open={open}
                     loading={false}
-                    stopping={false}
+                    failed={false}
                     onClose={close}
                     onRetry={vi.fn()}
                     renderBody={renderBody}

@@ -3,7 +3,7 @@ import type {
     DictionaryGenerationField,
     OwnedDictionary,
 } from '@languon/contracts';
-import { languageForRole } from '@/fsd/entities/dictionary';
+import { languageForRole } from './dictionary-display';
 
 export const EDITABLE_FIELDS = [
     'source',
@@ -12,7 +12,7 @@ export const EDITABLE_FIELDS = [
     'definition',
     'example',
     'exampleTranslation',
-] satisfies readonly DictionaryGenerationField[];
+] as const satisfies readonly DictionaryGenerationField[];
 
 export type CandidateDraft = {
     candidate: DictionaryGenerationCandidate;

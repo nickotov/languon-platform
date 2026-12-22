@@ -542,6 +542,13 @@ model budget/compaction have focused contract, integration and editor tests.
 
 ## Expected failure and edge cases
 
+- With more than 20 notes, interrupt the next page request with a temporary
+  server error. The loaded notes remain usable. Restore service and select
+  **Try again** to append the next page once. An access denial must hide
+  the notes. When the language list alone fails on initial load, search
+  remains available. Select **Retry languages** after recovery and verify
+  the language filter becomes available again.
+
 - Lesson actions include an idempotency key and expected plan revision. Stale revision/source conflicts require reconciliation; reconnect never dispatches another stage. Only unfinished owner-authorized runs can be continued or revised.
 
 - Unsupported exercise formats and missing material requirements require

@@ -18,7 +18,7 @@ function workspace(): WorkspaceAssistantProps {
     return {
         getSnapshot: vi.fn(() => snapshot),
         beforeSend: vi.fn(async () => ({ id, version: 3 })),
-        onAcceptProposal: vi.fn(() => 'applied'),
+        onAcceptProposal: vi.fn(() => 'applied' as const),
     };
 }
 

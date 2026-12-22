@@ -101,9 +101,13 @@ describe('saved sentence library transport', () => {
             authenticate,
         );
 
-        await expect(api.snapshot('archive', {})).rejects.toEqual(
-            new LibraryApiError(409, 'version_conflict'),
-        );
+        await expect(
+            api.snapshot('archive', {
+                personalArchive: 'active',
+                globalArchive: 'active',
+                contentState: 'all',
+            }),
+        ).rejects.toEqual(new LibraryApiError(409, 'version_conflict'));
     });
 
     it('previews only with the dedicated free read endpoint and rejects invalid identifiers before transport', async () => {

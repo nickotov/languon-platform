@@ -25,11 +25,11 @@ const emptyPreview = {
 };
 
 function workspace(
-    restoreTarget: WorkspaceAssistantProps['restoreTarget'],
+    restoreTarget: NonNullable<WorkspaceAssistantProps['restoreTarget']>,
 ): WorkspaceAssistantProps {
     return {
         getSnapshot: () => ({ content: originalText, editorTarget: anchor }),
-        onAcceptProposal: vi.fn(() => 'applied'),
+        onAcceptProposal: vi.fn(() => 'applied' as const),
         restoreTarget,
         getProposalPreview: (targetId) =>
             targetId
@@ -114,9 +114,7 @@ it('restores a persisted anchor for its preview and Show target without acceptin
     expect(accept).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'Show target' }));
     expect(context.onShowTarget).toHaveBeenCalledWith('restored-target');
-    await user.click(
-        screen.getByRole('button', { name: 'Cancel', exact: true }),
-    );
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
 
     expect(trigger).toHaveFocus();
 });
@@ -137,9 +135,7 @@ it('keeps the persisted original passage visible when changed content prevents r
 
     await user.click(screen.getByRole('button', { name: 'Use in document' }));
     await waitFor(() =>
-        expect(
-            screen.getByRole('button', { name: 'Replace', exact: true }),
-        ).toBeEnabled(),
+        expect(screen.getByRole('button', { name: 'Replace' })).toBeEnabled(),
     );
 
     expect(screen.getByText('The 15 characters you selected')).toBeVisible();
@@ -308,9 +304,7 @@ it('keeps inline intent while a persisted target is being restored asynchronousl
     );
 
     await user.click(screen.getByRole('button', { name: 'Show in text' }));
-    expect(
-        screen.getByRole('button', { name: 'Replace', exact: true }),
-    ).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Replace' })).toBeDisabled();
 
     await act(async () => resolve('restored-target'));
     await waitFor(() =>
@@ -366,9 +360,7 @@ it('preserves H1 and explains deeper heading mapping in rich proposal review', a
         review.querySelector('p p, p h1, p h2, p h3, p ul, ins p'),
     ).toBeNull();
 
-    await user.click(
-        within(review).getByRole('button', { name: 'Append', exact: true }),
-    );
+    await user.click(within(review).getByRole('button', { name: 'Append' }));
 
     expect(accept).toHaveBeenCalledWith(
         expect.any(String),
@@ -398,7 +390,6 @@ it('rejects unsupported formatting until the user explicitly chooses plain text'
     });
     const append = within(review).getByRole('button', {
         name: 'Append',
-        exact: true,
     });
 
     expect(append).toBeDisabled();
@@ -439,9 +430,7 @@ it('keeps an invalid proposal open with an accurate error rather than claiming i
         name: 'Use tutor reply in document',
     });
 
-    await user.click(
-        within(review).getByRole('button', { name: 'Append', exact: true }),
-    );
+    await user.click(within(review).getByRole('button', { name: 'Append' }));
 
     expect(review).toBeVisible();
     expect(within(review).getByRole('status')).toHaveTextContent(
@@ -490,7 +479,7 @@ it('routes unsupported inline content to full review without offering unguarded 
     ).toBeVisible();
 
     expect(
-        within(review).getByRole('button', { name: 'Replace', exact: true }),
+        within(review).getByRole('button', { name: 'Replace' }),
     ).toBeDisabled();
 
     expect(accept).not.toHaveBeenCalled();
@@ -517,7 +506,7 @@ it('renders unsafe links literally with an explicit error and no active anchor',
 
     expect(within(review).queryByRole('link')).toBeNull();
     expect(
-        within(review).getByRole('button', { name: 'Append', exact: true }),
+        within(review).getByRole('button', { name: 'Append' }),
     ).toBeDisabled();
 });
 
@@ -583,6 +572,6 @@ it('previews GFM tables and discloses alignment and link-title normalization', a
     ).toBeVisible();
 
     expect(
-        within(review).getByRole('button', { name: 'Append', exact: true }),
+        within(review).getByRole('button', { name: 'Append' }),
     ).toBeEnabled();
 });

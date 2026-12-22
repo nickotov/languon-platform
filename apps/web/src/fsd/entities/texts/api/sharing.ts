@@ -1,3 +1,4 @@
+import { generatedShareHeaders } from '@/fsd/shared/api/transport';
 import {
     copySharedFolderText,
     copySharedText,
@@ -77,7 +78,7 @@ function read(
                 query: filters,
                 headers: {
                     ...options.headers,
-                    'x-languon-share-key': capability.key,
+                    ...generatedShareHeaders(capability.key),
                 },
             }),
         c.SharedTextResponseSchema,
@@ -154,7 +155,7 @@ export const sharingApi = {
                     body: payload,
                     headers: {
                         ...options.headers,
-                        'x-languon-share-key': capability.key,
+                        ...generatedShareHeaders(capability.key),
                     },
                 }),
             copyResponseSchema,
@@ -181,7 +182,7 @@ export const sharingApi = {
                     body: payload,
                     headers: {
                         ...options.headers,
-                        'x-languon-share-key': capability.key,
+                        ...generatedShareHeaders(capability.key),
                     },
                 }),
             copyResponseSchema,
@@ -210,7 +211,7 @@ export const sharingApi = {
                     body: payload,
                     headers: {
                         ...options.headers,
-                        'x-languon-share-key': capability.key,
+                        ...generatedShareHeaders(capability.key),
                     },
                 }),
             copyResponseSchema,

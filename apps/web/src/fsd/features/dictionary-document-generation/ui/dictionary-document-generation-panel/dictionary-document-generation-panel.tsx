@@ -3,14 +3,17 @@
 import type {
     DictionaryDocumentTermsGenerationJob,
     DictionaryGenerationCandidate,
-    DictionaryGenerationField,
     DictionaryPastedTermsGenerationRowFailure,
     LanguageCatalogEntry,
     OwnedDictionary,
 } from '@languon/contracts';
-import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { type FormEvent, useState } from 'react';
 
-import { languageDirection } from '@/fsd/entities/dictionary';
+import {
+    languageDirection,
+    useCandidateReview,
+    candidateForCommit,
+} from '@/fsd/entities/dictionary';
 import { useI18n } from '@/fsd/shared/i18n';
 import {
     Badge,
@@ -27,10 +30,6 @@ import {
 
 import styles from '../styles/dictionary-document-generation-panel-common.module.css';
 import { CandidateRow } from './ui/candidate-row/candidate-row';
-import {
-    candidateForCommit,
-    type CandidateDraft,
-} from '../../lib/candidate-review';
 
 const ACCEPTED_DOCUMENT_TYPES =
     '.txt,.md,.markdown,.docx,.pdf,.png,.jpg,.jpeg,.webp';
@@ -83,52 +82,27 @@ export function DictionaryDocumentGenerationPanel({
 
     const [instruction, setInstruction] = useState('');
 
-    const [drafts, setDrafts] = useState<CandidateDraft[]>([]);
-
-    const [selectedRows, setSelectedRows] = useState<ReadonlySet<number>>(
-        new Set(),
-    );
-
-    const [selectedFailures, setSelectedFailures] = useState<
-        ReadonlySet<number>
-    >(new Set());
-
-    const initializedReviewJobId = useRef<string | null>(null);
-
-    useEffect(() => {
-        if (!job?.proposal || initializedReviewJobId.current === job.id) {
-            return;
-        }
-
-        initializedReviewJobId.current = job.id;
-
-        setDrafts(
-            job.proposal.candidates.map((row) => ({
-                candidate: row.candidate,
-                input: row.input,
-                rowIndex: row.rowIndex,
-            })),
-        );
-
-        setSelectedRows(
-            new Set(job.proposal.candidates.map((row) => row.rowIndex)),
-        );
-
-        setSelectedFailures(
-            new Set(
-                job.proposal.failures
-                    .filter((failure) => failure.retryable)
-                    .map((failure) => failure.rowIndex),
-            ),
-        );
-    }, [job]);
-
-    const selectedDrafts = drafts.filter((draft) =>
-        selectedRows.has(draft.rowIndex),
+    const proposal = job?.proposal;
+    const {
+        drafts,
+        selectedRows,
+        selectedFailures,
+        selectedDrafts,
+        updateCandidate,
+        removeCandidate,
+        selectCandidate,
+        selectFailure,
+    } = useCandidateReview(
+        job?.id,
+        () =>
+            proposal && {
+                drafts: proposal.candidates,
+                failures: proposal.failures,
+            },
     );
 
     const retryableFailures =
-        job?.proposal?.failures.filter((failure) => failure.retryable) ?? [];
+        proposal?.failures.filter((failure) => failure.retryable) ?? [];
 
     const selectedRetryFailures = retryableFailures.filter((failure) =>
         selectedFailures.has(failure.rowIndex),
@@ -158,53 +132,6 @@ export function DictionaryDocumentGenerationPanel({
             }),
         );
     };
-
-    const updateCandidate = (
-        rowIndex: number,
-        field: DictionaryGenerationField,
-        value: string,
-    ) => {
-        function resolveValues() {
-            if (field === 'source' || field === 'translation') {
-                return value;
-            }
-
-            if (value.trim()) {
-                return value;
-            }
-
-            return null;
-        }
-
-        setDrafts((current) =>
-            current.map((draft) => {
-                if (draft.rowIndex === rowIndex) {
-                    return {
-                        ...draft,
-                        candidate: {
-                            ...draft.candidate,
-                            values: {
-                                ...draft.candidate.values,
-                                [field]: resolveValues(),
-                            },
-                        },
-                    };
-                }
-
-                return draft;
-            }),
-        );
-    };
-
-    function removeCandidate(rowIndex: number) {
-        setDrafts((current) =>
-            current.filter((row) => row.rowIndex !== rowIndex),
-        );
-    }
-
-    function selectCandidate(rowIndex: number, selected: boolean) {
-        setSelectedRows((current) => toggledSet(current, rowIndex, selected));
-    }
 
     function reloadConflict() {
         void run(onReloadConflict);
@@ -401,13 +328,7 @@ export function DictionaryDocumentGenerationPanel({
                                 ) {
                                     const checked = event.currentTarget.checked;
 
-                                    setSelectedFailures((current) =>
-                                        toggledSet(
-                                            current,
-                                            failure.rowIndex,
-                                            checked,
-                                        ),
-                                    );
+                                    selectFailure(failure.rowIndex, checked);
                                 }
 
                                 return (
@@ -538,22 +459,6 @@ export function DictionaryDocumentGenerationPanel({
             </div>
         </section>
     );
-}
-
-function toggledSet(
-    current: ReadonlySet<number>,
-    value: number,
-    included: boolean,
-) {
-    const next = new Set(current);
-
-    if (included) {
-        next.add(value);
-    } else {
-        next.delete(value);
-    }
-
-    return next;
 }
 
 function documentTerminalMessageKey(

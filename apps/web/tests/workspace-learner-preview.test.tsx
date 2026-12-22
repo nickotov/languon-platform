@@ -12,6 +12,8 @@ it('previews current content with local answers without consuming or writing sav
         title: 'Unsaved draft title',
         summary: 'Current draft summary',
         categories: [],
+        studiedLanguage: null,
+        explanationLanguage: null,
         body: {
             schemaVersion: 2,
             document: {
@@ -49,7 +51,7 @@ it('previews current content with local answers without consuming or writing sav
                     onAttemptedChange: persist,
                     learnerState: {
                         attempted: true,
-                        answerRevealed: true,
+                        revealed: true,
                         hintUsed: false,
                     },
                 })}

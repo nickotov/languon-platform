@@ -9,7 +9,7 @@ import type {
 
 import { verifyIdleLessonRecovery } from './lesson-reconnect-fixture';
 
-// @user-flow-revision knowledge-workspace sha256:1878d0ca5548cd53
+// @user-flow-revision knowledge-workspace sha256:e46a4214677bbd8a
 
 type Share = { locator: string; key: string };
 
@@ -673,6 +673,18 @@ test('an empty workspace recovers edits, names itself from the first tutor quest
     ).toBeVisible();
 
     await capture(page, info, 'workspace-share-popover-desktop');
+    await page.keyboard.press('Escape');
+
+    const savedUrl = page.url();
+
+    await page.goBack();
+    await expect(page).toHaveURL(/\/knowledge$/);
+    await page.getByRole('link', { name: /Research river banks/u }).click();
+    await expect(page).toHaveURL(savedUrl);
+    await expect(
+        page.getByRole('textbox', { name: 'Title', exact: true }),
+    ).toHaveValue('Research river banks');
+
     assertClean();
 });
 
@@ -3734,7 +3746,7 @@ test('a paused vocabulary translation can insert 93 entries and finish the remai
         totalUnitCount: 100,
     });
 
-    if (validated?.type !== 'vocabulary') {
+    if (validated?.type !== 'vocabulary' || !validated.title) {
         throw new Error('Expected the validated vocabulary preview.');
     }
 

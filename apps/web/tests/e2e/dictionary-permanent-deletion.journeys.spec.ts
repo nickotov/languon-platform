@@ -77,9 +77,11 @@ test.describe('dictionary permanent deletion journeys', () => {
     }, testInfo) => {
         await signUp(page, syntheticEmail(testInfo, 'dictionaries'));
         const library = page.getByRole('main');
-        const names = ['one', 'two', 'three'].map(
-            (suffix) => `Archived ${suffix} ${runId}`,
-        );
+        const names = [
+            `Archived one ${runId}`,
+            `Archived two ${runId}`,
+            `Archived three ${runId}`,
+        ] as const;
 
         for (const name of names) {
             await createDictionary(page, name);

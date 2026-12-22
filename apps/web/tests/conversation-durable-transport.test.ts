@@ -74,13 +74,13 @@ const message = {
     createdAt: date,
     turnId,
 };
-const event: ConversationEvent = {
+const event = {
     id: 2,
     conversationId,
     createdAt: date,
     type: 'message',
     data: message,
-};
+} satisfies ConversationEvent;
 
 it('removes the admitted assistant placeholder when a turn becomes a lesson and preserves the final reply', () => {
     const placeholder = {

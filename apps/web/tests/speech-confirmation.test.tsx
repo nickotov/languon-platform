@@ -41,9 +41,7 @@ describe('speech cost confirmation', () => {
         ).toBeVisible();
 
         expect(confirm).not.toHaveBeenCalled();
-        fireEvent.click(
-            screen.getByRole('button', { name: 'Generate', exact: true }),
-        );
+        fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
 
         expect(confirm).toHaveBeenCalledOnce();
     });
@@ -59,14 +57,10 @@ describe('speech cost confirmation', () => {
             />,
         );
 
-        expect(
-            screen.getByRole('button', { name: 'Generate', exact: true }),
-        ).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'Generate' })).toBeDisabled();
 
         expect(screen.getByText('Not enough credits.')).toBeVisible();
-        fireEvent.click(
-            screen.getByRole('button', { name: 'Cancel', exact: true }),
-        );
+        fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
         expect(cancel).toHaveBeenCalledOnce();
         expect(confirm).not.toHaveBeenCalled();
@@ -106,9 +100,7 @@ describe('speech cost confirmation', () => {
             screen.queryByText(/Available credits:/),
         ).not.toBeInTheDocument();
 
-        expect(
-            screen.getByRole('button', { name: 'Generate', exact: true }),
-        ).toBeEnabled();
+        expect(screen.getByRole('button', { name: 'Generate' })).toBeEnabled();
     });
 });
 
@@ -131,9 +123,7 @@ describe('decimal speech credit quotes', () => {
             screen.queryByText(/Available credits:/),
         ).not.toBeInTheDocument();
 
-        expect(
-            screen.getByRole('button', { name: 'Generate', exact: true }),
-        ).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'Generate' })).toBeDisabled();
 
         fireEvent.click(screen.getByText('Exact values'));
         expect(screen.getByText('0.125 credits')).toBeVisible();
@@ -153,9 +143,7 @@ describe('decimal speech credit quotes', () => {
         );
 
         expect(screen.getByText('<0.01 credits')).toBeVisible();
-        expect(
-            screen.getByRole('button', { name: 'Generate', exact: true }),
-        ).toBeEnabled();
+        expect(screen.getByRole('button', { name: 'Generate' })).toBeEnabled();
 
         fireEvent.click(screen.getByText('Exact values'));
         expect(screen.getByText('0.001 credits')).toBeVisible();

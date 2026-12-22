@@ -76,8 +76,8 @@ function LibraryContent() {
         library.setLanguage(event.target.value);
     }
 
-    function more() {
-        void library.notes.fetchNextPage();
+    function retryLanguages() {
+        void library.languages.refetch();
     }
 
     return (
@@ -121,6 +121,7 @@ function LibraryContent() {
                 />
                 <Select
                     label={t('knowledge.studiedLanguage')}
+                    disabled={!library.languages.data}
                     value={library.language}
                     onChange={language}
                     options={[
@@ -129,47 +130,62 @@ function LibraryContent() {
                     ]}
                 />
             </div>
-            <LibraryResults library={library} />
-            {library.notes.hasNextPage && (
-                <Button
-                    variant='secondary'
-                    loading={library.notes.isFetchingNextPage}
-                    onClick={more}
+            {library.languages.isError && (
+                <InlineAlert
+                    tone='error'
+                    actions={
+                        <Button
+                            variant='secondary'
+                            loading={library.languages.isFetching}
+                            onClick={retryLanguages}
+                        >
+                            {t('knowledge.retryLanguages')}
+                        </Button>
+                    }
                 >
-                    {t('knowledge.loadMore')}
-                </Button>
+                    {t('knowledge.languagesError')}
+                </InlineAlert>
             )}
+            <LibraryResults library={library} />
         </main>
     );
 }
 
 function LibraryResults({ library }: { library: Library }) {
     const { t } = useI18n();
-    function reload() {
-        void library.notes.refetch();
-    }
+    const { rows: notes, blocking, retry, more } = library;
+    const { error, isPending, isFetchNextPageError, isFetching, hasNextPage } =
+        library.notes;
 
-    if (library.notes.isPending) {
+    if (isPending) {
         return <LoadingState>{t('knowledge.loading')}</LoadingState>;
     }
 
-    if (library.notes.isError) {
-        return (
-            <InlineAlert
-                tone='error'
-                actions={
-                    <Button variant='secondary' onClick={reload}>
-                        {t('knowledge.retry')}
-                    </Button>
-                }
-            >
-                {t('knowledge.loadError')}
-            </InlineAlert>
-        );
+    const failure = error && (
+        <InlineAlert
+            tone='error'
+            actions={
+                <Button
+                    variant='secondary'
+                    onClick={retry}
+                    loading={isFetching}
+                >
+                    {t('knowledge.retry')}
+                </Button>
+            }
+        >
+            {blocking
+                ? t('knowledge.loadError')
+                : isFetchNextPageError
+                  ? t('knowledge.moreError')
+                  : t('knowledge.refreshError')}
+        </InlineAlert>
+    );
+
+    if (!notes.length && failure) {
+        return failure;
     }
 
-    const notes =
-        library.notes.data?.pages.flatMap((page) => page.workspaces) ?? [];
     const hasFilters = Boolean(
         library.search || library.category || library.language,
     );
@@ -187,11 +203,19 @@ function LibraryResults({ library }: { library: Library }) {
     }
 
     return (
-        <ul className={styles.notes}>
-            {notes.map((note) => (
-                <KnowledgeResult key={note.id} note={note} />
-            ))}
-        </ul>
+        <>
+            <ul className={styles.notes}>
+                {notes.map((note) => (
+                    <KnowledgeResult key={note.id} note={note} />
+                ))}
+            </ul>
+            {failure}
+            {!error && hasNextPage && (
+                <Button variant='secondary' loading={isFetching} onClick={more}>
+                    {t('knowledge.loadMore')}
+                </Button>
+            )}
+        </>
     );
 }
 

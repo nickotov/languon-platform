@@ -124,9 +124,7 @@ describe('paid action consent', () => {
             '_blank',
         );
 
-        expect(
-            screen.getByRole('button', { name: 'Send', exact: true }),
-        ).toBeEnabled();
+        expect(screen.getByRole('button', { name: 'Send' })).toBeEnabled();
     });
 
     it('does not send an expired offer automatically', () => {
@@ -141,8 +139,6 @@ describe('paid action consent', () => {
             />,
         );
 
-        expect(
-            screen.getByRole('button', { name: 'Send', exact: true }),
-        ).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
     });
 });

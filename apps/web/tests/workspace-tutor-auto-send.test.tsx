@@ -17,23 +17,23 @@ it('sends a quick action once after its question, selection and conversation are
         return <StrictMode>{children}</StrictMode>;
     }
 
-    const { rerender } = renderHook(
-        (props: {
+    const { rerender } = renderHook<
+        void,
+        {
             request: WorkspaceAssistantProps['request'];
             question: string;
             passage: WorkspacePendingPassage | null;
             ready: boolean;
-        }) => useWorkspaceAutoSend({ ...props, send }),
-        {
-            initialProps: {
-                request,
-                question: 'Previous question',
-                passage: null,
-                ready: false,
-            },
-            wrapper: Wrapper,
+        }
+    >((props) => useWorkspaceAutoSend({ ...props, send }), {
+        initialProps: {
+            request,
+            question: 'Previous question',
+            passage: null,
+            ready: false,
         },
-    );
+        wrapper: Wrapper,
+    });
 
     rerender({ request, question: request.prompt, passage: null, ready: true });
     expect(send).not.toHaveBeenCalled();
@@ -60,14 +60,14 @@ it('sends a quick action once after its question, selection and conversation are
 it('does not send Ask actions or an edited quick-action prompt', () => {
     const send = vi.fn();
     const request = { id: 'ask', prompt: 'Explain this passage' };
-    const { rerender } = renderHook(
-        ({
-            request,
-            question,
-        }: {
+    const { rerender } = renderHook<
+        void,
+        {
             request: WorkspaceAssistantProps['request'];
             question: string;
-        }) =>
+        }
+    >(
+        ({ request, question }) =>
             useWorkspaceAutoSend({
                 request,
                 question,

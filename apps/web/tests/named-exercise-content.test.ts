@@ -150,6 +150,10 @@ function namedExercise(
 
     if (format === 'fill-in-the-blank') {
         semantics.activity.id = 'V03';
+        if (semantics.checking.policy !== 'hybrid') {
+            throw new Error('Expected hybrid exercise');
+        }
+
         semantics.checking = {
             ...semantics.checking,
             key: {

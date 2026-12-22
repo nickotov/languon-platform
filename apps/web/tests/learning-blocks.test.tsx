@@ -488,6 +488,7 @@ describe('reusable learning blocks', () => {
         expect(
             screen.getByText('Une élection libre.').closest('[inert]'),
         ).toHaveAttribute('aria-hidden', 'true');
+
         expect(screen.getByText('Выборы')).toBeVisible();
     });
 

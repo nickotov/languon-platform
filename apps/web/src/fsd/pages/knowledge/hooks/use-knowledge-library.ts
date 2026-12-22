@@ -1,12 +1,21 @@
-import { knowledgeKeys } from '@/fsd/entities/knowledge';
-import { dictionaryKeys } from '@/fsd/entities/dictionary';
+import {
+    knowledgeKeys,
+    KnowledgeApiError,
+    knowledgeApi,
+} from '@/fsd/entities/knowledge';
+import { dictionaryApi, dictionaryKeys } from '@/fsd/entities/dictionary';
 import { useEffect, useState } from 'react';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import type { KnowledgeCategory } from '@languon/contracts';
 import { useAuth } from '@/fsd/features/auth';
 import { useSessionStore } from '@/fsd/entities/session';
-import { dictionaryApi } from '@/fsd/entities/dictionary';
-import { knowledgeApi } from '@/fsd/entities/knowledge';
+
+function isRecoverable(error: unknown) {
+    return (
+        error instanceof KnowledgeApiError &&
+        (error.status === 0 || error.status === 429 || error.status >= 500)
+    );
+}
 
 export function useKnowledgeLibrary() {
     const { requestWithSession } = useAuth();
@@ -30,20 +39,37 @@ export function useKnowledgeLibrary() {
             language,
         ),
         initialPageParam: 0,
-        queryFn: ({ signal, pageParam }) =>
-            requestWithSession((token) =>
-                knowledgeApi.listWorkspaces(
-                    token,
-                    {
-                        offset: pageParam,
-                        limit: 20,
-                        ...(query ? { q: query } : {}),
-                        ...(category ? { category } : {}),
-                        ...(language ? { studiedLanguage: language } : {}),
-                    },
-                    signal,
-                ),
-            ),
+        queryFn: async ({ signal, pageParam, client, queryKey }) => {
+            try {
+                return await requestWithSession((token) =>
+                    knowledgeApi.listWorkspaces(
+                        token,
+                        {
+                            offset: pageParam,
+                            limit: 20,
+                            ...(query ? { q: query } : {}),
+                            ...(category ? { category } : {}),
+                            ...(language ? { studiedLanguage: language } : {}),
+                        },
+                        signal,
+                    ),
+                );
+            } catch (error) {
+                // A failed retry must never reveal notes from before access was lost.
+                if (
+                    !signal.aborted &&
+                    !isRecoverable(error) &&
+                    client.getQueryData(queryKey)
+                ) {
+                    client.setQueryData(queryKey, {
+                        pages: [],
+                        pageParams: [],
+                    });
+                }
+
+                throw error;
+            }
+        },
         getNextPageParam: (page) =>
             page.workspaces.length &&
             page.offset + page.workspaces.length < page.total
@@ -59,7 +85,27 @@ export function useKnowledgeLibrary() {
         staleTime: Infinity,
     });
 
+    const { error, data, isFetchNextPageError } = notes;
+    const blocking =
+        !data?.pages.length || (error !== null && !isRecoverable(error));
+
+    function retry() {
+        if (!blocking && isFetchNextPageError) {
+            void notes.fetchNextPage();
+        } else {
+            void notes.refetch();
+        }
+    }
+
+    function more() {
+        void notes.fetchNextPage();
+    }
+
     return {
+        retry,
+        more,
+        blocking,
+        rows: blocking ? [] : data.pages.flatMap((page) => page.workspaces),
         notes,
         languages,
         search,

@@ -36,6 +36,7 @@ const response: AuthenticationSuccessResponse = {
     user: {
         createdAt: '2026-08-21T10:00:00.000Z',
         emailVerified: true,
+        handle: 'learner',
         id: '10000000-0000-4000-8000-000000000001',
         primaryEmail: 'reader@example.com',
         status: 'active',

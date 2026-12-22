@@ -226,9 +226,7 @@ it('confirms Replace using the current active count and cancels without applying
         within(dialog).getByText(/Archive all 17 current active cards/),
     ).toBeVisible();
 
-    await user.click(
-        within(dialog).getByRole('button', { name: 'Cancel', exact: true }),
-    );
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
 
     expect(dictionarySnippetsApi.apply).not.toHaveBeenCalled();
     await user.click(
@@ -240,7 +238,6 @@ it('confirms Replace using the current active count and cancels without applying
     await user.click(
         within(await screen.findByRole('dialog')).getByRole('button', {
             name: 'Replace',
-            exact: true,
         }),
     );
 
@@ -482,7 +479,7 @@ it('shows all 100 cards without pagination while preserving selection and source
     await user.click(secondCard);
 
     expect(
-        screen.queryByRole('button', { name: 'Next', exact: true }),
+        screen.queryByRole('button', { name: 'Next' }),
     ).not.toBeInTheDocument();
 
     expect(
@@ -494,7 +491,7 @@ it('shows all 100 cards without pagination while preserving selection and source
     await user.click(
         within(
             screen.getByRole('group', { name: 'Insert selected cards' }),
-        ).getByRole('button', { name: 'Append', exact: true }),
+        ).getByRole('button', { name: 'Append' }),
     );
 
     await waitFor(() =>
@@ -646,7 +643,7 @@ it('requires a new Replace confirmation with the updated active count after a de
     await user.click(
         within(
             screen.getByRole('group', { name: 'Insert selected cards' }),
-        ).getByRole('button', { name: 'Replace', exact: true }),
+        ).getByRole('button', { name: 'Replace' }),
     );
 
     const firstDialog = await screen.findByRole('dialog', {
@@ -656,7 +653,6 @@ it('requires a new Replace confirmation with the updated active count after a de
     await user.click(
         within(firstDialog).getByRole('button', {
             name: 'Replace',
-            exact: true,
         }),
     );
 
@@ -684,7 +680,6 @@ it('requires a new Replace confirmation with the updated active count after a de
     await user.click(
         within(confirmation).getByRole('button', {
             name: 'Replace',
-            exact: true,
         }),
     );
 
@@ -784,7 +779,7 @@ it('lets native Replace dialog handle Escape before the tutor fold shortcut', as
     await user.click(
         within(
             screen.getByRole('group', { name: 'Insert selected cards' }),
-        ).getByRole('button', { name: 'Replace', exact: true }),
+        ).getByRole('button', { name: 'Replace' }),
     );
 
     const dialog = await screen.findByRole('dialog', {
@@ -792,19 +787,15 @@ it('lets native Replace dialog handle Escape before the tutor fold shortcut', as
     });
     const confirm = within(dialog).getByRole('button', {
         name: 'Replace',
-        exact: true,
     });
 
     expect(fireEvent.keyDown(confirm, { key: 'Escape' })).toBe(true);
     expect(onFold).not.toHaveBeenCalled();
-    await user.click(
-        within(dialog).getByRole('button', { name: 'Cancel', exact: true }),
-    );
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
 
-    fireEvent.keyDown(
-        screen.getByRole('region', { name: 'Language tutor', exact: true }),
-        { key: 'Escape' },
-    );
+    fireEvent.keyDown(screen.getByRole('region', { name: 'Language tutor' }), {
+        key: 'Escape',
+    });
 
     expect(onFold).toHaveBeenCalledOnce();
 });

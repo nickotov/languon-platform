@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { readFile, writeFile, rm, mkdir } from 'node:fs/promises';
 import { dirname, basename, join, resolve } from 'node:path';
 
-/** Next type generation may rewrite this tracked file even with an isolated distDir. */
+/** Next type generation may rewrite this file even with an isolated distDir. */
 export async function withPreservedFile(path, work) {
     const canonical = resolve(path);
     const lock = join(

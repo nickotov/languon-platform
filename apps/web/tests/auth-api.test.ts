@@ -24,9 +24,7 @@ describe('auth API boundary', () => {
             }),
         );
 
-        await expect(
-            authApi.capabilities(),
-        ).rejects.toMatchObject<AuthApiError>({
+        await expect(authApi.capabilities()).rejects.toMatchObject({
             detail: { code: 'service_unavailable' },
             status: 502,
         });
@@ -37,9 +35,7 @@ describe('auth API boundary', () => {
             new Response('upstream exploded', { status: 500 }),
         );
 
-        await expect(
-            authApi.capabilities(),
-        ).rejects.toMatchObject<AuthApiError>({
+        await expect(authApi.capabilities()).rejects.toMatchObject({
             detail: {
                 code: 'service_unavailable',
                 message:

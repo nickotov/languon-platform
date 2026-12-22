@@ -1,11 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import {
-    act,
-    fireEvent,
-    render,
-    screen,
-    waitFor,
-} from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { render } from './render';
 import { beforeEach, expect, it, vi } from 'vitest';
 import {
     KnowledgeBilingualStudy,
@@ -30,11 +25,6 @@ vi.mock(
         },
     }),
 );
-
-vi.mock(import('@/fsd/shared/i18n'), async (importOriginal) => ({
-    ...(await importOriginal()),
-    useI18n: () => ({ locale: 'en', href: (path: string) => path }),
-}));
 
 const id = '11111111-1111-4111-8111-111111111111';
 const blockId = '22222222-2222-4222-8222-222222222222';
@@ -122,9 +112,7 @@ it('switches a single inline view between prepared and personal languages and sc
         },
     });
 
-    fireEvent.click(
-        screen.getByRole('button', { name: 'Original', exact: true }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'Original' }));
 
     expect(screen.queryByText('Hallo zusammen.')).not.toBeInTheDocument();
     expect(latest()?.library?.privateTranslation).toBeUndefined();
@@ -243,14 +231,12 @@ it('reaches inline private translation through the real document renderer and wh
 
     const greeting = screen.getByRole('region', {
         name: 'Shared greeting',
-        exact: true,
     });
     const { within } = await import('@testing-library/react');
     const view = within(greeting);
     expect(
         view.getByRole('combobox', {
             name: 'Translation language',
-            exact: true,
         }),
     ).toHaveAttribute('aria-label', 'Translation language');
 
@@ -261,7 +247,6 @@ it('reaches inline private translation through the real document renderer and wh
     fireEvent.click(
         await view.findByRole('button', {
             name: 'Translate privately',
-            exact: true,
         }),
     );
 

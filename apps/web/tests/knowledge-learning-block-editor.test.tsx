@@ -231,13 +231,10 @@ describe('learning block editor', () => {
         fireEvent.click(
             await screen.findByRole('button', {
                 name: 'Learning blocks',
-                exact: true,
             }),
         );
 
-        fireEvent.click(
-            await screen.findByRole('button', { name: 'Grammar', exact: true }),
-        );
+        fireEvent.click(await screen.findByRole('button', { name: 'Grammar' }));
 
         fireEvent.change(await screen.findByLabelText('Rule'), {
             target: { value: 'Use the past tense.' },
@@ -258,9 +255,7 @@ describe('learning block editor', () => {
             );
         });
 
-        fireEvent.click(
-            await screen.findByRole('menuitem', { name: 'Edit', exact: true }),
-        );
+        fireEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }));
 
         fireEvent.change(await screen.findByLabelText('Rule'), {
             target: { value: 'Use the present tense.' },
@@ -336,13 +331,10 @@ describe('learning block editor', () => {
         fireEvent.click(
             await screen.findByRole('button', {
                 name: 'Learning blocks',
-                exact: true,
             }),
         );
 
-        fireEvent.click(
-            await screen.findByRole('button', { name: 'Audio', exact: true }),
-        );
+        fireEvent.click(await screen.findByRole('button', { name: 'Audio' }));
 
         const file = new File(['synthetic audio'], 'sample.wav', {
             type: 'audio/wav',
@@ -394,14 +386,11 @@ it('authors a manual exercise with selected source passages and retains them on 
 
     await waitFor(() => expect(editor.current).not.toBeNull());
     await user.click(screen.getByRole('button', { name: 'Add block' }));
-    await user.click(
-        await screen.findByRole('button', { name: 'Exercises', exact: true }),
-    );
+    await user.click(await screen.findByRole('button', { name: 'Exercises' }));
 
     await user.click(
         await screen.findByRole('button', {
             name: 'Custom exercise',
-            exact: true,
         }),
     );
 
@@ -449,13 +438,10 @@ it('authors a manual exercise with selected source passages and retains them on 
 
     const edit = await screen.findByRole('menuitem', {
         name: 'Edit',
-        exact: true,
     });
 
     await waitFor(() => expect(edit).toBeEnabled());
-    await user.click(
-        await screen.findByRole('menuitem', { name: 'Edit', exact: true }),
-    );
+    await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
 
     await user.click(
         await screen.findByText('Hint source', { selector: 'summary span' }),
@@ -487,9 +473,9 @@ it('appends a validated generated block as one undoable draft edit', async () =>
         '<script>alert(1)</script>',
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Undo', exact: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
     expect(editor.current?.getSnapshot().content).toBe('');
-    fireEvent.click(screen.getByRole('button', { name: 'Redo', exact: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'Redo' }));
     expect(editor.current?.getSnapshot().content).toContain(
         '<script>alert(1)</script>',
     );
@@ -654,7 +640,7 @@ it('applies a captured audio transcript atomically and rejects stale or retarget
         ).toBe('invalid');
     });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Undo', exact: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
     expect(editor.current?.getSnapshot().content).not.toContain(
         'A faithful transcript.',
     );
@@ -692,7 +678,7 @@ it('edits exactly one video description control and preserves that value on Appl
         target: { value: 'A flower opens in the morning.' },
     });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Apply', exact: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
 
     expect(onApply).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -733,9 +719,7 @@ it('filters the nested exercise list through one editable search input', async (
     render(<KnowledgeEditor ref={editor} value={empty} onChange={vi.fn()} />);
     await waitFor(() => expect(editor.current).not.toBeNull());
     fireEvent.click(screen.getByRole('button', { name: 'Add block' }));
-    fireEvent.click(
-        await screen.findByRole('button', { name: 'Exercises', exact: true }),
-    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Exercises' }));
 
     expect(screen.getAllByRole('textbox', { name: /^Search/u })).toHaveLength(
         1,
@@ -773,7 +757,6 @@ it('returns focus to the insertion button when its picker is dismissed with Esca
     await waitFor(() => expect(editor.current).not.toBeNull());
     const trigger = screen.getByRole('button', {
         name: 'Add block',
-        exact: true,
     });
 
     await user.click(trigger);
@@ -829,21 +812,17 @@ it('creates a Custom exercise set at the cursor without replacing prose and undo
         );
 
         await waitFor(() => expect(editor.current).not.toBeNull());
-        await user.click(
-            screen.getByRole('button', { name: 'Add block', exact: true }),
-        );
+        await user.click(screen.getByRole('button', { name: 'Add block' }));
 
         await user.click(
             await screen.findByRole('button', {
                 name: 'Exercises',
-                exact: true,
             }),
         );
 
         await user.click(
             await screen.findByRole('button', {
                 name: 'Custom exercise set',
-                exact: true,
             }),
         );
 
@@ -853,7 +832,7 @@ it('creates a Custom exercise set at the cursor without replacing prose and undo
 
         function completeQuestion(number: number) {
             fireEvent.change(
-                dialog.getByRole('textbox', { name: 'Question', exact: true }),
+                dialog.getByRole('textbox', { name: 'Question' }),
                 {
                     target: { value: `Question ${number}?` },
                 },
@@ -877,26 +856,20 @@ it('creates a Custom exercise set at the cursor without replacing prose and undo
         }
 
         completeQuestion(1);
-        fireEvent.click(
-            dialog.getByRole('button', { name: 'Add question', exact: true }),
-        );
+        fireEvent.click(dialog.getByRole('button', { name: 'Add question' }));
 
-        expect(
-            dialog.getByRole('textbox', { name: 'Question', exact: true }),
-        ).toHaveFocus();
+        expect(dialog.getByRole('textbox', { name: 'Question' })).toHaveFocus();
 
         completeQuestion(2);
         fireEvent.click(
             dialog.getByRole('button', { name: /^Question 1 .*Question 1\?/ }),
         );
 
-        expect(
-            dialog.getByRole('textbox', { name: 'Question', exact: true }),
-        ).toHaveValue('Question 1?');
-
-        fireEvent.click(
-            dialog.getByRole('button', { name: 'Add to sheet', exact: true }),
+        expect(dialog.getByRole('textbox', { name: 'Question' })).toHaveValue(
+            'Question 1?',
         );
+
+        fireEvent.click(dialog.getByRole('button', { name: 'Add to sheet' }));
 
         await waitFor(() =>
             expect(editor.current?.getSnapshot().content).toContain(
@@ -917,9 +890,7 @@ it('creates a Custom exercise set at the cursor without replacing prose and undo
             'Keep earlier material.',
         );
 
-        await user.click(
-            screen.getByRole('button', { name: 'Undo', exact: true }),
-        );
+        await user.click(screen.getByRole('button', { name: 'Undo' }));
 
         await waitFor(() =>
             expect(
@@ -954,9 +925,7 @@ it('searches all command categories and restores query, scroll and selected exer
     });
 
     fireEvent.change(search, { target: { value: 'grammar' } });
-    expect(
-        screen.getByRole('button', { name: 'Grammar', exact: true }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Grammar' })).toBeInTheDocument();
 
     fireEvent.change(search, { target: { value: 'V0' } });
     const activity = screen.getByRole('button', {
@@ -970,7 +939,7 @@ it('searches all command categories and restores query, scroll and selected exer
         screen.queryByRole('textbox', { name: 'Search blocks and exercises' }),
     ).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Back', exact: true }));
+    await user.click(screen.getByRole('button', { name: 'Back' }));
     expect(
         screen.getByRole('textbox', { name: 'Search blocks and exercises' }),
     ).toHaveValue('V0');

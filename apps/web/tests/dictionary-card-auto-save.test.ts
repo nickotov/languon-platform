@@ -378,6 +378,10 @@ describe('inline card auto-save persistence', () => {
             format: 'card-authoring:v1',
         });
 
+        if (!('candidate' in legacy)) {
+            throw new Error('Expected single-card acceptance');
+        }
+
         expect(legacy.candidate).not.toHaveProperty('translationContext');
         expect(
             'selectedSuggestions' in legacy && legacy.selectedSuggestions,
@@ -387,6 +391,10 @@ describe('inline card auto-save persistence', () => {
             ...input.generation,
             format: 'card-authoring:v2',
         });
+
+        if (!('candidate' in v2)) {
+            throw new Error('Expected single-card acceptance');
+        }
 
         expect(v2.candidate).not.toHaveProperty('translationContext');
         expect('selectedSuggestions' in v2 && v2.selectedSuggestions).toEqual(

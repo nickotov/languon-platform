@@ -27,7 +27,7 @@ function controller(error: ApiError | null): SentencePreparationController {
     };
 }
 
-function error(code: ApiError['code'], retryAfterSeconds?: number) {
+function error(code: ApiError['detail']['code'], retryAfterSeconds?: number) {
     return new ApiError(503, {
         code,
         correlationId: 'local-test',

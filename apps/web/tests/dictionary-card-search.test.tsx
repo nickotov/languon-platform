@@ -107,6 +107,7 @@ function noTraining() {
 }
 
 const router = {
+    bfcacheId: 'test',
     back() {},
     forward() {},
     refresh() {},

@@ -403,7 +403,7 @@ it('does not dispatch on mount; confirms exactly one quoted stage with the same 
 
 it('applies a revision while staying paused without dispatching Continue', async () => {
     const updated = { run: { ...lessonRun, revision: 2 }, plan: lessonPlan };
-    const fetch = vi.fn(async () => Response.json(updated));
+    const fetch = vi.fn(async (_url: string) => Response.json(updated));
     stubApiFetch(fetch);
     const { result } = renderHook(
         () =>
@@ -433,7 +433,7 @@ it('applies a revision while staying paused without dispatching Continue', async
 });
 
 it('sends an explicitly captured selection with the source refresh and keeps the run paused', async () => {
-    const fetch = vi.fn(async () =>
+    const fetch = vi.fn(async (_url: string, _init: RequestInit) =>
         Response.json({ run: { ...lessonRun, revision: 2 }, plan: lessonPlan }),
     );
 
@@ -476,7 +476,7 @@ it('sends an explicitly captured selection with the source refresh and keeps the
 
     expect(fetch).toHaveBeenCalledOnce();
     expect(fetch.mock.calls[0]?.[0]).toContain('/resolve-source');
-    expect(JSON.parse(fetch.mock.calls[0]![1].body)).toMatchObject({
+    expect(JSON.parse(String(fetch.mock.calls[0]?.[1].body))).toMatchObject({
         expectedRevision: 1,
         choice: 'refresh',
         sourceId: 'source',

@@ -87,7 +87,6 @@ describe('exercise editor dismissal', () => {
 
             const prompt = screen.getByRole('textbox', {
                 name: 'Question',
-                exact: true,
             });
 
             fireEvent.change(prompt, { target: { value: '' } });
@@ -127,7 +126,6 @@ describe('exercise editor dismissal', () => {
         const dialog = screen.getByRole('dialog');
         const prompt = screen.getByRole('textbox', {
             name: 'Question',
-            exact: true,
         });
 
         fireEvent.change(prompt, { target: { value: 'Où habites-tu ?' } });

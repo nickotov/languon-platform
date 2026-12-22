@@ -117,14 +117,10 @@ describe('text organization', () => {
             target: { value: folderId },
         });
 
-        expect(
-            screen.getByRole('button', { name: 'Move', exact: true }),
-        ).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'Move' })).toBeDisabled();
 
         fireEvent.click(screen.getByRole('checkbox'));
-        fireEvent.click(
-            screen.getByRole('button', { name: 'Move', exact: true }),
-        );
+        fireEvent.click(screen.getByRole('button', { name: 'Move' }));
 
         await waitFor(() => expect(saved).toHaveBeenCalledWith(moved));
         expect(move).toHaveBeenCalledWith('token', textId, {
@@ -153,9 +149,7 @@ describe('text organization', () => {
             target: { value: '' },
         });
 
-        fireEvent.click(
-            screen.getByRole('button', { name: 'Move', exact: true }),
-        );
+        fireEvent.click(screen.getByRole('button', { name: 'Move' }));
 
         await waitFor(() =>
             expect(move).toHaveBeenCalledWith('token', textId, {

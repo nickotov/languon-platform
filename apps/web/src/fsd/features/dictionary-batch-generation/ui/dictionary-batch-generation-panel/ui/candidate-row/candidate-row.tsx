@@ -4,7 +4,6 @@ import type {
     LanguageCatalogEntry,
     OwnedDictionary,
 } from '@languon/contracts';
-import { languageDirection } from '@/fsd/entities/dictionary';
 import { useI18n } from '@/fsd/shared/i18n';
 import {
     Button,
@@ -16,11 +15,12 @@ import {
     Textarea,
 } from '@/fsd/shared/ui';
 import {
+    languageDirection,
     EDITABLE_FIELDS,
     fieldEnabled,
     fieldLanguage,
     type CandidateDraft,
-} from '../../../../lib/candidate-review';
+} from '@/fsd/entities/dictionary';
 import type { BatchReviewJob } from '../../../../lib/candidate-review';
 import styles from '../../../styles/dictionary-batch-generation-panel-common.module.css';
 

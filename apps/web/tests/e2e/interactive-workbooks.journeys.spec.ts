@@ -2708,7 +2708,11 @@ test('authors a selected named exercise through review, insert, save, reload and
             node.attrs.block.title === 'V02 fixture',
     )?.attrs?.block;
 
-    expect(persistedNamedExercise?.semantics?.activity.id).toBe('V02');
+    if (persistedNamedExercise?.type !== 'exercise') {
+        throw new Error('Expected the saved named exercise.');
+    }
+
+    expect(persistedNamedExercise.semantics?.activity.id).toBe('V02');
 
     await questionToggle.click();
     await expect(questionToggle).toHaveAttribute('aria-expanded', 'true');
@@ -2750,7 +2754,11 @@ test('authors a selected named exercise through review, insert, save, reload and
         (node) => node.attrs?.block?.id === persistedNamedExercise?.id,
     )?.attrs?.block;
 
-    expect(customExercise?.question).toBe(rewrittenQuestion);
+    if (customExercise?.type !== 'exercise') {
+        throw new Error('Expected the converted custom exercise.');
+    }
+
+    expect(customExercise.question).toBe(rewrittenQuestion);
     expect(customExercise).not.toHaveProperty('semantics');
 
     healthy();
@@ -3788,6 +3796,10 @@ test('reviews typed updates, accepts atomic field suggestions in side editors an
         (node) => node.attrs?.block?.title === 'Prepare recording later',
     )?.attrs?.block;
 
+    if (preparedAudio?.type !== 'audio') {
+        throw new Error('Expected the saved recording.');
+    }
+
     expect(preparedAudio).toHaveProperty('assetId', expect.any(String));
 
     await page
@@ -4182,7 +4194,7 @@ test('reviews typed updates, accepts atomic field suggestions in side editors an
         (response) =>
             response.status() === 200 &&
             new URL(response.url()).pathname.endsWith(
-                `/knowledge/notes/${note.id}/media/${preparedAudio!.assetId}`,
+                `/knowledge/notes/${note.id}/media/${preparedAudio.assetId}`,
             ),
     );
 

@@ -296,9 +296,7 @@ it('renders a proposal at its originating assistant turn and opens a full review
         name: 'Review proposed content',
     });
 
-    expect(
-        within(dialog).getByRole('button', { name: 'Close', exact: true }),
-    ).toBeVisible();
+    expect(within(dialog).getByRole('button', { name: 'Close' })).toBeVisible();
 
     expect(dialog).toHaveTextContent('Grammar · 1');
     expect(dialog).toHaveTextContent('<script>literal</script>');
@@ -579,9 +577,7 @@ it('reviews stale source dependencies before an explicit independent copy and re
         }),
     ).not.toBeInTheDocument();
 
-    fireEvent.click(
-        within(dialog).getByRole('button', { name: 'Close', exact: true }),
-    );
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Add separately' }));
     fireEvent.click(
@@ -592,7 +588,10 @@ it('reviews stale source dependencies before an explicit independent copy and re
 });
 
 it('dismisses a proposal reversibly without applying any content', async () => {
-    const fetch = vi.fn(async () => Response.json({ proposals: [proposal] }));
+    const fetch = vi.fn(async (_url: string, _init: RequestInit) =>
+        Response.json({ proposals: [proposal] }),
+    );
+
     stubApiFetch(fetch);
     render(
         <KnowledgeContentProposals
@@ -601,9 +600,7 @@ it('dismisses a proposal reversibly without applying any content', async () => {
         />,
     );
 
-    fireEvent.click(
-        await screen.findByRole('button', { name: 'Dismiss', exact: true }),
-    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Dismiss' }));
 
     expect(screen.getByText('Proposal dismissed')).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Insert all' })).toBeNull();
@@ -611,12 +608,9 @@ it('dismisses a proposal reversibly without applying any content', async () => {
     fireEvent.click(screen.getByRole('button', { name: 'Show proposal' }));
     expect(screen.getByRole('button', { name: 'Insert all' })).toBeVisible();
 
-    expect(
-        fetch.mock.calls.every(
-            (call) =>
-                call.length < 2 || (call[1] as RequestInit).method !== 'POST',
-        ),
-    ).toBe(true);
+    expect(fetch.mock.calls.every(([, init]) => init?.method !== 'POST')).toBe(
+        true,
+    );
 });
 
 it('captures the insertion cursor before flush and sends its mapped position with the current version', async () => {
@@ -662,7 +656,6 @@ it('captures the insertion cursor before flush and sends its mapped position wit
     fireEvent.click(
         await screen.findByRole('button', {
             name: 'Add at cursor',
-            exact: true,
         }),
     );
 

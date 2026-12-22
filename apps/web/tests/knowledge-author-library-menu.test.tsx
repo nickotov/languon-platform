@@ -92,9 +92,7 @@ it('opens library saving from the one block menu and previews the flushed privat
         await screen.findByRole('menuitem', { name: 'Save to dictionary' }),
     );
 
-    fireEvent.click(
-        await screen.findByRole('button', { name: 'Preview', exact: true }),
-    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Preview' }));
 
     await screen.findByRole('button', { name: 'Save' });
     expect(flush).toHaveBeenCalledOnce();

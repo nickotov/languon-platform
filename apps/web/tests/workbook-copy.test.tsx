@@ -71,7 +71,6 @@ it('explains why the whole owner copy is blocked rather than silently losing a d
 
     const copy = screen.getByRole('button', {
         name: 'Copy workbook',
-        exact: true,
     });
 
     expect(copy).toBeDisabled();
@@ -91,7 +90,6 @@ it('enables copying after every member has saved material', () => {
 
     const copy = screen.getByRole('button', {
         name: 'Copy workbook',
-        exact: true,
     });
 
     expect(copy).toBeEnabled();

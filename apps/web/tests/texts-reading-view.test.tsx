@@ -247,7 +247,7 @@ describe('aligned reading surface', () => {
         const value: ReadingDocument = {
             ...document,
             sourceLanguage: 'ja',
-            targetLanguage: 'zh',
+            targetLanguage: 'zh-Hans',
             alignment: {
                 source: pairs,
                 translation: pairs.map(({ pairId, text }) => ({

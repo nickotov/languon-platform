@@ -90,9 +90,7 @@ it('keeps generated proposal versions distinct from the draft block with the sam
 
     fireEvent.click(screen.getByRole('button', { name: 'Politics · first' }));
     fireEvent.click(screen.getByRole('button', { name: 'Politics · second' }));
-    fireEvent.click(
-        screen.getByRole('button', { name: 'Politics', exact: true }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'Politics' }));
 
     expect(choose.mock.calls).toEqual([
         [source.id, generated[0]],
