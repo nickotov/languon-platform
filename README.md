@@ -314,6 +314,8 @@ Use `pnpm records:active` to list current engineering work and `pnpm records:che
 
 Run `pnpm web:data:check` for web transport, query keys and named locale tables. Run `pnpm styles:check` for slice entry points, component structure, stories and CSS conventions.
 
+Run `pnpm --filter @languon/web storybook:capture` to capture changed stories at desktop and phone widths. See the [web UI gallery and selection guide](docs/web-ui-references.md).
+
 Run `pnpm packages:check` after changing dependencies, imports or package exports. It builds and packs each shared package and verifies its public JavaScript and TypeScript entry points for the supported ESM and bundler consumers. The dependency graph check rejects runtime import cycles across the applications and shared packages.
 
 For a deliberate HTTP contract change, run `pnpm --filter @languon/backend openapi:update` after building workspace packages. Commit the updated compressed snapshot with the route or schema change. The backend contract test verifies the actual document served by the composed application. Staging and release verification report semantic changes since the preceding release tag, or the parent commit before the first release. To inspect the checked-in JSON, run `gzip -dc apps/backend/tests/contracts/openapi.json.gz`.

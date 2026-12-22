@@ -109,6 +109,7 @@ export function LearningExerciseSet({
                         key={entry.key ?? entry.block.id}
                         entry={entry}
                         index={index}
+                        numbered={shown.length > 1}
                         command={command}
                         variant={variant}
                         labels={labels}
@@ -125,6 +126,7 @@ export function LearningExerciseSet({
 function ExerciseSetItem({
     entry,
     index,
+    numbered,
     command,
     variant,
     labels,
@@ -133,12 +135,18 @@ function ExerciseSetItem({
 }: {
     entry: LearningExerciseEntry;
     index: number;
+    numbered: boolean;
     command: { open: boolean; at: number };
     variant: LearningBlockVariant;
     labels: LearningBlockLabels;
     scope?: string | undefined;
     onExpansion: (id: string, open: boolean) => void;
 }) {
+    const heading =
+        entry.options?.headingTitle ??
+        entry.block.title ??
+        labels.kinds.exercise;
+
     function change(open: boolean) {
         onExpansion(entry.block.id, open);
         entry.options?.onExpansionChange?.(open);
@@ -153,6 +161,7 @@ function ExerciseSetItem({
             variant={variant}
             hideHeading
             accented={false}
+            headingTitle={numbered ? `${heading} ${index + 1}` : heading}
             exerciseIndex={index + 1}
             expandAll={command}
             onExpansionChange={change}

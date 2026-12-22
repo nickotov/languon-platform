@@ -56,6 +56,8 @@ component, exercise its affected UI in a story for the presentational component
 or composition that owns that state. Record a concrete reason in the active
 work record if the changed UI cannot be isolated, and verify it in the app.
 Build the catalog and open the affected stories with `$browser-verification`.
+Use the [reference gallery and capture guide](../../docs/web-ui-references.md)
+for the first visual pass. Open the generated images and check unmatched paths.
 
 When a composition story covers a private component, open the named state and
 verify the component's visible content or interaction. Register its source path

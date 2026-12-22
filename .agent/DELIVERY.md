@@ -84,6 +84,10 @@ what stays secondary, and the most likely way this design could fail.
 Use the [final gate](#5-run-final-gates-and-approve-evidence) for integration
 and critique. Reuse unchanged evidence. Small corrections keep the fast path.
 
+Use the [web gallery and capture command](../docs/web-ui-references.md).
+At qualifying handoff or feedback, update the [three-feature pilot](evals/workflow/runs/web-design-pilot.md)
+while it is active.
+
 ## 3. Focused author preflight
 
 - Map acceptance IDs and any design inventory to implementation and focused

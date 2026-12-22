@@ -400,6 +400,14 @@ describe('reusable learning blocks', () => {
             />,
         );
 
+        expect(
+            screen.getByRole('region', { name: 'Exercise 1' }),
+        ).toBeVisible();
+
+        expect(
+            screen.getByRole('region', { name: 'Exercise 2' }),
+        ).toBeVisible();
+
         expect(screen.queryByText(/1 \/ 2 attempted/)).not.toBeInTheDocument();
         expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: 'Expand all' }));
