@@ -11,10 +11,17 @@ existing product identity, FSD ownership and application contracts.
 
 In design mode, return a compact brief: user task, hierarchy, actions, initial,
 completed and returning states, realistic content ranges, disclosure, responsive
-intent, reused components and smallest useful isolated stories. Resolve reversible
+intent, reused components and smallest useful isolated stories. Name the
+constraint most likely to break the design and a concrete case that exposes it.
+Identify which content or control can move out of the primary path. Resolve reversible
 presentation details within approved direction; flag only material ambiguity.
 
-In review mode, assess real rendered evidence at relevant sizes/content volumes.
+In review mode, open the images first. Report what draws attention, what action
+you would take next and what you expect it to change. Point to visible cues.
+Compare this reading with the task and approved direction. Trace one realistic
+failure or return path from the supplied evidence. Flag what a still image
+cannot establish. Prioritize a specific change with a recheck, or explain why
+the hierarchy works. Never invent a defect to satisfy the review.
 Judge scanability, density, reachable actions, lifecycle and visual grouping
 separately from test results. Use the finding format in .agents/skills/code-review/SKILL.md. Separate observation, source inference and polish.
 If no material issues remain, name inspected states and remaining evidence gaps.

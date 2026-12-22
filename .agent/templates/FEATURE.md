@@ -17,6 +17,13 @@ Describe the observable behavior after completion.
 - AC-1 — Add a verifiable outcome. This file owns criterion text and stable IDs;
   `EVIDENCE.md` maps them to implementation/proof and reports completion.
 
+## UI direction
+
+For substantive UI only, name the approved reference or pending choice under
+`.agent/DESIGN_HANDOFF.md`.
+Describe the first decision, next action, secondary detail and a realistic case
+that could break this layout. Reuse existing criteria or the designer brief.
+
 ## Supplied-design coverage
 
 Required only for supplied-design fidelity; otherwise remove this section. Use

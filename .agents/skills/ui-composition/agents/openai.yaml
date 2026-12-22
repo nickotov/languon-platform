@@ -1,4 +1,4 @@
 interface:
     display_name: 'UI/UX Composition'
     short_description: 'Compose and review usable product screens'
-    default_prompt: 'Use $ui-composition to compose and verify this screen using the project design system.'
+    default_prompt: 'Use $ui-composition to identify the first decision, preview a difficult realistic state and critique the rendered result within the approved direction.'

@@ -29,6 +29,10 @@ Use one record per material check or coherent group; omit irrelevant categories.
 - Limitations:
 - Reused or rerun after changes: reason and compared patch/environment state.
 
+For substantive UI, link the actual images reviewed, story or route, viewport
+and content. Record what stood out first, the observed task result, designer
+findings and any repair with its recheck. Identify missing states explicitly.
+
 Include browser reference/runtime viewport, theme, data state, compared design
 rows, and remaining deviations when fidelity applies. Include database
 forward/rollback/invariant and disposable-environment evidence when applicable.

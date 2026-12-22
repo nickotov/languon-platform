@@ -11,6 +11,9 @@ Name the first proof for any consequential assumption. Select exact development
 checks and final gates, reasons, setup, estimated duration, applicable guides and
 mapped tests. Record risk-triggered specialist assignments when needed.
 
+For substantive web UI, make the first visual pass in `.agent/DELIVERY.md`
+an early milestone. Name the story or app state and the integrated task to check.
+
 ## Milestones and current state
 
 - [ ] M1 — Observable outcome, affected components, acceptance IDs and required checks.

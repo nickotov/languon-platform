@@ -35,6 +35,8 @@ Use `None` when there are no material findings.
 
 - Acceptance criteria and source-design inventory reconciled with implementation
   and valid evidence.
+- For substantive UI, confirm the designer inspected the final affected states
+  and that the integrated task and material repairs have evidence.
 - Material regression/architecture/security risks assessed.
 - Applicable guides, mappings, and required verification current.
 - No accidental scope, secrets, or temporary/generated artifacts.

@@ -22,6 +22,10 @@ Use this decision when adding a screen, changing which task occupies a layout re
   and explicit exclusions. Preserve version identity below; an explicit request
   to implement that version suffices.
 
+For substantive web UI, plan the [first visual pass](DELIVERY.md#first-visual-pass-for-substantive-web-ui)
+with the brief. If direction is undecided, offer the choices in ADR-0054.
+A disposable preview can inform that choice before implementation.
+
 Small copy, spacing, token and established-behavior corrections stay autonomous;
 do not routinely add artifacts/approval. Before coding a layout/interaction
 materially beyond the approved direction, show the changed preview. Use the

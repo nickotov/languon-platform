@@ -64,6 +64,9 @@ page padding, components own internal padding, and parents own sibling gaps.
 Keep labels, controls, help, and errors together. Change shared primitives only
 for reusable requirements, verifying affected consumers.
 
+For substantive web UI, run the [first visual pass](../../../.agent/DELIVERY.md#first-visual-pass-for-substantive-web-ui)
+before full integration. Reuse its states for the final rendered critique.
+
 Create/update colocated stories for shared web components and meaningful
 presentational leaves, such as a chat item, dictionary card or editor block.
 Follow `$frontend-development` for the story boundary. Preview the real leaf

@@ -57,6 +57,33 @@ files, scenarios and reviewed commands before E2E. Keep material decisions and
 the next action in the active record. Delegate bounded questions when useful.
 Early broad smoke or specialist review needs a named consequential risk.
 
+### First visual pass for substantive web UI
+
+For a new screen or a material change to hierarchy, interaction or disclosure,
+follow [design direction](DESIGN_HANDOFF.md#choose-the-ui-direction-before-implementation)
+first. A familiar button or card alone does not establish an approved layout.
+Use the designer brief to name the first decision, the intended next action,
+what stays secondary, and the most likely way this design could fail.
+
+1. For an existing surface, open the current state or closest approved
+   counterpart. Pick a realistic task and a difficult case from the feature.
+   For example, review 20 bilingual results with long titles inside the actual
+   width of the tutor panel. Can the learner compare entries and tell which
+   action changes the document?
+2. Once direction is approved, create or extend the smallest useful Storybook
+   story alongside the first real view, before wiring the full workflow.
+   Include surrounding constraints that affect the decision, such as a toolbar,
+   scroll region or footer. Use deterministic data. If isolation hides the
+   problem, use the earliest runnable app state and record why.
+3. Open screenshots of the ordinary and difficult states at representative
+   wide and narrow widths. Read the screen before consulting implementation
+   notes. Compare what draws attention and what appears actionable with the
+   brief. Try the task and one consequential interruption or return. Fix
+   material problems before repeating the pattern elsewhere.
+
+Use the [final gate](#5-run-final-gates-and-approve-evidence) for integration
+and critique. Reuse unchanged evidence. Small corrections keep the fast path.
+
 ## 3. Focused author preflight
 
 - Map acceptance IDs and any design inventory to implementation and focused
@@ -104,6 +131,15 @@ action visibility, grouping, legibility, clipping and feedback placement.
 Fix material issues and inspect a fresh image of the same state. Record the
 artifact, viewport, state and finding. Reuse adequate screenshots from tests.
 A typo can use a rendered-label observation.
+
+For material hierarchy, interaction or disclosure, verify the integrated
+surface in its real container. Give a fresh `ui-designer` the task, direction
+and actual images, including the difficult case. Ask what the user sees and
+would do next before sharing the author's assessment. Record the critique and
+resolve blockers and major issues. Have the designer recheck affected images
+after repairs. A missing critique or inaccessible image remains an evidence gap.
+Link the final representative sanitized captures in the user handoff when
+available. Keep private data and ephemeral screenshots out of Git.
 
 Where review is required, have the reviewer assess final evidence and any
 changed surface. Apply the Definition of Done below and root Git rules. Keep local
