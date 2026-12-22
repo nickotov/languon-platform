@@ -390,6 +390,8 @@ The [December 2026 engineering audit](./docs/app.audit-2.md) covers AI-only
 development, backend complexity and security follow-up, with a guide to resuming the work.
 The [web quality audit](./docs/web-quality-audit.md) covers build and runtime
 packaging, route script sizes, test coverage and frontend architecture.
+The [web usability audit](./docs/web-ux-audit.md) prioritizes learner-facing
+fixes with desktop and phone screenshots and checks for each change.
 Frontend component and state work uses the project-local
 `$frontend-development` skill.
 
