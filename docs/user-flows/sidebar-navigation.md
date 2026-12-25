@@ -36,7 +36,11 @@ owned resources. Search matches titles across the owned library, including
 resources beyond the loaded shortcuts and private drafts. Recents record actual
 successful opens; personal pins and recents follow the account across devices.
 Expanded sections show up to five shortcuts with pins first and the current
-resource retained. After genuine opened resources, fill available slots from
+resource retained. Opening a visible shortcut keeps the row and scroll position
+stable while updating Search recents. Reloading starts from the synced order.
+Pinning can move a row. A new current item enters beneath pins. Only IDs are
+remembered in the mounted shell. Filtered results use server order.
+After genuine opened resources, fill available slots from
 owned active resources ordered by their domain update time. These fallback reads
 keep `lastOpenedAt` null and do not add global recents. Collapsed icons expose
 searchable flyouts. Lessons, Courses
@@ -49,7 +53,7 @@ Use the reviewed disposable Texts harness described in
 55443 with database `languon_auth_texts_ui_web_test`, Redis port 56443 database 1,
 web 3335 and API 4005. Exact disposable-target confirmations are mandatory.
 The fixture uses real authentication, HTTP, PostgreSQL and Redis with synthetic
-accounts and deterministic external adapters. Do not run resetting suites
+accounts and deterministic external adapters. The toolbar check supplies a disabled speech response because this fixture omits speech. Do not run resetting suites
 concurrently against this target or use shared/staging/production data.
 
 The registered combined command is `pnpm test:e2e:texts`. To select only this
@@ -59,7 +63,7 @@ browser file after exporting the reviewed target variables, use
 ## Browser verification
 
 1. Sign up and verify a synthetic account. At 1440 px, inspect the 240 px sidebar,
-   brand, Search/Create row, Home, Library sections and account footer. Initially
+   brand, Search and Create controls, Home, Library sections and account footer. Initially
    existing unopened resources can fill five section shortcuts. Empty Search
    still has no fabricated recently opened resources.
 2. Create more resources than the shortcut limit. Open Search with its trigger
@@ -70,7 +74,8 @@ browser file after exporting the reviewed target variables, use
    resource. Open its resource-actions menu and Pin. In a separate authenticated
    browser context, verify both the recent resource and its pin. Unpin there and
    reload the first context; the change persists. Hover and prefetch do not
-   count as opens.
+   count as opens. Scroll to the last shortcut and open it. Check the same
+   row stays active in place after Search recents refresh.
 4. Collapse the sidebar. Expect a 64 px rail with the brand mark centered and
    **Expand sidebar** directly below the logo, before Search and Create. Hover
    Home and Create to reveal their visible tooltips. Focus a resource icon and open its
@@ -104,7 +109,7 @@ assertions; a passing test alone does not establish design fidelity.
 
 ## Expected failure and edge cases
 
-- No owned resources displays an honest empty state with Create/View all.
+- An empty section offers Create. The section title opens the full library.
   Resources without opened history may fill section shortcuts, while the global
   recent list stays empty until a resource is successfully opened.
 - Archived or inaccessible resources disappear; restoring a resource restores

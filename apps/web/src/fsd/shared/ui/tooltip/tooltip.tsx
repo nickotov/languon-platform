@@ -1,7 +1,6 @@
 'use client';
 
 import {
-    arrow as floatingArrow,
     autoUpdate,
     flip,
     offset,
@@ -25,7 +24,6 @@ import { createPortal } from 'react-dom';
 import { overlayContainer } from '../../lib/overlay-container';
 
 import styles from './tooltip.module.css';
-import { arrowStyle } from './tooltip-arrow';
 import { tooltipSize } from './tooltip-size';
 import { useTooltipTopLayer } from './hooks/use-tooltip-top-layer';
 import { useDesktopTooltip } from './hooks/use-desktop-tooltip';
@@ -39,14 +37,14 @@ type TriggerProps = {
 
 export type TooltipProps = {
     children: ReactElement<TriggerProps>;
-    className?: string;
+    className?: string | undefined;
     content: ReactNode;
     delay?: number;
+    gap?: number;
     disabled?: boolean;
     desktopOnly?: boolean;
     open?: boolean;
     placement?: Placement;
-    withArrow?: boolean;
     triggerClassName?: string | undefined;
 };
 
@@ -55,18 +53,16 @@ export function Tooltip({
     className,
     content,
     delay = 500,
+    gap = 8,
     disabled = false,
     desktopOnly = false,
     open: forcedOpen,
     placement = 'top',
-    withArrow = true,
     triggerClassName,
 }: TooltipProps) {
     const id = useId();
 
     const panelRef = useRef<HTMLDivElement | null>(null);
-
-    const arrowRef = useRef<HTMLSpanElement | null>(null);
 
     const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -84,16 +80,14 @@ export function Tooltip({
     const {
         floatingStyles,
         isPositioned,
-        middlewareData,
         placement: resolvedPlacement,
         refs,
     } = useFloating({
         middleware: [
-            offset(8),
+            offset(gap),
             flip({ padding: 16 }),
             shift({ padding: 16, crossAxis: true }),
             tooltipSize(),
-            floatingArrow({ element: arrowRef }),
         ],
         onOpenChange: setOpen,
         open: visible,
@@ -107,12 +101,6 @@ export function Tooltip({
     const tooltipClassName = [styles.tooltip, className]
         .filter(Boolean)
         .join(' ');
-
-    const tooltipArrowStyle = arrowStyle(
-        resolvedPlacement,
-        middlewareData.arrow?.x,
-        middlewareData.arrow?.y,
-    );
 
     useEffect(() => {
         setMounted(true);
@@ -280,14 +268,6 @@ export function Tooltip({
                         }}
                     >
                         <span className={styles.content}>{content}</span>
-                        {withArrow && (
-                            <span
-                                aria-hidden='true'
-                                className={styles.arrow}
-                                ref={arrowRef}
-                                style={tooltipArrowStyle}
-                            />
-                        )}
                     </div>,
                     overlayContainer(refs.domReference.current),
                 )}

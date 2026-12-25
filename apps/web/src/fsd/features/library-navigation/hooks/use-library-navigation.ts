@@ -42,7 +42,7 @@ export function useNavigationResources(
     const requested = (input.query ?? '').trim();
     const q = useDebouncedSearch(requested);
 
-    return useQuery({
+    return useQuery<Awaited<ReturnType<typeof navigationApi.resources>>>({
         enabled: Boolean(owner && input.enabled && requested === q),
         queryKey: knowledgeKeys.navigation(
             owner,
@@ -52,6 +52,30 @@ export function useNavigationResources(
             input.currentId,
             input.recent,
         ),
+        // Returning to a route must not briefly restore its older membership.
+        ...(input.kind && !requested && !input.recent ? { gcTime: 0 } : {}),
+        // A route change only changes currentId. Keep the same owner's list
+        // mounted while the server checks which shortcuts to retain.
+        placeholderData: (previous, query) => {
+            const [, actor, kind, filter, limit, , recent] =
+                query?.queryKey ?? [];
+
+            if (
+                owner &&
+                actor === owner &&
+                input.kind &&
+                kind === input.kind &&
+                !requested &&
+                filter === '' &&
+                limit === input.limit &&
+                !recent &&
+                !input.recent
+            ) {
+                return previous;
+            }
+
+            return undefined;
+        },
         queryFn: ({ signal }) =>
             requestWithSession((token) => {
                 currentOwner(owner);

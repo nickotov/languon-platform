@@ -111,6 +111,28 @@ describe('navigation domain client effects', () => {
         expect(navigationApi.opened).not.toHaveBeenCalled();
     });
 
+    it('keeps shortcuts mounted only while changing the current item within a section', async () => {
+        const { result, rerender } = renderHook(
+            ({ currentId, query }) =>
+                useNavigationResources(
+                    { enabled: true, kind: 'text', limit: 5, currentId, query },
+                    request,
+                ),
+            {
+                initialProps: { currentId: '', query: '' },
+                wrapper: QueryWrapper,
+            },
+        );
+
+        await waitFor(() => expect(result.current.isSuccess).toBe(true));
+        vi.mocked(navigationApi.resources).mockResolvedValue({ resources: [] });
+        rerender({ currentId: resource.id, query: '' });
+        expect(result.current.isPlaceholderData).toBe(true);
+        expect(result.current.data?.resources).toEqual([resource]);
+        rerender({ currentId: resource.id, query: 'different' });
+        expect(result.current.data).toBeUndefined();
+    });
+
     it('does not display another owner’s cached shortcut after switching accounts', async () => {
         const { result } = renderHook(
             () =>

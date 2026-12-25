@@ -10,6 +10,7 @@ import {
 import { NewTextDialog } from '@/fsd/features/text-management';
 import { useI18n } from '@/fsd/shared/i18n';
 import { IconButton, Logo } from '@/fsd/shared/ui';
+import { useShortcutOrder } from '../../hooks/use-shortcuts';
 import { useAppShellState } from '../../hooks/use-app-shell-state';
 import { useShellCreation } from '../../hooks/use-shell-creation';
 import { ShellNavigationContext } from '../../model/navigation-context';
@@ -54,7 +55,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         shell.setPaletteOpen(false);
     }
 
+    const shortcuts = useShortcutOrder(authenticated ? userId : null);
     const context = {
+        ...shortcuts,
         requestWithSession,
         openSearch,
         create: creation.create,

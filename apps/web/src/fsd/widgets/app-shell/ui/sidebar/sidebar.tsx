@@ -101,6 +101,7 @@ export function Sidebar({
                     className={rail ? styles.railLogo : undefined}
                     href={href('/')}
                     label={t('auth.brandHome')}
+                    wordmarkClassName={styles.wordmark}
                     monogram={rail}
                 />
                 {rail ? (
@@ -146,7 +147,7 @@ export function Sidebar({
                             onClick={openSearch}
                             type='button'
                         >
-                            <Search aria-hidden size={16} />
+                            <Search aria-hidden size={18} />
                             <span>{t('shell.search')}</span>
                             {!touch ? (
                                 <span aria-hidden className={styles.shortcut}>

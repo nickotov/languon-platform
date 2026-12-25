@@ -27,11 +27,13 @@
     padding-block: var(--space-8);
 }
 
+.brand .wordmark {
+    font-size: var(--size-18);
+}
+
 .tools {
-    display: flex;
-    align-items: center;
-    gap: var(--space-6);
-    padding: 0 var(--space-12) var(--space-12);
+    display: grid;
+    padding-inline: var(--space-8);
 }
 
 .railTools {
@@ -44,8 +46,8 @@
 
 .search {
     align-items: center;
-    background: var(--background-surface);
-    border: 1px solid var(--border-default);
+    background: transparent;
+    border: 0;
     border-radius: var(--radius-8);
     color: var(--text-tertiary);
     cursor: pointer;
@@ -53,14 +55,14 @@
     flex: 1;
     font: inherit;
     font-size: var(--size-14);
-    gap: var(--space-8);
+    gap: var(--space-12);
     height: var(--size-36);
     min-width: 0;
-    padding-inline: var(--space-10);
+    padding-inline: var(--space-12);
 }
 
 .search:hover {
-    border-color: var(--border-strong);
+    background: var(--background-elevated);
     color: var(--text-secondary);
 }
 
@@ -121,20 +123,25 @@
     color: var(--text-secondary);
     display: flex;
     font-size: var(--size-14);
-    font-weight: 500;
+    font-weight: 400;
     gap: var(--space-12);
-    height: var(--size-40);
+    min-height: var(--size-36);
     padding-inline: var(--space-12);
     text-decoration: none;
 }
 
-.home:hover,
 .homeActive {
+    font-weight: 500;
+    background: var(--primary-subtle);
+    color: var(--text-primary);
+}
+.home:hover {
     background: var(--background-elevated);
     color: var(--text-primary);
 }
 
 .railHome {
+    height: var(--size-40);
     width: var(--size-40);
     margin-inline: auto;
     padding: 0;
@@ -145,7 +152,9 @@
     color: var(--text-tertiary);
     font-size: var(--size-12);
     font-weight: 500;
-    margin-block: var(--space-20) var(--space-4);
+    margin-block: var(--space-12) var(--space-4);
+    border-top: 1px solid var(--border-default);
+    padding-top: var(--space-12);
     padding-inline: var(--space-12);
 }
 
@@ -166,6 +175,10 @@
 .touchSearch,
 .touchHome {
     height: var(--size-44);
+}
+
+.sidebarContent:has(.touchHome) {
+    --shortcut-inset: var(--space-48);
 }
 
 .touchButton {

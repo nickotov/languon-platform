@@ -49,6 +49,16 @@ Run this after rendering. Record concrete failures, not generic approval.
 - Does desktop space improve scanning without separating related controls?
 - Are touch targets and desktop focus targets usable?
 
+## Repeated navigation and lists
+
+- Render several realistic titles with the same opening words in the narrowest
+  supported layout. Can the user tell them apart with a pin, active state and
+  row actions present? Check the actual screenshot even when automation passes.
+- In the running app, scroll down and open a lower row. Wait for navigation and
+  data refresh, then check selection, scroll and keyboard focus on return.
+  Keep stable shortcuts in place when activity updates a separate recent list.
+  For intentionally sorted feeds, verify the expected movement instead.
+
 ## States
 
 For disclosure and similar simple state changes, verify brief purposeful opening

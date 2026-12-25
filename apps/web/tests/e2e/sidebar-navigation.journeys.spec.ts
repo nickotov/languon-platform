@@ -1,6 +1,6 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 
-// @user-flow-revision sidebar-navigation sha256:267f9cb518298d99
+// @user-flow-revision sidebar-navigation sha256:5b89b1e29ba0a178
 
 const api = 'http://127.0.0.1:4005';
 const runId = process.env.AUTH_E2E_RUN_ID ?? 'local';
@@ -78,7 +78,7 @@ function observe(page: Page) {
 
 async function capture(page: Page, info: TestInfo, name: string) {
     const path = info.outputPath(`${name}.png`);
-    await page.screenshot({ path, fullPage: true });
+    await page.screenshot({ path, animations: 'disabled' });
     await info.attach(name, { path, contentType: 'image/png' });
 }
 
@@ -248,7 +248,7 @@ test('owned title search reaches unopened resources and pins and recents sync ac
     });
 
     await expect(shortcut).toBeVisible();
-    const row = shortcut.locator('..');
+    const row = shortcut.locator('xpath=ancestor::li[1]');
     await row.getByRole('button', { name: /Resource actions/ }).click();
     await page.getByRole('menuitem', { name: 'Pin', exact: true }).click();
     const second = await browser.newContext({
@@ -280,7 +280,7 @@ test('owned title search reaches unopened resources and pins and recents sync ac
 
     await expect(synced).toBeVisible();
     await synced
-        .locator('..')
+        .locator('xpath=ancestor::li[1]')
         .getByRole('button', { name: /Resource actions/ })
         .click();
 
@@ -294,7 +294,7 @@ test('owned title search reaches unopened resources and pins and recents sync ac
 
     await page.reload();
     await shortcut
-        .locator('..')
+        .locator('xpath=ancestor::li[1]')
         .getByRole('button', { name: /Resource actions/ })
         .click();
 
@@ -303,6 +303,56 @@ test('owned title search reaches unopened resources and pins and recents sync ac
     ).toBeVisible();
 
     await page.keyboard.press('Escape');
+    // A real open updates global recents without moving any sidebar link.
+    await page.setViewportSize({ width: 1280, height: 520 });
+    const links = dictionarySection.getByRole('link', { name: /Owned shelf/ });
+    await expect(links).toHaveCount(5);
+    const order = await links.allTextContents();
+    const last = links.last();
+    const lastHref = await last.getAttribute('href');
+    await last.scrollIntoViewIfNeeded();
+    const nav = sidebar.getByRole('navigation');
+    const scroll = await nav.evaluate((element) => element.scrollTop);
+    expect(scroll).toBeGreaterThan(0);
+    const refreshed = page.waitForResponse((response) => {
+        const url = new URL(response.url());
+
+        return (
+            url.pathname.endsWith('/navigation/resources') &&
+            url.searchParams.get('kind') === 'dictionary' &&
+            url.searchParams.has('currentId') &&
+            response.ok()
+        );
+    });
+
+    await last.click();
+    await refreshed;
+    await expect
+        .poll(async () => {
+            const response = await page.request.get(
+                `${api}/navigation/recent`,
+                { headers },
+            );
+
+            return (await response.json()).resources[0]?.href;
+        })
+        .toBe(lastHref);
+
+    const heading = page.getByRole('heading', {
+        name: order.at(-1)!,
+        exact: true,
+    });
+
+    await expect(heading).toBeVisible();
+    await capture(page, info, 'sidebar-last-shortcut');
+    const bounds = await sidebar.boundingBox();
+    expect((await heading.boundingBox())?.x).toBeGreaterThanOrEqual(
+        bounds!.x + bounds!.width,
+    );
+
+    await expect(last).toHaveAttribute('aria-current', 'page');
+    expect(await links.allTextContents()).toEqual(order);
+    expect(await nav.evaluate((element) => element.scrollTop)).toBe(scroll);
     assertSecondErrors();
     await second.close();
     const isolated = await browser.newContext({
@@ -336,6 +386,21 @@ test('contextual sidebar renders its source geometry and accessible rail and dra
     page,
 }, info) => {
     const assertErrors = observe(page);
+    // The Texts fixture has no speech service. Keep pronunciation disabled
+    // while exercising a real populated dictionary at both toolbar widths.
+    await page.route('**/api/speech/availability', async (route) => {
+        const { sources } = route.request().postDataJSON();
+        await route.fulfill({
+            json: {
+                availability: sources.map((source: unknown) => ({
+                    source,
+                    playable: false,
+                    generationAvailable: false,
+                })),
+            },
+        });
+    });
+
     const headers = await signup(page, info, 'responsive-owner');
     const item = await dictionary(
         page,
@@ -347,6 +412,16 @@ test('contextual sidebar renders its source geometry and accessible rail and dra
     await expect(
         page.getByRole('heading', { name: item.name, exact: true }),
     ).toBeVisible();
+
+    await expect(
+        page.getByRole('button', { name: 'Train', exact: true }),
+    ).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Add card', exact: true }).click();
+    await page.getByLabel(/^Source word or phrase/).fill('station');
+    await page.getByLabel(/^Translation/).fill('estación');
+    await page.getByRole('button', { name: 'Create card' }).click();
+    await expect(page.getByText('station', { exact: true })).toBeVisible();
 
     for (const label of ['Train', 'Add card']) {
         const toolbarAction = page.getByRole('button', {

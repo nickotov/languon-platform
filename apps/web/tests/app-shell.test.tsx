@@ -11,6 +11,7 @@ import { useNavigationLayout } from '@/fsd/shared/lib/navigation/use-navigation-
 import { registerNavigationGuard } from '@/fsd/shared/lib/navigation/guarded-navigation';
 import { ThemeProvider } from '@/fsd/shared/theme';
 import { ApplicationChrome } from '@/fsd/widgets/app-shell';
+import { orderShortcuts } from '@/fsd/widgets/app-shell/hooks/use-shortcuts';
 import { render } from './render';
 
 const push = vi.fn();
@@ -63,6 +64,32 @@ function renderChrome() {
         </QueryClientProvider>,
     );
 }
+
+it('preserves visible positions across opens and renames while respecting pins and server membership', () => {
+    const row = (id: string, pinned = false) => ({
+        ...resource,
+        id,
+        title: id,
+        pinned,
+    });
+    const old = ['a', 'b', 'c'];
+    const renamed = { ...row('c'), title: 'Updated' };
+    expect(orderShortcuts([renamed, row('a'), row('b')], old, 'c')).toEqual([
+        row('a'),
+        row('b'),
+        renamed,
+    ]);
+
+    expect(
+        orderShortcuts([row('c', true), row('d'), row('a')], old, 'd'),
+    ).toEqual([row('c', true), row('d'), row('a')]);
+
+    expect(orderShortcuts([row('c'), row('a'), row('e')], old)).toEqual([
+        row('a'),
+        row('c'),
+        row('e'),
+    ]);
+});
 
 describe('session-aware contextual sidebar', () => {
     it('gives the portrait interview its supplied focused layout without the app sidebar', () => {
@@ -364,6 +391,50 @@ describe('session-aware contextual sidebar', () => {
         expect(dictionaryLink).toHaveTextContent('· 7');
     });
 
+    it.each([
+        ['/texts/new', 'location'],
+        ['/texts/folders/' + user.id, 'location'],
+        ['/texts/folders/' + user.id + '/texts/' + resource.id, null],
+    ] as const)(
+        'indicates the current level for %s',
+        async (route, expected) => {
+            pathname = route;
+            const text = {
+                ...resource,
+                kind: 'text' as const,
+                title: 'Train timetable',
+                href: '/texts/' + resource.id,
+            };
+
+            vi.mocked(navigationApi.resources).mockImplementation(
+                async (_token, input) => ({
+                    resources: input.kind === 'text' ? [text] : [],
+                }),
+            );
+
+            renderChrome();
+            await userEvent.click(
+                screen.getByRole('button', { name: 'Show recent: Texts' }),
+            );
+
+            const child = await screen.findByRole('link', {
+                name: 'Train timetable',
+            });
+
+            await waitFor(() =>
+                expect(
+                    screen
+                        .getByRole('link', { name: 'Texts' })
+                        .getAttribute('aria-current'),
+                ).toBe(expected),
+            );
+
+            expect(child.getAttribute('aria-current')).toBe(
+                expected ? null : 'page',
+            );
+        },
+    );
+
     it('discloses each library independently and keeps preferences user scoped', async () => {
         const interaction = userEvent.setup();
         renderChrome();
@@ -372,7 +443,22 @@ describe('session-aware contextual sidebar', () => {
             screen.getByRole('button', { name: 'Hide recent: Dictionaries' }),
         );
 
-        expect(screen.queryByText(resource.title)).not.toBeInTheDocument();
+        const toggle = screen.getByRole('button', {
+            name: 'Show recent: Dictionaries',
+        });
+        const panel = document.getElementById(
+            toggle.getAttribute('aria-controls')!,
+        );
+
+        expect(panel).toHaveAttribute('inert');
+        expect(
+            screen.queryByRole('link', { name: resource.title }),
+        ).not.toBeInTheDocument();
+
+        await interaction.click(toggle);
+        expect(panel).not.toHaveAttribute('inert');
+        await screen.findByRole('link', { name: resource.title });
+        await interaction.click(toggle);
         expect(
             screen.getByRole('button', { name: 'Show recent: Texts' }),
         ).toHaveAttribute('aria-expanded', 'false');

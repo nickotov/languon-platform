@@ -2,11 +2,11 @@
     display: flex;
     align-items: center;
     position: relative;
-    height: var(--size-40);
+    height: var(--size-36);
     border-radius: var(--radius-8);
     gap: var(--space-2);
     padding-inline-end: var(--space-4);
-    color: var(--text-secondary);
+    color: var(--text-primary);
 }
 
 .row:hover {
@@ -14,7 +14,7 @@
 }
 
 .active {
-    background: var(--background-elevated);
+    background: var(--primary-subtle);
     color: var(--text-primary);
 }
 
@@ -35,7 +35,7 @@
     flex: 1;
     min-width: 0;
     gap: var(--space-12);
-    padding-inline: var(--space-12);
+    padding-inline: var(--space-4);
     height: 100%;
     text-decoration: none;
     font-size: var(--size-14);
@@ -70,14 +70,6 @@
     color: var(--text-tertiary);
     cursor: pointer;
     flex-shrink: 0;
-}
-
-.create {
-    opacity: 0;
-}
-
-:where(.row:hover, .row:focus-within) .create {
-    opacity: 1;
 }
 
 .create:hover,

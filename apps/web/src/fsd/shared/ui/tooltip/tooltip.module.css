@@ -29,11 +29,3 @@
     overflow: auto;
     overflow-wrap: anywhere;
 }
-
-.arrow {
-    background: var(--background-surface-dark);
-    height: var(--size-8);
-    position: absolute;
-    transform: rotate(45deg);
-    width: var(--size-8);
-}

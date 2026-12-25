@@ -1,3 +1,4 @@
+import { useShortcuts } from '../../hooks/use-shortcuts';
 import { ArrowRight, Plus, RotateCw } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -14,6 +15,7 @@ import styles from '../styles/resource-list-common.module.css';
 
 export function ResourceList({
     section,
+    enabled = true,
     panel = false,
     touch = false,
     filter = '',
@@ -21,6 +23,7 @@ export function ResourceList({
 }: {
     section: NavigationSection;
     panel?: boolean;
+    enabled?: boolean;
     touch?: boolean;
     filter?: string;
     onNavigate?: (() => void) | undefined;
@@ -33,7 +36,7 @@ export function ResourceList({
         currentId && /^[0-9a-f-]{36}$/i.test(currentId) ? currentId : undefined;
     const resources = useNavigationResources(
         {
-            enabled: true,
+            enabled,
             kind: section.kind,
             query: filter,
             limit: filter.trim() ? 8 : 5,
@@ -41,9 +44,11 @@ export function ResourceList({
         },
         requestWithSession,
     );
-    const items = (resources.data?.resources ?? []).slice(
-        0,
-        filter.trim() ? 8 : 5,
+    const items = useShortcuts(
+        section.kind,
+        resources.data?.resources,
+        validCurrentId,
+        Boolean(filter.trim()),
     );
     const total = resources.isError ? undefined : resources.data?.total;
     const viewAllLabel =
@@ -82,7 +87,6 @@ export function ResourceList({
                     className={styles.inlineAction}
                     onClick={createResource}
                 >
-                    <Plus size={12} />
                     {t('shell.createAction')}
                 </button>
             </div>
@@ -113,6 +117,15 @@ export function ResourceList({
                             {items.map((resource) => (
                                 <ResourceRow
                                     active={resource.id === currentId}
+                                    showMeta={items.some(
+                                        (other) =>
+                                            other.id !== resource.id &&
+                                            other.title === resource.title &&
+                                            (other.description ??
+                                                other.language) !==
+                                                (resource.description ??
+                                                    resource.language),
+                                    )}
                                     inset={!panel}
                                     key={resource.id}
                                     onNavigate={onNavigate}

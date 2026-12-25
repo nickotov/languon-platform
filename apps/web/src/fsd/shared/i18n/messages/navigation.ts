@@ -59,7 +59,7 @@ export const navigationEn = {
 export const navigationRu = {
     'shell.createAction': 'Создать',
     'shell.home': 'Главная',
-    'shell.workbookGuide': 'Руководство по практике',
+    'shell.workbookGuide': 'Как заниматься',
     'shell.library': 'Библиотека',
     'shell.search': 'Поиск',
     'shell.create': 'Создать',

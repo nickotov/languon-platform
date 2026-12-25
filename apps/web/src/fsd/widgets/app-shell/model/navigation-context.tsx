@@ -2,7 +2,8 @@
 import { createContext, useContext } from 'react';
 import type { NavigationResourceKind } from '@languon/contracts';
 import type { RequestWithSession } from '@/fsd/entities/dictionary';
-export type ShellNavigation = {
+import type { useShortcutOrder } from '../hooks/use-shortcuts';
+export type ShellNavigation = ReturnType<typeof useShortcutOrder> & {
     requestWithSession: RequestWithSession;
     openSearch(): void;
     create(kind: NavigationResourceKind): void;

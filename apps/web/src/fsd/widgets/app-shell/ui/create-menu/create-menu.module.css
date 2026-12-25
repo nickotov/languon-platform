@@ -1,6 +1,13 @@
+.trigger:not(.rail) {
+    width: 100%;
+    padding-inline: var(--space-12);
+    font-size: var(--size-14);
+    gap: var(--space-12);
+    justify-content: flex-start;
+}
 .trigger {
-    background: var(--background-surface);
-    border: 1px solid var(--border-default);
+    background: transparent;
+    border: 0;
     border-radius: var(--radius-8);
     height: var(--size-36);
     min-height: 0;
@@ -10,7 +17,7 @@
 }
 
 .trigger:hover {
-    border-color: var(--border-strong);
+    background: var(--background-elevated);
     color: var(--text-primary);
 }
 
@@ -21,5 +28,4 @@
 
 .touch {
     height: var(--size-44);
-    width: var(--size-44);
 }

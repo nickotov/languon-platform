@@ -30,12 +30,17 @@ export function CreateMenu({
     return (
         <Menu
             heading={t('shell.createAction')}
-            iconOnly
+            iconOnly={rail}
             showTooltip={rail}
             tooltipPlacement='right'
             items={items}
             label={t('shell.create')}
-            trigger={<Plus size={16} />}
+            trigger={
+                <>
+                    <Plus aria-hidden size={18} />
+                    {rail ? null : t('shell.createAction')}
+                </>
+            }
             triggerClassName={className}
         />
     );

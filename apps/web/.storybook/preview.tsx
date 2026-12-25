@@ -1,7 +1,7 @@
 import type { Preview } from '@storybook/nextjs-vite';
 import { useEffect, type ReactNode } from 'react';
 
-import '@fontsource-variable/manrope';
+import '@fontsource-variable/inter';
 import {
     I18nProvider,
     defaultLocale,

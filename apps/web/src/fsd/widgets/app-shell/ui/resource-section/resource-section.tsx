@@ -3,10 +3,13 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useId } from 'react';
 import { useI18n } from '@/fsd/shared/i18n';
-import { Tooltip } from '@/fsd/shared/ui';
+import { CollapsiblePanel, Tooltip } from '@/fsd/shared/ui';
 import type { AppShellState } from '../../hooks/use-app-shell-state';
 import { isRouteWithin } from '../../lib/is-route-within';
-import type { NavigationSection } from '../../lib/navigation-sections';
+import {
+    currentResourceId,
+    type NavigationSection,
+} from '../../lib/navigation-sections';
 import { useShellNavigation } from '../../model/navigation-context';
 import { ResourceList } from '../resource-list/resource-list';
 import styles from './resource-section.module.css';
@@ -24,11 +27,14 @@ export function ResourceSection({
 }) {
     const { href, t } = useI18n();
     const pathname = usePathname();
-    const { create } = useShellNavigation();
+    const { create, order } = useShellNavigation();
     const id = useId();
-    const Icon = section.icon;
     const expanded = shell.preferences.sections[section.kind] ?? true;
-    const active = isRouteWithin(pathname, section.path);
+    const currentId = currentResourceId(section.kind, pathname);
+    const childActive =
+        expanded && currentId && order[section.kind]?.includes(currentId);
+    const active = isRouteWithin(pathname, section.path) && !childActive;
+    const location = pathname === section.path ? 'page' : 'location';
     const rowClass = [
         styles.row,
         touch ? styles.touch : '',
@@ -49,29 +55,6 @@ export function ResourceSection({
     return (
         <li>
             <div className={rowClass}>
-                <Link
-                    aria-current={active ? 'page' : undefined}
-                    className={styles.link}
-                    href={href(section.path)}
-                    {...(onNavigate ? { onClick: onNavigate } : {})}
-                >
-                    <Icon aria-hidden size={18} strokeWidth={1.75} />
-                    <span>{t(section.label)}</span>
-                </Link>
-                <Tooltip
-                    content={t(section.createLabel)}
-                    desktopOnly
-                    triggerClassName={styles.iconTooltipTrigger}
-                >
-                    <button
-                        aria-label={t(section.createLabel)}
-                        className={styles.create}
-                        onClick={createResource}
-                        type='button'
-                    >
-                        <Plus aria-hidden size={16} />
-                    </button>
-                </Tooltip>
                 <Tooltip
                     content={disclosureLabel}
                     desktopOnly
@@ -94,16 +77,37 @@ export function ResourceSection({
                         />
                     </button>
                 </Tooltip>
+                <Link
+                    aria-current={active ? location : undefined}
+                    className={styles.link}
+                    href={href(section.path)}
+                    {...(onNavigate ? { onClick: onNavigate } : {})}
+                >
+                    <span>{t(section.label)}</span>
+                </Link>
+                <Tooltip
+                    content={t(section.createLabel)}
+                    desktopOnly
+                    triggerClassName={styles.iconTooltipTrigger}
+                >
+                    <button
+                        aria-label={t(section.createLabel)}
+                        className={styles.create}
+                        onClick={createResource}
+                        type='button'
+                    >
+                        <Plus aria-hidden size={16} />
+                    </button>
+                </Tooltip>
             </div>
-            {expanded ? (
-                <div id={id}>
-                    <ResourceList
-                        onNavigate={onNavigate}
-                        section={section}
-                        touch={touch}
-                    />
-                </div>
-            ) : null}
+            <CollapsiblePanel open={expanded} id={id} lazy>
+                <ResourceList
+                    enabled={expanded}
+                    onNavigate={onNavigate}
+                    section={section}
+                    touch={touch}
+                />
+            </CollapsiblePanel>
         </li>
     );
 }
