@@ -110,6 +110,13 @@ export function SetupDialog({
 
     function handleScope(value: string) {
         setup.setScopeType(value === 'manual' ? 'manual' : 'all');
+        if (value === 'manual') {
+            requestAnimationFrame(() =>
+                document
+                    .getElementById(scopeId)
+                    ?.scrollIntoView({ block: 'start' }),
+            );
+        }
     }
 
     const footer = (
@@ -142,6 +149,7 @@ export function SetupDialog({
             size='lg'
             dismissible={!setup.starting}
             footer={footer}
+            headerClassName={styles.header}
             className={styles.dialog}
         >
             <div className={styles.body}>
@@ -151,6 +159,43 @@ export function SetupDialog({
                     signedIn={signedIn}
                     onStart={handleStart}
                 />
+                <section aria-labelledby={scopeId} className={styles.section}>
+                    <h3 id={scopeId} className={styles.sectionTitle}>
+                        {t('training.entries')}
+                    </h3>
+                    <RadioGroup
+                        value={setup.scopeType}
+                        onChange={handleScope}
+                        disabled={scopeDisabled}
+                        label={t('training.whichEntries')}
+                    >
+                        <Radio value='all' description={t('training.allHelp')}>
+                            {allLabel}
+                        </Radio>
+                        <Radio
+                            value='manual'
+                            description={t(
+                                setup.scopeEmpty
+                                    ? 'training.selectOne'
+                                    : 'training.manualHelp',
+                            )}
+                        >
+                            {t('training.manual')}
+                        </Radio>
+                    </RadioGroup>
+                    {setup.scopeType === 'manual' && (
+                        <ManualSelection
+                            api={api}
+                            selectedIds={setup.manualIds}
+                            onToggle={setup.toggleManual}
+                            onSetMany={setup.setManualMany}
+                            onClear={setup.clearManual}
+                            sourceLanguage={sourceLanguage}
+                            targetLanguage={targetLanguage}
+                            disabled={setup.starting}
+                        />
+                    )}
+                </section>
                 <SetupCardSides setup={setup} />
                 <RadioGroup
                     label={t('training.order')}
@@ -173,44 +218,6 @@ export function SetupDialog({
                         {t('training.dictionaryOrder')}
                     </Radio>
                 </RadioGroup>
-                <section aria-labelledby={scopeId} className={styles.section}>
-                    <h3 id={scopeId} className={styles.sectionTitle}>
-                        {t('training.entries')}
-                    </h3>
-                    <RadioGroup
-                        value={setup.scopeType}
-                        onChange={handleScope}
-                        disabled={scopeDisabled}
-                        label={t('training.whichEntries')}
-                    >
-                        <Radio value='all' description={t('training.allHelp')}>
-                            {allLabel}
-                        </Radio>
-                        <Radio
-                            value='manual'
-                            description={t('training.manualHelp')}
-                        >
-                            {t('training.manual')}
-                        </Radio>
-                    </RadioGroup>
-                    {setup.scopeType === 'manual' && (
-                        <ManualSelection
-                            api={api}
-                            selectedIds={setup.manualIds}
-                            onToggle={setup.toggleManual}
-                            onSetMany={setup.setManualMany}
-                            onClear={setup.clearManual}
-                            sourceLanguage={sourceLanguage}
-                            targetLanguage={targetLanguage}
-                            disabled={setup.starting}
-                        />
-                    )}
-                    {setup.scopeEmpty && (
-                        <p role='alert' className={styles.error}>
-                            {t('training.selectOne')}
-                        </p>
-                    )}
-                </section>
                 <section aria-labelledby={summaryId} className={styles.section}>
                     <h3 id={summaryId} className={styles.sectionTitle}>
                         {t('training.ready')}

@@ -21,13 +21,11 @@
 .inputTitle,
 .inputDescription,
 .reviewTitle,
-.reviewDescription,
 .failuresTitle {
     margin: 0;
 }
 
-.inputIntro,
-.reviewIntro {
+.inputIntro {
     display: grid;
     gap: var(--sys-space-2);
 }

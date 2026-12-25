@@ -88,6 +88,7 @@ export function DictionaryDocumentGenerationPanel({
         selectedRows,
         selectedFailures,
         selectedDrafts,
+        canCommit,
         updateCandidate,
         removeCandidate,
         selectCandidate,
@@ -410,22 +411,16 @@ export function DictionaryDocumentGenerationPanel({
                         </Button>
                         <Button
                             className={styles.reviewButton}
-                            disabled={
-                                pendingAction ||
-                                selectedDrafts.length === 0 ||
-                                selectedDrafts.some(
-                                    (draft) =>
-                                        !draft.candidate.values.source.trim() ||
-                                        !draft.candidate.values.translation.trim(),
-                                )
-                            }
+                            disabled={pendingAction || !canCommit}
                             loading={pendingAction}
                             onClick={acceptDrafts}
                             type='button'
                         >
-                            {t('dictionary.document.commit', {
-                                count: selectedDrafts.length,
-                            })}
+                            {selectedDrafts.length === 1
+                                ? t('dictionary.commitOne')
+                                : t('dictionary.document.commit', {
+                                      count: selectedDrafts.length,
+                                  })}
                         </Button>
                     </DialogActions>
                 </div>

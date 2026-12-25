@@ -4,7 +4,7 @@ import { BookOpen, Languages, PencilLine, Sparkles } from 'lucide-react';
 import type { Editor } from '@tiptap/react';
 import type { MouseEvent } from 'react';
 import { useI18n } from '@/fsd/shared/i18n';
-import { showToast } from '@/fsd/shared/ui';
+import { Button, showToast } from '@/fsd/shared/ui';
 import type { KnowledgeWorkspaceEditorOptions } from '../../../knowledge-note-form/knowledge-note-form';
 import styles from '../../../styles/knowledge-editor-workspace-editor-chrome-common.module.css';
 
@@ -94,16 +94,16 @@ export function WorkspaceEmptyStarters({
             role='group'
             aria-label={t('knowledge.beginWriting')}
         >
-            <button
+            <Button
+                size='compact'
                 type='button'
-                className={styles.suggestion}
+                leadingIcon={<PencilLine size={16} aria-hidden />}
                 disabled={disabled}
                 onMouseDown={preserveSelection}
                 onClick={write}
             >
-                <PencilLine size={16} aria-hidden />
                 {t('knowledge.startWriting')}
-            </button>
+            </Button>
             <button
                 type='button'
                 className={styles.suggestion}

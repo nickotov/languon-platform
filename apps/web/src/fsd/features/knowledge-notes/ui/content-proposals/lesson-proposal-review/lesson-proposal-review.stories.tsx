@@ -1,6 +1,11 @@
 import { Copy } from 'lucide-react';
-import { IconButton } from '@/fsd/shared/ui';
-import layout from './lesson-proposal-review.stories.module.css';
+import { useEffect } from 'react';
+import {
+    CompanionLayout,
+    IconButton,
+    useCompanionLayout,
+} from '@/fsd/shared/ui';
+import storyStyles from './lesson-proposal-review.stories.module.css';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { fn, expect, within } from 'storybook/test';
 import { LessonProposalReview } from './lesson-proposal-review';
@@ -72,7 +77,7 @@ export const RussianVocabularyInDocument: Story = {
     parameters: { layout: 'fullscreen' },
     decorators: [
         (Story) => (
-            <div className={layout.panel}>
+            <div className={storyStyles.panel}>
                 <Story />
             </div>
         ),
@@ -92,4 +97,39 @@ export const RussianVocabularyInDocument: Story = {
         ),
         onMention: fn(),
     },
+};
+
+function PlacementDocument() {
+    const layout = useCompanionLayout();
+    const expand = layout?.setExpanded;
+    const select = layout?.setMobileTab;
+    useEffect(() => {
+        expand?.(true);
+        select?.('tutor');
+    }, [expand, select]);
+
+    return <p>Notes from the station</p>;
+}
+
+export const ChoosePosition: Story = {
+    play: async ({ canvas, userEvent }) => {
+        const button = canvas.queryByRole('button', {
+            name: 'Choose a position in the document',
+        });
+
+        if (button) {
+            await userEvent.click(button);
+            await expect(
+                await canvas.findByRole('button', { name: 'Insert here' }),
+            ).toBeEnabled();
+        }
+    },
+    args: { application: { ...application, canInsertLessonAtCursor: true } },
+    decorators: [
+        (Story) => (
+            <CompanionLayout variant='workspace' companion={<Story />}>
+                <PlacementDocument />
+            </CompanionLayout>
+        ),
+    ],
 };

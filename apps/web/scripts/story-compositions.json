@@ -66,6 +66,9 @@
     "src/fsd/features/conversation-preferences/ui/conversation-preferences/ui/conversation-defaults/conversation-defaults.stories.tsx#SavedPreferences": [
         "src/fsd/features/conversation-preferences/ui/conversation-preferences/conversation-preferences.tsx"
     ],
+    "src/fsd/features/dictionary-batch-generation/ui/dictionary-batch-generation-panel/dictionary-batch-generation-panel.stories.tsx#RetryStarted": [
+        "src/fsd/features/dictionary-batch-generation/ui/dictionary-batch-generation-panel/ui/retry-failures/retry-failures.tsx"
+    ],
     "src/fsd/features/dictionary-batch-generation/ui/dictionary-batch-generation-panel/dictionary-batch-generation-panel.stories.tsx#Review": [
         "src/fsd/features/dictionary-batch-generation/ui/dictionary-batch-generation-panel/ui/candidate-row/candidate-row.tsx"
     ],
@@ -106,8 +109,14 @@
         "src/fsd/features/dictionary-generation/ui/review-footer/review-footer.tsx",
         "src/fsd/features/dictionary-generation/ui/review-status/review-status.tsx"
     ],
+    "src/fsd/features/dictionary-generation/ui/dictionary-generation-panel/dictionary-generation-panel.stories.tsx#StaleConflict": [
+        "src/fsd/features/dictionary-generation/ui/review-status/ui/review-current-card/review-current-card.tsx"
+    ],
     "src/fsd/features/dictionary-interchange/ui/dictionary-import-panel/dictionary-import-panel.stories.tsx#PreviewRows": [
         "src/fsd/features/dictionary-interchange/ui/dictionary-import-panel/ui/import-preview-rows/import-preview-rows.tsx"
+    ],
+    "src/fsd/features/dictionary-library/ui/dictionary-library/dictionary-library.stories.tsx#FirstDictionary": [
+        "src/fsd/features/dictionary-library/ui/library-results/library-results.tsx"
     ],
     "src/fsd/features/dictionary-settings/ui/dictionary-settings-form/dictionary-settings-form.stories.tsx#PairLocked": [
         "src/fsd/features/dictionary-settings/ui/settings-card-fields/settings-card-fields.tsx",
@@ -115,6 +124,9 @@
         "src/fsd/features/dictionary-settings/ui/settings-language-pair/settings-language-pair.tsx",
         "src/fsd/features/dictionary-settings/ui/settings-transcription/settings-transcription.tsx",
         "src/fsd/shared/ui/radio-group/ui/radio/radio.tsx"
+    ],
+    "src/fsd/features/flashcard-training/ui/practice-session/practice-session.stories.tsx#AllKnown": [
+        "src/fsd/features/flashcard-training/ui/results-panel/results-panel.tsx"
     ],
     "src/fsd/features/flashcard-training/ui/practice-session/practice-session.stories.tsx#FirstCard": [
         "src/fsd/features/flashcard-training/ui/practice-content/practice-content.tsx",
@@ -148,12 +160,18 @@
     "src/fsd/features/knowledge-notes/ui/content-proposals/lesson-proposal-review-for-run/lesson-proposal-review-for-run.stories.tsx#SavedOutsideHistoryPage": [
         "src/fsd/features/knowledge-notes/ui/content-proposals/lesson-proposal-entry/lesson-proposal-entry.tsx"
     ],
+    "src/fsd/features/knowledge-notes/ui/content-proposals/lesson-proposal-review/lesson-proposal-review.stories.tsx#ChoosePosition": [
+        "src/fsd/features/knowledge-notes/ui/content-proposals/lesson-proposal-review/ui/lesson-placement/lesson-placement.tsx"
+    ],
     "src/fsd/features/knowledge-notes/ui/editor-insert-picker/editor-insert-picker.stories.tsx#SearchCommands": [
         "src/fsd/shared/ui/popover/ui/popover-parts/popover-trigger/popover-trigger.tsx"
     ],
     "src/fsd/features/knowledge-notes/ui/exercise-generation-picker/exercise-generation-picker.stories.tsx#SelectedThree": [
         "src/fsd/features/knowledge-notes/ui/exercise-generation-picker/ui/activity-distribution/activity-distribution.tsx",
         "src/fsd/features/knowledge-notes/ui/exercise-generation-picker/ui/activity-options/activity-options.tsx"
+    ],
+    "src/fsd/features/knowledge-notes/ui/knowledge-note-form/knowledge-note-form.stories.tsx#BlankDocument": [
+        "src/fsd/features/knowledge-notes/ui/knowledge-editor/ui/workspace-empty-starters/workspace-empty-starters.tsx"
     ],
     "src/fsd/features/knowledge-notes/ui/knowledge-note-form/knowledge-note-form.stories.tsx#TravelNotes": [
         "src/fsd/features/knowledge-notes/ui/knowledge-editor/ui/workspace-editor-chrome/workspace-editor-chrome.tsx",
@@ -256,6 +274,9 @@
         "src/fsd/features/auth/ui/auth-shell/auth-shell.tsx",
         "src/fsd/features/auth/ui/forgot-password-form/forgot-password-form.tsx"
     ],
+    "src/fsd/pages/home/ui/home-page/home-page.stories.tsx#StartLearning": [
+        "src/fsd/features/portrait-entry/ui/portrait-entry-card/portrait-entry-card.tsx"
+    ],
     "src/fsd/pages/knowledge/ui/knowledge-detail-page/knowledge-detail-page.stories.tsx#ResetHistory": [
         "src/fsd/pages/knowledge/ui/knowledge-detail-page/ui/workspace-header/workspace-header.tsx"
     ],
@@ -263,8 +284,10 @@
         "src/fsd/shared/ui/popover/ui/popover-content/popover-content.tsx"
     ],
     "src/fsd/pages/knowledge/ui/knowledge-library-page/knowledge-library-page.stories.tsx#NoNotes": [
-        "src/fsd/features/dictionary-library/ui/library-results/library-results.tsx",
         "src/fsd/pages/knowledge/ui/knowledge-auth-boundary/knowledge-auth-boundary.tsx"
+    ],
+    "src/fsd/pages/knowledge/ui/knowledge-practice-page/knowledge-practice-page.stories.tsx#StartPractice": [
+        "src/fsd/features/workbook-learning/ui/learning-progress/learning-progress.tsx"
     ],
     "src/fsd/pages/knowledge/ui/shared-knowledge-page/ui/shared-note-learning/shared-note-learning.stories.tsx#FrenchDocument": [
         "src/fsd/features/workbook-learning/ui/learning-progress/learning-progress.tsx",
@@ -309,7 +332,18 @@
         "src/fsd/pages/profile/ui/profile-page/ui/settings-parts/settings-section/settings-section.tsx"
     ],
     "src/fsd/pages/profile/ui/profile-page/profile-page.stories.tsx#Billing": [
-        "src/fsd/pages/profile/ui/profile-page/ui/billing-tabs/billing-tab/billing-tab.tsx"
+        "src/fsd/pages/profile/ui/profile-page/ui/billing-tabs/billing-tab/billing-tab.tsx",
+        "src/fsd/pages/profile/ui/profile-page/ui/settings-parts/empty-settings/empty-settings.tsx"
+    ],
+    "src/fsd/pages/profile/ui/profile-page/profile-page.stories.tsx#Credits": [
+        "src/fsd/pages/profile/ui/profile-page/ui/billing-tabs/credits-tab/credits-tab.tsx",
+        "src/fsd/pages/profile/ui/credit-balance/credit-balance.tsx"
+    ],
+    "src/fsd/pages/profile/ui/profile-page/profile-page.stories.tsx#Loading": [
+        "src/fsd/pages/profile/ui/profile-page/ui/profile-page-fallback/profile-page-fallback.tsx"
+    ],
+    "src/fsd/pages/profile/ui/profile-page/profile-page.stories.tsx#Security": [
+        "src/fsd/pages/profile/ui/profile-page/ui/security-tab/security-tab.tsx"
     ],
     "src/fsd/pages/reset-password/ui/reset-password-page/reset-password-page.stories.tsx#EnterCode": [
         "src/fsd/features/auth/ui/reset-password-form/reset-password-form.tsx"
@@ -425,6 +459,13 @@
     ],
     "src/fsd/widgets/dictionary-editor/ui/dictionary-editor/dictionary-editor.stories.tsx#DictionaryUnavailable": [
         "src/fsd/widgets/dictionary-editor/ui/editor-load-error/editor-load-error.tsx"
+    ],
+    "src/fsd/widgets/dictionary-editor/ui/dictionary-editor/dictionary-editor.stories.tsx#FirstCard": [
+        "src/fsd/widgets/dictionary-editor/ui/editor-empty-cards/editor-empty-cards.tsx",
+        "src/fsd/widgets/dictionary-editor/ui/editor-toolbar/editor-toolbar.tsx"
+    ],
+    "src/fsd/widgets/dictionary-editor/ui/dictionary-editor/dictionary-editor.stories.tsx#GenerateBatch": [
+        "src/fsd/widgets/dictionary-editor/ui/editor-batch-sheet/editor-batch-sheet.tsx"
     ],
     "src/fsd/widgets/dictionary-editor/ui/dictionary-editor/dictionary-editor.stories.tsx#OwnerActions": [
         "src/fsd/features/flashcard-training/ui/training-launcher/flashcard-practice-launcher/flashcard-practice-launcher.tsx",

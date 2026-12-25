@@ -4,6 +4,7 @@ import { ThemeProvider } from '@/fsd/shared/theme';
 import {
     storyApi,
     storyId,
+    secondId,
     withStorySession,
 } from '../../../../../../.storybook/session-fixture';
 import { ApplicationChrome } from './application-chrome';
@@ -66,4 +67,46 @@ export const ResourceSearch: Story = {
             ).findByRole('button', { name: 'French at the station' }),
         ).toBeVisible();
     },
+};
+
+export const SimilarTitles: Story = {
+    ...ResourceSearch,
+    beforeEach: storyApi({
+        'GET /navigation/recent': resources,
+        'GET /navigation/resources': () =>
+            Response.json({
+                resources: [
+                    {
+                        ...recentDictionary,
+                        title: 'French at the station — asking for a refund',
+                    },
+                    {
+                        ...recentDictionary,
+                        id: secondId,
+                        href: '/dictionaries/' + secondId,
+                        title: 'French at the station — changing a reservation',
+                        pinned: false,
+                    },
+                ],
+            }),
+    }),
+    play: async ({ canvasElement }) => {
+        const view = within(canvasElement.ownerDocument.body);
+        await userEvent.keyboard('{Control>}k{/Control}');
+        await userEvent.type(
+            await view.findByRole('combobox', { name: 'Search' }),
+            'French',
+        );
+
+        await expect(
+            await view.findByRole('button', { name: /changing a reservation/ }),
+        ).toBeVisible();
+    },
+};
+export const EmptyLibrary: Story = {
+    beforeEach: storyApi({
+        'GET /navigation/resources': () =>
+            Response.json({ resources: [], total: 0 }),
+        'GET /navigation/recent': () => Response.json({ resources: [] }),
+    }),
 };

@@ -1,0 +1,15 @@
+.placement {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    flex-shrink: 0;
+    gap: var(--space-8);
+    padding: var(--space-12);
+    border-top: var(--size-1) solid var(--border-default);
+    background: var(--background-surface);
+    font-size: var(--size-14);
+}
+.placement :where([role='status']) {
+    flex: 1 1 100%;
+}

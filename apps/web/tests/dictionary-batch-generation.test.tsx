@@ -265,7 +265,7 @@ describe('dictionary pasted-term batch generation', () => {
         expect(source).toHaveAttribute('lang', 'ar');
         expect(source).toHaveAttribute('dir', 'rtl');
         expect(screen.getByLabelText('Translation')).toHaveValue('bank');
-        await user.click(screen.getByRole('button', { name: 'Add 1 cards' }));
+        await user.click(screen.getByRole('button', { name: 'Add 1 card' }));
         expect(onAccept).toHaveBeenCalledWith([
             expect.objectContaining({ rowIndex: 8 }),
         ]);
@@ -398,7 +398,7 @@ describe('dictionary pasted-term batch generation', () => {
             screen.queryByRole('checkbox', { name: 'Include row 2' }),
         ).not.toBeInTheDocument();
 
-        await user.click(screen.getByRole('button', { name: 'Add 1 cards' }));
+        await user.click(screen.getByRole('button', { name: 'Add 1 card' }));
         expect(onAccept).toHaveBeenCalledWith([
             expect.objectContaining({
                 candidate: expect.objectContaining({
@@ -432,6 +432,14 @@ describe('dictionary pasted-term batch generation', () => {
     it('retries only selected retryable persisted failures as a successor request', async () => {
         const user = userEvent.setup();
         const { onRetryFailures } = panel();
+        await user.click(
+            screen.getByRole('button', { name: 'Review failures (2)' }),
+        );
+
+        expect(
+            screen.getByRole('heading', { name: 'Terms that need attention' }),
+        ).toHaveFocus();
+
         expect(
             screen.queryByRole('checkbox', { name: 'غير صالح' }),
         ).not.toBeInTheDocument();

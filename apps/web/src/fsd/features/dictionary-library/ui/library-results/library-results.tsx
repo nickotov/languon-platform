@@ -1,4 +1,4 @@
-import { BookPlus, Plus } from 'lucide-react';
+import { BookPlus } from 'lucide-react';
 import { dictionaryErrorMessage } from '@/fsd/entities/dictionary';
 import { useI18n } from '@/fsd/shared/i18n';
 import { Button, Card, ErrorState, Skeleton } from '@/fsd/shared/ui';
@@ -19,7 +19,6 @@ export type LibraryResultsProps = {
     pending: boolean;
     disabled: boolean;
     retryLoad(): void;
-    openCreate(): void;
     clearSearch(): void;
     switchLifecycle(): void;
     changeLifecycle(input: {
@@ -123,15 +122,7 @@ export function LibraryResults({ state }: { state: LibraryResultsProps }) {
                 ) : null}
                 <h2 className={styles.emptyTitle}>{emptyTitle}</h2>
                 <p className={styles.emptyHelp}>{emptyHelp}</p>
-                {firstDictionary ? (
-                    <Button
-                        leadingIcon={<Plus aria-hidden size={16} />}
-                        onClick={state.openCreate}
-                        type='button'
-                    >
-                        {t('dictionary.library.createFirst')}
-                    </Button>
-                ) : (
+                {!firstDictionary && (
                     <div className={styles.emptyActions}>
                         <Button
                             onClick={state.clearSearch}

@@ -31,11 +31,9 @@ export function EmptySettings({
                     <Badge size='sm' tone='info'>
                         {t('profile.comingSoon')}
                     </Badge>
-                    <p className={styles.emptyDescription}>{description}</p>
                 </div>
                 {button && onClick ? (
                     <Button
-                        className={styles.emptyAction}
                         onClick={onClick}
                         size='compact'
                         variant='secondary'

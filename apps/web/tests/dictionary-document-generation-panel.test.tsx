@@ -203,7 +203,7 @@ describe('dictionary document generation panel', () => {
 
         await user.clear(screen.getByLabelText('Translation'));
         await user.type(screen.getByLabelText('Translation'), 'edited term');
-        await user.click(screen.getByRole('button', { name: 'Add 1 cards' }));
+        await user.click(screen.getByRole('button', { name: 'Add 1 card' }));
         expect(handlers.onAccept).toHaveBeenCalledWith([
             expect.objectContaining({
                 candidate: expect.objectContaining({

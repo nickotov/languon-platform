@@ -9,7 +9,9 @@ source_paths:
 
 # Web usability audit
 
-**Fix the Credits screen first.** After a paid generation, one screen showed an exact balance, said the balance was unavailable and claimed there was no activity. The history sections have no activity data to support that claim. The smallest useful change is to remove the conflicting summary and describe history as unavailable.
+[Implementation and verification record](../.agent/improvements/web-learner-usability.md) · [Updated screenshots](web-ux-audit/after/)
+
+**Original priority — fix the Credits screen first.** After a paid generation, one screen showed an exact balance, said the balance was unavailable and claimed there was no activity. The history sections have no activity data to support that claim. The smallest useful change is to remove the conflicting summary and describe history as unavailable.
 
 The next priority is helping learners judge AI output before accepting it. Across three different tools the decision button is easy to find while the proposed change, partial failure or insertion destination is hard to see.
 

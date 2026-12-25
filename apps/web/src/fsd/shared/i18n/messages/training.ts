@@ -16,6 +16,7 @@ export const trainingEn = {
     'training.sides': 'Card sides',
     'training.sidesHelp':
         'Choose one or more fields for each side. Fields always appear in the order listed.',
+    'training.sample': 'Sample card',
     'training.front': 'Front',
     'training.back': 'Back',
     'training.field.source': 'Source',
@@ -60,9 +61,6 @@ export const trainingEn = {
     'training.eligible': 'Eligible',
     'training.skipped': 'Skipped',
     'training.withFallback': 'With fallback',
-    'training.cardsReady': 'cards ready',
-    'training.emptySide': 'empty side',
-    'training.entryCount': 'entries',
     'training.noEligible': 'No cards can be made with these fields',
     'training.noEligibleHelp':
         'Choose fields these entries have — for example Source or Translation.',
@@ -143,7 +141,7 @@ export const trainingEn = {
     'training.selfAssessment': 'Self-assessment, not accuracy',
     'training.thisSession': 'This session',
     'training.sessionStats':
-        '{entries} entries rated — latest result: {known} Known, {again} Practise again. {reviews} reviews across {rounds} rounds.',
+        'Entries rated: {entries} · Known: {known} · Practise again: {again} · Reviews: {reviews} · Rounds: {rounds}',
     'training.savedProgress': 'Saved progress in {name}',
     'training.savedProgressHelp':
         'Across all active entries, whatever fields or entries you practised.',
@@ -197,6 +195,7 @@ export const trainingFr: TrainingMessages = {
     'training.sides': 'Faces de la carte',
     'training.sidesHelp':
         'Choisissez un ou plusieurs champs par face. Les champs suivent l’ordre indiqué.',
+    'training.sample': 'Exemple de carte',
     'training.front': 'Recto',
     'training.back': 'Verso',
     'training.field.source': 'Source',
@@ -240,9 +239,6 @@ export const trainingFr: TrainingMessages = {
     'training.eligible': 'Disponibles',
     'training.skipped': 'Exclues',
     'training.withFallback': 'Remplacement',
-    'training.cardsReady': 'cartes prêtes',
-    'training.emptySide': 'face vide',
-    'training.entryCount': 'entrées',
     'training.noEligible': 'Aucune carte avec ces champs',
     'training.noEligibleHelp':
         'Choisissez des champs présents, par exemple Source ou Traduction.',
@@ -324,7 +320,7 @@ export const trainingFr: TrainingMessages = {
     'training.selfAssessment': 'Auto-évaluation, pas précision',
     'training.thisSession': 'Cette session',
     'training.sessionStats':
-        '{entries} entrées évaluées : {known} connues, {again} à revoir. {reviews} évaluations sur {rounds} tours.',
+        'Entrées évaluées : {entries} · Connues : {known} · À revoir : {again} · Évaluations : {reviews} · Tours : {rounds}',
     'training.savedProgress': 'Progrès enregistrés dans {name}',
     'training.savedProgressHelp':
         'Toutes les entrées actives, quels que soient les champs étudiés.',
@@ -376,6 +372,7 @@ export const trainingEs: TrainingMessages = {
     'training.sides': 'Caras de la tarjeta',
     'training.sidesHelp':
         'Elige uno o varios campos por cara. Se muestran en el orden indicado.',
+    'training.sample': 'Tarjeta de ejemplo',
     'training.front': 'Anverso',
     'training.back': 'Reverso',
     'training.field.source': 'Origen',
@@ -419,9 +416,6 @@ export const trainingEs: TrainingMessages = {
     'training.eligible': 'Disponibles',
     'training.skipped': 'Omitidas',
     'training.withFallback': 'Alternativas',
-    'training.cardsReady': 'tarjetas listas',
-    'training.emptySide': 'cara vacía',
-    'training.entryCount': 'entradas',
     'training.noEligible': 'No hay tarjetas con estos campos',
     'training.noEligibleHelp':
         'Elige campos presentes, por ejemplo Origen o Traducción.',
@@ -502,7 +496,7 @@ export const trainingEs: TrainingMessages = {
     'training.selfAssessment': 'Autoevaluación, no precisión',
     'training.thisSession': 'Esta sesión',
     'training.sessionStats':
-        '{entries} entradas evaluadas: {known} conocidas, {again} pendientes. {reviews} evaluaciones en {rounds} rondas.',
+        'Entradas evaluadas: {entries} · Conocidas: {known} · Pendientes: {again} · Evaluaciones: {reviews} · Rondas: {rounds}',
     'training.savedProgress': 'Progreso guardado en {name}',
     'training.savedProgressHelp':
         'Todas las entradas activas, independientemente de los campos practicados.',
@@ -553,6 +547,7 @@ export const trainingRu: TrainingMessages = {
     'training.sides': 'Стороны карточки',
     'training.sidesHelp':
         'Выберите одно или несколько полей для каждой стороны. Порядок полей фиксирован.',
+    'training.sample': 'Пример карточки',
     'training.front': 'Лицевая сторона',
     'training.back': 'Обратная сторона',
     'training.field.source': 'Оригинал',
@@ -596,9 +591,6 @@ export const trainingRu: TrainingMessages = {
     'training.eligible': 'Доступно',
     'training.skipped': 'Пропущено',
     'training.withFallback': 'С заменой',
-    'training.cardsReady': 'готовых карточек',
-    'training.emptySide': 'пустая сторона',
-    'training.entryCount': 'записей',
     'training.noEligible': 'С этими полями нет доступных карточек',
     'training.noEligibleHelp':
         'Выберите заполненные поля, например Оригинал или Перевод.',
@@ -677,7 +669,7 @@ export const trainingRu: TrainingMessages = {
     'training.selfAssessment': 'Самооценка, не точность',
     'training.thisSession': 'Эта сессия',
     'training.sessionStats':
-        'Оценено записей: {entries}; {known} знаю, {again} повторить. Оценок: {reviews}, раундов: {rounds}.',
+        'Оценено записей: {entries} · Знаю: {known} · Повторить: {again} · Оценок: {reviews} · Раундов: {rounds}',
     'training.savedProgress': 'Сохранённый прогресс в {name}',
     'training.savedProgressHelp':
         'По всем активным записям независимо от полей и записей тренировки.',

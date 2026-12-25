@@ -879,7 +879,9 @@ describe('reusable learning blocks', () => {
 
         render(<LearningBlockView block={block} labels={labels} />);
         expect(screen.queryByText('libro')).not.toBeInTheDocument();
-        fireEvent.click(screen.getByRole('button', { name: 'Show answer' }));
+        const word = screen.getByRole('button', { name: 'Show answer: book' });
+        fireEvent.click(word);
+        expect(word).toHaveAccessibleName('Hide answer: book');
         expect(screen.getByText('libro')).toBeInTheDocument();
         expect(
             screen.getByText('<script>literal definition</script>'),

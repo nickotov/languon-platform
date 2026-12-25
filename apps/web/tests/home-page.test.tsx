@@ -110,6 +110,10 @@ describe('home dashboard', () => {
             screen.getByRole('link', { name: 'Fill it in myself' }),
         ).toHaveAttribute('href', '/portrait/manual');
 
+        expect(
+            screen.getByRole('link', { name: 'Workbook guide' }),
+        ).toHaveAttribute('href', '/workbook');
+
         expect(fetcher).toHaveBeenCalledTimes(2);
     });
 });

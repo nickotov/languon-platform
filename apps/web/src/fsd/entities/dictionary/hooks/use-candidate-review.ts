@@ -82,11 +82,23 @@ export function useCandidateReview(
         selectCandidate(rowIndex, false);
     }
 
+    const selectedDrafts = drafts.filter((row) =>
+        selectedRows.has(row.rowIndex),
+    );
+    const canCommit =
+        selectedDrafts.length > 0 &&
+        selectedDrafts.every(
+            ({ candidate }) =>
+                candidate.values.source.trim() &&
+                candidate.values.translation.trim(),
+        );
+
     return {
         drafts,
         selectedRows,
         selectedFailures,
-        selectedDrafts: drafts.filter((row) => selectedRows.has(row.rowIndex)),
+        selectedDrafts,
+        canCommit,
         updateCandidate,
         selectCandidate,
         selectFailure,

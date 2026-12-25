@@ -71,8 +71,9 @@ local verification code. Exact verified services/commands/cleanup belong to the
    in [Sentence practice web](sentence-practice-web.md). Flashcards remain available
    independently. Setup defaults to
    target example on Front, source example on Back and Shuffle. Missing examples
-   fall back to words. Empty dictionaries explain why Start is disabled; archived
-   dictionaries cannot train.
+   fall back to words. The summary previews the front and back of the first
+   eligible card when available. Create an active card
+   to reveal Train in the owner editor. Archived dictionaries cannot train.
 3. Change fields/order. Each side needs fields; identical choices warn but remain
    allowed. Manual selections survive search/pages. Cancel saves nothing.
    Eligible/Skipped/With fallback counts describe projected cards.
@@ -87,7 +88,8 @@ local verification code. Exact verified services/commands/cleanup belong to the
    Reduced motion skips animations and their delay.
 6. Undo latest rating, restoring prior face/counts. Complete a round and inspect
    separate round/session/saved totals. Again requires an explicit new round.
-   Start over and Finish are distinct actions.
+   Start over and Finish are distinct actions. With no misses, Finish is the
+   primary action and no repeat round is offered.
 7. Finish, then open More dictionary actions → My practice history. The Flashcards
    tab shows saved Known, Practise again and Unstudied counts for the dictionary,
    rather than a dated session list. The Sentences tab is separate. Verify narrow

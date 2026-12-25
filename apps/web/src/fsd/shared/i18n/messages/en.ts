@@ -86,7 +86,7 @@ export const profileFeatureMessages = {
         'Nothing changes until you accept. This review can propose a revised Source as well as the other fields.',
     'dictionary.generation.retainedTitle': 'Retained review',
     'dictionary.generation.retainedBody':
-        'This proposal was kept from an earlier session and survives navigation and reload. It is separate from unsaved Add Card drafts, which are not recovered.',
+        'This proposal is saved for later. Your card changes only when you accept.',
     'dictionary.generation.pausedTitle': 'New AI work is paused',
     'dictionary.generation.pausedBody':
         'You can still review and accept this retained proposal. Starting a new generation is unavailable right now.',
@@ -172,9 +172,6 @@ export const profileFeatureMessages = {
     'profile.signIn': 'Sign in',
     'profile.account': 'Your account',
     'profile.learner': 'Learner',
-    'profile.plan': 'Plan',
-    'profile.creditsLeft': 'Credits left',
-    'profile.notAvailable': 'Not available yet',
     'profile.sections': 'Account sections',
     'profile.tab.account': 'Account',
     'profile.tab.security': 'Security',
@@ -300,10 +297,8 @@ export const profileFeatureMessages = {
     'profile.balanceTitle': 'Credit balance',
     'profile.balanceEmpty':
         'A credit balance will appear here when credits launch.',
-    'profile.usageTitle': 'Where your credits went',
-    'profile.usageEmpty': 'There is no credit usage to show yet.',
-    'profile.historyTitle': 'Transaction history',
-    'profile.historyEmpty': 'There are no credit transactions to show yet.',
+    'profile.historyUnavailable':
+        'Usage and transaction history aren’t available yet.',
 } as const;
 
 export const en = {
@@ -746,7 +741,7 @@ export const en = {
     'dictionary.authoring.retryRefresh': 'Retry refresh',
     'dictionary.authoring.noChanges': 'No changes to save.',
     'dictionary.authoring.generateHelp':
-        'Enter a Source first. AI fills fields automatically and saves the complete form for existing cards. New cards require Create.',
+        'AI fills fields automatically and saves the complete form for existing cards. New cards require Create.',
     'dictionary.card.create': 'Create card',
     'dictionary.card.close': 'Close',
     'dictionary.authoring.autoSaving': 'Saving generated content…',
@@ -809,8 +804,8 @@ export const en = {
         'You can leave this page. Progress and cancellation survive navigation and reload.',
     'dictionary.batch.progressLabel': 'Batch generation progress',
     'dictionary.batch.reviewTitle': 'Review generated cards',
-    'dictionary.batch.reviewHelp':
-        '{count} selected. Edit, remove, or exclude rows before adding them.',
+    'dictionary.batch.reviewFailures': 'Review failures ({count})',
+    'dictionary.commitOne': 'Add 1 card',
     'dictionary.batch.selectedCount': '{count} selected',
     'dictionary.batch.includeRow': 'Include row {position}',
     'dictionary.batch.removeRow': 'Remove row',
@@ -820,6 +815,7 @@ export const en = {
         'No generated cards remain in this review.',
     'dictionary.batch.failuresTitle': 'Terms that need attention',
     'dictionary.batch.retryRow': 'Retry row {position}',
+    'dictionary.batch.openRetry': 'Open retry in a new tab',
     'dictionary.batch.retrySelected': 'Retry selected failures',
     'dictionary.batch.discard': 'Discard batch',
     'dictionary.batch.commit': 'Add {count} cards',

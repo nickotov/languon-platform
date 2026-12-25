@@ -1,3 +1,4 @@
+import { expect, userEvent } from 'storybook/test';
 import type {
     DictionaryCard,
     DictionarySingleCardGenerationJob,
@@ -159,7 +160,9 @@ const reviewJob = {
                 reason: 'The fixed expression needs an article.',
             },
         ],
-        warnings: ['Review the register for your intended context.'],
+        warnings: [
+            'Check that the proposed phrasing suits the formality of your conversation.',
+        ],
     },
     state: 'review',
 } satisfies DictionarySingleCardGenerationJob;
@@ -200,7 +203,7 @@ export const EditableReview: Story = {
 };
 
 export const StaleConflict: Story = {
-    args: { ...EditableReview.args, conflict: true },
+    args: { ...EditableReview.args, conflict: true, currentCard: card },
 };
 
 export const Compact320: Story = {
@@ -260,5 +263,39 @@ export const FailedRetryable: Story = {
             progress: { percent: 45, stage: 'terminal' },
             state: 'failed',
         },
+    },
+};
+
+export const ExampleOnly: Story = {
+    args: {
+        ...EditableReview.args,
+        job: {
+            ...reviewJob,
+            proposal: {
+                ...reviewJob.proposal,
+                fieldFeedback: [],
+                candidate: {
+                    overrides,
+                    values: {
+                        ...values,
+                        example: 'Can you draw a distinction?',
+                    },
+                },
+            },
+        },
+    },
+    play: async ({ canvas }) => {
+        const sample = await canvas.findByDisplayValue(
+            'Can you draw a distinction?',
+        );
+        const comparisons = () =>
+            canvas
+                .getAllByRole('textbox')
+                .filter((field) => field.hasAttribute('lang'));
+
+        await expect(comparisons()[1]).toBe(sample);
+        await userEvent.type(sample, ' Yes.');
+        await expect(sample).toHaveFocus();
+        await expect(comparisons()[1]).toBe(sample);
     },
 };

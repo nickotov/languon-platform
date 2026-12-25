@@ -192,7 +192,12 @@ export function useBatchMutation({
 
             return response;
         },
-        onSuccess: async (response) => {
+        onSuccess: async (response, action) => {
+            // Keep the original review mounted with its unsaved edits and selections.
+            if (action.kind === 'retry-failures') {
+                return;
+            }
+
             if (
                 response.job.kind !== 'pasted-terms' &&
                 response.job.kind !== 'import-pairs'

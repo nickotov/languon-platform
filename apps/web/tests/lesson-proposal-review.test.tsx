@@ -125,13 +125,14 @@ it.each([
                           },
                       }
                     : proposal;
+            const application = { ...ready(), ...overrides };
             const { container } = render(
                 <CompanionLayout
                     variant='workspace'
                     companion={
                         <LessonProposalReview
                             proposal={candidate}
-                            application={{ ...ready(), ...overrides }}
+                            application={application}
                             onClose={vi.fn()}
                         />
                     }
@@ -152,6 +153,22 @@ it.each([
                 expect(choose).toBeEnabled();
                 fireEvent.click(choose!);
                 expect(workspace).toHaveAttribute('data-layout-mode', 'focus');
+                fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+                expect(application.insertLesson).not.toHaveBeenCalled();
+                fireEvent.click(
+                    screen.getByRole('button', {
+                        name: 'Choose a position in the document',
+                    }),
+                );
+
+                fireEvent.click(
+                    screen.getByRole('button', { name: 'Insert here' }),
+                );
+
+                expect(application.insertLesson).toHaveBeenCalledWith(
+                    undefined,
+                    'cursor',
+                );
             } else {
                 expect(choose).not.toBeInTheDocument();
             }

@@ -110,10 +110,12 @@ export function PaletteRow({
                         type='button'
                     >
                         <Icon aria-hidden size={16} strokeWidth={1.75} />
-                        <span className={styles.title}>{item.label}</span>
-                        {meta ? (
-                            <span className={styles.meta}>{meta}</span>
-                        ) : null}
+                        <span className={styles.resultText}>
+                            <span className={styles.title}>{item.label}</span>
+                            {meta ? (
+                                <span className={styles.meta}>{meta}</span>
+                            ) : null}
+                        </span>
                         {resource?.pinned ? <Pin size={12} /> : null}
                     </button>
                 </div>

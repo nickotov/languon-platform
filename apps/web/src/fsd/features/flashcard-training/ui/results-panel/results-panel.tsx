@@ -53,16 +53,45 @@ export function ResultsPanel({
 
     const disabled = Boolean(state.pending || state.conflict);
 
-    const againDisabled = disabled || again === 0;
-
     return (
         <div className={styles.results}>
-            <header>
+            <div>
                 <h3 className={styles.title}>{title}</h3>
-                <p className={styles.summary}>
-                    {t('training.roundCompleteHelp')}
-                </p>
-            </header>
+                {again > 0 && (
+                    <p className={styles.summary}>
+                        {t('training.roundCompleteHelp')}
+                    </p>
+                )}
+            </div>
+            {undo}
+            <div className={styles.actions}>
+                {again > 0 && (
+                    <Button
+                        size='large'
+                        leadingIcon={<RotateCcw className={styles.icon} />}
+                        onClick={onPractiseAgain}
+                        disabled={disabled}
+                    >
+                        {againLabel}
+                    </Button>
+                )}
+                <Button
+                    size='large'
+                    variant='secondary'
+                    onClick={onStartOver}
+                    disabled={disabled}
+                >
+                    {t('training.startOver')}
+                </Button>
+                <Button
+                    size='large'
+                    variant={again ? 'secondary' : 'primary'}
+                    onClick={onFinish}
+                    disabled={disabled}
+                >
+                    {t('training.finish')}
+                </Button>
+            </div>
             <section aria-label={t('training.thisRound')}>
                 <h4 className={styles.sectionLabel}>
                     {t('training.thisRound')}
@@ -106,36 +135,6 @@ export function ResultsPanel({
                 <InlineAlert title={t('training.sessionOnly')}>
                     {t('training.sessionOnlyHelp')}
                 </InlineAlert>
-            )}
-            {undo}
-            <div className={styles.actions}>
-                <Button
-                    size='large'
-                    leadingIcon={<RotateCcw className={styles.icon} />}
-                    onClick={onPractiseAgain}
-                    disabled={againDisabled}
-                >
-                    {againLabel}
-                </Button>
-                <Button
-                    size='large'
-                    variant='secondary'
-                    onClick={onStartOver}
-                    disabled={disabled}
-                >
-                    {t('training.startOver')}
-                </Button>
-                <Button
-                    size='large'
-                    variant='secondary'
-                    onClick={onFinish}
-                    disabled={disabled}
-                >
-                    {t('training.finish')}
-                </Button>
-            </div>
-            {again === 0 && (
-                <p className={styles.note}>{t('training.noAgain')}</p>
             )}
         </div>
     );

@@ -67,16 +67,20 @@ export function EditorToolbar({
                     {t('dictionary.lifecycle.archived')}
                 </button>
             </div>
-            <Input
-                wrapperClassName={styles.search}
-                type='search'
-                size='sm'
-                aria-label={searchLabel}
-                placeholder={searchLabel}
-                value={search}
-                onChange={changeSearch}
-                leadingIcon={<Search size={16} aria-hidden />}
-            />
+            {(search ||
+                !activeSelected ||
+                model.current.activeCardCount > 0) && (
+                <Input
+                    wrapperClassName={styles.search}
+                    type='search'
+                    size='sm'
+                    aria-label={searchLabel}
+                    placeholder={searchLabel}
+                    value={search}
+                    onChange={changeSearch}
+                    leadingIcon={<Search size={16} aria-hidden />}
+                />
+            )}
         </div>
     );
 }

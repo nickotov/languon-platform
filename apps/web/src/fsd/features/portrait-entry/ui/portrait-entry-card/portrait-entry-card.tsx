@@ -141,6 +141,11 @@ export function PortraitEntryCard({
                             <>
                                 <ButtonLink
                                     href='/portrait/intro'
+                                    variant={
+                                        variant === 'dashboard'
+                                            ? 'secondary'
+                                            : 'primary'
+                                    }
                                     leadingIcon={
                                         <MessageCircle aria-hidden size={16} />
                                     }

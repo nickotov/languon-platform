@@ -30,3 +30,29 @@ export const ConfirmEnd: Story = {
         ).toBeVisible();
     },
 };
+
+async function completeRound(body: HTMLElement, second: string) {
+    const view = within(body);
+    for (const rating of ['Known', second]) {
+        await userEvent.click(
+            await view.findByRole('button', { name: 'Show back' }),
+        );
+
+        await userEvent.click(
+            await view.findByRole('button', { name: rating }),
+        );
+    }
+
+    await expect(
+        await view.findByRole('button', { name: 'Finish' }),
+    ).toBeEnabled();
+}
+
+export const AllKnown: Story = {
+    play: ({ canvasElement }) =>
+        completeRound(canvasElement.ownerDocument.body, 'Known'),
+};
+export const Mixed: Story = {
+    play: ({ canvasElement }) =>
+        completeRound(canvasElement.ownerDocument.body, 'Practise again'),
+};

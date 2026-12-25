@@ -314,3 +314,22 @@ export const HundredWordDisclosures: Story = {
         }
     },
 };
+
+export const BlankDocument: Story = {
+    args: {
+        value: {
+            ...note,
+            title: 'Untitled',
+            summary: '',
+            body: KnowledgeBodySchema.parse({
+                schemaVersion: 2,
+                document: { type: 'doc', content: [{ type: 'paragraph' }] },
+            }),
+        },
+    },
+    play: async ({ canvas }) => {
+        await expect(
+            await canvas.findByRole('button', { name: 'Start writing' }),
+        ).toBeEnabled();
+    },
+};

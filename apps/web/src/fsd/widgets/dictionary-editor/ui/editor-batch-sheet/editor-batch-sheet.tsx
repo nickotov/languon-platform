@@ -143,10 +143,12 @@ export function EditorBatchSheet({
     const handleRetryFailures: ComponentProps<
         typeof DictionaryBatchGenerationPanel
     >['onRetryFailures'] = async (failures) => {
-        await batchGenerationAction.mutateAsync({
+        const { job } = await batchGenerationAction.mutateAsync({
             kind: 'retry-failures',
             rowIndexes: failures.map((failure) => failure.rowIndex),
         });
+
+        return job.id;
     };
 
     const handleStart: ComponentProps<

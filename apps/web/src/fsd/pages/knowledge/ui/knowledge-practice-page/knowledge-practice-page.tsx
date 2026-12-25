@@ -77,7 +77,7 @@ function SavedPractice({ note }: { note: KnowledgeNote }) {
     const [request, setRequest] = useState<{ id: string; prompt: string }>();
     const actorId = useSessionStore((state) => state.user?.id);
     const { requestWithSession } = useAuth();
-    const { locale } = useI18n();
+    const { locale, t } = useI18n();
     const playback = useKnowledgeBlockPlayback({
         noteId: note.id,
         requestWithSession,
@@ -168,11 +168,19 @@ function SavedPractice({ note }: { note: KnowledgeNote }) {
         );
     };
 
+    const showProgressFirst =
+        model.query.isError || model.stale || model.hasError;
+
     return (
         <>
             {playback.confirmation}
-            <h1>{note.title}</h1>
-            <LearningProgress model={model} />
+            <header>
+                <h1 className={styles.practice}>
+                    {t('knowledge.practiceSaved')}
+                </h1>
+                <h2 className={styles.title}>{note.title}</h2>
+            </header>
+            {showProgressFirst && <LearningProgress model={model} />}
             <NotePreview
                 content={note}
                 blockOptions={blockOptions}
@@ -181,6 +189,7 @@ function SavedPractice({ note }: { note: KnowledgeNote }) {
                 library={library}
                 blockCopy={blockCopy}
             />
+            {!showProgressFirst && <LearningProgress model={model} />}
             <ContextualAssistant
                 source={source}
                 contextLabel={note.title}

@@ -65,8 +65,16 @@
     color: var(--text-primary);
 }
 
-.metricNote {
+.example {
+    display: grid;
+    gap: var(--space-8);
+    overflow-wrap: anywhere;
+}
+.example :where(dt) {
     font-size: var(--size-12);
-    line-height: var(--size-16);
-    color: var(--text-tertiary);
+    color: var(--text-secondary);
+}
+.example :where(dd) {
+    font-weight: 600;
+    color: var(--text-primary);
 }

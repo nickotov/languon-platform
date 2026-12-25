@@ -1,4 +1,4 @@
-import { expect, within } from 'storybook/test';
+import { expect, userEvent, within } from 'storybook/test';
 import type {
     DictionaryPastedTermsGenerationJob,
     LanguageCatalogEntry,
@@ -183,7 +183,7 @@ const meta = {
         onClose: () => undefined,
         onDiscard: async () => undefined,
         onReloadConflict: async () => undefined,
-        onRetryFailures: async () => undefined,
+        onRetryFailures: async () => '40000000-0000-4000-8000-000000000001',
         onStart: async () => undefined,
         pendingAction: false,
     },
@@ -210,7 +210,16 @@ export const Review: Story = {
     },
 };
 
-export const PartialFailure: Story = { args: { job: reviewJob } };
+export const PartialFailure: Story = {
+    args: { job: reviewJob },
+    play: async ({ canvasElement }) => {
+        await expect(
+            await within(canvasElement).findByRole('button', {
+                name: /Review failures/,
+            }),
+        ).toBeEnabled();
+    },
+};
 
 export const Conflict: Story = {
     args: {
@@ -223,4 +232,19 @@ export const Conflict: Story = {
 export const MobileReflow: Story = {
     args: { job: reviewJob },
     globals: { viewport: { value: 'phone', isRotated: false } },
+};
+
+export const RetryStarted: Story = {
+    args: { job: reviewJob },
+    play: async ({ canvas }) => {
+        await userEvent.click(
+            await canvas.findByRole('button', {
+                name: 'Retry selected failures',
+            }),
+        );
+
+        const link = await canvas.findByRole('link', { name: /Open retry/ });
+        await expect(link).toHaveAttribute('target', '_blank');
+        link.scrollIntoView({ block: 'center' });
+    },
 };

@@ -9,7 +9,7 @@ import type {
 
 import { verifyIdleLessonRecovery } from './lesson-reconnect-fixture';
 
-// @user-flow-revision knowledge-workspace sha256:e46a4214677bbd8a
+// @user-flow-revision knowledge-workspace sha256:03bd22c38f22568c
 
 type Share = { locator: string; key: string };
 
@@ -2676,12 +2676,31 @@ test('a composable lesson previews saved parts, automatically completes after on
         reading.getByRole('button', { name: 'Insert at end', exact: true }),
     ).toHaveCount(0);
 
-    await review
-        .locator('footer')
-        .getByRole('button', { name: /^Insert (remaining )?at end$/u })
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole('tab', { name: 'Tutor', exact: true }).click();
+    const choosePosition = review.getByRole('button', {
+        name: 'Choose a position in the document',
+    });
+
+    await choosePosition.click();
+    await expect(editor).toBeVisible();
+    await capture(page, info, 'workspace-choose-position');
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(choosePosition).toBeFocused();
+    await choosePosition.click();
+    await editor.focus();
+    await page.keyboard.press('Control+End');
+    await page
+        .getByRole('button', { name: 'Insert here', exact: true })
         .click();
 
     await expect(blocks).toHaveCount(4);
+    await expect(
+        page.getByRole('button', { name: 'Insert here', exact: true }),
+    ).toHaveCount(0);
+
+    await capture(page, info, 'workspace-inserted-at-cursor');
+    await page.setViewportSize({ width: 1440, height: 900 });
     const ids = await blocks.evaluateAll((nodes) =>
         nodes.map((node) => node.getAttribute('data-learning-block-id')),
     );
@@ -3646,7 +3665,7 @@ test('an uninserted vocabulary proposal can be translated and either version ins
     await expect(draftBlocks).toHaveCount(2);
     const revisedDraftEntry = draftBlocks.last().getByRole('listitem').first();
     await revisedDraftEntry
-        .getByRole('button', { name: 'Expand', exact: true })
+        .getByRole('button', { name: /^Expand: .+/ })
         .click();
 
     await expect(

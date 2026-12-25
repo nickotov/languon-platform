@@ -1,4 +1,4 @@
-import { fn } from 'storybook/test';
+import { fn, expect } from 'storybook/test';
 import {
     exerciseActivityExamples,
     exerciseExampleLabels,
@@ -147,6 +147,15 @@ export const VocabularyReview: Story = {
 };
 export const VocabularyStudy: Story = {
     args: { block: vocabulary, variant: 'learner' },
+    play: async ({ canvas, userEvent }) => {
+        const word = canvas.getByRole('button', {
+            name: 'Show answer: travail',
+        });
+
+        await userEvent.click(word);
+        await expect(word).toHaveAttribute('aria-expanded', 'true');
+        await expect(word).toHaveAccessibleName('Hide answer: travail');
+    },
 };
 export const VocabularyDocument: Story = {
     args: {

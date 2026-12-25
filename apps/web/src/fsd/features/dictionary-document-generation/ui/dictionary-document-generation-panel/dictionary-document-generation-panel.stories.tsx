@@ -164,6 +164,9 @@ export const Review: Story = {
         ).toBeEnabled();
 
         await expect(canvas.getByDisplayValue('تمييز')).toBeEnabled();
+        await expect(
+            canvas.getByRole('button', { name: 'Add 1 card' }),
+        ).toBeEnabled();
     },
 };
 

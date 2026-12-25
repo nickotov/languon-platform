@@ -425,7 +425,9 @@ completion or cancellation without rereading the multilingual card.
    duplicate warnings. Exclude or remove a candidate and edit another. Select
    retryable failures and choose **Retry selected failures**; this enqueues a new
    successor from only those rows, preserves the original shared context, and
-   leaves the prior review history immutable.
+   leaves the prior review history immutable. Choose **Open retry in a new tab**.
+   Your edits and selections stay in the original tab while it remains open.
+   Saving in either tab can require a refresh in the other.
 4. Select at least one candidate and choose **Add _n_ cards**. Expect the selected
    cards to be created together in source-row order. Untouched candidates display
    **AI generated** authorship; edited candidates display **Human + AI**. Excluded,

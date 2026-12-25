@@ -138,7 +138,7 @@ describe('ProfilePage', () => {
         );
 
         expect(screen.getByText('profile@example.test')).toBeInTheDocument();
-        expect(screen.getAllByText('Not available yet')).toHaveLength(2);
+        expect(screen.queryByText('Credits left')).not.toBeInTheDocument();
         expect(screen.queryByText(/Anna/i)).not.toBeInTheDocument();
         expect(
             screen.getByRole('combobox', { name: 'Interface language' }),
@@ -154,10 +154,10 @@ describe('ProfilePage', () => {
         });
 
         expect(
-            screen.getAllByText(
+            screen.getByText(
                 'No payment method is stored. Billing is coming soon.',
             ),
-        ).toHaveLength(2);
+        ).toBeInTheDocument();
 
         await user.click(screen.getByRole('button', { name: 'Compare plans' }));
         expect(

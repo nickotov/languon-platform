@@ -33,10 +33,6 @@ export function ReviewStatus({
 
     const savedBody = t('dictionary.generation.savedUnchangedBody');
 
-    const retainedTitle = t('dictionary.generation.retainedTitle');
-
-    const retainedBody = t('dictionary.generation.retainedBody');
-
     const pausedTitle = t('dictionary.generation.pausedTitle');
 
     const pausedBody = t('dictionary.generation.pausedBody');
@@ -63,14 +59,15 @@ export function ReviewStatus({
 
     return (
         <>
-            <InlineAlert title={savedTitle} tone='tip'>
-                {savedBody}
-            </InlineAlert>
             {retained ? (
-                <InlineAlert title={retainedTitle} tone='info'>
-                    {retainedBody}
+                <p className={styles.reviewNote}>
+                    {t('dictionary.generation.retainedBody')}
+                </p>
+            ) : (
+                <InlineAlert title={savedTitle} tone='tip'>
+                    {savedBody}
                 </InlineAlert>
-            ) : null}
+            )}
             {!available && retained ? (
                 <InlineAlert title={pausedTitle} tone='warning'>
                     {pausedBody}

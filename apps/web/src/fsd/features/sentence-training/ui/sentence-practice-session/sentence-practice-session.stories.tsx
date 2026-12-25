@@ -1,3 +1,4 @@
+import { ApiError } from '../../lib/api-error';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { fn, expect, within, userEvent } from 'storybook/test';
 import { completed, job, session } from '../../stories/practice-fixtures';
@@ -41,13 +42,31 @@ export const EarlierAttempts: Story = {
     },
 };
 export const UncertainRequest: Story = {
-    args: { controller: { ...session, uncertain: true } },
+    args: {
+        controller: {
+            ...session,
+            uncertain: true,
+            canRetry: true,
+            error: new ApiError(0, {
+                code: 'service_unavailable',
+                correlationId: 'storybook',
+                message: 'Connection interrupted.',
+            }),
+        },
+    },
     play: async ({ canvasElement }) => {
         const view = within(canvasElement.ownerDocument.body);
         await expect(
             await view.findByText(
-                /recover its result before submitting again/i,
+                /recover its result before starting another task/i,
             ),
         ).toBeVisible();
+
+        await expect(
+            view.getByRole('button', { name: /Check with AI/ }),
+        ).toBeDisabled();
+
+        await userEvent.click(view.getByRole('button', { name: 'Try again' }));
+        await expect(session.retry).toHaveBeenCalledOnce();
     },
 };

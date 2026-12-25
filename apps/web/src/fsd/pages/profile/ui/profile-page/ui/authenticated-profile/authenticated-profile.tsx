@@ -140,24 +140,6 @@ export function AuthenticatedProfile({
                         </p>
                     </div>
                 </div>
-                <dl className={styles.summaryFacts}>
-                    <div className={styles.summaryFact}>
-                        <dt className={styles.summaryLabel}>
-                            {t('profile.plan')}
-                        </dt>
-                        <dd className={styles.summaryValue}>
-                            {t('profile.notAvailable')}
-                        </dd>
-                    </div>
-                    <div className={styles.summaryFact}>
-                        <dt className={styles.summaryLabel}>
-                            {t('profile.creditsLeft')}
-                        </dt>
-                        <dd className={styles.summaryValue}>
-                            {t('profile.notAvailable')}
-                        </dd>
-                    </div>
-                </dl>
             </Card>
 
             <Tabs

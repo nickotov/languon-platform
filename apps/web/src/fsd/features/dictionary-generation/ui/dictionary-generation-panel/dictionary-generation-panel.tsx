@@ -97,6 +97,14 @@ export function DictionaryGenerationPanel(props: GenerationReviewProps) {
                     languages={languages}
                     onReload={state.handleReload}
                 />
+                {state.ready && state.candidate && job ? (
+                    <ReviewFields
+                        candidate={state.candidate}
+                        job={job}
+                        languages={languages}
+                        onChange={state.changeValue}
+                    />
+                ) : null}
                 <Textarea
                     className={styles.textarea}
                     labelClassName={styles.textareaLabel}
@@ -120,14 +128,6 @@ export function DictionaryGenerationPanel(props: GenerationReviewProps) {
                             {unchangedLabel}
                         </span>
                     </div>
-                ) : null}
-                {state.ready && state.candidate && job ? (
-                    <ReviewFields
-                        candidate={state.candidate}
-                        job={job}
-                        languages={languages}
-                        onChange={state.changeValue}
-                    />
                 ) : null}
             </div>
         </BottomSheet>

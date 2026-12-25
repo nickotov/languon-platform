@@ -49,7 +49,21 @@ export function ReviewFields({
             ),
     };
 
-    const fields = FIELD_KEYS.filter((field) => visible[field]);
+    // Rank by the server proposal so editing never moves the focused field.
+    function priority(field: DictionaryGenerationField) {
+        if (field === 'source') {
+            return 0;
+        }
+
+        return job.proposal?.candidate.values[field] !==
+            job.originalSnapshot!.values[field]
+            ? 1
+            : 2;
+    }
+
+    const fields = FIELD_KEYS.filter((field) => visible[field]).sort(
+        (a, b) => priority(a) - priority(b),
+    );
 
     return (
         <div className={styles.fields}>

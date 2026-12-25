@@ -67,7 +67,6 @@ export function DictionaryLibrary({
         disabled:
             state.lifecycleMutation.isPending || state.dictionaries.isFetching,
         retryLoad: state.retryLoad,
-        openCreate: state.openCreate,
         clearSearch: state.clearSearch,
         switchLifecycle: state.switchLifecycle,
         changeLifecycle: state.lifecycleMutation.mutate,
@@ -137,16 +136,18 @@ export function DictionaryLibrary({
                         {t('dictionary.lifecycle.archived')}
                     </button>
                 </div>
-                <Input
-                    aria-label={t('dictionary.library.search')}
-                    leadingIcon={<Search aria-hidden size={16} />}
-                    onChange={state.changeSearch}
-                    placeholder={t('dictionary.library.search')}
-                    size='sm'
-                    type='search'
-                    value={state.search}
-                    wrapperClassName={searchClass}
-                />
+                {(state.search || state.list.length > 0) && (
+                    <Input
+                        aria-label={t('dictionary.library.search')}
+                        leadingIcon={<Search aria-hidden size={16} />}
+                        onChange={state.changeSearch}
+                        placeholder={t('dictionary.library.search')}
+                        size='sm'
+                        type='search'
+                        value={state.search}
+                        wrapperClassName={searchClass}
+                    />
+                )}
             </div>
             <p aria-live='polite' className={styles.srOutcome}>
                 {state.message}

@@ -74,6 +74,21 @@ export function ResourceList({
         );
     }
 
+    if (!panel && !filter.trim() && total === 0 && !items.length) {
+        return (
+            <div className={messageClass}>
+                <button
+                    type='button'
+                    className={styles.inlineAction}
+                    onClick={createResource}
+                >
+                    <Plus size={12} />
+                    {t('shell.createAction')}
+                </button>
+            </div>
+        );
+    }
+
     return (
         <div className={styles.resources}>
             {resources.isError ? (

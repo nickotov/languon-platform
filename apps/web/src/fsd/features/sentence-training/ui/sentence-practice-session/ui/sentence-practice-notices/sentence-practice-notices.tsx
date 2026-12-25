@@ -90,7 +90,7 @@ export function SentencePracticeNotices({
                     onOpenPreferences={onOpenPreferences}
                 />
             ) : null}
-            {c.uncertain ? (
+            {c.uncertain && c.error?.code !== 'network_timeout' ? (
                 <InlineAlert tone='warning'>
                     {t(
                         'The task may still be running. Recover its result before submitting again.',

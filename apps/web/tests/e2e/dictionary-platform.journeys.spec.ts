@@ -8,7 +8,7 @@ import {
 import { readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 
-// @user-flow-revision dictionary-platform sha256:b21caff630e43b0d
+// @user-flow-revision dictionary-platform sha256:6ef58bcd327d6550
 
 const password = 'E2e!Dictionary-password-2026';
 const runId =
@@ -1562,6 +1562,11 @@ test.describe('dictionary platform journeys', () => {
 
         await page.setViewportSize({ width: 1280, height: 720 });
 
+        const translation = batch.getByLabel('Translation').first();
+        const third = batch.getByRole('checkbox', { name: 'Include row 3' });
+        await translation.fill('toile révisée');
+        await third.uncheck();
+
         const retryResponse = page.waitForResponse(
             (response) =>
                 response.url().endsWith('/retry-pasted-terms') &&
@@ -1573,23 +1578,22 @@ test.describe('dictionary platform journeys', () => {
             .click();
 
         await retryResponse;
-        await expect(page).not.toHaveURL(originalReviewUrl);
+        const opened = page.waitForEvent('popup');
+        await batch
+            .getByRole('link', { name: 'Open retry in a new tab' })
+            .click();
+
+        const retryPage = await opened;
         await expect(
-            batch.getByText('No generated cards remain in this review.'),
-        ).toBeVisible({ timeout: 20_000 });
+            retryPage.getByText('No generated cards remain in this review.'),
+        ).toBeVisible({ timeout: 20000 });
 
-        await expect(batch.getByText(retryableLongTerm)).toBeVisible();
+        await expect(retryPage.getByText(retryableLongTerm)).toBeVisible();
+        await retryPage.close();
 
-        await page.goto(originalReviewUrl);
-        batch = page.getByRole('dialog', {
-            name: 'Generate cards from pasted terms',
-        });
-
-        await expect(
-            batch.getByRole('heading', { name: 'Review generated cards' }),
-        ).toBeVisible({ timeout: 20_000 });
-
-        await batch.getByLabel('Translation').first().fill('toile révisée');
+        await expect(page).toHaveURL(originalReviewUrl);
+        await expect(translation).toHaveValue('toile révisée');
+        await expect(third).not.toBeChecked();
         await batch.getByRole('button', { name: 'Remove row' }).nth(2).click();
         await batch.getByRole('button', { name: 'Add 2 cards' }).click();
         await expect(
@@ -1660,7 +1664,7 @@ test.describe('dictionary platform journeys', () => {
         assertNoConcurrentBrowserErrors();
         await concurrentPage.close();
 
-        await batch.getByRole('button', { name: 'Add 1 cards' }).click();
+        await batch.getByRole('button', { name: 'Add 1 card' }).click();
         await expect(batch.getByText('The dictionary changed')).toBeVisible();
         await batch
             .getByRole('button', { name: 'Reload current versions' })
@@ -1668,7 +1672,7 @@ test.describe('dictionary platform journeys', () => {
 
         await expect(batch.getByText('The dictionary changed')).toBeVisible();
         await expect(
-            batch.getByRole('button', { name: 'Add 1 cards' }),
+            batch.getByRole('button', { name: 'Add 1 card' }),
         ).toBeDisabled();
 
         await batch
@@ -1817,7 +1821,7 @@ test.describe('dictionary platform journeys', () => {
 
         await page.setViewportSize({ width: 1280, height: 720 });
 
-        await review.getByRole('button', { name: 'Add 1 cards' }).click();
+        await review.getByRole('button', { name: 'Add 1 card' }).click();
         await expect(
             review.getByText('Selected document cards were added.'),
         ).toBeVisible();

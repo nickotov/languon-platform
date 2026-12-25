@@ -41,6 +41,8 @@ export function LearningProgress({
         return null;
     }
 
+    const hasHistory =
+        state.attempts.length > 0 || state.events.length > 0 || state.truncated;
     const completed = state.completion !== null;
     const action = completed ? labels.incomplete : labels.complete;
 
@@ -65,17 +67,21 @@ export function LearningProgress({
                 <Button variant='ghost' onClick={model.reload}>
                     {labels.reload}
                 </Button>
-                <ExerciseReset
-                    scope='document'
-                    onReset={model.resetAll}
-                    disabled={model.resetBusy}
-                    locale={locale}
-                />
+                {(state.exerciseRevisions.length > 0 || hasHistory) && (
+                    <ExerciseReset
+                        scope='document'
+                        onReset={model.resetAll}
+                        disabled={model.resetBusy}
+                        locale={locale}
+                    />
+                )}
             </div>
-            <p>
-                {labels.attempts}: {state.attempts.length} · {labels.events}:{' '}
-                {state.events.length}
-            </p>
+            {hasHistory && (
+                <p>
+                    {labels.attempts}: {state.attempts.length} · {labels.events}
+                    : {state.events.length}
+                </p>
+            )}
             {state.truncated && <p>{labels.truncated}</p>}
             {model.hasError && (
                 <InlineAlert

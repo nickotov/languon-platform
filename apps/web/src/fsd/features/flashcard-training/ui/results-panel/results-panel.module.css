@@ -82,13 +82,6 @@
     }
 }
 
-.note {
-    margin-top: calc(var(--space-20) * -1);
-    font-size: var(--size-14);
-    line-height: var(--size-20);
-    color: var(--text-tertiary);
-}
-
 .metric {
     border-radius: var(--radius-12);
     border-width: 1px;

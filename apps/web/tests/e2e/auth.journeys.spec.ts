@@ -469,7 +469,7 @@ test.describe('authentication journeys', () => {
         await expect(
             page.getByRole('heading', {
                 level: 1,
-                name: 'Welcome back',
+                name: 'Welcome',
                 exact: true,
             }),
         ).toBeVisible();

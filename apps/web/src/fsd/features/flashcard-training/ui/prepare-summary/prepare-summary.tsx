@@ -56,33 +56,48 @@ export function PrepareSummary({
             label: t('training.eligible'),
             value: result.eligibleCount,
             icon: CheckCircle2,
-            note: t('training.cardsReady'),
         },
         {
             label: t('training.skipped'),
             value: result.skippedCount,
             icon: MinusCircle,
-            note: t('training.emptySide'),
         },
         {
             label: t('training.withFallback'),
             value: result.fallbackCount,
             icon: CornerDownRight,
-            note: t('training.entryCount'),
         },
     ];
 
     return (
         <div className={styles.summary}>
+            {prepare.example && (
+                <div>
+                    <strong>{t('training.sample')}</strong>
+                    <dl className={styles.example}>
+                        {(['front', 'back'] as const).map((side) => (
+                            <div key={side}>
+                                <dt>{t(`training.${side}`)}</dt>
+                                <dd>
+                                    <bdi>
+                                        {prepare.example?.[side]
+                                            .map((field) => field.text)
+                                            .join(' · ')}
+                                    </bdi>
+                                </dd>
+                            </div>
+                        ))}
+                    </dl>
+                </div>
+            )}
             <dl aria-live='polite' className={styles.metrics}>
-                {stats.map(({ label, value, icon: Icon, note }) => (
+                {stats.map(({ label, value, icon: Icon }) => (
                     <div key={label} className={styles.metric}>
                         <dt className={styles.metricLabel}>
                             <Icon className={styles.icon} aria-hidden />
                             <span>{label}</span>
                         </dt>
                         <dd className={styles.metricValue}>{value}</dd>
-                        <dd className={styles.metricNote}>{note}</dd>
                     </div>
                 ))}
             </dl>

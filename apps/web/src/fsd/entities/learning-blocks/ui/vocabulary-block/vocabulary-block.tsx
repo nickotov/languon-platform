@@ -89,7 +89,11 @@ function VocabularyEntry({
                         type='button'
                         variant='ghost'
                         className={styles.reveal}
-                        aria-label={review ? undefined : disclosureLabel}
+                        aria-label={
+                            review
+                                ? undefined
+                                : `${disclosureLabel}: ${entry.term}`
+                        }
                         aria-expanded={disclosure.open}
                         aria-controls={detailsId}
                         onClick={disclosure.toggle}

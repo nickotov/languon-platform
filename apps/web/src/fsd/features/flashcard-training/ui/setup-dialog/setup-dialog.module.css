@@ -30,11 +30,10 @@
     color: var(--text-primary);
 }
 
-.error {
-    font-size: var(--size-14);
-    line-height: var(--size-20);
-    font-weight: 500;
-    color: var(--danger-default);
+.dialog .header {
+    padding-bottom: var(--space-12);
+    border-bottom: var(--size-1) solid var(--border-default);
+    background: var(--background-elevated);
 }
 
 .hint {

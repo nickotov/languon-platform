@@ -26,10 +26,12 @@ import {
 } from '@/fsd/shared/ui';
 
 import styles from '../styles/dictionary-batch-generation-panel-common.module.css';
+import { RetryFailures } from './ui/retry-failures/retry-failures';
 import { CandidateRow } from './ui/candidate-row/candidate-row';
-import type {
-    BatchReviewJob,
-    BatchReviewFailure,
+import {
+    batchTerminalMessageKey,
+    type BatchReviewJob,
+    type BatchReviewFailure,
 } from '../../lib/candidate-review';
 
 export function DictionaryBatchGenerationPanel({
@@ -64,7 +66,7 @@ export function DictionaryBatchGenerationPanel({
     onClose(): void;
     onDiscard(): Promise<void>;
     onReloadConflict(): Promise<void>;
-    onRetryFailures(failures: readonly BatchReviewFailure[]): Promise<void>;
+    onRetryFailures(failures: readonly BatchReviewFailure[]): Promise<string>;
     onStart(input: { context?: string; text: string }): Promise<void>;
     pendingAction: boolean;
 }) {
@@ -80,6 +82,7 @@ export function DictionaryBatchGenerationPanel({
         selectedRows,
         selectedFailures,
         selectedDrafts,
+        canCommit,
         updateCandidate,
         removeCandidate,
         selectCandidate,
@@ -141,8 +144,8 @@ export function DictionaryBatchGenerationPanel({
         void run(onCancel);
     }
 
-    function retryFailedRows() {
-        void run(() => onRetryFailures(selectedRetryFailures));
+    function focusFailures() {
+        document.getElementById(`batch-failures-${job?.id}`)?.focus();
     }
 
     function discardDrafts() {
@@ -278,21 +281,25 @@ export function DictionaryBatchGenerationPanel({
             {job?.state === 'review' && job.proposal ? (
                 <div className={styles.review}>
                     <header className={styles.reviewHeader}>
-                        <div className={styles.reviewIntro}>
-                            <h3 className={styles.reviewTitle}>
-                                {t('dictionary.batch.reviewTitle')}
-                            </h3>
-                            <p className={styles.reviewDescription}>
-                                {t('dictionary.batch.reviewHelp', {
-                                    count: selectedDrafts.length,
-                                })}
-                            </p>
-                        </div>
+                        <h3 className={styles.reviewTitle}>
+                            {t('dictionary.batch.reviewTitle')}
+                        </h3>
                         <Badge tone='info'>
                             {t('dictionary.batch.selectedCount', {
                                 count: selectedDrafts.length,
                             })}
                         </Badge>
+                        {job.proposal.failures.length > 0 && (
+                            <Button
+                                size='compact'
+                                variant='secondary'
+                                onClick={focusFailures}
+                            >
+                                {t('dictionary.batch.reviewFailures', {
+                                    count: job.proposal.failures.length,
+                                })}
+                            </Button>
+                        )}
                     </header>
 
                     {drafts.length ? (
@@ -324,6 +331,7 @@ export function DictionaryBatchGenerationPanel({
                             className={styles.failures}
                         >
                             <h3
+                                tabIndex={-1}
                                 className={styles.failuresTitle}
                                 id={`batch-failures-${job.id}`}
                             >
@@ -418,18 +426,13 @@ export function DictionaryBatchGenerationPanel({
                                 })}
                             </div>
                             {retryableFailures.length ? (
-                                <Button
-                                    disabled={
-                                        !available ||
-                                        !selectedRetryFailures.length
-                                    }
-                                    loading={pendingAction}
-                                    onClick={retryFailedRows}
-                                    type='button'
-                                    variant='secondary'
-                                >
-                                    {t('dictionary.batch.retrySelected')}
-                                </Button>
+                                <RetryFailures
+                                    key={job?.id}
+                                    available={available}
+                                    pending={pendingAction}
+                                    failures={selectedRetryFailures}
+                                    onRetry={onRetryFailures}
+                                />
                             ) : null}
                         </section>
                     ) : null}
@@ -443,30 +446,22 @@ export function DictionaryBatchGenerationPanel({
                             disabled={pendingAction}
                             onClick={discardDrafts}
                             type='button'
-                            variant='danger'
+                            variant='secondary'
                         >
                             {t('dictionary.batch.discard')}
                         </Button>
                         <Button
                             className={styles.reviewButton}
-                            disabled={
-                                conflict ||
-                                selectedDrafts.length === 0 ||
-                                selectedDrafts.some(
-                                    (draft) =>
-                                        draft.candidate.values.source.trim() ===
-                                            '' ||
-                                        draft.candidate.values.translation.trim() ===
-                                            '',
-                                )
-                            }
+                            disabled={conflict || !canCommit}
                             loading={pendingAction}
                             onClick={acceptDrafts}
                             type='button'
                         >
-                            {t('dictionary.batch.commit', {
-                                count: selectedDrafts.length,
-                            })}
+                            {selectedDrafts.length === 1
+                                ? t('dictionary.commitOne')
+                                : t('dictionary.batch.commit', {
+                                      count: selectedDrafts.length,
+                                  })}
                         </Button>
                     </DialogActions>
                 </div>
@@ -513,19 +508,4 @@ export function DictionaryBatchGenerationPanel({
             </div>
         </section>
     );
-}
-
-function batchTerminalMessageKey(state: BatchReviewJob['state']) {
-    switch (state) {
-        case 'accepted':
-            return 'dictionary.batch.state.accepted';
-        case 'cancelled':
-            return 'dictionary.batch.state.cancelled';
-        case 'discarded':
-            return 'dictionary.batch.state.discarded';
-        case 'expired':
-            return 'dictionary.batch.state.expired';
-        default:
-            return 'dictionary.batch.state.failed';
-    }
 }

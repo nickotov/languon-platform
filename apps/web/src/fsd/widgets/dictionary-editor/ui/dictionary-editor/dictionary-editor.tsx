@@ -128,20 +128,21 @@ export function DictionaryEditor({
                 <EditorToolbar model={view.workspace.toolbar} />
                 <EditorCards model={view.workspace.cards} />
                 <div className={styles.addCard}>
-                    {renderTraining({
-                        triggerClassName: styles.trainButton,
-                        desktopIconOnly: true,
-                        activeCount: current.activeCardCount,
-                        archived: !active,
-                        dictionaryTitle: current.name,
-                        identity: trainingIdentity,
-                        placement: 'top',
-                        requestWithSession,
-                        signedIn,
-                        sourceLanguage,
-                        target,
-                        targetLanguage,
-                    })}
+                    {current.activeCardCount > 0 &&
+                        renderTraining({
+                            triggerClassName: styles.trainButton,
+                            desktopIconOnly: true,
+                            activeCount: current.activeCardCount,
+                            archived: !active,
+                            dictionaryTitle: current.name,
+                            identity: trainingIdentity,
+                            placement: 'top',
+                            requestWithSession,
+                            signedIn,
+                            sourceLanguage,
+                            target,
+                            targetLanguage,
+                        })}
                     {active ? (
                         <EditorAddCard model={view.workspace.addCard} />
                     ) : null}

@@ -28,7 +28,9 @@ function api(): LearningApi {
             skippedCount: 0,
             fallbackCount: 0,
         }),
-        getItems: vi.fn(),
+        getItems: vi
+            .fn()
+            .mockResolvedValue({ items: [], unavailableEntryIds: [] }),
         listEntries: vi.fn(),
         getProgress: vi.fn(),
         rate: vi.fn(),

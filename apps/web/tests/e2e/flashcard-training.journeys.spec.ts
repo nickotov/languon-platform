@@ -16,7 +16,7 @@ import {
     playSpeechControl,
 } from './support/speech-browser-audio';
 
-// @user-flow-revision flashcard-training-web sha256:73e4ead5a65dfd25
+// @user-flow-revision flashcard-training-web sha256:359e6362e90b6839
 
 const password = 'E2e!Flashcard-password-2026';
 const runId =

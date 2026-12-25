@@ -3,6 +3,7 @@ import { toApiError } from '../lib/api-error';
 import type { ApiError } from '../lib/api-error';
 import type {
     Configuration,
+    FlashcardItem,
     LearningApi,
     PrepareResponse,
     Scope,
@@ -11,6 +12,7 @@ import type {
 export interface PrepareState {
     status: 'idle' | 'loading' | 'ready' | 'error';
     result?: PrepareResponse;
+    example?: FlashcardItem;
     error?: ApiError;
 }
 
@@ -40,9 +42,24 @@ export function useTrainingPrepare(
         const timer = setTimeout(() => {
             void api
                 .prepare({ configuration, scope })
-                .then((result) => {
-                    if (generation.current === current) {
-                        setPrepare({ status: 'ready', result });
+                .then(async (result) => {
+                    if (generation.current !== current) {
+                        return;
+                    }
+
+                    setPrepare({ status: 'ready', result });
+                    const [entryId] = result.entryIds;
+                    if (!entryId) {
+                        return;
+                    }
+
+                    // A preview failure must never block starting a prepared session.
+                    const preview = await api
+                        .getItems({ configuration, entryIds: [entryId] })
+                        .catch(() => null);
+                    const example = preview?.items[0];
+                    if (example && current === generation.current) {
+                        setPrepare({ status: 'ready', result, example });
                     }
                 })
                 .catch((error) => {

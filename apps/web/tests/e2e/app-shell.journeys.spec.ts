@@ -249,7 +249,7 @@ test('global navigation follows login, logout and a different authenticated iden
     await expect(
         page.getByRole('heading', {
             level: 1,
-            name: 'Welcome back',
+            name: 'Welcome',
             exact: true,
         }),
     ).toBeVisible();

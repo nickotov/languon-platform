@@ -1,0 +1,4 @@
+.phone {
+    max-width: var(--size-320);
+    margin-inline: auto;
+}

@@ -34,6 +34,8 @@ export const es = {
     'dictionary.audio.speed': 'Velocidad de reproducción',
     'dictionary.audio.normal': 'Normal',
     ...profileFeatureMessages,
+    'dictionary.generation.retainedBody':
+        'Propuesta guardada. La tarjeta solo cambiará cuando aceptes.',
     'dictionary.context.settingsTitle': 'Contexto de traducción',
     'dictionary.context.label': 'Contexto del diccionario',
     'dictionary.context.settingsHelp':
@@ -128,9 +130,6 @@ export const es = {
     'profile.signIn': 'Iniciar sesión',
     'profile.account': 'Tu cuenta',
     'profile.learner': 'Estudiante',
-    'profile.plan': 'Plan',
-    'profile.creditsLeft': 'Créditos restantes',
-    'profile.notAvailable': 'Aún no disponible',
     'profile.sections': 'Secciones de la cuenta',
     'profile.tab.account': 'Cuenta',
     'profile.tab.security': 'Seguridad',
@@ -260,10 +259,8 @@ export const es = {
     'profile.balanceTitle': 'Saldo de créditos',
     'profile.balanceEmpty':
         'El saldo aparecerá aquí cuando se lancen los créditos.',
-    'profile.usageTitle': 'En qué usaste tus créditos',
-    'profile.usageEmpty': 'Aún no hay uso de créditos que mostrar.',
-    'profile.historyTitle': 'Historial de transacciones',
-    'profile.historyEmpty': 'Aún no hay transacciones de créditos.',
+    'profile.historyUnavailable':
+        'El historial de uso y transacciones aún no está disponible.',
     'theme.label': 'Tema',
     'theme.option.light': 'Claro',
     'theme.option.dark': 'Oscuro',
@@ -688,7 +685,7 @@ export const es = {
     'dictionary.authoring.retryRefresh': 'Reintentar actualización',
     'dictionary.authoring.noChanges': 'No hay cambios que guardar.',
     'dictionary.authoring.generateHelp':
-        'Escribe primero la Fuente. La IA rellena los campos y guarda todo el formulario de las tarjetas existentes. Las nuevas tarjetas requieren Crear.',
+        'La IA rellena los campos y guarda todo el formulario de las tarjetas existentes. Las nuevas tarjetas requieren Crear.',
     'dictionary.card.create': 'Crear tarjeta',
     'dictionary.card.close': 'Cerrar',
     'dictionary.authoring.autoSaving': 'Guardando el contenido generado…',
@@ -750,8 +747,8 @@ export const es = {
         'Puedes salir de la página. El progreso y la cancelación persisten al navegar o recargar.',
     'dictionary.batch.progressLabel': 'Progreso de generación por lotes',
     'dictionary.batch.reviewTitle': 'Revisar tarjetas generadas',
-    'dictionary.batch.reviewHelp':
-        '{count} seleccionadas. Edita, elimina o excluye filas antes de añadirlas.',
+    'dictionary.batch.reviewFailures': 'Revisar errores ({count})',
+    'dictionary.commitOne': 'Añadir 1 tarjeta',
     'dictionary.batch.selectedCount': '{count} seleccionadas',
     'dictionary.batch.includeRow': 'Incluir fila {position}',
     'dictionary.batch.removeRow': 'Eliminar fila',
@@ -760,6 +757,7 @@ export const es = {
     'dictionary.batch.noCandidates': 'No quedan tarjetas en esta revisión.',
     'dictionary.batch.failuresTitle': 'Términos que requieren atención',
     'dictionary.batch.retryRow': 'Reintentar fila {position}',
+    'dictionary.batch.openRetry': 'Abrir reintento en otra pestaña',
     'dictionary.batch.retrySelected': 'Reintentar fallos seleccionados',
     'dictionary.batch.discard': 'Descartar lote',
     'dictionary.batch.commit': 'Añadir {count} tarjetas',

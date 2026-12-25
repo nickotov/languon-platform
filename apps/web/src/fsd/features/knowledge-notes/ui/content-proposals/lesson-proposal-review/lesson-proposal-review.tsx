@@ -1,14 +1,10 @@
 'use client';
 
+import { LessonPlacement } from './ui/lesson-placement/lesson-placement';
 import { useMemo, type ReactNode } from 'react';
-import { Check, ListEnd, MousePointer2, TextCursorInput } from 'lucide-react';
+import { Check, ListEnd, TextCursorInput } from 'lucide-react';
 import type { KnowledgeContentProposal } from '@languon/contracts';
-import {
-    Button,
-    IconButton,
-    PanelPage,
-    useCompanionLayout,
-} from '@/fsd/shared/ui';
+import { Button, IconButton, PanelPage } from '@/fsd/shared/ui';
 import { ProposalMentionActions } from '../proposal-mention-actions/proposal-mention-actions';
 import type { GeneratedBlockReference } from '../../../lib/generated-block-references';
 import type { LearningBlockPlayback } from '@/fsd/entities/learning-blocks';
@@ -46,11 +42,7 @@ export function LessonProposalReview({
 }) {
     const { locale } = useI18n();
     const labels = contentProposalLabels(locale);
-    const layout = useCompanionLayout();
-    const obscured =
-        layout?.workspace &&
-        !layout.detached &&
-        (layout.mobile || layout.overlay || layout.mode === 'chat');
+
     const { sections, sourceBlocks, dependenciesBody } = useMemo(
         () => buildSections(proposal),
         [proposal],
@@ -64,35 +56,8 @@ export function LessonProposalReview({
         !application.wrongBranch &&
         Boolean(sections.length) &&
         sections.every((part) => application.isPartPresent(part.taskId));
-    const canChoosePosition =
-        obscured &&
-        !proposal.target &&
-        !allPresent &&
-        !application.busy &&
-        application.canInsertLesson &&
-        application.canInsertLessonAtCursor;
+
     const kindLabels = lessonPartKindLabels(labels);
-
-    function choosePosition() {
-        if (!layout) {
-            return;
-        }
-
-        if (layout.mobile) {
-            layout.setMobileTab('document');
-        } else {
-            layout.setMode(layout.overlay ? 'focus' : 'split');
-        }
-
-        requestAnimationFrame(() => {
-            document
-                .getElementById(layout.contentId)
-                ?.querySelector<HTMLElement>(
-                    '[contenteditable="true"][role="textbox"], .tiptap[contenteditable="true"]',
-                )
-                ?.focus({ preventScroll: true });
-        });
-    }
 
     function placementActions(taskId?: string) {
         const disabled =
@@ -175,15 +140,8 @@ export function LessonProposalReview({
                                 onMention={onMention}
                             />
                         )}
-                        {canChoosePosition && (
-                            <IconButton
-                                size='compact'
-                                variant='ghost'
-                                label={labels.choosePosition}
-                                onClick={choosePosition}
-                            >
-                                <MousePointer2 size={16} aria-hidden />
-                            </IconButton>
+                        {!proposal.target && !allPresent && (
+                            <LessonPlacement application={application} />
                         )}
                     </div>
                 </>

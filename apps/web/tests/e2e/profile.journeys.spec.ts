@@ -73,9 +73,7 @@ test('shows truthful account placeholders and the authenticated application shel
     ).toBeDisabled();
 
     await expect(page.locator('#main-content').getByText(email)).toBeVisible();
-    await expect(page.locator('dl').getByText('Not available yet')).toHaveCount(
-        2,
-    );
+    await expect(page.getByText('Credits left')).toHaveCount(0);
 
     await page.getByRole('tab', { name: /Billing/ }).click();
     await expect(
@@ -96,6 +94,11 @@ test('shows truthful account placeholders and the authenticated application shel
             (cookie) => cookie.name === 'languon-theme',
         ),
     ).toBe(true);
+
+    await page.keyboard.press('Escape');
+    await expect(
+        page.getByRole('button', { name: /Account menu/ }),
+    ).toBeFocused();
 
     await page.setViewportSize({ height: 800, width: 320 });
     const menuButton = page.getByRole('button', { name: 'Open navigation' });
@@ -132,7 +135,7 @@ test('shows truthful account placeholders and the authenticated application shel
     await expect(
         page.getByRole('heading', {
             level: 1,
-            name: 'Welcome back',
+            name: 'Welcome',
             exact: true,
         }),
     ).toBeVisible();
@@ -315,6 +318,14 @@ test('Settings Credits displays the real zero and exact funded available balance
     });
 
     await page.setViewportSize({ width: 320, height: 844 });
+    await expect(
+        page.getByRole('tab', { name: 'Credits', selected: true }),
+    ).toBeInViewport({ ratio: 1 });
+
+    await expect(
+        page.getByText('Usage and transaction history aren’t available yet.'),
+    ).toBeVisible();
+
     await expect(
         page.getByText('Exact balance: 20.125', { exact: true }),
     ).toBeVisible();

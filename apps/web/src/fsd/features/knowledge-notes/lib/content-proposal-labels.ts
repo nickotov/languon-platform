@@ -21,6 +21,24 @@ const values = {
         es: 'Volver al chat',
         fr: 'Retour au chat',
     },
+    placementHint: {
+        en: 'Place the cursor in your document, then insert the remaining content. Save to practise.',
+        es: 'Coloca el cursor e inserta el contenido restante. Guarda para practicar.',
+        fr: 'Placez le curseur et insérez le contenu restant. Enregistrez pour pratiquer.',
+        ru: 'Поставьте курсор и вставьте оставшийся материал. Сохраните для тренировки.',
+    },
+    confirmPlacement: {
+        en: 'Insert here',
+        es: 'Insertar aquí',
+        fr: 'Insérer ici',
+        ru: 'Вставить здесь',
+    },
+    cancelPlacement: {
+        en: 'Cancel',
+        es: 'Cancelar',
+        fr: 'Annuler',
+        ru: 'Отмена',
+    },
     choosePosition: {
         en: 'Choose a position in the document',
         ru: 'Выбрать место в документе',
